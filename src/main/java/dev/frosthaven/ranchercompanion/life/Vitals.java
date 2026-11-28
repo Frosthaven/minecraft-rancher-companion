@@ -117,9 +117,11 @@ public final class Vitals {
         double days = DrekkiConfig.STAGE_DAYS.get();
         l.travel += dt;
         var pos = d.blockPosition();
-        if (d.stage() == 1 && d.astral() == Astral.DORMANT && !l.ghost) {
+        if (d.astral() == Astral.DORMANT && !l.ghost) {
             if (out) l.astral[Places.astral(d.level(), pos)] += dt;
-            if (l.travel >= Life.stageTicks(days) / 2) lockAstral(d);  /* none counted (raised at home): the sky it is under */
+            if (d.stage() == 1 ? l.travel >= Life.stageTicks(days) / 2  /* none counted (raised at home): the sky it is under */
+                : java.util.Arrays.stream(l.astral).sum() >= Life.stageTicks(days) / 2) lockAstral(d);  /* older and still Dormant (a Tonic
+                of Visions, Shane 2026-11-28): the same travel, counted from now, kindles it at any age */
         }
         if (d.stage() == 2 && out) l.biome.merge(Places.category(d.level(), pos), dt, Long::sum);
         int next = Life.stageFor(l.travel, days, STAGE_CAP);

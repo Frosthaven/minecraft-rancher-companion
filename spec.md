@@ -400,6 +400,18 @@ Inventory by stage. Items stay in their slots when the drekki grows.
   - Netherite: diamond barding, a netherite upgrade template and a netherite ingot in a smithing table.
   - Checked against every vanilla 1.21.1 shaped recipe: no overlap with horse armor, wolf armor or anything else.
 
+### Return home and Check out on the drekki screen (Shane, 2026-11-28)
+
+- Return home (replaces Recall from job): on any of its owner's drekki that is out or employed, in one fixed
+  place at the foot of the info well, with Stay and Follow to its right when they show: off its job first if employed, then back to its hatchery (its base); with no hatchery, to No hatchery. A full
+  hatchery refuses it.
+- Check out: on a drekki at its hatchery, in that same place: it comes along; one already out goes home to its own
+  hatchery first.
+- The mood line's buffs gain Home terrain: a house in the eye's color while it stands where its astral belongs.
+- The hatchery roster's rows have an "i" beside the pencil: a popup with the drekki's name, bloodline, a close model,
+  its astral (eye icon, names on hover) and its traits with their tooltips; the slot a Potion of Horizons opened has
+  the drekki screen's emerald.
+
 ### Stay and follow (decided 2026-11-21)
 
 A checked-out drekki follows its owner (the default) or stays. Every stage, pups too.
@@ -858,9 +870,11 @@ row is on the review page listed in `artifacts.md`. Rules, decided 2026-11-04:
     count too. Piglins then treat its owner as if wearing gold.
   - Night Watch (added by the team): kill 5 phantoms. Phantoms cannot spawn within 30 blocks of the drekki
     horizontally, at any height.
-  - Soft Landing (added by the team): learned from taking fall damage. When a player within 10 blocks of the drekki
-    would fall more than 6 blocks, the drekki casts Slow Falling on them. 2-minute cooldown. A fall over 6 blocks
-    the cast misses (the last stretch and the landing arrive in one move) lands with no damage instead.
+  - Soft Landing (added by the team): learned from taking fall damage. When its owner, within 32 blocks across of the
+    drekki at any height (it cannot follow into the sky; was 10 blocks), has fallen more than 6 blocks and is still
+    falling fast with the ground about 5 ticks away, the drekki casts Slow Falling on them (Shane, 2026-11-28: it used
+    to cast at 6 blocks, catching jetpack flyers about to brake). 2-minute cooldown. A fall over 6 blocks the cast
+    misses (the last stretch and the landing arrive in one move) lands with no damage instead.
   - Undertow (added by the team as Deep Sea Diver): learned by running air down to the last bubble (25% each time).
     When a player within 10 blocks across of the drekki (any depth) takes drowning damage, a current lifts them fast to the surface
     like a soul sand bubble column, with Water Breathing while they rise. It cannot pull through a solid ceiling;
@@ -1375,6 +1389,15 @@ These rules replace the ones below where they differ; rare lines and tonics come
 
 ### Pairing and tonics
 
+In structure chests (Shane, 2026-11-28; item/ChestLoot): every Drekki tonic and potion that a recipe makes (today the
+Starlight and Heirloom tonics and the Potions of Distance, Twilight and Horizons; a future one joins once it has a
+recipe, an unbuilt one stays out) can be found in structure chests: a chest roll gains one, picked at random, at 3.6%,
+the rate Iron's Spells 3.16.3 gives its uncommon ink in an ordinary structure chest. A chest is any loot table of chest
+type or with "chest" in its name, so every structure mod's chests count; a Lootr chest rolls for each player. The
+chance, extra or excluded tables and the two in-between potions are data
+(`data/rancher_companion/loot_modifiers/chest_tonics.json`). All five are brewed at the brewing stand and in a heated
+Create Basin (the potions through Create's own brewing of our mixes).
+
 Names (Shane, 2026-11-26): a potion used on a drekki is "Drekki Potion of ...", a tonic "Drekki Tonic of ...".
 
 Decided 2026-11-04. Recipes are proposals.
@@ -1393,6 +1416,13 @@ Decided 2026-11-04. Recipes are proposals.
 | Drekki Tonic of Starlight | brewed: Awkward Potion + amethyst shard (2026-11-26; was crafted) | Parents of different astrals give a child with one eye of each (two-eyed parents with the same pair pass it on without a tonic) |
 | Drekki Tonic of Purity | glass bottle, glow ink sac, diamond | The purity step is +2 tiers instead of +1, so pure takes two generations |
 | Drekki Tonic of Rarity | glass bottle, nether star, echo shard | A rare or ultra rare line takes on the first try (ultra rare is otherwise 1 in 16) |
+| Drekki Tonic of Potential | brewed: Awkward Potion + lapis lazuli (2026-11-28) | After the child's traits are rolled, 2 of them are taken away at random (a kept or breed-only one too) |
+| Drekki Tonic of Visions | brewed: Awkward Potion + eye of ender (2026-11-28) | The child hatches Dormant and kindles its own astral by its travels; a Dormant drekki of any age kindles after half a stage of counted travel |
+| Drekki Tonic of Mind's Eye | brewed: Tonic of Visions + lapis, or Tonic of Potential + eye of ender (2026-11-28) | Visions and Potential together |
+| Drekki Tonic of Unstable Knowledge | brewed: Potion of Horizons + shulker shell (2026-11-28; the End's power) | The child hatches with the Horizons extra slot and all 6 slots filled: its rolled traits, then random ones by rarity (never breed-only) |
+
+Every brewed tonic also brews in a heated Create Basin from the same base fluid and ingredient (Spout and Item Drain too).
+The four unbuilt tonics above (Bloodline, Clean Slate, Purity, Rarity) have no recipe yet and no effect.
 
 ### Rare lines (proposal)
 
@@ -1479,6 +1509,55 @@ The same rules as the rare lines, but the egg takes only one time in sixteen (th
 - Glitch (black body, FF06B5 magenta trim, flickers glitch squares and scanlines in red and magenta): Summit and Sakura
   parents. The hatchery sits at x 19, y 83, any z, in any dimension (1983, an easter egg). Both numbers are
   server config values (`glitch_x`, `glitch_y`) that default to 19 and 83, so a server can move the spot.
+
+### Graveyards, wild tombstones and abandoned stables (Shane, 2026-11-28)
+
+- Two world structures share one spawn slot (spacing 36, separation 10 chunks: one roll per 576 x 576 blocks, about 89% of villages' rolls (34); Shane, 2026-11-28: slightly less common than villages; land biomes: forests, taiga, savanna,
+  plains, meadow, swamp, cherry grove, snowy plains), half each: the **Drekki Graveyard** and the **Abandoned Drekki
+  Stable**. A structure compass (Explorer's Compass) lists just these two names.
+- A Drekki Graveyard is one of six layouts (weights 12/4/6/2/3/1): Lone Grave, Drekki Plot (in our rancher fence),
+  Old Rancher's Rest (a broken stone ring), each plain or hazardous. A plain one has 1 to 2 drekki tombstones (one
+  sure, one either drekki or blank; the Rest a third, blank); a hazardous one 4 stones, 3 to 4 with a drekki,
+  and a single pumpkin as its only hint. Every stone stands on soul soil with soul soil in front.
+- Every graveyard and stable has one loot chest (Lootr turns it into its own per-player chest as the structure generates):
+  its table `rancher_companion:chests/drekki_site` (3 to 6 rancher supplies, 30% one drekki gear piece) plus one whole
+  roll of `minecraft:chests/simple_dungeon` (item/SiteLoot), so what other mods add to dungeon chests turns up there too,
+  and the drekki tonics at their usual chance (Shane, 2026-11-28).
+- A hazardous graveyard and the stable have a short trail of Drekki Footprints, a drekki's old path; a plain graveyard has
+  none (Shane, 2026-11-28: with the pumpkin, the hint that a guardian sleeps there).
+- A found tombstone fills itself on its first tick, its candle lit or not. Only one with a drekki has a name and dates,
+  which is how a player tells them apart (Shane, 2026-11-28): a name from the 1000 pet names, born and died dates (died
+  1995 to 2022, lived 25 to 35 years; the screen shows Born and Died). A blank stone holds no drekki. One with a drekki: a base
+  bloodline of any color and tier (no rare line), any stage, lit eyes of any astral (two different ones 15% of the time; a
+  stable's stray only Solar, Lunar or Deep: never Aero, Underworld or End in the overworld), 3 to 5 traits its eyes can learn,
+  weighted by rarity (10/5/2/1; a stable's stray 1 to 3),
+  never a breed-only one; old barding (wood to gold, worn) 25%, a hat 15%, a satchel 20% or a saddlebag 15%, all dyed
+  in game dye colors main and trim; a lotus planted in front 35%. Never cracked. A blank stone is cracked or whole.
+- A wild drekki's record has no owner. The first player to light its candle (blossom in, on soul soil) claims it, and its
+  ghost rises then; a player who mines it in survival claims it too (lit or not; Shane, 2026-11-28), and the item keeps
+  them as its owner. The rest of the way back is as for a death's tombstone.
+- A tombstone's message (a stone without a drekki) takes formatting codes as names do: the same field, Unlocked Typing's
+  "§" and "?" buttons beside it, shown styled in the item's tooltip and the Jade hover (Shane, 2026-11-28).
+- A tombstone that holds a drekki has an "i" (top right of its screen; Shane, 2026-11-28): the roster's info popup, but the
+  drekki as it was in life (never its ghost's look; the ritual's ghost is unchanged), its eyes as everywhere (two-eyed
+  too), only how many traits it holds (not which), no mood, and a coat the viewer never had as the breeding preview's "?".
+- Revived (any tombstone, found or a death's; Shane, 2026-11-28): it follows its reviver ("<name> has been brought back
+  and is following you") unless they already have a drekki out; then it waits in their roster under No hatchery
+  ("<name> is now available at the hatchery", green, the taming message), to be given a hatchery from any hatchery.
+- A pillager patrol or raid leader killed by a player drops such a tombstone 20% of the time (no gear).
+- Hazardous: the first dig of a hazardous graveyard's soul soil or a tombstone only stirs it ("Something is
+  stirring..." in every player's chat; Shane, 2026-11-28); the next dig wakes its Graveyard Guardian, a hostile Mature
+  Bakeneko (its own entity type, a hostile mob to every mod) with a random diet (bite or fireball), fighting survival
+  players and their drekki. It leaves when it has nobody to fight for 10 s and is never saved with its chunk; the next
+  dig stirs it again and the one after wakes it. Claiming a stone,
+  reviving its drekki or taking its gear never stirs it: only digging does. Slain: 1 to 3 Drekki tonics or potions, 2 to 3 lotus blossoms and 2 to 3 seeds, half the time
+  barding of iron to netherite (dyed); that graveyard never wakes another.
+- An Abandoned Drekki Stable (broken rancher fence, beams, half a shingle roof, bedding, a hay bale, a bench, cobwebs)
+  has one stray drekki, two a fifth of the time: base bloodline, any tier and stage, named from the list, wandering
+  within 7 blocks of its trough. Neutral. Fed its diet, it becomes the feeder's: out with them but staying at its old
+  stable, which it keeps wandering; its home is No hatchery until they give it one (Return home files it there; then
+  Transfer here from a hatchery). The drekki they had out goes home to its own hatchery first.
+- Tombstones and troughs turn with a rotated or mirrored structure or schematic.
 
 ### Tombstone
 

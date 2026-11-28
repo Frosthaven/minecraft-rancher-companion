@@ -300,7 +300,7 @@ public final class RebirthTests {
         t.assertTrue("tomb.not_owner".equals(Rebirth.reclaimWhy(other, be)), "only its owner reclaims it");
         Roster r = Ranch.roster(t.getLevel().getServer());
         Roster.Entry second = r.add(UUID.randomUUID(), p.getUUID(), new net.minecraft.nbt.CompoundTag(), Roster.Where.OUT, null);
-        t.assertTrue("tomb.one_out".equals(Rebirth.reclaimWhy(p, be)), "not while another drekki is with its owner");
+        t.assertTrue(Rebirth.reclaimWhy(p, be) == null, "another drekki with its owner does not stop it (it waits under No hatchery)");
         r.remove(second.id);
         /* its ghost pairing at a hatchery: the blossom stays and Reclaim waits (no breeding lost to a reclaim) */
         Roster.Entry g = r.get(id);
@@ -332,11 +332,13 @@ public final class RebirthTests {
         t.assertTrue(candle(t, be) == TombstoneBlock.Candle.LIT && be.reviveStart() == 0, "it stays lit: no day, nothing to undo it");
         putOut(t, passer, be);
         t.assertTrue(candle(t, be) == TombstoneBlock.Candle.UNLIT, "sneak + empty hand puts it out");
-        /* a message on the decorative one (Shane, 2026-11-26): formatting stripped, 32 characters at most, kept on the item */
+        /* a message on the decorative one (Shane, 2026-11-26; codes kept since 2026-11-28): 32 characters shown at most, its
+           formatting codes kept as names keep them, kept on the item */
         passer.moveTo(net.minecraft.world.phys.Vec3.atCenterOf(pos.east(2)));  /* within reach */
         TombstoneBlockEntity.editMessage(passer, pos, "\u00a7cRest well, old friend. You carried us far and true.");
-        t.assertTrue(be.message().equals("Rest well, old friend. You carri") && be.message().length() == TombstoneBlockEntity.MESSAGE_MAX,
-            "its message, formatting stripped, cut to 32: " + be.message());
+        String shown = dev.frosthaven.ranchercompanion.item.TombstoneItem.styled(be.message()).getString();
+        t.assertTrue(be.message().startsWith("\u00a7c") && shown.equals("Rest well, old friend. You carri") && shown.length() == TombstoneBlockEntity.MESSAGE_MAX,
+            "its message, red, cut to 32 shown: " + be.message());
         ItemStack withMsg = Block.getDrops(t.getLevel().getBlockState(pos), t.getLevel(), pos, be).get(0);
         t.assertTrue(be.message().equals(withMsg.get(dev.frosthaven.ranchercompanion.item.DrekkiData.TOMB_MESSAGE.get())), "mined, its item keeps the message");
         t.assertTrue(t.getLevel().getEntitiesOfClass(DrekkiEntity.class, new net.minecraft.world.phys.AABB(pos).inflate(16), x -> x.ghost()).isEmpty(),
@@ -405,6 +407,40 @@ public final class RebirthTests {
         var drops = Block.getDrops(level.getBlockState(t.absolutePos(front)), level, t.absolutePos(front), null);
         t.assertTrue(drops.size() == 2 && drops.stream().anyMatch(d -> d.is(DrekkiItems.LOTUS_SEEDS.get()) && d.getCount() == 1)
             && drops.stream().anyMatch(d -> d.is(DrekkiItems.LOTUS_BLOSSOM.get()) && d.getCount() == 1), "grown: a seed back and the blossom: " + drops);
+        t.succeed();
+    }
+
+    /** revived while its owner has another drekki out (Shane, 2026-11-28): it does not appear; it waits in the roster under
+     *  No hatchery, alive and whole, Soulflame on, and the one out stays out */
+    @GameTest(template = "floor", timeoutTicks = 60)
+    public static void revivedWithAnotherOutWaitsUnderNoHatchery(GameTestHelper t) {
+        ServerPlayer p = LifeTests.player(t);
+        TombstoneBlockEntity be = fallen(t, p);
+        BlockPos pos = be.getBlockPos();
+        UUID id = be.drekki().getUUID("DrekkiId");
+        blossomIn(be);
+        t.assertTrue(be.light(), "lit");
+        be.setReviveStart(Roster.now(t.getLevel().getServer()) - Rebirth.DAY);
+        be.candle();
+        Roster r = Ranch.roster(t.getLevel().getServer());
+        Roster.Entry other = r.add(UUID.randomUUID(), p.getUUID(), new net.minecraft.nbt.CompoundTag(), Roster.Where.OUT, null);
+        Rebirth.reclaim(p, pos, be);
+        Roster.Entry e = r.get(id);
+        t.assertTrue(e != null && e.where == Roster.Where.NONE && Ranch.liveOf(id) == null, "under No hatchery, not in the world");
+        t.assertTrue(r.out(p.getUUID()) == other, "the one out stays out");
+        t.assertTrue(!Pairing.ghost(e) && !e.save.contains("Health"), "alive, and whole when it next appears");
+        t.assertTrue(!be.hasRecord(), "the stone is spent");
+        /* its gear comes out with a shift-click, barding too */
+        ItemStack found = ItemStack.EMPTY;
+        for (int i = 0; i < 50 && found.isEmpty(); i++) found = dev.frosthaven.ranchercompanion.ranch.Wild.barding(t.getLevel().random);
+        be.items().setItem(1, found);  /* as a found stone holds it: dyed and worn */
+        be.items().setItem(2, new ItemStack(net.minecraft.world.item.Items.STICK));
+        p.setGameMode(net.minecraft.world.level.GameType.SURVIVAL);
+        var menu = new dev.frosthaven.ranchercompanion.block.TombstoneMenu(0, p.getInventory(), pos, true);
+        menu.clicked(1, 0, net.minecraft.world.inventory.ClickType.QUICK_MOVE, p);  /* as a shift-click arrives from the game */
+        menu.clicked(2, 0, net.minecraft.world.inventory.ClickType.QUICK_MOVE, p);
+        t.assertTrue(be.items().isEmpty(), "shift-clicked out: " + be.items().getItem(1) + " " + be.items().getItem(1).getComponents() + ", " + be.items().getItem(2));
+        r.remove(other.id);
         t.succeed();
     }
 }

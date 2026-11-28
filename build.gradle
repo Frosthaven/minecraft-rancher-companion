@@ -93,6 +93,28 @@ neoForge {
             jvmArgument '-Drancher_companion.selftest.sites=true'
             jvmArgument "-Drancher_companion.selftest.hold=${project.findProperty('rancher_hold') ?: '40'}"
         }
+        // Drekki tonics and potions in Lootr chests (client/SelfTestLootr; Lootr in run/mods)
+        selfTestLootr {
+            client()
+            programArguments.addAll '--quickPlaySingleplayer', 'selftest'
+            jvmArgument '-Drancher_companion.selftest=true'
+            jvmArgument '-Drancher_companion.selftest.lootr=true'
+        }
+        // the graveyards, their tombstones and the guardian (client/SelfTestGraves); -Prancher_hold=<ticks> for a watched run
+        selfTestTour {
+            client()
+            programArguments.addAll '--quickPlaySingleplayer', 'selftest'
+            jvmArgument '-Drancher_companion.selftest=true'
+            jvmArgument '-Drancher_companion.selftest.tour=true'
+            jvmArgument "-Drancher_companion.selftest.hold=${project.findProperty('rancher_hold') ?: '40'}"
+        }
+        selfTestGraves {
+            client()
+            programArguments.addAll '--quickPlaySingleplayer', 'selftest'
+            jvmArgument '-Drancher_companion.selftest=true'
+            jvmArgument '-Drancher_companion.selftest.graves=true'
+            jvmArgument "-Drancher_companion.selftest.hold=${project.findProperty('rancher_hold') ?: '40'}"
+        }
         // barding and bags through the real drekki screen (SelfTestTraits.gear)
         selfTestGear {
             client()

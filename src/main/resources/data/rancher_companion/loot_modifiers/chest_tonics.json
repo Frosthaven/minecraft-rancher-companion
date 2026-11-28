@@ -1,0 +1,13 @@
+{
+  "type": "rancher_companion:chest_tonics",
+  "conditions": [
+    {
+      "condition": "rancher_companion:chest_table",
+      "except": [
+        "rancher_companion:chests/drekki_site"
+      ]
+    }
+  ],
+  "chance": 0.036,
+  "in_between_potions": true
+}

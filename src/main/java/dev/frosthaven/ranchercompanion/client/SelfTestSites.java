@@ -124,12 +124,14 @@ final class SelfTestSites {
         quiet("sites_close", 10, SelfTest::close);
 
         /* closed: this hatchery's name with the caret */
+        quiet("cap_sites_closed", 1, () -> Caption.show("Hatchery picker", "The hatchery's title is now a drop-down with a caret. This is the hatchery you stand at."));
         step("sites_closed", 30, () -> useOn(hatch, Direction.NORTH),
             () -> hs() != null && hs().sites() != null && title().equals("Home Stable") && !hs().sites().remote() && hs().sites().places().size() == 4);
         hold("sites_closed");
         step("sites_picker_tip", 10, () -> mouse(hs().spot("picker")),
             () -> hs().shownTip() != null && hs().shownTip().stream().anyMatch(c -> c.getString().equals("Show your other hatcheries")));
         /* open: Home Stable (Here), Drekki Hatchery, North Barn, No hatchery; counts against the cap */
+        quiet("cap_sites_open", 1, () -> Caption.show("Picker open", "Every hatchery you own, plus No hatchery while any drekki are there. The pencil renames a hatchery."));
         step("sites_open", 15, () -> { hs().press("picker"); mouse(hs().spot("site2")); }, () -> {
             var ps = hs().sites().places();
             return hs().pickerOpen() && ps.get(0).here() && ps.get(0).name().getString().equals("Home Stable") && ps.get(1).name().getString().equals("Drekki Hatchery")
@@ -141,6 +143,7 @@ final class SelfTestSites {
         hold("sites_pencil_tip");
 
         /* North Barn: only its drekki; Transfer here instead of Check out and Check in; Release is its own */
+        quiet("cap_sites_barn", 1, () -> Caption.show("Another hatchery", "Its own roster, only its drekki. Check in and Check out become Transfer drekki here."));
         step("sites_barn", 20, () -> { away(); hs().press("site" + placeOf("North Barn")); },
             () -> title().equals("North Barn") && hs().sites().remote() && hs().view().rows().size() == 3 && !hs().pickerOpen());
         hold("sites_barn");
@@ -148,14 +151,17 @@ final class SelfTestSites {
             () -> hs().shownTip() == null);
         hold("sites_barn_transfer_ready");
         /* no Breeding tab for another place: it stays on the Roster, and says why */
+        quiet("cap_sites_barn_no_breeding", 1, () -> Caption.show("No remote breeding", "Another hatchery's Breeding tab is shut: breed at that hatchery."));
         step("sites_barn_no_breeding", 15, () -> { away(); hs().press("tab_breeding"); mouse(hs().spot("tab_breeding")); },
             () -> !hs().getMenu().breeding && hs().shownTip() != null && hs().shownTip().stream().anyMatch(c -> c.getString().equals("Breed at that hatchery")));
         hold("sites_barn_no_breeding");
+        quiet("cap_sites_transfer", 1, () -> Caption.show("Transfer drekki here", "The drekki moves to the hatchery you stand at (refused when it holds 20)."));
         stepUntil("sites_transfer", 20, 5, () -> { away(); hs().press("row" + rowOf("Cinder")); hs().press("transfer"); },
             () -> hs().view().rows().size() == 2 && rowOf("Cinder") < 0 && hs().sites().places().get(0).count() == 4);
         hold("sites_transfer");
 
         /* the far, unnamed hatchery: its egg is shown and cannot be taken from here */
+        quiet("cap_sites_far", 1, () -> Caption.show("A far hatchery", "Shown from its saved copy without loading it. Its egg cannot be touched from here."));
         step("sites_far", 20, () -> pick("Drekki Hatchery"),
             () -> hs().sites().remote() && !hs().view().egg().isEmpty() && hs().view().rows().size() == 2
                 && !hs().getMenu().slots.get(HatcheryMenu.NEST).isActive());
@@ -164,6 +170,7 @@ final class SelfTestSites {
         hold("sites_far");
 
         /* No hatchery: Gale, brought here */
+        quiet("cap_sites_none", 1, () -> Caption.show("No hatchery", "Drekki with no home. Transfer here gives them this one."));
         step("sites_none", 20, () -> { away(); pick("No hatchery"); },
             () -> title().equals("No hatchery") && hs().view().rows().size() == 1 && hs().view().rows().get(0).where() == HatcheryView.NO_HATCHERY);
         hold("sites_none");
@@ -173,6 +180,7 @@ final class SelfTestSites {
 
         /* an unnamed drekki gets a name in the popup, no name tag; codes as Unlocked Typing's buttons give them */
         boolean ut = net.neoforged.fml.ModList.get().isLoaded("unlocked_typing");
+        quiet("cap_sites_name_popup", 1, () -> Caption.show("Name a drekki", "The pencil names an unnamed drekki without a name tag. Unlocked Typing's buttons: copy the section sign, list the codes."));
         step("sites_name_popup", 15, () -> { int i = unnamedRow(); mouse(hs().spot("pen" + i)); hs().press("pen" + i); away(); hs().type("\u00a76Bis\u00a7lcuit"); },
             () -> hs().naming() && hs().formatButtonsShown() == ut);
         hold("sites_name_popup");
@@ -181,6 +189,7 @@ final class SelfTestSites {
             hold("sites_name_codes");
             quiet("sites_name_codes_close", 10, () -> { hs().press("format_help"); away(); });
         }
+        quiet("cap_sites_named", 1, () -> Caption.show("Formatted names", "Colour and style codes show in the roster and the picker."));
         stepUntil("sites_named", 20, 5, () -> hs().enter(), () -> {
             if (hs().naming() || rowOf("Biscuit") < 0) return false;
             Component n = hs().view().rows().get(rowOf("Biscuit")).name();
@@ -188,11 +197,13 @@ final class SelfTestSites {
         });
         hold("sites_named");
         /* a name in colors opens with its codes, to change it */
+        quiet("cap_sites_rename_popup", 1, () -> Caption.show("Rename", "Named drekki can be renamed the same way."));
         step("sites_rename_popup", 15, () -> { int i = rowOf("Ashford"); mouse(hs().spot("pen" + i)); hs().press("pen" + i); away(); }, () -> hs().naming());
         hold("sites_rename_popup");
         step("sites_rename_cancel", 10, () -> hs().keyPressed(org.lwjgl.glfw.GLFW.GLFW_KEY_ESCAPE, 0, 0), () -> !hs().naming() && rowOf("Ashford") >= 0);
 
         /* a hatchery's name, from its pencil in the picker */
+        quiet("cap_sites_hatchery_popup", 1, () -> Caption.show("Rename a hatchery", "From the picker's pencil, with the same code buttons."));
         step("sites_hatchery_popup", 15, () -> { hs().press("picker"); hs().press("sitepen" + placeOf("Drekki Hatchery")); hs().type("\u00a7bFar \u00a7nPasture"); },
             () -> hs().naming() && !hs().pickerOpen());
         hold("sites_hatchery_popup");

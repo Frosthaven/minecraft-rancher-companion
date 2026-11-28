@@ -293,4 +293,53 @@ public final class PairingTests {
         for (Roster.Entry e : r.of(p.getUUID())) Ranch.act(p, h, Ranch.Action.RELEASE, e.id);
         t.succeed();
     }
+
+    /** the Tonics of Potential, Visions and Mind's Eye (Shane, 2026-11-28): Potential takes 2 of the rolled traits at random
+     *  (a breed-only one too), Visions lays a Dormant egg, Mind's Eye both; a Dormant drekki of any age still kindles */
+    @GameTest(template = "floor", timeoutTicks = 60)
+    public static void potentialVisionsAndMindsEye(GameTestHelper t) {
+        var potential = new net.minecraft.world.item.ItemStack(dev.frosthaven.ranchercompanion.item.DrekkiItems.TONICS.get(6).get());
+        var visions = new net.minecraft.world.item.ItemStack(dev.frosthaven.ranchercompanion.item.DrekkiItems.TONICS.get(7).get());
+        var mindsEye = new net.minecraft.world.item.ItemStack(dev.frosthaven.ranchercompanion.item.DrekkiItems.TONICS.get(8).get());
+        var rnd = t.getLevel().random;
+        List<String> rolled = List.of("hearty", "night_watch", "spirit_veil", "downstream");
+        t.assertTrue(Pairing.lessened(rolled, potential, rnd).size() == 2 && Pairing.lessened(rolled, mindsEye, rnd).size() == 2, "Potential and Mind's Eye: 2 fewer");
+        t.assertTrue(Pairing.lessened(List.of("hearty"), potential, rnd).isEmpty(), "never below none");
+        t.assertTrue(Pairing.lessened(rolled, visions, rnd).equals(rolled), "Visions leaves the traits");
+        boolean veilGoes = false;
+        for (int i = 0; i < 200 && !veilGoes; i++) veilGoes = !Pairing.lessened(rolled, potential, rnd).contains("spirit_veil");
+        t.assertTrue(veilGoes, "a breed-only trait can be taken too");
+
+        BlockPos h = stable(t);
+        ServerPlayer p = player(t);
+        Roster.Entry a = mature(t, p, h, 8, 0, "hearty", "night_watch", "open_road", "downstream", "duck_cover");
+        Roster.Entry b = mature(t, p, h, 9, 0, "hearty", "night_watch", "open_road", "downstream", "duck_cover");
+        Ranch.act(p, h, Ranch.Action.PAIR, a.id, b.id);
+        HatcheryBlockEntity be = be(t, h);
+        be.startBreeding(be.breedA(), be.breedB(), be.breedStart(), mindsEye);
+        dayPasses(t, h, a, b);
+        var bred = be.egg().get(DrekkiData.BRED.get());
+        if (bred == null) throw new GameTestAssertException("no bred egg");
+        int traits = bred.getList("Traits", 8).size();
+        t.assertTrue(bred.getInt("Astral") == Astral.DORMANT && !bred.contains("Astral2"), "Mind's Eye: a Dormant egg");
+        t.assertTrue(traits <= 3, "and at most 5 - 2 traits: " + traits);
+
+        /* Unstable Knowledge: the Horizons slot from the hatch and six traits, the rolled ones kept */
+        var unstable = new net.minecraft.world.item.ItemStack(dev.frosthaven.ranchercompanion.item.DrekkiItems.TONICS.get(9).get());
+        List<String> six = Pairing.lessened(List.of("hearty", "night_watch"), unstable, rnd);
+        t.assertTrue(six.size() == 6 && six.containsAll(List.of("hearty", "night_watch")) && !six.contains("spirit_veil") && new java.util.HashSet<>(six).size() == 6,
+            "six different traits, the rolled ones kept, no breed-only one: " + six);
+        be.takeEgg();
+        for (Roster.Entry e : new Roster.Entry[]{a, b}) e.restUntil = 0;
+        Ranch.act(p, h, Ranch.Action.PAIR, a.id, b.id);
+        be.startBreeding(be.breedA(), be.breedB(), be.breedStart(), unstable);
+        dayPasses(t, h, a, b);
+        var egg = be.egg().get(DrekkiData.BRED.get());
+        t.assertTrue(egg != null && egg.getBoolean("Horizons") && egg.getList("Traits", 8).size() == 6, "the egg: the extra slot and six traits");
+        var child = RancherCompanion.DREKKI.get().create(t.getLevel());
+        Pairing.hatchBred(child, egg, rnd);
+        t.assertTrue(child.life.horizons && child.life.traits.size() == 6, "the hatchling: six traits, its sixth slot open");
+        child.discard();
+        t.succeed();
+    }
 }

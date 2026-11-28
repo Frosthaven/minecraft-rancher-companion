@@ -1,0 +1,7 @@
+{
+  "variants": {
+    "": {
+      "model": "rancher_companion:block/unstable_knowledge_tonic"
+    }
+  }
+}

@@ -159,9 +159,10 @@ final class RosterTab {
             int x = L + LIST_X, y = T + LIST_Y + i * ROW_H;
             s.rowBox(g, x, y, LIST_W, r.id().equals(s.selected), Art.in(mx, my, x, y, LIST_W, ROW_H - 1));
             s.portrait(g, r, x + 1, y);
-            Art.name(g, font, r.name(), x + 22, y + 2, LIST_W - 22 - 14, Art.THREAD);
+            Art.name(g, font, r.name(), x + 22, y + 2, LIST_W - 22 - 26, Art.THREAD);
             g.drawString(font, where(r), x + 22, y + 11, r.breeding() ? HatcheryScreen.BREEDING : r.rest() > 0 ? HatcheryScreen.REST : r.where() == HatcheryView.HERE ? Art.GLOW : Art.DIM, false);
-            if (s.sites != null) pen(g, r, x + LIST_W - 12, y + 2, mx, my);
+            if (s.sites != null) pen(g, r, x + LIST_W - 24, y + 2, mx, my);
+            infoButton(g, x + LIST_W - 12, y + 2, mx, my);
         }
         s.knob(g, L + 217, T + LIST_Y, rows.size(), scroll);
     }
@@ -171,6 +172,13 @@ final class RosterTab {
         boolean hover = Art.in(mx, my, x - 1, y - 1, 10, 10), bare = unnamed(r);
         Art.pencil(g, x, y, hover ? Art.GLOW : bare ? Art.THREAD : Art.DIM);
         if (hover) s.tip = List.of(Component.translatable(bare ? "screen.rancher_companion.name_drekki" : "screen.rancher_companion.rename_drekki"));
+    }
+
+    /** a row's "i": its info popup (traits, astral, a close model) */
+    private void infoButton(GuiGraphics g, int x, int y, int mx, int my) {
+        boolean hover = Art.in(mx, my, x - 1, y - 1, 10, 10);
+        Art.info(g, x, y, hover ? Art.GLOW : Art.DIM);
+        if (hover) s.tip = List.of(Component.translatable("screen.rancher_companion.info.tip"));
     }
 
     /** the roster column: breeding, or how long it rests after a pairing, else where it is */
@@ -197,7 +205,8 @@ final class RosterTab {
             int x = L + LIST_X, y = T + LIST_Y + i * ROW_H;
             if (!Art.in(mx, my, x, y, LIST_W, ROW_H - 1)) continue;
             Row r = rows.get(i + scroll);
-            if (s.sites != null && Art.in(mx, my, x + LIST_W - 14, y, 14, 12)) { name(r, x, y); return true; }
+            if (Art.in(mx, my, x + LIST_W - 13, y, 13, 12)) { s.info = new DrekkiInfo(s, r); HatcheryScreen.click(); return true; }
+            if (s.sites != null && Art.in(mx, my, x + LIST_W - 25, y, 12, 12)) { name(r, x, y); return true; }
             s.selected = r.id();
             return true;
         }

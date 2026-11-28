@@ -176,10 +176,13 @@ public final class Traits {
     public static DrekkiEntity ready(Entity e, Trait t) { return ready(e, t, false); }
 
     /** flat: 10 blocks across, at any depth (Undertow: a drekki floats at the surface while its owner dives) */
-    public static DrekkiEntity ready(Entity e, Trait t, boolean flat) {
+    public static DrekkiEntity ready(Entity e, Trait t, boolean flat) { return ready(e, t, RANGE, flat); }
+
+    /** within this range (Soft Landing reaches farther: its drekki is on the ground under a long fall) */
+    public static DrekkiEntity ready(Entity e, Trait t, double range, boolean flat) {
         for (DrekkiEntity d : holders(t)) {
             double dx = d.getX() - e.getX(), dz = d.getZ() - e.getZ();
-            boolean near = flat ? dx * dx + dz * dz <= RANGE * RANGE : d.distanceToSqr(e) <= RANGE * RANGE;
+            boolean near = flat ? dx * dx + dz * dz <= range * range : d.distanceToSqr(e) <= range * range;
             if (d.level() == e.level() && d.isAlive() && near && helps(d, e) && d.life.cooldowns.getOrDefault(t.id, Long.MIN_VALUE) <= Vitals.now(d)) return d;
         }
         return null;

@@ -37,7 +37,11 @@ public final class TonicFluids {
     /** the Potion of Horizons as a fluid (Shane, 2026-11-26): Create's brewing and Item Drain give this, not Create's
      *  potion fluid (mixin/CreatePotionFluidMixin); the teal at the bottom of its bottle */
     public static final Tonic HORIZONS = tonic("horizons", 0xFF2A9A86);
-    public static final java.util.List<Tonic> ALL = java.util.List.of(STARLIGHT, HEIRLOOM, HORIZONS);
+    public static final Tonic POTENTIAL = tonic("potential_tonic", 0xFF70D040);  /* the green in its bottle (Shane, 2026-11-28) */
+    public static final Tonic VISIONS = tonic("visions_tonic", 0xFF3A6AE0);  /* the deep blue */
+    public static final Tonic MINDS_EYE = tonic("minds_eye_tonic", 0xFFF08A30);  /* the amber */
+    public static final Tonic UNSTABLE = tonic("unstable_knowledge_tonic", 0xFFC8B8F0);  /* the End's pale lavender */
+    public static final java.util.List<Tonic> ALL = java.util.List.of(STARLIGHT, HEIRLOOM, HORIZONS, POTENTIAL, VISIONS, MINDS_EYE, UNSTABLE);
 
     private static Tonic tonic(String name, int color) {
         /* as haven-compat's Bleach (water-like, no new sources), without its harm: a tonic neither hurts nor nauseates */

@@ -1,0 +1,12 @@
+{
+  "type": "rancher_companion:leader_tombstone",
+  "conditions": [
+    {
+      "condition": "rancher_companion:raid_leader"
+    },
+    {
+      "condition": "minecraft:killed_by_player"
+    }
+  ],
+  "chance": 0.2
+}

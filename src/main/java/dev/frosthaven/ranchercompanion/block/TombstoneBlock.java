@@ -66,6 +66,10 @@ public final class TombstoneBlock extends BaseEntityBlock {
     }
 
     @Override protected MapCodec<? extends BaseEntityBlock> codec() { return CODEC; }
+
+    /** a turned or mirrored structure or schematic turns it too (a graveyard's stones face their soul soil) */
+    @Override protected BlockState rotate(BlockState s, net.minecraft.world.level.block.Rotation r) { return s.setValue(FACING, r.rotate(s.getValue(FACING))); }
+    @Override protected BlockState mirror(BlockState s, net.minecraft.world.level.block.Mirror m) { return s.rotate(m.getRotation(s.getValue(FACING))); }
     @Override protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> b) { b.add(FACING, CANDLE, CRACKED); }
     @Override protected RenderShape getRenderShape(BlockState state) { return RenderShape.MODEL; }
     @Override public BlockEntity newBlockEntity(BlockPos pos, BlockState state) { return new TombstoneBlockEntity(pos, state); }
@@ -116,6 +120,7 @@ public final class TombstoneBlock extends BaseEntityBlock {
             else {
                 String why = dev.frosthaven.ranchercompanion.ranch.Rebirth.lightWhy(sp, be);
                 if (why != null) dev.frosthaven.ranchercompanion.ranch.Ranch.say(sp, why);
+                if (why == null && be.recordOwner() == null) be.claim(sp);  /* a wild drekki: the first to light its candle claims it */
                 lit = why == null && be.light();
             }
             if (lit) {
@@ -142,7 +147,9 @@ public final class TombstoneBlock extends BaseEntityBlock {
         if (!level.isClientSide && player instanceof ServerPlayer sp && level.getBlockEntity(pos) instanceof TombstoneBlockEntity be)
         {
             boolean owner = dev.frosthaven.ranchercompanion.ranch.Rebirth.owner(sp, be);
-            sp.openMenu(new SimpleMenuProvider((id, inv, p) -> new TombstoneMenu(id, inv, pos, owner), TombstoneMenu.title(be)), buf -> { buf.writeBlockPos(pos); buf.writeBoolean(owner); });
+            long coats = dev.frosthaven.ranchercompanion.ranch.Ranch.roster(sp.server).coats(sp.getUUID());
+            sp.openMenu(new SimpleMenuProvider((id, inv, p) -> new TombstoneMenu(id, inv, pos, owner, coats), TombstoneMenu.title(be)),
+                buf -> { buf.writeBlockPos(pos); buf.writeBoolean(owner); buf.writeLong(coats); });
         }
         return InteractionResult.sidedSuccess(level.isClientSide);
     }
@@ -151,11 +158,13 @@ public final class TombstoneBlock extends BaseEntityBlock {
      *  the tombstone stood (on a lava surface, items there would burn); the onRemove below then finds it empty */
     @Override
     public BlockState playerWillDestroy(Level level, BlockPos pos, BlockState state, Player player) {
-        if (!level.isClientSide && level.getBlockEntity(pos) instanceof TombstoneBlockEntity be)
+        if (!level.isClientSide && level.getBlockEntity(pos) instanceof TombstoneBlockEntity be) {
+            if (player instanceof ServerPlayer sp && !sp.hasInfiniteMaterials()) be.claim(sp, false);  /* a found stone, picked up: theirs */
             for (int i = 0; i < be.items().getContainerSize(); i++) {
                 ItemStack s = be.items().removeItemNoUpdate(i);
                 if (!s.isEmpty()) player.getInventory().placeItemBackInInventory(s);
             }
+        }
         return super.playerWillDestroy(level, pos, state, player);
     }
 

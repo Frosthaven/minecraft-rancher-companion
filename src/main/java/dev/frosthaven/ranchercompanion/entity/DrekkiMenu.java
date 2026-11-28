@@ -116,7 +116,9 @@ public final class DrekkiMenu extends AbstractContainerMenu {
         return copy;
     }
 
-    public static final int LEARN = 3, PASS = 4, BAG = 5, STAY = 6, FOLLOW = 7, RECALL = 8;
+    /** RECALL is Return home (Shane, 2026-11-28; was Recall from job): off a job if it has one, back to its hatchery;
+     *  CHECK_OUT: one at its hatchery comes with its owner (the one out goes home first) */
+    public static final int LEARN = 3, PASS = 4, BAG = 5, STAY = 6, FOLLOW = 7, RECALL = 8, CHECK_OUT = 9;
 
     /** the stance buttons (stage 2 on; spec, Combat), the offer's yes and no, and the bag */
     @Override
@@ -128,9 +130,10 @@ public final class DrekkiMenu extends AbstractContainerMenu {
             BagMenu.open(sp, drekki);
             return true;
         }
-        if (id == RECALL) {  /* employed: off its job, back with its owner (spec, Go here: Employed) */
+        if (id == RECALL || id == CHECK_OUT) {  /* Return home (off its job first if employed), or Check out */
             if (locked() || !(player instanceof net.minecraft.server.level.ServerPlayer sp) || !sp.getUUID().equals(drekki.owner())) return false;
-            Ranch.recallFromJob(sp, drekki);
+            if (id == RECALL) Ranch.returnHome(sp, drekki); else Ranch.checkOutHere(sp, drekki);
+            sp.closeContainer();
             return true;
         }
         if (id == STAY || id == FOLLOW) {  /* every stage; only its owner's checked-out one */

@@ -43,6 +43,9 @@ public final class Pairing {
 
     public static boolean ghost(Entry e) { return life(e).ghost; }
 
+    /** it has had a Potion of Horizons (or hatched with Unstable Knowledge): its last trait slot is the extra one */
+    public static boolean horizons(Entry e) { return life(e).horizons; }
+
     public static int stage(Entry e) {
         DrekkiEntity d = Ranch.liveOf(e.id);
         return d != null ? d.stage() : Math.max(1, e.save.getInt("Stage"));
@@ -126,6 +129,23 @@ public final class Pairing {
 
     public static boolean heirloom(ItemStack tonic) { return tonic.is(DrekkiItems.TONICS.get(1).get()); }
 
+    /** the Tonic of Potential, or Mind's Eye: 2 of the child's rolled traits are taken away at random, any kind */
+    public static boolean potential(ItemStack tonic) { return tonic.is(DrekkiItems.TONICS.get(6).get()) || tonic.is(DrekkiItems.TONICS.get(8).get()); }
+
+    /** the Tonic of Visions, or Mind's Eye: the child hatches Dormant and kindles its eyes by its travels */
+    public static boolean visions(ItemStack tonic) { return tonic.is(DrekkiItems.TONICS.get(7).get()) || tonic.is(DrekkiItems.TONICS.get(8).get()); }
+
+    /** the Tonic of Unstable Knowledge: the child has the Horizons slot from the hatch and all 6 slots filled */
+    public static boolean unstable(ItemStack tonic) { return tonic.is(DrekkiItems.TONICS.get(9).get()); }
+
+    /** the traits after the tonic of Potential's: 2 fewer, picked at random after the roll (so a kept or breed-only one may go) */
+    public static List<String> lessened(List<String> traits, ItemStack tonic, RandomSource rnd) {
+        List<String> out = new ArrayList<>(traits);
+        if (potential(tonic)) for (int i = 0; i < 2 && !out.isEmpty(); i++) out.remove(rnd.nextInt(out.size()));
+        if (unstable(tonic)) Wild.fill(out, 6, rnd);  /* to six, by rarity, never a breed-only one */
+        return out;
+    }
+
     /** its mood band (Life.Band ordinal), from the live drekki, else from its record as the drekki would work it out */
     public static int band(Entry e) {
         if (life(e).ghost) return -1;  /* a ghost has no mood: none counts toward the pairing's score */
@@ -171,11 +191,13 @@ public final class Pairing {
         CompoundTag bred = new CompoundTag();
         bred.putInt("Line", c.line());
         bred.putInt("Horn", c.horn());
-        bred.putInt("Astral", c.astral());
-        if (c.astral2() != 0) bred.putInt("Astral2", c.astral2());
+        boolean dormant = visions(be.breedTonic());  /* Visions: no eyes from the parents, it kindles its own */
+        bred.putInt("Astral", dormant ? Astral.DORMANT : c.astral());
+        if (c.astral2() != 0 && !dormant) bred.putInt("Astral2", c.astral2());
         ListTag t = new ListTag();
-        for (String id : c.traits()) t.add(StringTag.valueOf(id));
+        for (String id : lessened(c.traits(), be.breedTonic(), rnd)) t.add(StringTag.valueOf(id));
         bred.put("Traits", t);
+        if (unstable(be.breedTonic())) bred.putBoolean("Horizons", true);
         bred.putString("A", Ranch.label(ea.save).getString());
         bred.putString("B", Ranch.label(eb.save).getString());
         ItemStack egg = new ItemStack(DrekkiItems.INTRIGUING_EGG.get());
@@ -197,5 +219,6 @@ public final class Pairing {
         d.setLook(1, bred.getInt("Line"), 0, bred.contains("Astral") ? bred.getInt("Astral") : Astral.DORMANT, bred.getInt("Horn"));
         d.setAstral2(bred.getInt("Astral2"));
         for (Tag s : bred.getList("Traits", Tag.TAG_STRING)) d.life.traits.add(s.getAsString());
+        if (bred.getBoolean("Horizons")) d.life.horizons = true;  /* Unstable Knowledge: the extra slot from the hatch */
     }
 }

@@ -41,6 +41,11 @@ public final class SophBags {
     /** the self test's setup: colors, and items into the bag */
     public static void dyeForTest(ItemStack bag, int main, int trim) { BackpackItem.setColors(bag, main, trim); }
 
+    /** its two colors in Sophisticated's own components; -1 leaves that part undyed (Sophisticated's default) */
+    public static void dye(ItemStack bag, int main, int trim) {
+        BackpackItem.setColors(bag, main < 0 ? BackpackItem.DEFAULT_MAIN_COLOR : main, trim < 0 ? BackpackItem.DEFAULT_ACCENT_COLOR : trim);
+    }
+
     /** both colors off: the bag's own leather again */
     public static void undye(ItemStack bag) {
         bag.remove(net.p3pp3rf1y.sophisticatedcore.init.ModCoreDataComponents.MAIN_COLOR.get());

@@ -61,6 +61,14 @@ public class TroughBlock extends BaseEntityBlock {
     @Override
     protected MapCodec<? extends BaseEntityBlock> codec() { return CODEC; }
 
+    /** a turned or mirrored structure or schematic turns it too; mirrored, its left and right ends swap */
+    @Override protected BlockState rotate(BlockState s, net.minecraft.world.level.block.Rotation r) { return s.setValue(FACING, r.rotate(s.getValue(FACING))); }
+    @Override protected BlockState mirror(BlockState s, net.minecraft.world.level.block.Mirror m) {
+        if (m == net.minecraft.world.level.block.Mirror.NONE) return s;
+        BlockState t = s.rotate(m.getRotation(s.getValue(FACING)));
+        return t.setValue(LEFT, s.getValue(RIGHT)).setValue(RIGHT, s.getValue(LEFT));
+    }
+
     @Override
     protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> b) { b.add(FACING, LEFT, RIGHT, DIET, COLOR); }
 

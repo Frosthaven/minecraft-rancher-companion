@@ -24,6 +24,12 @@ public final class DrekkiInteract {
     private DrekkiInteract() {}
 
     static InteractionResult interact(DrekkiEntity d, Player player, InteractionHand hand) {
+        /* an abandoned stable's stray: fed what its diet eats, it becomes the feeder's (Ranch.tameWild) */
+        if (!d.live() && d.wildHome() != null && !d.guardian() && hand == InteractionHand.MAIN_HAND
+            && dev.frosthaven.ranchercompanion.life.Vitals.eats(d, player.getItemInHand(hand))) {
+            if (player instanceof net.minecraft.server.level.ServerPlayer sp) Ranch.tameWild(sp, d, player.getItemInHand(hand));
+            return InteractionResult.sidedSuccess(d.level().isClientSide);
+        }
         if (!d.live()) return null;  /* live() is synched, so the client agrees and swings the arm on a click that does something */
         /* at work a plain click is its job's (Create: a schedule handed over or taken back, a stock keeper's order screen);
            its screen opens on the sneak click (onEntityInteractSpecific) */

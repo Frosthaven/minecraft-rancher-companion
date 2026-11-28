@@ -48,6 +48,12 @@ public final class SelfTest {
     private static final boolean BREED = Boolean.getBoolean("rancher_companion.selftest.breed");
     /** with -Drancher_companion.selftest.sites=true: the hatchery picker, transfers and names (SelfTestSites) */
     private static final boolean SITES = Boolean.getBoolean("rancher_companion.selftest.sites");
+    /** with -Drancher_companion.selftest.lootr=true (and Lootr in run/mods): Drekki tonics and potions in Lootr chests (SelfTestLootr) */
+    private static final boolean LOOTR = Boolean.getBoolean("rancher_companion.selftest.lootr");
+    /** with -Drancher_companion.selftest.graves=true: the graveyards, their tombstones and the hazardous ones' guardian (SelfTestGraves) */
+    private static final boolean GRAVES = Boolean.getBoolean("rancher_companion.selftest.graves");
+    /** with -Drancher_companion.selftest.tour=true: the watched walkthrough of the 0.9.0 work, captioned (SelfTestTour) */
+    private static final boolean TOUR = Boolean.getBoolean("rancher_companion.selftest.tour");
     /** with -Drancher_companion.selftest.rebirth=true: the way back from death (SelfTestRebirth) */
     private static final boolean REBIRTH = Boolean.getBoolean("rancher_companion.selftest.rebirth");
     /** with -Drancher_companion.selftest.basin=true (and Create in run/mods): the tonics brewed in Create's Basin (SelfTestBasin) */
@@ -196,7 +202,7 @@ public final class SelfTest {
         return s != null && s.view().rows().stream().anyMatch(r -> r.where() == where);
     }
 
-    private static void hover(int[] gui) {
+    static void hover(int[] gui) {
         var w = mc().getWindow();
         GLFW.glfwSetCursorPos(w.getWindow(), gui[0] * w.getGuiScale(), gui[1] * w.getGuiScale());
     }
@@ -250,7 +256,10 @@ public final class SelfTest {
         if (UI) { SelfTestTraits.ui(); return; }
         if (HEARTS) { SelfTestTraits.hearts(); return; }
         if (BREED) { SelfTestBreed.steps(hatch); return; }
+        if (TOUR) { SelfTestTour.steps(o, hatch); return; }
         if (SITES) { SelfTestSites.steps(o, hatch); return; }
+        if (LOOTR) { SelfTestLootr.steps(o); return; }
+        if (GRAVES) { SelfTestGraves.steps(o); return; }
         if (REBIRTH) { SelfTestRebirth.steps(hatch); return; }
         if (BASIN) { SelfTestBasin.steps(hatch); return; }
         if (TRAILS) { SelfTestTrails.steps(hatch); return; }

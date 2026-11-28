@@ -187,7 +187,8 @@ public final class DrekkiGoals {
         /** told to stay, it walks nowhere: no chase, no stroll, no trough. It still bites what comes within reach */
         @Override
         public boolean moveTo(net.minecraft.world.level.pathfinder.Path path, double speed) {
-            return !(mob instanceof DrekkiEntity d && d.isStaying()) && super.moveTo(path, speed);
+            return !(mob instanceof DrekkiEntity d && d.isStaying() && d.wildHome() == null) && super.moveTo(path, speed);  /* a tamed stray staying
+                at its old stable still wanders it */
         }
 
         @Override

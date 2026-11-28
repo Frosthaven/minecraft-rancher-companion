@@ -19,6 +19,7 @@ public final class RancherCompanionClient {
             @Override public boolean sprint() { return net.minecraft.client.Minecraft.getInstance().options.keySprint.isDown(); }
         };
         modBus.addListener(EntityRenderersEvent.RegisterRenderers.class, e -> e.registerEntityRenderer(RancherCompanion.DREKKI.get(), DrekkiRenderer::new));
+        modBus.addListener(EntityRenderersEvent.RegisterRenderers.class, e -> e.registerEntityRenderer(RancherCompanion.GUARDIAN.get(), DrekkiRenderer::new));
         /* the ball is its particles (ElementalBall.tick) */
         modBus.addListener(EntityRenderersEvent.RegisterRenderers.class, e -> e.registerEntityRenderer(RancherCompanion.ELEMENTAL_BALL.get(), net.minecraft.client.renderer.entity.NoopRenderer::new));
         modBus.addListener(RegisterColorHandlersEvent.Item.class, BardingColors::register);
@@ -55,6 +56,7 @@ public final class RancherCompanionClient {
         DrekkiDebug.register();
         NeoForge.EVENT_BUS.addListener(ClientTickEvent.Post.class, ShowcaseClient::tick);
         NeoForge.EVENT_BUS.addListener(ClientTickEvent.Post.class, SelfTest::tick);
+        if (SelfTest.ON) Caption.register();
         dev.frosthaven.ranchercompanion.combat.ElementalBall.look = DrekkiParticles::ball;
         if (RideTest.ON) NeoForge.EVENT_BUS.addListener(ClientTickEvent.Post.class, RideTest::tick);
         NeoForge.EVENT_BUS.addListener(ClientTickEvent.Post.class, BlockShowcaseClient::tick);

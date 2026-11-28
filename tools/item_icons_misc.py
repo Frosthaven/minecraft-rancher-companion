@@ -118,6 +118,10 @@ ICONS = {
     "starlight_tonic": _tonic("9a6ae0", "6a40b0", "fff4b0"),
     "purity_tonic": _tonic("50d8e8", "2898b0"),
     "rarity_tonic": _tonic("e050b0", "a02880", "ffffff"),
+    "potential_tonic": _tonic("70d040", "3e8a22", "e8ffd0"),
+    "visions_tonic": _tonic("3a6ae0", "1f3a9a", "fff4b0"),
+    "minds_eye_tonic": _tonic("f08a30", "b0581a", "fff4b0"),
+    "unstable_knowledge_tonic": _tonic("c8b8f0", "7060b0", "ffffff"),
     # the Drekki Whistle: a carved bone (b, B shade, w shine) with an iron band (i, I) on a string loop (s)
     "drekki_whistle": ([
         "................",

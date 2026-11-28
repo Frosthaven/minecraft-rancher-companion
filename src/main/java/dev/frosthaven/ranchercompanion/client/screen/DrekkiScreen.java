@@ -120,8 +120,12 @@ public final class DrekkiScreen extends AbstractContainerScreen<DrekkiMenu> {
         spot("tab_traits", TAB2, 4, TAB_W, TAB_H);
         if (traitsTab) traits(g, d, rx, ry); else details(g, d, rx, ry);
         if (d.stage() >= 2) stances(g, d, rx, ry);
-        if (d.job() > 0) recall(g, d, rx, ry);  /* at work: Recall from job in place of Stay and Follow */
-        else if (d.move() > 0) moves(g, d, rx, ry);
+        /* Return home on any of its owner's drekki that is not at home (off a job first); Check out on one at its hatchery
+           (Shane, 2026-11-28; Recall from job became Return home) */
+        if (!d.ghost()) {
+            if (showsMoves(d)) moves(g, d, rx, ry);
+            homeButton(g, d, d.job() > 0 || d.move() > 0, rx, ry);
+        }
     }
 
     private void tab(GuiGraphics g, int x, boolean traits, int rx, int ry) {
@@ -196,6 +200,15 @@ public final class DrekkiScreen extends AbstractContainerScreen<DrekkiMenu> {
             g.blit(SPR, ix, ty - 1, SX + 10, BUFF_Y, 9, 9);
             if (Art.in(rx, ry, ix, ty - 1, 9, 9)) tip = List.of(Component.translatable("screen.rancher_companion.drekki.kin").withStyle(ChatFormatting.GOLD),
                 Component.translatable("screen.rancher_companion.drekki.kin.desc", d.kin(), Math.round(Life.kinBonus(d.kin()))).withStyle(ChatFormatting.GRAY));
+            ix += 10;
+        }
+        if (d.homeLift()) {  /* Home terrain: where it stands is its astral's own (Shane, 2026-11-28), a house in its eye color */
+            int here = dev.frosthaven.ranchercompanion.life.Places.astral(d.level(), d.blockPosition());
+            int a = d.hasAstral(here) ? here : d.astral();  /* the eye whose ground this is (a two-eyed drekki has two) */
+            Art.house(g, ix, ty - 1, 0xFF000000 | Astral.iris(a));
+            spot("home", ix, ty - 1, 9, 9);
+            if (Art.in(rx, ry, ix, ty - 1, 9, 9)) tip = List.of(Component.translatable("screen.rancher_companion.drekki.home").withStyle(s -> s.withColor(Astral.iris(a))),
+                Component.translatable("screen.rancher_companion.drekki.home.desc").withStyle(ChatFormatting.GRAY));
         }
     }
 
@@ -344,15 +357,21 @@ public final class DrekkiScreen extends AbstractContainerScreen<DrekkiMenu> {
         }
     }
 
-    /** Stay (0) and Follow (1): where each button is, at the right of the stance row */
+    /** the button slots at the foot of the info well, counted from the right: 1 the right-most, 0 next, -1 next */
     private static int moveX(int i) { return INFO_X + INFO_W - (2 - i) * (STANCE + 2) + 2; }
+
+    /** Stay and Follow show on a checked-out drekki that is not at work */
+    private static boolean showsMoves(DrekkiEntity d) { return d.move() > 0 && d.job() == 0 && !d.ghost(); }
+
+    /** Return home or Check out: one fixed place, with Stay (0) and Follow (1) to its right when they show (Shane, 2026-11-28) */
+    private static int homeX(DrekkiEntity d) { return moveX(-1); }
 
     /** Stay and Follow at the foot of the info well, right aligned, every stage of a checked-out drekki (spec, Stay and follow) */
     private void moves(GuiGraphics g, DrekkiEntity d, int rx, int ry) {
         if (d.ghost()) return;  /* nor Stay and Follow */
         int y = WELL_BOTTOM - STANCE - 2;
         for (int i = 0; i < 2; i++) {
-            int x = moveX(i);
+            int x = moveX(i);  /* Return home, then Stay and Follow at the right */
             String key = i == 0 ? "stay" : "follow";
             boolean on = d.isStaying() == (i == 0), over = Art.in(rx, ry, x, y, STANCE, STANCE), hover = over;
             spot(key, x, y, STANCE, STANCE);
@@ -364,17 +383,22 @@ public final class DrekkiScreen extends AbstractContainerScreen<DrekkiMenu> {
         }
     }
 
-    /** Recall from job, right aligned where Stay and Follow are, while it is employed (spec, Go here: Employed); its
-     *  tooltip names the job */
-    private void recall(GuiGraphics g, DrekkiEntity d, int rx, int ry) {
-        int x = moveX(1), y = WELL_BOTTOM - STANCE - 2;
+    /** Return home on a drekki that is out or employed (its tooltip names the job), Check out on one at its hatchery; left
+     *  of Stay and Follow when they show */
+    private void homeButton(GuiGraphics g, DrekkiEntity d, boolean away, int rx, int ry) {
+        int x = homeX(d), y = WELL_BOTTOM - STANCE - 2;
         boolean over = Art.in(rx, ry, x, y, STANCE, STANCE);
-        spot("recall", x, y, STANCE, STANCE);
+        spot(away ? "recall" : "check_out", x, y, STANCE, STANCE);
         g.blit(SPR, x, y, SX + (over ? 2 : 0) * STANCE, STANCE_Y, STANCE, STANCE);
-        g.blit(SPR, x + 3, y + 3, SX + 5 * 8, ICON_Y, 8, 8);
-        if (over) tip = List.of(Component.translatable("move.rancher_companion.recall").withStyle(ChatFormatting.WHITE),
+        g.blit(SPR, x + 3, y + 3, SX + (away ? 5 : 4) * 8, ICON_Y, 8, 8);
+        if (!over) return;
+        if (!away) tip = List.of(Component.translatable("move.rancher_companion.check_out").withStyle(ChatFormatting.WHITE),
+            Component.translatable("move.rancher_companion.check_out.desc").withStyle(ChatFormatting.GRAY));
+        else if (d.job() > 0) tip = List.of(Component.translatable("move.rancher_companion.recall").withStyle(ChatFormatting.WHITE),
             dev.frosthaven.ranchercompanion.ranch.Seats.title(d.job()).copy().withStyle(ChatFormatting.GOLD),
             Component.translatable("move.rancher_companion.recall.desc").withStyle(ChatFormatting.GRAY));
+        else tip = List.of(Component.translatable("move.rancher_companion.recall").withStyle(ChatFormatting.WHITE),
+            Component.translatable("move.rancher_companion.home.desc").withStyle(ChatFormatting.GRAY));
     }
 
     /** a line wrapped inside the info well, as vanilla wraps text: 10 px a row; returns the next y */
@@ -423,8 +447,9 @@ public final class DrekkiScreen extends AbstractContainerScreen<DrekkiMenu> {
                 return true;
             }
         }
-        if (button == 0 && d != null && d.job() > 0 && !d.ghost() && Art.in(rx, ry, moveX(1), WELL_BOTTOM - STANCE - 2, STANCE, STANCE)) {
-            if (minecraft != null && minecraft.gameMode != null) minecraft.gameMode.handleInventoryButtonClick(menu.containerId, DrekkiMenu.RECALL);
+        if (button == 0 && d != null && !d.ghost() && Art.in(rx, ry, homeX(d), WELL_BOTTOM - STANCE - 2, STANCE, STANCE)) {
+            int id = d.job() > 0 || d.move() > 0 ? DrekkiMenu.RECALL : DrekkiMenu.CHECK_OUT;
+            if (minecraft != null && minecraft.gameMode != null) minecraft.gameMode.handleInventoryButtonClick(menu.containerId, id);
             click();
             return true;
         }

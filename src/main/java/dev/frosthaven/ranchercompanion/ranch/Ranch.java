@@ -341,6 +341,8 @@ public final class Ranch {
         if (e == null || !e.owner.equals(p.getUUID())) return;
         if (e.where == Where.HOME && !e.livesAt(home)) { msg(p, "checkout.elsewhere"); return; }
         if (e.where == Where.OUT || e.where == Where.CARRIED) return;
+        /* No hatchery: it must be given one first (Transfer here), then it checks out from there (Shane, 2026-11-28) */
+        if (e.where == Where.NONE) { msg(p, "checkout.no_hatchery", label(e.save)); return; }
         long now = Roster.now(p.server);
         if (e.breeding(now)) { msg(p, "checkout.breeding", label(e.save)); return; }  /* breeding, then resting after it: it stays home */
         int rest = e.restDays(now);
@@ -780,7 +782,7 @@ public final class Ranch {
             r.stay(out, null);
             STAYS.remove(p.getUUID());
             ARRIVALS.remove(p.getUUID());  /* called: it comes now */
-            if (d != null) { d.setStaying(false); d.goHere = null; if (d.isPassenger()) d.stopRiding(); }  /* off its seat or train, to follow */
+            if (d != null) { d.setStaying(false); d.goHere = null; d.setWildHome(null); if (d.isPassenger()) d.stopRiding(); }  /* off its seat or train (or its old stable), to follow */
             if (call && d != null && d.level() == p.level()) {
                 /* the whistle: it walks over when it can. It jumps to them only from more than 20 blocks or with no
                    way to walk there */
@@ -898,6 +900,68 @@ public final class Ranch {
         r.move(e, Where.OUT, null);  /* with its owner again; the move clears the stay spot */
         d.setStaying(false);
         msg(p, "stay.off", label(e.save));
+    }
+
+    /** an abandoned stable's stray fed its diet (Shane, 2026-11-28): it becomes the feeder's, out with them but told to stay
+     *  at its old stable, which it keeps wandering; its home is No hatchery (no base) until they give it one (Return home,
+     *  then Transfer here at a hatchery; or Follow and Check in). The drekki they had out goes home to its own hatchery first */
+    public static void tameWild(ServerPlayer p, DrekkiEntity d, ItemStack food) {
+        if (d.owned() || d.wildHome() == null) return;
+        Roster r = roster(p.server);
+        Entry prev = r.out(p.getUUID());
+        if (prev != null && !sendHome(p, prev)) return;
+        dev.frosthaven.ranchercompanion.life.Vitals.eat(d, food, true);
+        if (!p.getAbilities().instabuild) food.shrink(1);
+        UUID id = UUID.randomUUID();
+        d.bind(p.getUUID(), id, null);
+        d.setWildHome(d.wildHome());  /* tamed: no longer wild to clients, still wandering */
+        Entry e = r.add(id, p.getUUID(), save(d), Where.OUT, null);
+        LIVE.put(id, d);
+        dev.frosthaven.ranchercompanion.trait.Traits.changed();
+        r.stay(e, Roster.at(d.level(), d.blockPosition()));
+        STAYS.put(p.getUUID(), e.stay);
+        d.setStaying(true);
+        ((ServerLevel) d.level()).sendParticles(net.minecraft.core.particles.ParticleTypes.HEART, d.getX(), d.getY() + d.getBbHeight(), d.getZ(), 8, 0.4, 0.3, 0.4, 0.02);
+        /* in chat, green (Shane, 2026-11-28): it shows in the hatchery's roster (No hatchery) from now on */
+        p.sendSystemMessage(Component.translatable("message.rancher_companion.tame.done", label(e.save)).withStyle(net.minecraft.ChatFormatting.GREEN));
+    }
+
+    /** the drekki screen's Return home (Shane, 2026-11-28): any of the owner's drekki that is not at home (with them, in a
+     *  carrier, employed) goes back to its hatchery (its base), off its job first; with no hatchery, to No hatchery. A full
+     *  hatchery takes it not. syncHatchery puts it in the world there once that ground is loaded */
+    public static boolean returnHome(ServerPlayer p, DrekkiEntity d) {
+        Entry e = d.drekkiId() == null ? null : roster(p.server).get(d.drekkiId());
+        return e != null && e.owner.equals(p.getUUID()) && sendHome(p, e);
+    }
+
+    static boolean sendHome(ServerPlayer p, Entry e) {
+        Roster r = roster(p.server);
+        if (e.where != Where.OUT && e.where != Where.CARRIED && e.where != Where.WORK) return false;
+        GlobalPos to = e.base;
+        if (to != null && r.at(to).size() >= HatcheryBlockEntity.CAP) { msg(p, "hatchery.full"); return false; }
+        DrekkiEntity d = live(e.id);
+        if (e.where == Where.WORK) {  /* off its job: the train's schedule back to its owner, off its seat */
+            Seats.get().returnTools(p, e.workplace != null ? e.workplace : d != null ? Seats.get().workplace(d) : null, d != null ? d.getUUID() : null);
+            if (d != null) { if (d.isPassenger()) d.stopRiding(); d.setJob(0); d.goHere = null; }
+        }
+        if (e.where == Where.CARRIED) { ItemStack c = carrierOf(p, e); if (c != null) clearCarrier(c); }
+        if (d != null) { d.setWildHome(null); r.snapshot(e, save(d)); poof((ServerLevel) d.level(), d.getX(), d.getY(), d.getZ()); d.discard(); }  /* home: no longer its old stable's */
+        r.move(e, to != null ? Where.HOME : Where.NONE, to);
+        if (to != null) msg(p, "home.sent", label(e.save), dev.frosthaven.ranchercompanion.ranch.Sites.hatcheryName(p.server, to));
+        else msg(p, "home.none", label(e.save));
+        return true;
+    }
+
+    /** the drekki screen's Check out on one at its hatchery: the one out (if any) goes home to its own hatchery first,
+     *  then this one comes along (as the hatchery's Check out, with its rest and breeding rules) */
+    public static void checkOutHere(ServerPlayer p, DrekkiEntity d) {
+        Roster r = roster(p.server);
+        Entry e = d.drekkiId() == null ? null : r.get(d.drekkiId());
+        if (e == null || !e.owner.equals(p.getUUID()) || e.where != Where.HOME || e.home == null) return;
+        if (!e.home.dimension().equals(p.level().dimension())) return;
+        Entry prev = r.out(p.getUUID());
+        if (prev != null && prev != e && !sendHome(p, prev)) return;
+        checkOut(p, e.home.pos(), e.id);
     }
 
     /** the hatchery screen's Check in on an employed drekki: off its job, home here */

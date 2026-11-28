@@ -94,6 +94,26 @@ public final class Art {
             }
     }
 
+    /** a house, 9 x 9 (the Home terrain buff): R its roof, W its walls, D the door in shade */
+    private static final String[] HOUSE = {"....R....", "...RRR...", "..RRRRR..", ".RRRRRRR.", "RRRRRRRRR", ".WWWWWWW.", ".WWWDWWW.", ".WWWDWWW.", ".WWWDWWW."};
+
+    static void house(GuiGraphics g, int x, int y, int color) {
+        int shade = 0xFF000000 | dev.frosthaven.ranchercompanion.look.Palette.shade(color & 0xFFFFFF, -.45);
+        int wall = 0xFF000000 | dev.frosthaven.ranchercompanion.look.Palette.shade(color & 0xFFFFFF, -.2);
+        for (int r = 0; r < 9; r++)
+            for (int c = 0; c < 9; c++) {
+                char ch = HOUSE[r].charAt(c);
+                if (ch != '.') g.fill(x + c, y + r, x + c + 1, y + r + 1, ch == 'R' ? color : ch == 'W' ? wall : shade);
+            }
+    }
+
+    /** an "i" glyph, 8 x 8 (a roster row's info) */
+    private static final String[] INFO = {"...XX...", "...XX...", "........", "..XXX...", "...XX...", "...XX...", "...XX...", "..XXXX.."};
+
+    static void info(GuiGraphics g, int x, int y, int color) {
+        for (int r = 0; r < 8; r++) for (int c = 0; c < 8; c++) if (INFO[r].charAt(c) == 'X') g.fill(x + c, y + r, x + c + 1, y + r + 1, color);
+    }
+
     /** a drop-down's caret, 5 x 3: pointing down while closed, up while open */
     static void caret(GuiGraphics g, int x, int y, boolean up, int color) {
         for (int r = 0; r < 3; r++) {

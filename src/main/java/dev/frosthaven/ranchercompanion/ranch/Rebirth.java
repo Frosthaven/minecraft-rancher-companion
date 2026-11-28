@@ -30,7 +30,8 @@ public final class Rebirth {
 
     public static final long DAY = Roster.DAY;
 
-    public static boolean owner(Player p, TombstoneBlockEntity be) { return be.hasRecord() && p.getUUID().equals(be.recordOwner()); }
+    /** its owner, or anyone while it is a wild drekki nobody has claimed yet (spec, Tombstone: wild tombstones) */
+    public static boolean owner(Player p, TombstoneBlockEntity be) { return be.hasRecord() && (be.recordOwner() == null || p.getUUID().equals(be.recordOwner())); }
 
     /** the meter, 0 to 1 (0 with no blossom) */
     public static float progress(TombstoneBlockEntity be, long now) {
@@ -76,8 +77,7 @@ public final class Rebirth {
         if (be.reviveStart() == 0) return "tomb.not_lit";
         if (progress(be, Roster.now(p.server)) < 1) return "tomb.not_ready";
         if (breeding(p.server, be)) return "tomb.ghost_breeding";
-        if (Ranch.roster(p.server).out(p.getUUID()) != null) return "tomb.one_out";
-        return null;
+        return null;  /* one already out: the revived one waits under No hatchery instead (reclaim) */
     }
 
     /** the record with its life's ghost flag set */
@@ -150,10 +150,21 @@ public final class Rebirth {
         DrekkiEntity ghost = Ranch.liveOf(id);
         CompoundTag save = withGhost(ghost != null ? Ranch.save(ghost) : e != null ? e.save : rec, false);
         if (ghost != null) ghost.discard();
-        if (e == null) e = r.add(id, p.getUUID(), save, Where.OUT, null);
+        /* it follows its reviver when they have none out; else it waits in the roster under No hatchery, to be given a
+           hatchery from any hatchery's picker (Shane, 2026-11-28: wild, graveyard or at base alike) */
+        boolean follows = r.out(p.getUUID()) == null;
+        if (!follows) {
+            Life l = new Life();
+            if (save.contains("Life")) LifeTag.load(l, save.getCompound("Life"));
+            l.soulflameUntil = Roster.now(p.server) + Life.SOULFLAME;
+            save.put("Life", LifeTag.save(l));
+            save.remove("Health");  /* whole again when it next appears */
+            if (e == null) e = r.add(id, p.getUUID(), save, Where.NONE, null);
+            else { r.snapshot(e, save); r.move(e, Where.NONE, null); }
+        } else if (e == null) e = r.add(id, p.getUUID(), save, Where.OUT, null);
         else { r.snapshot(e, save); r.move(e, Where.OUT, null); }
-        BlockPos at = new Ground(level).place(p.blockPosition(), Math.max(1, save.getInt("Stage")));
-        DrekkiEntity d = Ranch.spawn(level, e, at != null ? at : p.blockPosition(), null);
+        BlockPos at = follows ? new Ground(level).place(p.blockPosition(), Math.max(1, save.getInt("Stage"))) : null;
+        DrekkiEntity d = follows ? Ranch.spawn(level, e, at != null ? at : p.blockPosition(), null) : null;
         if (d != null) {  /* its save already says alive (withGhost): no ghostChanged here, which re-syncs an entity not yet added */
             d.life.ghost = false;
             d.life.soulflameUntil = Roster.now(p.server) + Life.SOULFLAME;  /* Soulflame: its mood two bands down for a day */
@@ -171,6 +182,8 @@ public final class Rebirth {
         }
         level.sendParticles(ParticleTypes.END_ROD, p.getX(), p.getY() + 1, p.getZ(), 30, 0.5, 0.6, 0.5, 0.04);
         level.playSound(null, p.blockPosition(), SoundEvents.TOTEM_USE, SoundSource.PLAYERS, 0.6f, 1.2f);
-        p.sendSystemMessage(Component.translatable("message.rancher_companion.tomb.reclaimed", Ranch.label(e.save)).withStyle(ChatFormatting.GOLD));
+        /* in chat, green (Shane, 2026-11-28): with them, or waiting in the roster (the taming message) */
+        p.sendSystemMessage(Component.translatable(follows ? "message.rancher_companion.tomb.reclaimed" : "message.rancher_companion.tame.done",
+            Ranch.label(e.save)).withStyle(ChatFormatting.GREEN));
     }
 }

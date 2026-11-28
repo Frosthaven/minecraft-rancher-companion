@@ -27,6 +27,7 @@ public final class CombatGoals {
     static final double AGGRO = 10, LEASH = 16, ORDER = 32;
 
     public static boolean fights(DrekkiEntity d) {
+        if (d.guardian()) return !d.life.ghost && !d.isVehicle();  /* a graveyard's guardian: always (ranch/Guardians) */
         return d.owned() && d.stage() >= 2 && !d.life.ghost && !d.isVehicle() && (d.life.stance != Life.Stance.PASSIVE || order(d) != null) && !d.isSleepingLoop() && !d.calm();
     }
 
@@ -46,6 +47,7 @@ public final class CombatGoals {
     /** a fair target: alive, not itself, its owner, the owner's pets or drekki; no creepers; players only with PvP on */
     public static boolean fair(DrekkiEntity d, LivingEntity t) {
         if (t == null || !t.isAlive() || t == d || t instanceof Creeper || t.isInvulnerable()) return false;
+        if (d.guardian()) return t instanceof Player p ? !p.isCreative() && !p.isSpectator() : t instanceof DrekkiEntity o && o.owned();  /* a guardian: players, PvP or not, and their drekki */
         var owner = d.owner();
         if (owner != null && owner.equals(t.getUUID())) return false;
         if (t instanceof DrekkiEntity o && owner != null && owner.equals(o.owner())) return false;
@@ -84,6 +86,12 @@ public final class CombatGoals {
             if (o != null) return o == cur ? null : o;  /* an attack order: that mob, nothing else */
             if (cur != null && fair(d, cur) && cur.distanceToSqr(d) <= LEASH * LEASH) return null;  /* keeps its fight */
             d.setTarget(null);
+            if (d.guardian()) {  /* the nearest player it may fight */
+                Player near = d.level().getNearestPlayer(d.getX(), d.getY(), d.getZ(), LEASH, e -> e instanceof LivingEntity l && fair(d, l));
+                if (near != null) return near;
+                LivingEntity hit = d.getLastHurtByMob();  /* else what hits it: a player's drekki */
+                return hit != null && fair(d, hit) && d.tickCount - d.getLastHurtByMobTimestamp() < 200 ? hit : null;
+            }
             Player owner = d.ownerPlayer();
             /* only hits since it last left Passive count: it starts fresh (DrekkiEntity.setStance) */
             if (d.getLastHurtByMob() != null && fair(d, d.getLastHurtByMob()) && d.tickCount - d.getLastHurtByMobTimestamp() < 200

@@ -124,19 +124,40 @@ public final class Effects {
                 if (d != null) { p.setTicksFrozen(0); THAWED.put(p.getUUID(), now + 100); Traits.cool(d, Trait.HUDDLE_UP); }
             }
         }
-        /* Soft Landing: falling more than 6 blocks, Slow Falling; 2 minutes */
-        if (p.fallDistance > 6 && !p.onGround() && !p.isFallFlying() && !p.getAbilities().flying && !p.hasEffect(MobEffects.SLOW_FALLING) && !p.isInWater()) {
-            DrekkiEntity d = Traits.ready(p, Trait.SOFT_LANDING);
+        /* Soft Landing: Slow Falling; 2 minutes. Only when the landing is near (Shane, 2026-11-28: it caught jetpack flyers who
+           were about to save themselves): more than 6 blocks fallen, still falling fast, and the ground within about 5 ticks
+           of this fall. A jetpack's burn before then slows the fall and leaves the trait ready. Its drekki may be anywhere within
+           32 blocks across, at any height (it cannot follow into the sky) */
+        double y0 = LAST_Y.getOrDefault(p.getUUID(), p.getY()), vy = p.getY() - y0;
+        LAST_Y.put(p.getUUID(), p.getY());
+        if (p.fallDistance > 6 && vy < -0.4 && !p.onGround() && !p.isFallFlying() && !p.getAbilities().flying && !p.hasEffect(MobEffects.SLOW_FALLING) && !p.isInWater()
+            && groundBelow(p) <= -vy * 5 + 1.5) {
+            DrekkiEntity d = Traits.ready(p, Trait.SOFT_LANDING, SOFT_RANGE, true);
             if (d != null) { p.addEffect(new MobEffectInstance(MobEffects.SLOW_FALLING, 200)); p.fallDistance = 0; Traits.cool(d, Trait.SOFT_LANDING); }
         }
         undertow(p, now);
+    }
+
+    /** Soft Landing's reach across (at any height) */
+    static final double SOFT_RANGE = 32;
+    private static final java.util.Map<java.util.UUID, Double> LAST_Y = new java.util.HashMap<>();
+
+    /** blocks of air under the player's feet to the first solid ground (a liquid stops the fall harmlessly: far), up to 48 */
+    static double groundBelow(ServerPlayer p) {
+        var level = p.level();
+        BlockPos.MutableBlockPos q = p.blockPosition().mutable();
+        for (int i = 0; i < 48 && q.getY() > level.getMinBuildHeight(); i++, q.move(0, -1, 0)) {
+            if (!level.getFluidState(q).isEmpty()) return 99;
+            if (!level.getBlockState(q).getCollisionShape(level, q).isEmpty()) return p.getY() - (q.getY() + 1);
+        }
+        return 99;
     }
 
     /** Soft Landing, at the landing itself: a fall the tick missed (the client's move packet carried the whole last
      *  stretch and the landing at once) is cushioned the same way, once per cooldown */
     private static void landing(net.neoforged.neoforge.event.entity.living.LivingFallEvent e) {
         if (!(e.getEntity() instanceof ServerPlayer p) || e.getDistance() <= 6) return;
-        DrekkiEntity d = Traits.ready(p, Trait.SOFT_LANDING);
+        DrekkiEntity d = Traits.ready(p, Trait.SOFT_LANDING, SOFT_RANGE, true);
         if (d == null) return;
         e.setDamageMultiplier(0);
         Traits.cool(d, Trait.SOFT_LANDING);

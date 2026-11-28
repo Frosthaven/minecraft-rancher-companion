@@ -139,7 +139,7 @@ final class BreedTab {
             }
             return;
         }
-        s.model(g, r.id() + "/big", r.stage(), r.line(), r.horn(), r.hat(), r.ghost(), L + x + 2, T + P_Y + 2, P_W - 4, 52, 16);
+        s.model(g, r.id() + "/big", r.stage(), r.line(), r.diet(), r.horn(), r.hat(), r.ghost(), L + x + 2, T + P_Y + 2, P_W - 4, 52, 16);
         int nw = Math.min(font.width(r.name()), P_W - 4);
         Art.name(g, font, r.name(), cx - nw / 2, T + P_Y + 56, P_W - 4, Art.THREAD);
         if (hover) s.tip = s.view.breeding() ? List.of(r.name(), Component.literal(Lineage.of(r.line()).name()).withStyle(ChatFormatting.GRAY))
@@ -204,7 +204,9 @@ final class BreedTab {
      *  on hover. With the Starlight Tonic in the slot (or in this breeding), pairs */
     private void eyesLine(GuiGraphics g, Font font, Row ra, Row rb, int x, int y, int mx, int my) {
         boolean twin = s.view.breeding() ? s.view.breedTwin() : dev.frosthaven.ranchercompanion.ranch.Pairing.starlight(s.tonic());
-        List<int[]> sets = Breeding.possibleEyes(Breeding.set(ra.astral(), ra.astral2()), Breeding.set(rb.astral(), rb.astral2()), twin);
+        List<int[]> sets = !s.view.breeding() && dev.frosthaven.ranchercompanion.ranch.Pairing.visions(s.tonic())
+            ? List.<int[]>of(new int[]{dev.frosthaven.ranchercompanion.look.Astral.DORMANT})  /* Visions or Mind's Eye: Dormant */
+            : Breeding.possibleEyes(Breeding.set(ra.astral(), ra.astral2()), Breeding.set(rb.astral(), rb.astral2()), twin);
         Component label = Component.translatable("screen.rancher_companion.breed.eyes");
         g.drawString(font, label, x, y, Art.DIM, false);
         int ex = x + font.width(label) + 2, start = ex;

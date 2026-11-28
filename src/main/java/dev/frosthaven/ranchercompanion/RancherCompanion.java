@@ -30,6 +30,10 @@ public final class RancherCompanion {
     public static final DeferredRegister<EntityType<?>> ENTITIES = DeferredRegister.create(Registries.ENTITY_TYPE, ID);
     public static final DeferredHolder<EntityType<?>, EntityType<DrekkiEntity>> DREKKI = ENTITIES.register("drekki",
         () -> EntityType.Builder.of(DrekkiEntity::new, MobCategory.CREATURE).sized(1.5f, 2.3f).clientTrackingRange(16).build("drekki"));
+    /** a hazardous graveyard's guardian: a drekki that is a hostile mob (entity/GuardianDrekki, ranch/Guardians) */
+    public static final DeferredHolder<EntityType<?>, EntityType<dev.frosthaven.ranchercompanion.entity.GuardianDrekki>> GUARDIAN = ENTITIES.register("graveyard_guardian",
+        () -> EntityType.Builder.<dev.frosthaven.ranchercompanion.entity.GuardianDrekki>of(dev.frosthaven.ranchercompanion.entity.GuardianDrekki::new, MobCategory.MONSTER)
+            .sized(1.5f, 2.3f).clientTrackingRange(16).build("graveyard_guardian"));
     public static final DeferredHolder<EntityType<?>, EntityType<dev.frosthaven.ranchercompanion.combat.ElementalBall>> ELEMENTAL_BALL = ENTITIES.register("elemental_ball",
         () -> EntityType.Builder.<dev.frosthaven.ranchercompanion.combat.ElementalBall>of(dev.frosthaven.ranchercompanion.combat.ElementalBall::new, MobCategory.MISC)
             .sized(0.3f, 0.3f).clientTrackingRange(4).updateInterval(10).build("elemental_ball"));
@@ -43,6 +47,8 @@ public final class RancherCompanion {
         dev.frosthaven.ranchercompanion.item.TonicFluids.register(modBus);  /* the tonics as fluids, for Create's Basin and Spout */
         NeoForge.EVENT_BUS.addListener(net.neoforged.neoforge.event.brewing.RegisterBrewingRecipesEvent.class, dev.frosthaven.ranchercompanion.item.DrekkiPotions::brewing);
         dev.frosthaven.ranchercompanion.item.DrekkiRecipes.register(modBus);
+        dev.frosthaven.ranchercompanion.item.ChestLoot.register(modBus);  /* tonics and potions in structure chests */
+        dev.frosthaven.ranchercompanion.item.WildLoot.register(modBus);  /* a wild drekki's tombstone from pillager leaders */
         if (dev.frosthaven.ranchercompanion.item.Bags.sophisticated()) {
             dev.frosthaven.ranchercompanion.compat.sophisticated.SophMenus.register(modBus);
             dev.frosthaven.ranchercompanion.compat.sophisticated.SophBlocks.register(modBus);
@@ -51,6 +57,7 @@ public final class RancherCompanion {
         modBus.addListener(net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent.class, dev.frosthaven.ranchercompanion.net.DrekkiNet::register);
         /* owning drekki: the roster keeps each one in the world once (ranch/Ranch) */
         NeoForge.EVENT_BUS.addListener(net.neoforged.neoforge.event.entity.EntityJoinLevelEvent.class, Ranch::onJoin);
+        NeoForge.EVENT_BUS.addListener(net.neoforged.neoforge.event.level.BlockEvent.BreakEvent.class, dev.frosthaven.ranchercompanion.ranch.Guardians::onBreak);  /* hazardous graveyards */
         NeoForge.EVENT_BUS.addListener(net.neoforged.neoforge.event.entity.EntityLeaveLevelEvent.class, Ranch::onLeave);
         NeoForge.EVENT_BUS.addListener(PlayerEvent.PlayerLoggedOutEvent.class, Ranch::onLogout);
         NeoForge.EVENT_BUS.addListener(net.neoforged.neoforge.event.entity.EntityMountEvent.class, dev.frosthaven.ranchercompanion.ranch.Aboard::onMount);
@@ -86,6 +93,7 @@ public final class RancherCompanion {
         NeoForge.EVENT_BUS.addListener(net.neoforged.neoforge.event.server.ServerStoppingEvent.class, e -> dev.frosthaven.ranchercompanion.trait.RoamTraits.clear());
         NeoForge.EVENT_BUS.addListener(net.neoforged.neoforge.event.server.ServerStoppedEvent.class, e -> { dev.frosthaven.ranchercompanion.trait.FightTraits.clear(); dev.frosthaven.ranchercompanion.trait.WorldTraits.clear(); });
         modBus.addListener(EntityAttributeCreationEvent.class, e -> e.put(DREKKI.get(), DrekkiEntity.createAttributes().build()));
+        modBus.addListener(EntityAttributeCreationEvent.class, e -> e.put(GUARDIAN.get(), DrekkiEntity.createAttributes().build()));
         NeoForge.EVENT_BUS.addListener(RegisterCommandsEvent.class, DrekkiCommands::register);
         NeoForge.EVENT_BUS.addListener(PlayerEvent.PlayerLoggedInEvent.class, Showcase::onLogin);
         if (RideTestServer.ON) NeoForge.EVENT_BUS.addListener(net.neoforged.neoforge.event.tick.ServerTickEvent.Post.class, RideTestServer::tick);

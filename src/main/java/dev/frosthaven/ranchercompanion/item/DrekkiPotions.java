@@ -46,6 +46,15 @@ public final class DrekkiPotions {
             new net.minecraft.world.item.alchemy.PotionContents(Potions.AWKWARD), Items.POTION);
         b.addRecipe(awkward, net.minecraft.world.item.crafting.Ingredient.of(Items.AMETHYST_SHARD), new net.minecraft.world.item.ItemStack(DrekkiItems.TONICS.get(3).get()));  /* Starlight */
         b.addRecipe(awkward, net.minecraft.world.item.crafting.Ingredient.of(Items.BOOK), new net.minecraft.world.item.ItemStack(DrekkiItems.TONICS.get(1).get()));  /* Heirloom */
+        /* Potential (lapis), Visions (an eye of ender), and Mind's Eye from either with the other's ingredient (Shane, 2026-11-28) */
+        b.addRecipe(awkward, net.minecraft.world.item.crafting.Ingredient.of(Items.LAPIS_LAZULI), new net.minecraft.world.item.ItemStack(DrekkiItems.TONICS.get(6).get()));
+        b.addRecipe(awkward, net.minecraft.world.item.crafting.Ingredient.of(Items.ENDER_EYE), new net.minecraft.world.item.ItemStack(DrekkiItems.TONICS.get(7).get()));
+        b.addRecipe(net.minecraft.world.item.crafting.Ingredient.of(DrekkiItems.TONICS.get(7).get()), net.minecraft.world.item.crafting.Ingredient.of(Items.LAPIS_LAZULI), new net.minecraft.world.item.ItemStack(DrekkiItems.TONICS.get(8).get()));
+        b.addRecipe(net.minecraft.world.item.crafting.Ingredient.of(DrekkiItems.TONICS.get(6).get()), net.minecraft.world.item.crafting.Ingredient.of(Items.ENDER_EYE), new net.minecraft.world.item.ItemStack(DrekkiItems.TONICS.get(8).get()));
+        /* Unstable Knowledge: the Potion of Horizons with an End City's shulker shell, for its power (Shane, 2026-11-28) */
+        var horizons = net.neoforged.neoforge.common.crafting.DataComponentIngredient.of(false, net.minecraft.core.component.DataComponents.POTION_CONTENTS,
+            new net.minecraft.world.item.alchemy.PotionContents(HORIZONS), Items.POTION);
+        b.addRecipe(horizons, net.minecraft.world.item.crafting.Ingredient.of(Items.SHULKER_SHELL), new net.minecraft.world.item.ItemStack(DrekkiItems.TONICS.get(9).get()));
     }
 
     /** which of the three a potion item holds: 1 Distance, 2 Twilight, 3 Horizons; 0 for any other stack */

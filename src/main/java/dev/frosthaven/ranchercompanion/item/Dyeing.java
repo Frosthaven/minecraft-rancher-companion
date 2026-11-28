@@ -38,6 +38,7 @@ public final class Dyeing {
     }
 
     public static void set(ItemStack s, int main, int trim) {
+        if (s.getItem() instanceof DrekkiBag && !(s.getItem() instanceof BagItem)) { dev.frosthaven.ranchercompanion.compat.sophisticated.SophBags.dye(s, main, trim); return; }
         if (main >= 0) s.set(DataComponents.DYED_COLOR, new DyedItemColor(main, false)); else s.remove(DataComponents.DYED_COLOR);
         if (trim >= 0) s.set(DrekkiData.TRIM_COLOR.get(), trim); else s.remove(DrekkiData.TRIM_COLOR.get());
     }

@@ -164,6 +164,8 @@ public final class SiteTests {
         Sites.edit(p, new HatcheryEdit(b, HatcheryEdit.VIEW, null, null, ""));
         HatcheryView v = HatcheryView.of(p, be(t, b));
         t.assertTrue(v.rows().size() == 1 && v.rows().get(0).where() == HatcheryView.NO_HATCHERY && v.pairBlock().equals("pair.none"), "No hatchery lists it");
+        Ranch.act(p, b, Ranch.Action.CHECK_OUT, e.id);
+        t.assertTrue(e.where == Roster.Where.NONE, "no check out from No hatchery: it needs a hatchery first");
         Sites.edit(p, new HatcheryEdit(b, HatcheryEdit.TRANSFER, null, e.id, ""));
         t.assertTrue(e.livesAt(Roster.at(t.getLevel(), b)), "transferred from No hatchery");
         t.assertTrue(Sites.places(p, be(t, b)).places().size() == 1, "No hatchery is gone from the picker once empty");

@@ -1,0 +1,8 @@
+{
+  "replace": false,
+  "entries": [
+    "rancher_companion:chest_tonics",
+    "rancher_companion:leader_tombstone",
+    "rancher_companion:site_extras"
+  ]
+}

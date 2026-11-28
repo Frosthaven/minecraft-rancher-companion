@@ -584,4 +584,32 @@ public final class RanchTests {
         t.assertFalse(g.pen(h, 1).contains(dev.frosthaven.ranchercompanion.ranch.Flood.pack(tr.getX(), tr.getY() + 1, tr.getZ())), "and not in the pen");
         t.succeed();
     }
+
+    /** the drekki screen's Return home and Check out (Shane, 2026-11-28): one out goes back to its own hatchery; Check out on
+     *  one at home brings it along and sends the one out back to its hatchery first */
+    @GameTest(template = "floor")
+    public static void returnHomeAndCheckOutFromTheDrekkiScreen(GameTestHelper t) {
+        BlockPos h = stable(t);
+        ServerPlayer p = player(t);
+        Roster r = Ranch.roster(t.getLevel().getServer());
+        Ranch.putEgg(p, h, CreativeEggItem.egg(4));
+        Ranch.hatch(p, h);
+        Ranch.putEgg(p, h, CreativeEggItem.egg(4));
+        Ranch.hatch(p, h);
+        List<Roster.Entry> mine = r.of(p.getUUID());
+        Roster.Entry a = mine.get(0), b = mine.get(1);
+        net.minecraft.core.GlobalPos home = Roster.at(t.getLevel(), h);
+        Ranch.act(p, h, Ranch.Action.CHECK_OUT, a.id);
+        t.assertTrue(a.where == Roster.Where.OUT, "a is out");
+        t.assertTrue(Ranch.returnHome(p, Ranch.liveOf(a.id)) && a.livesAt(home), "Return home: back at its hatchery");
+        Ranch.act(p, h, Ranch.Action.CHECK_OUT, a.id);
+        t.runAfterDelay(1, () -> {
+            DrekkiEntity db = Ranch.liveOf(b.id);
+            Ranch.checkOutHere(p, db);
+            t.assertTrue(b.where == Roster.Where.OUT && a.livesAt(home), "Check out on b: a goes home first, b comes along");
+            for (Roster.Entry e : r.of(p.getUUID())) { DrekkiEntity d = Ranch.liveOf(e.id); if (d != null) d.discard(); }
+            for (Roster.Entry e : List.copyOf(r.of(p.getUUID()))) r.remove(e.id);
+            t.succeed();
+        });
+    }
 }

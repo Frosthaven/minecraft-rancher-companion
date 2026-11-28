@@ -34,9 +34,15 @@ public final class TombstoneBlockEntity extends BlockEntity {
     /** its ghost is risen (the roster holds it at this tombstone) while the blossom's day runs and after, until the reclaim */
     private boolean summoned;
     private String name = "", date = "";
+    /** born date (MM-dd-yyyy): wild tombstones only (a death's tombstone writes the day it died); "" for none */
+    private String born = "";
+    /** a graveyard's tombstone not yet filled (spec, Tombstone: wild tombstones): 1 active (a wild drekki's record), 2
+     *  decorative, 3 either; set in the structure (tools/graveyards.py), rolled on its first tick, then 0 */
+    private int wild;
+    public static final int WILD_ACTIVE = 1, WILD_DECOR = 2, WILD_EITHER = 3;
     /** a decorative tombstone's message (no record: no inscription), up to {@link #MESSAGE_MAX} characters */
     private String message = "";
-    public static final int MESSAGE_MAX = 32;
+    public static final int MESSAGE_MAX = dev.frosthaven.ranchercompanion.ranch.Names.MAX, MESSAGE_RAW = dev.frosthaven.ranchercompanion.ranch.Names.MAX_RAW;
     /** the drekki's record when it died: look, life, traits (spec, Tombstone; kept for later, never shown or sent) */
     private CompoundTag drekki = new CompoundTag();
     /** placed by a death: it vanishes once empty */
@@ -59,17 +65,67 @@ public final class TombstoneBlockEntity extends BlockEntity {
     /** tests: the blossom's day as if it had passed */
     public void setReviveStart(long t) { reviveStart = t; changed(); }
     public void setSummoned(boolean s) { summoned = s; changed(); }
-    /** it holds a fallen drekki's record: the ghost, the lotus and Reclaim work only then */
-    public boolean hasRecord() { return !drekki.isEmpty() && drekki.hasUUID("DrekkiId") && drekki.hasUUID("Owner"); }
-    public java.util.UUID recordOwner() { return hasRecord() ? drekki.getUUID("Owner") : null; }
+    /** it holds a fallen drekki's record: the ghost, the lotus and Reclaim work only then. A wild drekki's record has no
+     *  owner until a player claims it (claim) */
+    public boolean hasRecord() { return !drekki.isEmpty() && drekki.hasUUID("DrekkiId"); }
+    public java.util.UUID recordOwner() { return hasRecord() && drekki.hasUUID("Owner") ? drekki.getUUID("Owner") : null; }
+    public String born() { return born; }
+
+    /** a wild drekki's record is claimed (the first player to light its candle; Rebirth): it is theirs, and with a blossom
+     *  in on soul soil its ghost rises now */
+    public void claim(net.minecraft.server.level.ServerPlayer p) { claim(p, true); }
+
+    /** rise: false when it is being mined (Shane, 2026-11-28: picking a found stone up claims it, lit or not; no ghost then) */
+    public void claim(net.minecraft.server.level.ServerPlayer p, boolean rise) {
+        if (!hasRecord() || recordOwner() != null) return;
+        drekki.putUUID("Owner", p.getUUID());
+        setChanged();
+        if (rise) lotusChanged();
+    }
+
+    /** a graveyard's tombstone fills itself on its first tick. One with a drekki: a name and dates (the tell: a blank stone
+     *  holds none; Shane, 2026-11-28), a wild drekki's record, sometimes old barding and a hat, sometimes a lotus planted
+     *  in front. Either kind's candle lit or not */
+    private void rollWild(net.minecraft.server.level.ServerLevel sl) {
+        var r = sl.random;
+        boolean active = wild == WILD_ACTIVE || wild == WILD_EITHER && r.nextBoolean();
+        wild = 0;
+        natural = false;  /* found, it stays when emptied */
+        if (active) {
+            name = dev.frosthaven.ranchercompanion.ranch.Wild.name(r);
+            String[] d = dev.frosthaven.ranchercompanion.ranch.Wild.dates(r);
+            born = d[0];
+            date = d[1];
+            drekki = dev.frosthaven.ranchercompanion.ranch.Wild.record(sl, r, name);
+            loading = true;
+            if (r.nextFloat() < dev.frosthaven.ranchercompanion.ranch.Wild.BARDING) items.setItem(1, dev.frosthaven.ranchercompanion.ranch.Wild.barding(r));
+            if (r.nextFloat() < dev.frosthaven.ranchercompanion.ranch.Wild.HAT) items.setItem(0, dev.frosthaven.ranchercompanion.ranch.Wild.hat(r));
+            items.setItem(2, dev.frosthaven.ranchercompanion.ranch.Wild.bag(r));
+            loading = false;
+            if (r.nextFloat() < dev.frosthaven.ranchercompanion.ranch.Wild.LOTUS) {
+                BlockPos front = worldPosition.relative(getBlockState().getValue(TombstoneBlock.FACING));
+                BlockState lotus = DrekkiBlocks.LOTUS.get().defaultBlockState()
+                    .setValue(LotusCropBlock.AGE, r.nextInt(4));
+                if (sl.getBlockState(front).canBeReplaced() && lotus.canSurvive(sl, front)) sl.setBlock(front, lotus, 3);
+            }
+        }
+        BlockState st = getBlockState();
+        if (st.hasProperty(TombstoneBlock.CANDLE))  /* a decorative one cracked or whole; one with a drekki never cracked (Shane, 2026-11-28) */
+            sl.setBlock(worldPosition, st.setValue(TombstoneBlock.CANDLE, r.nextFloat() < dev.frosthaven.ranchercompanion.ranch.Wild.LIT ? TombstoneBlock.Candle.LIT : TombstoneBlock.Candle.UNLIT)
+                .setValue(TombstoneBlock.CRACKED, !active && r.nextBoolean()), 3);
+        changed();
+    }
     /** client side: it holds a record (the screen's buttons) */
     private boolean clientRecord;
+    /** client side: the info popup's summary of its drekki (getUpdateTag), empty without one */
+    private CompoundTag clientInfo = new CompoundTag();
+    public CompoundTag clientInfo() { return clientInfo; }
     public boolean showsRecord() { return level != null && level.isClientSide ? clientRecord : hasRecord(); }
 
     /** the drekki came back (Shane, 2026-11-26): an inert tombstone now, decoration only: no record (no second rebirth), no
      *  inscription (name and date gone), no ghost, no blossom, and it stays where it is (it no longer vanishes when emptied) */
     public void clearRecord() {
-        drekki = new CompoundTag(); summoned = false; reviveStart = 0; name = ""; date = ""; natural = false;
+        drekki = new CompoundTag(); summoned = false; reviveStart = 0; name = ""; date = ""; born = ""; natural = false;
         loading = true; int b = blossomSlot(); if (b >= 0) items.setItem(b, ItemStack.EMPTY); loading = false;  /* the blossom is used up */
         BlockState st = getBlockState();
         if (level != null && !level.isClientSide && st.hasProperty(TombstoneBlock.CRACKED))  /* used: cracked; its candle whole again, unlit */
@@ -94,7 +150,7 @@ public final class TombstoneBlockEntity extends BlockEntity {
         if (loading) return;
         if (level == null || level.isClientSide || !hasRecord()) { changed(); return; }
         soilSeen = onSoulSoil();  /* the soil as of this change: a later change of soil is seen by the tick */
-        boolean in = blossomSlot() >= 0 && soilSeen;
+        boolean in = blossomSlot() >= 0 && soilSeen && recordOwner() != null;  /* a wild one's ghost waits for its claim */
         var sl = (net.minecraft.server.level.ServerLevel) level;
         if (in && !summoned) dev.frosthaven.ranchercompanion.ranch.Rebirth.raise(sl, worldPosition, this);  /* the blossom alone raises the ghost */
         else if (!in && (summoned || reviveStart != 0)) {
@@ -128,7 +184,8 @@ public final class TombstoneBlockEntity extends BlockEntity {
      *  stays while the blossom is in) and its ghost's pairing at a hatchery, if any */
     public void putOut(net.minecraft.server.level.ServerPlayer p) {
         if (level == null || level.isClientSide) return;
-        if (!hasRecord()) {
+        if (!hasRecord() || recordOwner() == null && reviveStart == 0) {  /* decorative, or a wild one found lit: just out (then
+                                                                             the next light claims it) */
             BlockState st = getBlockState();
             if (st.hasProperty(TombstoneBlock.CANDLE)) level.setBlock(worldPosition, st.setValue(TombstoneBlock.CANDLE, TombstoneBlock.Candle.UNLIT), 3);
             return;
@@ -142,6 +199,7 @@ public final class TombstoneBlockEntity extends BlockEntity {
     /** the candle: lit while the day runs, melted once it is done, unlit otherwise */
     public void candle() {
         if (level == null || level.isClientSide || !hasRecord()) return;  /* a decorative one's candle is the players' to light and put out */
+        if (recordOwner() == null && reviveStart == 0) return;  /* a wild one keeps its candle as found until it is claimed */
         TombstoneBlock.Candle c = reviveStart == 0 ? TombstoneBlock.Candle.UNLIT
             : dev.frosthaven.ranchercompanion.ranch.Rebirth.progress(this, dev.frosthaven.ranchercompanion.ranch.Roster.now(level.getServer())) < 1
             ? TombstoneBlock.Candle.LIT : TombstoneBlock.Candle.MELTED;
@@ -158,8 +216,10 @@ public final class TombstoneBlockEntity extends BlockEntity {
      *  codes stripped, cut to {@link #MESSAGE_MAX}; false when refused */
     public boolean setMessage(String text) {
         if (hasRecord() || text == null) return false;
-        String clean = net.minecraft.util.StringUtil.filterText(net.minecraft.ChatFormatting.stripFormatting(text)).strip();
-        message = clean.length() > MESSAGE_MAX ? clean.substring(0, MESSAGE_MAX) : clean;
+        /* formatting codes kept, as names keep them (Shane, 2026-11-28): Names.parse drops unknown codes and other characters
+           chat refuses, and shows at most MESSAGE_MAX characters */
+        var shown = dev.frosthaven.ranchercompanion.ranch.Names.parse(text.length() > MESSAGE_RAW ? text.substring(0, MESSAGE_RAW) : text);
+        message = shown == null ? "" : dev.frosthaven.ranchercompanion.ranch.Names.legacy(shown);
         changed();
         return true;
     }
@@ -187,6 +247,7 @@ public final class TombstoneBlockEntity extends BlockEntity {
     }
 
     public static void serverTick(Level level, BlockPos pos, BlockState state, TombstoneBlockEntity be) {
+        if (be.wild != 0) { be.rollWild((net.minecraft.server.level.ServerLevel) level); return; }
         if (be.summoned && (level.getGameTime() + pos.asLong()) % 100 == 0) dev.frosthaven.ranchercompanion.ranch.Rebirth.keep((net.minecraft.server.level.ServerLevel) level, pos, be);
         if ((level.getGameTime() + pos.asLong()) % 20 == 0) {
             boolean soil = be.onSoulSoil();
@@ -206,6 +267,8 @@ public final class TombstoneBlockEntity extends BlockEntity {
         super.saveAdditional(tag, reg);
         tag.putString("Name", name);
         tag.putString("Date", date);
+        if (!born.isEmpty()) tag.putString("Born", born);
+        if (wild != 0) tag.putInt("Wild", wild);
         if (!message.isEmpty()) tag.putString("Message", message);
         tag.putBoolean("Natural", natural);
         tag.putLong("EmptySince", emptySince);
@@ -222,6 +285,8 @@ public final class TombstoneBlockEntity extends BlockEntity {
         super.loadAdditional(tag, reg);
         name = tag.getString("Name");
         date = tag.getString("Date");
+        born = tag.getString("Born");
+        wild = tag.getInt("Wild");
         message = tag.getString("Message");
         natural = tag.getBoolean("Natural");
         emptySince = tag.contains("EmptySince") ? tag.getLong("EmptySince") : -1;
@@ -229,6 +294,7 @@ public final class TombstoneBlockEntity extends BlockEntity {
         reviveStart = tag.getLong("ReviveStart");
         summoned = tag.getBoolean("Summoned");
         clientRecord = tag.getBoolean("HasRecord");
+        clientInfo = tag.getCompound("Info");
         NonNullList<ItemStack> list = NonNullList.withSize(SLOTS, ItemStack.EMPTY);
         ContainerHelper.loadAllItems(tag, list, reg);
         loading = true;
@@ -243,6 +309,8 @@ public final class TombstoneBlockEntity extends BlockEntity {
         name = in.getOrDefault(DrekkiData.TOMB_NAME.get(), "");
         date = in.getOrDefault(DrekkiData.TOMB_DATE.get(), "");
         drekki = in.getOrDefault(DrekkiData.TOMB_DREKKI.get(), new CompoundTag()).copy();
+        born = drekki.getString("TombBorn");  /* a wild drekki's born date rides in its record (no data component of its own) */
+        drekki.remove("TombBorn");
         message = in.getOrDefault(DrekkiData.TOMB_MESSAGE.get(), "");
     }
 
@@ -251,11 +319,23 @@ public final class TombstoneBlockEntity extends BlockEntity {
         super.collectImplicitComponents(b);
         if (!name.isEmpty()) b.set(DrekkiData.TOMB_NAME.get(), name);
         if (!date.isEmpty()) b.set(DrekkiData.TOMB_DATE.get(), date);
-        if (!drekki.isEmpty()) b.set(DrekkiData.TOMB_DREKKI.get(), drekki.copy());
+        if (!drekki.isEmpty()) { CompoundTag d = drekki.copy(); if (!born.isEmpty()) d.putString("TombBorn", born); b.set(DrekkiData.TOMB_DREKKI.get(), d); }
         if (!message.isEmpty()) b.set(DrekkiData.TOMB_MESSAGE.get(), message);
     }
 
     /** the client knows the name, date and items, for the screen and Jade; not the drekki's record */
-    @Override public CompoundTag getUpdateTag(HolderLookup.Provider reg) { CompoundTag t = saveWithoutMetadata(reg); t.remove("Drekki"); t.putBoolean("HasRecord", hasRecord()); return t; }
+    @Override public CompoundTag getUpdateTag(HolderLookup.Provider reg) {
+        CompoundTag t = saveWithoutMetadata(reg); t.remove("Drekki"); t.putBoolean("HasRecord", hasRecord());
+        if (hasRecord()) {  /* the info popup's summary (Shane, 2026-11-28): its look, eyes and trait count, not the whole record */
+            CompoundTag i = new CompoundTag();
+            i.putUUID("Id", drekki.getUUID("DrekkiId"));
+            for (String k : new String[]{"Line", "Stage", "Diet", "Horn", "Hat", "Astral", "Astral2"}) i.putInt(k, drekki.getInt(k));
+            CompoundTag life = drekki.getCompound("Life");
+            i.putInt("Traits", life.getList("traits", 8).size());
+            i.putBoolean("Horizons", life.getBoolean("horizons"));
+            t.put("Info", i);
+        }
+        return t;
+    }
     @Override public Packet<ClientGamePacketListener> getUpdatePacket() { return ClientboundBlockEntityDataPacket.create(this); }
 }

@@ -59,6 +59,14 @@ public final class Sites {
         }
     }
 
+    /** a hatchery's name as players read it: its own, or "Drekki Hatchery" (from the saved copy when it is not loaded) */
+    public static Component hatcheryName(MinecraftServer s, GlobalPos at) {
+        HatcheryBlockEntity be = loaded(s, at);
+        Hatcheries.Site site = Hatcheries.get(s).get(at);
+        Component n = be != null ? be.name() : site != null ? site.name : null;
+        return n != null ? n : Component.translatable("block.rancher_companion.hatchery");
+    }
+
     /** a loaded hatchery's block entity, or null (unloaded, or gone) */
     static HatcheryBlockEntity loaded(MinecraftServer s, GlobalPos at) {
         ServerLevel l = s.getLevel(at.dimension());

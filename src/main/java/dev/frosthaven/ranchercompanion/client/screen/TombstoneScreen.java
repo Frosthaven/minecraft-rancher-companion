@@ -17,7 +17,7 @@ import net.minecraft.world.entity.player.Inventory;
  * Blossom in a slot, a cyan meter fills over one Minecraft day (a few pixels from the start); once it is full, "Reclaim
  * fallen drekki" takes its place. Only the drekki's owner can reclaim it (others see why on hover); anyone may take the gear.
  */
-public final class TombstoneScreen extends AbstractContainerScreen<TombstoneMenu> {
+public final class TombstoneScreen extends AbstractContainerScreen<TombstoneMenu> implements DrekkiInfo.Host {
     private static final ResourceLocation TEX = ResourceLocation.fromNamespaceAndPath(RancherCompanion.ID, "textures/gui/tombstone.png"),
         SPR = ResourceLocation.fromNamespaceAndPath(RancherCompanion.ID, "textures/gui/hatchery_sprites.png");
     /** the free wood under the slots runs from about 52 to 104 (Shane, 2026-11-26): the message field is centered there, and
@@ -27,6 +27,9 @@ public final class TombstoneScreen extends AbstractContainerScreen<TombstoneMenu
     /** the self test's mouse (a cursor moved by the program does not reach a headless window): screen coordinates, or null */
     public static int[] testMouse;
     private List<Component> tip;
+    /** its drekki's info popup (the "i" at the top right of a stone that holds one; Shane, 2026-11-28), or null */
+    private DrekkiInfo info;
+    static final int INFO_X = 176 - 16, INFO_Y = 5;
 
     public TombstoneScreen(TombstoneMenu menu, Inventory inv, Component title) {
         super(menu, inv, title);
@@ -37,19 +40,28 @@ public final class TombstoneScreen extends AbstractContainerScreen<TombstoneMenu
 
     /** a decorative tombstone's message field, under the slots (Shane, 2026-11-26); null on one with a record */
     private net.minecraft.client.gui.components.EditBox message;
+    /** Unlocked Typing's "§" and "?" buttons beside the field, when that mod is installed (compat/unlockedtyping) */
+    private List<net.minecraft.client.gui.components.AbstractWidget> formatButtons = List.of();
+    public boolean formatButtonsShown() { return !formatButtons.isEmpty(); }
+
+    /** it offers the message field (the self test): a stone with no drekki and no dates */
+    public boolean takesMessage() { return message != null; }
     private String sent;
 
     @Override
     protected void init() {
         super.init();
         TombstoneBlockEntity b = be();
-        if (b == null || b.showsRecord()) return;
-        message = new net.minecraft.client.gui.components.EditBox(font, leftPos + 28, topPos + FIELD_Y, 120, FIELD_H, Component.translatable("screen.rancher_companion.tombstone.message"));
-        message.setMaxLength(TombstoneBlockEntity.MESSAGE_MAX);
+        if (b == null || b.showsRecord() || !b.date().isEmpty()) return;  /* an inscribed one (a found grave too) takes no message */
+        /* the names' field: formatting codes typed or pasted, shown dimmed with the text after them in their style; with
+           Unlocked Typing its "§" and "?" buttons sit to its right, as on the name popups (Shane, 2026-11-28) */
+        message = new CodeBox(font, leftPos + 24, topPos + FIELD_Y, 112, FIELD_H);
+        message.setMaxLength(TombstoneBlockEntity.MESSAGE_RAW);
         message.setValue(b.message());
         message.setHint(Component.translatable("screen.rancher_companion.tombstone.message").withStyle(net.minecraft.ChatFormatting.DARK_GRAY));
         sent = b.message();
         addRenderableWidget(message);
+        formatButtons = dev.frosthaven.ranchercompanion.compat.unlockedtyping.FormatButtons.add(this, leftPos + 138, leftPos + 154, topPos + FIELD_Y, 14);
     }
 
     /** sends the message when it changed (Enter, or the screen closing) */
@@ -61,6 +73,7 @@ public final class TombstoneScreen extends AbstractContainerScreen<TombstoneMenu
 
     @Override
     public boolean keyPressed(int key, int scan, int mods) {
+        if (info != null && key == org.lwjgl.glfw.GLFW.GLFW_KEY_ESCAPE) { info = null; return true; }
         if (message != null && message.isFocused()) {
             if (key == org.lwjgl.glfw.GLFW.GLFW_KEY_ENTER || key == org.lwjgl.glfw.GLFW.GLFW_KEY_KP_ENTER) { sendMessage(); message.setFocused(false); return true; }
             if (key != org.lwjgl.glfw.GLFW.GLFW_KEY_ESCAPE) return message.keyPressed(key, scan, mods) || true;  /* typing: no inventory key */
@@ -119,8 +132,13 @@ public final class TombstoneScreen extends AbstractContainerScreen<TombstoneMenu
         g.drawString(font, title, 8, 6, Art.THREAD, false);
         TombstoneBlockEntity b = be();
         if (b != null && !b.date().isEmpty()) {
+            boolean two = !b.born().isEmpty();  /* a wild drekki's: born and died, one under the other */
             Component d = Component.translatable("screen.rancher_companion.tombstone.date", b.date());
-            g.drawString(font, d, (imageWidth - font.width(d)) / 2, DATE_Y, Art.DIM, false);
+            if (two) {
+                Component bo = Component.translatable("screen.rancher_companion.tombstone.born", b.born());
+                g.drawString(font, bo, (imageWidth - font.width(bo)) / 2, DATE_Y - 5, Art.DIM, false);
+            }
+            g.drawString(font, d, (imageWidth - font.width(d)) / 2, two ? DATE_Y + 4 : DATE_Y, Art.DIM, false);
         }
         if (unlit()) {  /* a blossom in, the candle not lit yet (Shane, 2026-11-26); off soul soil, it says so instead */
             Component c = Component.translatable(b.onSoulSoil() ? "screen.rancher_companion.tombstone.unlit" : "screen.rancher_companion.tombstone.soul_soil");
@@ -141,13 +159,53 @@ public final class TombstoneScreen extends AbstractContainerScreen<TombstoneMenu
                 Component.translatable("screen.rancher_companion.tombstone.reclaim"));
             if (hover && why != null) tip = List.of(why);
         }
+        TombstoneBlockEntity b = be();
+        boolean hasInfo = b != null && b.showsRecord() && !b.clientInfo().isEmpty();
+        if (hasInfo && info == null) {
+            boolean over = Art.in(mx, my, leftPos + INFO_X, topPos + INFO_Y, 10, 10);
+            Art.info(g, leftPos + INFO_X, topPos + INFO_Y, over ? Art.GLOW : Art.DIM);
+            if (over) tip = List.of(Component.translatable("screen.rancher_companion.tombstone.info"));
+        }
+        if (info != null) { tip = null; info.render(g, mx, my); }
         if (tip != null) Art.tip(g, font, tip, false, mx, my);
-        else renderTooltip(g, mx, my);
+        else if (info == null) renderTooltip(g, mx, my);
     }
+
+    /** the popup: the drekki as it was in life (never its ghost's look), its trait count but not the traits, and a coat the
+     *  viewer never had as "?" (Shane, 2026-11-28) */
+    private DrekkiInfo openInfo(TombstoneBlockEntity b) {
+        var i = b.clientInfo();
+        var row = new dev.frosthaven.ranchercompanion.net.HatcheryView.Row(i.getUUID("Id"), dev.frosthaven.ranchercompanion.ranch.Names.parse(b.name()),
+            i.getInt("Line"), i.getInt("Horn"), i.getInt("Hat"), Math.max(1, i.getInt("Stage")), 0, Component.empty(), 0, false, false, List.of(),
+            i.getInt("Astral"), i.getInt("Astral2"), 0, false, i.getBoolean("Horizons"), i.getInt("Diet"));
+        int line = row.line();
+        boolean known = dev.frosthaven.ranchercompanion.life.Breeding.tier(line) == 0 && line < dev.frosthaven.ranchercompanion.life.Breeding.BLOODLINES
+            || line >= 0 && line < 64 && (menu.coats >> line & 1) != 0;  /* the breeding preview's rule */
+        return new DrekkiInfo(this, row, i.getInt("Traits"), known);
+    }
+
+    // ---- DrekkiInfo.Host ----
+    @Override public int infoLeft() { return leftPos; }
+    @Override public int infoTop() { return topPos; }
+    @Override public int infoWidth() { return imageWidth; }
+    @Override public void infoTip(List<Component> t) { tip = t; }
+    @Override public void infoModel(GuiGraphics g, dev.frosthaven.ranchercompanion.net.HatcheryView.Row r, int x, int y, int w, int h, float k) {
+        ModelView.draw(g, "tomb/" + r.id(), r.stage(), r.line(), r.diet(), r.horn(), r.hat(), false, r.astral(), r.astral2(), x, y, w, h, k);
+    }
+
+    /** the info popup is open (the self test) */
+    public boolean infoOpen() { return info != null; }
+    public int[] infoSpot() { return new int[]{leftPos + INFO_X + 4, topPos + INFO_Y + 4}; }
 
     @Override
     public boolean mouseClicked(double mx, double my, int button) {
         TombstoneBlockEntity b = be();
+        if (info != null) { if (info.click(mx, my)) { info = null; HatcheryScreen.click(); } return true; }
+        if (button == 0 && b != null && b.showsRecord() && !b.clientInfo().isEmpty() && Art.in(mx, my, leftPos + INFO_X, topPos + INFO_Y, 10, 10)) {
+            info = openInfo(b);
+            HatcheryScreen.click();
+            return true;
+        }
         if (button == 0 && ready() && Art.in(mx, my, leftPos + BTN_X, topPos + BTN_Y, BTN_W, Art.BTN_H)) {
             if (buttonWhy() == null && minecraft != null && minecraft.gameMode != null) {
                 minecraft.gameMode.handleInventoryButtonClick(menu.containerId, 1);

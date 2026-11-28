@@ -8,6 +8,22 @@
     {
       "id": "rancher_companion:heirloom_tonic",
       "required": false
+    },
+    {
+      "id": "rancher_companion:potential_tonic",
+      "required": false
+    },
+    {
+      "id": "rancher_companion:visions_tonic",
+      "required": false
+    },
+    {
+      "id": "rancher_companion:minds_eye_tonic",
+      "required": false
+    },
+    {
+      "id": "rancher_companion:unstable_knowledge_tonic",
+      "required": false
     }
   ]
 }

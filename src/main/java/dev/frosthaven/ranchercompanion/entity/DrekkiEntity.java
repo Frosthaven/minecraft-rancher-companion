@@ -49,6 +49,8 @@ public class DrekkiEntity extends PathfinderMob implements net.minecraft.world.e
     /** the owner, synched so the client knows which clicks do something (petting swings the arm, hats, the screen) */
     private static final EntityDataAccessor<java.util.Optional<java.util.UUID>> OWNER = SynchedEntityData.defineId(DrekkiEntity.class, EntityDataSerializers.OPTIONAL_UUID);
     private static final EntityDataAccessor<Boolean> SLEEPING = SynchedEntityData.defineId(DrekkiEntity.class, EntityDataSerializers.BOOLEAN);
+    /** an abandoned stable's stray, not yet tamed: clients know it (the hotbar mod's "Tame" hint) */
+    private static final EntityDataAccessor<Boolean> WILD = SynchedEntityData.defineId(DrekkiEntity.class, EntityDataSerializers.BOOLEAN);
     /** its life as the screen, Jade and the mood icon show it: food, effective mood, band, seconds of Recently pet left,
      *  kin, ghost, stance, and a pinned action loop (Anim index + 1, 0 none) */
     private static final EntityDataAccessor<Float> FOOD = SynchedEntityData.defineId(DrekkiEntity.class, EntityDataSerializers.FLOAT);
@@ -128,7 +130,7 @@ public class DrekkiEntity extends PathfinderMob implements net.minecraft.world.e
     @Override
     protected void defineSynchedData(SynchedEntityData.Builder b) {
         super.defineSynchedData(b);
-        b.define(STAGE, 3); b.define(LINE, 0); b.define(DIET, 0); b.define(ASTRAL, 1); b.define(ASTRAL2, 0); b.define(HOME, false); b.define(HORN, 0); b.define(HAT, 0); b.define(BARDING, 0); b.define(DYE, -1); b.define(DYE2, -1); b.define(BAG, 0); b.define(BAG_DYE, -1); b.define(BAG_DYE2, -1); b.define(ANIM, 0); b.define(LANE, 0f); b.define(OWNED, false); b.define(PET, 0); b.define(SLEEPING, false); b.define(OWNER, java.util.Optional.empty());
+        b.define(STAGE, 3); b.define(LINE, 0); b.define(DIET, 0); b.define(ASTRAL, 1); b.define(ASTRAL2, 0); b.define(HOME, false); b.define(HORN, 0); b.define(HAT, 0); b.define(BARDING, 0); b.define(DYE, -1); b.define(DYE2, -1); b.define(BAG, 0); b.define(BAG_DYE, -1); b.define(BAG_DYE2, -1); b.define(ANIM, 0); b.define(LANE, 0f); b.define(OWNED, false); b.define(PET, 0); b.define(SLEEPING, false); b.define(WILD, false); b.define(OWNER, java.util.Optional.empty());
         b.define(MOVE, 0);
         b.define(FOOD, 10f); b.define(MOOD, 50f); b.define(BAND, 2); b.define(PET_LEFT, 0); b.define(SOULFLAME, 0); b.define(KIN, 0); b.define(GHOST, false); b.define(GHOST_FLAME, false); b.define(STANCE, 1); b.define(ACTION, 0);  b.define(TRAITS, new CompoundTag()); b.define(JOB, 0);
         b.define(BARDING_GLINT, false);
@@ -645,6 +647,10 @@ public class DrekkiEntity extends PathfinderMob implements net.minecraft.world.e
         goalSelector.addGoal(4, new dev.frosthaven.ranchercompanion.trail.TrailWalk(this));  /* before Sleep: it sleeps by the trail itself */
         goalSelector.addGoal(4, new DrekkiGoals.Sleep(this));
         goalSelector.addGoal(5, new DrekkiGoals.Stroll(this));
+        goalSelector.addGoal(5, new net.minecraft.world.entity.ai.goal.WaterAvoidingRandomStrollGoal(this, 0.7) {  /* an abandoned stable's drekki */
+            @Override public boolean canUse() { return wildHome != null && !guardian() && (!owned() || isStaying()) && super.canUse(); }
+            @Override public boolean canContinueToUse() { return wildHome != null && super.canContinueToUse(); }
+        });
         targetSelector.addGoal(1, new dev.frosthaven.ranchercompanion.combat.CombatGoals.PickTarget(this));
         /* not at work on a train: Create turns it toward where the train goes */
         goalSelector.addGoal(5, new net.minecraft.world.entity.ai.goal.LookAtPlayerGoal(this, net.minecraft.world.entity.player.Player.class, 6f) {
@@ -706,6 +712,7 @@ public class DrekkiEntity extends PathfinderMob implements net.minecraft.world.e
      *  reach it, so a stuck one can be removed */
     @Override
     public boolean isInvulnerableTo(net.minecraft.world.damagesource.DamageSource s) {
+        if (guardian()) return super.isInvulnerableTo(s);  /* a graveyard's guardian is a foe: none of a drekki's safety rules */
         if (life.ghost) return !s.is(net.minecraft.world.damagesource.DamageTypes.GENERIC_KILL);  /* a ghost cannot die again; /kill still removes it */
         /* a safety rule (2026-11-21): with no rider, lava and falls never hurt it, so following its owner cannot kill it */
         if (s.is(net.minecraft.world.damagesource.DamageTypes.FALL) || !lavaBurns() && s.is(net.minecraft.world.damagesource.DamageTypes.LAVA)) return true;  /* a fall never, ridden or not */
@@ -732,7 +739,7 @@ public class DrekkiEntity extends PathfinderMob implements net.minecraft.world.e
     @Override
     public boolean hurt(net.minecraft.world.damagesource.DamageSource s, float amount) {
         if (level().isClientSide) return super.hurt(s, amount);
-        if (!byPlayer(s) || s.is(net.minecraft.tags.DamageTypeTags.BYPASSES_INVULNERABILITY)) {
+        if (guardian() || !byPlayer(s) || s.is(net.minecraft.tags.DamageTypeTags.BYPASSES_INVULNERABILITY)) {  /* players do hurt a guardian */
             if (s.getEntity() != null && !bardingItem.isEmpty()) braced = tickCount;  /* a mob's hit on barding: no push */
             return super.hurt(s, amount);
         }
@@ -907,6 +914,7 @@ public class DrekkiEntity extends PathfinderMob implements net.minecraft.world.e
         if (!level().isClientSide && owned() && dev.frosthaven.ranchercompanion.ranch.Death.survives(this, cause)) return;
         super.die(cause);
         if (!level().isClientSide && owned()) dev.frosthaven.ranchercompanion.ranch.Death.died(this);
+        if (!level().isClientSide && guardian()) dev.frosthaven.ranchercompanion.ranch.Guardians.slain(this);
     }
 
     private double seenX = Double.NaN, seenZ;
@@ -1026,6 +1034,7 @@ public class DrekkiEntity extends PathfinderMob implements net.minecraft.world.e
         if (level().isClientSide) trackSpeed();
         else {
             if (getControllingPassenger() instanceof net.minecraft.server.level.ServerPlayer rider) Riding.serverTick(this, rider); else rideY = getY();
+            if (guardian()) guardianTick();
             if (petTicks() > 0) entityData.set(PET, petTicks() - 1);
             if (owned()) dev.frosthaven.ranchercompanion.trait.WorldTraits.standing(this);
             if (stage() == 1 && isAlive() && getHealth() < getMaxHealth()) setHealth(getMaxHealth());  /* a pup hurt before 0.3.2 */
@@ -1071,6 +1080,7 @@ public class DrekkiEntity extends PathfinderMob implements net.minecraft.world.e
         if (!saddle.isEmpty()) tag.put("Saddle", saddle.save(registryAccess()));
         if (birthKnown) tag.putInt("Birth", birth());
         if (owner != null) { tag.putUUID("Owner", owner); tag.putUUID("DrekkiId", drekkiId); tag.putBoolean("Out", out); if (home != null) tag.putLong("Home", home.asLong()); }
+        if (wildHome != null) tag.putLong("WildHome", wildHome.asLong());
     }
 
     @Override
@@ -1094,9 +1104,58 @@ public class DrekkiEntity extends PathfinderMob implements net.minecraft.world.e
         life.settleSlots(dev.frosthaven.ranchercompanion.trait.Trait.cap(stage(), false));
         applyStageHealth(false);
         if (tag.hasUUID("Owner")) bind(tag.getUUID("Owner"), tag.getUUID("DrekkiId"), tag.contains("Home") ? BlockPos.of(tag.getLong("Home")) : null);
+        setWildHome(tag.contains("WildHome") ? BlockPos.of(tag.getLong("WildHome")) : null);
         syncLife();
     }
 
     @Override
-    public boolean removeWhenFarAway(double distance) { return false; }
+    public boolean removeWhenFarAway(double distance) { return guardian(); }
+
+    // ---- an abandoned stable's drekki (ranch/Wild.wanderers, Ranch.tameWild) ----
+
+    /** the stable it wanders (its trough), or null: it strolls within WILD_REACH of it while wild, and once tamed while told
+     *  to stay; Follow and Return home end it */
+    private BlockPos wildHome;
+    public static final int WILD_REACH = 7;
+
+    public BlockPos wildHome() { return wildHome; }
+
+    /** an untamed stray (both sides): fed its diet, it becomes the feeder's */
+    public boolean wild() { return entityData.get(WILD); }
+
+    public void setWildHome(BlockPos at) {
+        wildHome = at;
+        entityData.set(WILD, at != null && owner == null);
+        if (at != null) restrictTo(at, WILD_REACH); else clearRestriction();
+    }
+
+    // ---- a hazardous graveyard's guardian (ranch/Guardians) ----
+
+    /** the graveyard it guards (its dimension and start chunk), or null: no owner, it fights survival players */
+    private String guardianOf;
+    private int guardianIdle;
+
+    public String guardianOf() { return guardianOf; }
+    public boolean guardian() { return guardianOf != null; }
+    public void setGuardian(String graveyard) { guardianOf = graveyard; }
+
+    /** never written to its chunk: an unloaded guardian is gone, and its graveyard wakes it again at the next dig */
+    @Override
+    public boolean shouldBeSaved() { return !guardian() && super.shouldBeSaved(); }
+
+    /** server, each tick: nobody to fight for 10 s (its player died, got away, turned creative), and it leaves */
+    private void guardianTick() {
+        var t = getTarget();
+        if (t != null && dev.frosthaven.ranchercompanion.combat.CombatGoals.fair(this, t) && t.distanceToSqr(this) <= 24 * 24) { guardianIdle = 0; return; }
+        if (++guardianIdle < 200) return;
+        if (level() instanceof net.minecraft.server.level.ServerLevel sl)
+            sl.sendParticles(net.minecraft.core.particles.ParticleTypes.SOUL, getX(), getY() + 1, getZ(), 25, 0.4, 0.6, 0.4, 0.02);
+        discard();
+    }
+
+    @Override
+    protected void dropCustomDeathLoot(net.minecraft.server.level.ServerLevel level, net.minecraft.world.damagesource.DamageSource src, boolean byPlayer) {
+        super.dropCustomDeathLoot(level, src, byPlayer);
+        if (guardian()) dev.frosthaven.ranchercompanion.ranch.Guardians.loot(this);
+    }
 }

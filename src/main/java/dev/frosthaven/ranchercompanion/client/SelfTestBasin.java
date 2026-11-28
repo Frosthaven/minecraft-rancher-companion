@@ -30,7 +30,8 @@ import net.neoforged.neoforge.fluids.capability.IFluidHandler;
  * The tonics in Create, as Create brews potions (Shane, 2026-11-26; -Drancher_companion.selftest.basin=true, Create in
  * run/mods): a heated Basin with a Mixer turns 1000 mB of Awkward potion fluid and an Amethyst Shard into 1000 mB of
  * Starlight fluid; a Spout fills a glass bottle on a Depot with 250 mB into a tonic; an Item Drain empties a tonic back
- * to 250 mB; a Spout fills a bottle with Horizons potion fluid into a Potion of Horizons. Then the look: both tonic
+ * to 250 mB; the Basin brews Distance and Twilight (Create's own brewing of our mixes) and Horizons; a Spout fills a
+ * bottle with Horizons potion fluid into a Potion of Horizons. Then the look: both tonic
  * fluids poured side by side, and three Fluid Tanks (Starlight, Heirloom, Horizons).
  */
 final class SelfTestBasin {
@@ -117,6 +118,17 @@ final class SelfTestBasin {
         return b.toString();
     }
 
+    /** the block holds this much potion fluid of this potion (Create's potion fluid carries the potion as a component) */
+    private static boolean holdsPotion(ServerLevel level, BlockPos pos, net.minecraft.core.Holder<net.minecraft.world.item.alchemy.Potion> p, int mb) {
+        var h = level.getCapability(Capabilities.FluidHandler.BLOCK, pos, Direction.UP);
+        if (h == null) return false;
+        for (int i = 0; i < h.getTanks(); i++) {
+            var f = h.getFluidInTank(i);
+            if (f.getAmount() >= mb && f.getOrDefault(DataComponents.POTION_CONTENTS, PotionContents.EMPTY).is(p)) return true;
+        }
+        return false;
+    }
+
     private static boolean holds(ServerLevel level, BlockPos pos, java.util.function.Predicate<ItemStack> p) {
         var h = level.getCapability(Capabilities.ItemHandler.BLOCK, pos, Direction.UP);
         if (h == null) return false;
@@ -189,6 +201,19 @@ final class SelfTestBasin {
             if (h != null) net.neoforged.neoforge.items.ItemHandlerHelper.insertItem(h, new ItemStack(DrekkiItems.TONICS.get(1).get()), false);
         }));
         check("drain_heirloom_fluid", 20, l -> side(l, drain).contains("250 rancher_companion:heirloom_tonic"), l -> side(l, drain));
+        /* the two in-between steps in the Basin, as Create brews every brewing-stand mix: Awkward + Ender Pearl = Distance,
+           then + Popped Chorus Fruit = Twilight (Shane, 2026-11-28: all of them brewed and mixed) */
+        for (String[] stepOf : new String[][]{{"distance", "minecraft:ender_pearl"}, {"twilight", "minecraft:popped_chorus_fruit"}}) {
+            var from = stepOf[0].equals("distance") ? Potions.AWKWARD : DrekkiPotions.DISTANCE;
+            var to = stepOf[0].equals("distance") ? DrekkiPotions.DISTANCE : DrekkiPotions.TWILIGHT;
+            quiet("basin_" + stepOf[0] + "_fill", 10, () -> server(level -> {
+                var h = level.getCapability(Capabilities.FluidHandler.BLOCK, basin, Direction.UP);
+                if (h != null) h.drain(4000, IFluidHandler.FluidAction.EXECUTE);
+                fill(level, basin, potion(from, 1000));
+                put(level, basin, new ItemStack(BuiltInRegistries.ITEM.get(ResourceLocation.parse(stepOf[1]))));
+            }));
+            check("basin_" + stepOf[0] + "_fluid", 40, l -> holdsPotion(l, basin, to, 1000), l -> fluids(l, basin) + " " + machine(l));
+        }
         /* Horizons in the Basin too: Twilight fluid and an Emerald, its last brewing step */
         quiet("basin_twilight", 10, () -> server(level -> {
             var h = level.getCapability(Capabilities.FluidHandler.BLOCK, basin, Direction.UP);
@@ -197,6 +222,20 @@ final class SelfTestBasin {
             put(level, basin, new ItemStack(Items.EMERALD));
         }));
         check("basin_horizons_fluid", 40, l -> fluids(l, basin).contains("1000 rancher_companion:horizons"), l -> fluids(l, basin) + " " + machine(l));
+        /* the 2026-11-28 tonics in the Basin: Horizons + a shulker shell = Unstable Knowledge; Awkward + lapis = Potential;
+           Awkward + an eye of ender = Visions; Visions + lapis = Mind's Eye */
+        quiet("basin_unstable_put", 10, () -> server(level -> put(level, basin, new ItemStack(Items.SHULKER_SHELL))));
+        check("basin_unstable_fluid", 40, l -> fluids(l, basin).contains("1000 rancher_companion:unstable_knowledge_tonic"), l -> fluids(l, basin) + " " + machine(l));
+        for (String[] mix : new String[][]{{"potential", "minecraft:lapis_lazuli", ""}, {"visions", "minecraft:ender_eye", ""}, {"minds_eye", "minecraft:lapis_lazuli", "visions"}}) {
+            quiet("basin_" + mix[0] + "_fill", 10, () -> server(level -> {
+                var h = level.getCapability(Capabilities.FluidHandler.BLOCK, basin, Direction.UP);
+                if (h != null) h.drain(4000, IFluidHandler.FluidAction.EXECUTE);
+                if (mix[2].isEmpty()) fill(level, basin, potion(Potions.AWKWARD, 1000));
+                else fill(level, basin, tonic(TonicFluids.ALL.stream().filter(t -> t.name().equals(mix[2] + "_tonic")).findFirst().orElseThrow(), 1000));
+                put(level, basin, new ItemStack(BuiltInRegistries.ITEM.get(ResourceLocation.parse(mix[1]))));
+            }));
+            check("basin_" + mix[0] + "_fluid", 40, l -> fluids(l, basin).contains("1000 rancher_companion:" + mix[0] + "_tonic"), l -> fluids(l, basin) + " " + machine(l));
+        }
         /* 4. Horizons: the Spout bottles its fluid into a Potion of Horizons, the Item Drain empties one into it */
         quiet("horizons_fill", 10, () -> server(level -> {
             fill(level, spoutHorizons, tonic(TonicFluids.HORIZONS, 1000));

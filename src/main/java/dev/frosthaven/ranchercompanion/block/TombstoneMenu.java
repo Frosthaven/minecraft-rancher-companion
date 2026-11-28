@@ -23,12 +23,17 @@ public final class TombstoneMenu extends AbstractContainerMenu {
     private final Container gear;
     /** the viewer is the fallen drekki's owner (decided by the server when the screen opens) */
     public final boolean owner;
+    /** the coats the viewer has had (a bit per Lineage index; Roster.coats): the info popup shows "?" for any other */
+    public final long coats;
 
-    public TombstoneMenu(int id, Inventory inv, BlockPos pos, boolean owner) {
+    public TombstoneMenu(int id, Inventory inv, BlockPos pos, boolean owner) { this(id, inv, pos, owner, 0); }
+
+    public TombstoneMenu(int id, Inventory inv, BlockPos pos, boolean owner, long coats) {
         super(DrekkiMenus.TOMBSTONE.get(), id);
         this.level = inv.player.level();
         this.pos = pos;
         this.owner = owner;
+        this.coats = coats;
         TombstoneBlockEntity tb = level.getBlockEntity(pos) instanceof TombstoneBlockEntity be ? be : null;
         this.gear = tb != null ? tb.items() : new SimpleContainer(TombstoneBlockEntity.SLOTS);
         for (int i = 0; i < TombstoneBlockEntity.SLOTS; i++) addSlot(new Slot(gear, i, SLOT_X + i * 18, SLOT_Y) {
@@ -52,7 +57,7 @@ public final class TombstoneMenu extends AbstractContainerMenu {
     /** "Here lies <name>", or the plain block name for a tombstone that has none */
     public static Component title(TombstoneBlockEntity be) {
         return be.name().isEmpty() ? Component.translatable("block.rancher_companion.tombstone")
-            : Component.translatable("screen.rancher_companion.tombstone.title", be.name());
+            : Component.translatable("screen.rancher_companion.tombstone.title", dev.frosthaven.ranchercompanion.item.TombstoneItem.styled(be.name()));
     }
 
     @Override

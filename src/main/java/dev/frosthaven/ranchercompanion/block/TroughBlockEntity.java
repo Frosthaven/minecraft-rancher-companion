@@ -23,6 +23,8 @@ public class TroughBlockEntity extends BlockEntity {
     private final List<ItemStack> overflow = new ArrayList<>();
     private final NonNullList<ItemStack> items = NonNullList.withSize(SLOTS, ItemStack.EMPTY);
     private java.util.UUID owner;
+    /** an abandoned stable's trough (tools/graveyards.py): on its first tick its stray drekki appear by it (ranch/Wild) */
+    private boolean wild;
 
     public TroughBlockEntity(BlockPos pos, BlockState state) {
         super(DrekkiBlocks.TROUGH_ENTITY.get(), pos, state);
@@ -82,6 +84,7 @@ public class TroughBlockEntity extends BlockEntity {
 
     /** server tick: the stacks beyond its one slot go into free slots of its line; what does not fit drops on it */
     public static void settle(net.minecraft.world.level.Level level, BlockPos pos, BlockState state, TroughBlockEntity be) {
+        if (be.wild && level instanceof net.minecraft.server.level.ServerLevel sl) { be.wild = false; be.setChanged(); dev.frosthaven.ranchercompanion.ranch.Wild.wanderers(sl, pos); }
         if (be.overflow.isEmpty()) return;
         for (ItemStack s : be.overflow) {
             int in = TroughBlock.lineInsert(level, pos, s, false);
@@ -106,6 +109,7 @@ public class TroughBlockEntity extends BlockEntity {
             tag.put("Overflow", more);
         }
         if (owner != null) tag.putUUID("Owner", owner);
+        if (wild) tag.putBoolean("Wild", true);
     }
 
     @Override
@@ -118,6 +122,7 @@ public class TroughBlockEntity extends BlockEntity {
         for (ItemStack s : saved) if (!s.isEmpty()) { if (items.get(0).isEmpty()) items.set(0, s); else overflow.add(s); }
         for (net.minecraft.nbt.Tag t : tag.getList("Overflow", net.minecraft.nbt.Tag.TAG_COMPOUND)) ItemStack.parse(reg, t).ifPresent(overflow::add);
         owner = tag.hasUUID("Owner") ? tag.getUUID("Owner") : null;
+        wild = tag.getBoolean("Wild");
     }
 
     @Override

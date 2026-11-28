@@ -1,6 +1,10 @@
 {
   "values": [
     "rancher_companion:heirloom_tonic",
-    "rancher_companion:starlight_tonic"
+    "rancher_companion:starlight_tonic",
+    "rancher_companion:potential_tonic",
+    "rancher_companion:visions_tonic",
+    "rancher_companion:minds_eye_tonic",
+    "rancher_companion:unstable_knowledge_tonic"
   ]
 }

@@ -419,12 +419,27 @@ public final class TraitTests {
         t.runAfterDelay(8, () -> {
             t.assertTrue(p.getTicksFrozen() == 0, "Huddle Up: thawed and kept from freezing, " + p.getTicksFrozen());
             t.setBlock(LifeTests.H.offset(2, 1, 2), Blocks.AIR);
-            p.moveTo(t.absoluteVec(LifeTests.H.offset(2, 8, 2).getCenter()));
-            p.fallDistance = 7;
-            p.setOnGround(false);
         });
-        t.runAfterDelay(10, () -> {
-            t.assertTrue(p.hasEffect(MobEffects.SLOW_FALLING), "Soft Landing: Slow Falling after 6 blocks");
+        /* Soft Landing waits for the landing (Shane, 2026-11-28): a fast fall high up gets nothing yet, a slow one (a jetpack
+           braking) gets nothing, and a fast fall with the ground about 5 ticks away gets Slow Falling */
+        double[] y = {t.absoluteVec(LifeTests.H.offset(2, 30, 2).getCenter()).y};
+        for (int i = 0; i < 6; i++) {  /* high up, falling 0.8 a tick */
+            int k = i;
+            t.runAfterDelay(9 + k, () -> { y[0] -= 0.8; p.moveTo(p.getX(), y[0], p.getZ()); p.fallDistance = 7 + k; p.setOnGround(false); });
+        }
+        t.runAfterDelay(16, () -> t.assertFalse(p.hasEffect(MobEffects.SLOW_FALLING), "Soft Landing: not yet, the ground is far below"));
+        for (int i = 0; i < 6; i++) {  /* low, falling only 0.2 a tick: a jetpack braking */
+            int k = i;
+            t.runAfterDelay(17 + k, () -> { y[0] = t.absoluteVec(LifeTests.H.offset(2, 4, 2).getCenter()).y - 0.2 * k; p.moveTo(p.getX(), y[0], p.getZ()); p.fallDistance = k < 2 ? 0 : 9; p.setOnGround(false); });  /* the first: only the move down here */
+        }
+        t.runAfterDelay(24, () -> t.assertFalse(p.hasEffect(MobEffects.SLOW_FALLING), "Soft Landing: not while the fall is slowed"));
+        double[] z = {t.absoluteVec(LifeTests.H.offset(2, 9, 2).getCenter()).y};
+        for (int i = 0; i < 6; i++) {  /* falling 0.9 a tick toward the floor */
+            int k = i;
+            t.runAfterDelay(25 + k, () -> { z[0] -= 0.9; p.moveTo(p.getX(), z[0], p.getZ()); p.fallDistance = 10 + k; p.setOnGround(false); });
+        }
+        t.runAfterDelay(32, () -> {
+            t.assertTrue(p.hasEffect(MobEffects.SLOW_FALLING), "Soft Landing: Slow Falling as the ground comes");
             t.succeed();
         });
     }

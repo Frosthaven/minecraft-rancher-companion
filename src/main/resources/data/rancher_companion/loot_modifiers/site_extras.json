@@ -1,0 +1,10 @@
+{
+  "type": "rancher_companion:site_extras",
+  "conditions": [
+    {
+      "condition": "neoforge:loot_table_id",
+      "loot_table_id": "rancher_companion:chests/drekki_site"
+    }
+  ],
+  "table": "minecraft:chests/simple_dungeon"
+}

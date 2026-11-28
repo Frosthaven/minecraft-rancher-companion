@@ -71,7 +71,7 @@ public final class DrekkiItems {
         "jester_cap", "propeller_beanie", "conductor_cap", "stock_keeper_cap", "aviator_cap", "satellite_hat").stream().map(DrekkiItems::single).toList();
 
     public static final List<DeferredItem<TonicItem>> TONICS = List.of("bloodline_tonic", "heirloom_tonic", "clean_slate_tonic",
-        "starlight_tonic", "purity_tonic", "rarity_tonic").stream()
+        "starlight_tonic", "purity_tonic", "rarity_tonic", "potential_tonic", "visions_tonic", "minds_eye_tonic", "unstable_knowledge_tonic").stream()
         .map(id -> add(ITEMS.registerItem(id, TonicItem::new, new Item.Properties().stacksTo(16)))).toList();
 
     /** the way back from death (spec, Tombstone): seeds from the wandering trader, planted on soul soil by a tombstone */

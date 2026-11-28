@@ -63,6 +63,20 @@ hatching, the roster, check in and out, the small carrier, petting, names, the t
   Typing and MonoLib in `run/mods` to see its buttons on the name popup). `ranch/Names`: names with formatting codes as
   styled text; `compat/unlockedtyping/FormatButtons` adds that mod's "§" and "?" buttons by class name (3.0.1's
   `FormattingWidgets.addTo`): after an Unlocked Typing update, check the popup still shows them.
+  `Wild` (0.9.0, spec "Graveyards, wild tombstones and abandoned stables"): found drekki (names from
+  `resources/rancher_companion/pet_names.txt`, dates, traits by rarity, dyed gear) for graveyard tombstones (their
+  `Wild` NBT value, filled on the first tick), pillager leaders' tombstones (`item/WildLoot`) and an abandoned stable's
+  strays (the trough's `Wild` flag; `Ranch.tameWild` on feeding); `Guardians` wakes a hazardous graveyard's guardian
+  (`entity/GuardianDrekki`, its own MONSTER type) and records defeated ones. The structures come from
+  `tools/graveyards.py` (`uv run --with nbtlib python -I tools/graveyards.py`); a hazardous layout's pool element name
+  ends in `_hazard` (Guardians reads it). In-game check: `./gradlew runSelfTestGraves` (places each layout at fresh
+  chunks; put Create and haven-create-ui-ux in `run/mods` for the Tame hint scene). `item/ChestLoot`: any tonic or
+  potion a recipe makes joins structure chests (Lootr too, `runSelfTestLootr`) at 3.6%, so a new brewed tonic needs no
+  list entry.
+  The watched walkthrough of all of 0.9.0, each scene under a caption box (`client/Caption`): `./gradlew
+  runSelfTestTour -Prancher_hold=100` (Sites, the new screens and tonics, Soft Landing, then Graves); put Create,
+  haven-create-ui-ux, Unlocked Typing and MonoLib in `run/mods`, and take them out again before `runGameTestServer`
+  (Create's sync packet fails the GameTest server).
 - `entity/DrekkiGoals` (follow the owner with the catch-up teleport, stroll and sleep in the pen, pen-bound
   navigation) and `entity/DrekkiInteract` (petting, hats, owner-only name tags and carriers).
 - `block/TombstoneBlock` + `TombstoneBlockEntity` + `TombstoneMenu`, `ranch/Tombs` (placing it at a death, the owner's

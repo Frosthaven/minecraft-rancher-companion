@@ -30,7 +30,7 @@ import net.neoforged.neoforge.network.PacketDistributor;
  * drawn in screen coordinates in {@link #renderBg}; the open drop-down, the confirm box and tooltips after the slots.
  * Against a server without the picker (no {@link HatcherySites}) the title is plain text and the screen works as before.
  */
-public final class HatcheryScreen extends AbstractContainerScreen<HatcheryMenu> {
+public final class HatcheryScreen extends AbstractContainerScreen<HatcheryMenu> implements DrekkiInfo.Host {
     static final ResourceLocation TEX = ResourceLocation.fromNamespaceAndPath(RancherCompanion.ID, "textures/gui/hatchery.png"),
         TEX_BREED = ResourceLocation.fromNamespaceAndPath(RancherCompanion.ID, "textures/gui/hatchery_breed.png"),
         SPR = ResourceLocation.fromNamespaceAndPath(RancherCompanion.ID, "textures/gui/hatchery_sprites.png"),
@@ -49,7 +49,8 @@ public final class HatcheryScreen extends AbstractContainerScreen<HatcheryMenu> 
     boolean confirming;
     /** the name popup (a drekki's or a hatchery's name), or null */
     NameDialog naming;
-    private final Map<String, DrekkiEntity> models = new HashMap<>();
+    /** a roster row's info popup, or null */
+    DrekkiInfo info;
     final BreedTab breed = new BreedTab(this);
     final RosterTab roster = new RosterTab(this);
     final SitePicker picker = new SitePicker(this);
@@ -187,6 +188,11 @@ public final class HatcheryScreen extends AbstractContainerScreen<HatcheryMenu> 
         super.render(g, mx, my, pt);
         if (sites != null) picker.list(g, font, naming != null ? -1 : mx, naming != null ? -1 : my, pt);
         if (naming != null) { naming.render(g, mx, my, pt); return; }
+        if (info != null) {
+            info.render(g, mx, my);
+            if (tip != null) { g.pose().pushPose(); g.pose().translate(0, 0, 700); Art.tip(g, font, tip, true, mx, my); g.pose().popPose(); }  /* over the popup */
+            return;
+        }
         if (confirming) confirm(g, mx, my, row(selected));
         else if (tip != null) Art.tip(g, font, tip, false, mx, my);
         else renderTooltip(g, mx, my);
@@ -251,27 +257,30 @@ public final class HatcheryScreen extends AbstractContainerScreen<HatcheryMenu> 
     /** a row's model, turned three quarters, in a 20 x 20 box */
     void portrait(GuiGraphics g, Row r, int x, int y) {
         float k = r.stage() == 1 ? 26 : r.stage() == 2 ? 17 : 11;  /* stage 2 and 3 models are at 75% (Dims.scale) */
-        model(g, r.id().toString(), r.stage(), r.line(), r.horn(), r.hat(), r.ghost(), x, y, 20, 20, k);
+        model(g, r.id().toString(), r.stage(), r.line(), r.diet(), r.horn(), r.hat(), r.ghost(), x, y, 20, 20, k);
     }
 
     /** a drekki model of this look, kept per key, in a w x h box */
     void model(GuiGraphics g, String key, int stage, int line, int horn, int hat, int x, int y, int w, int h, float k) {
-        model(g, key, stage, line, horn, hat, false, x, y, w, h, k);
+        model(g, key, stage, line, 0, horn, hat, false, x, y, w, h, k);
     }
 
-    void model(GuiGraphics g, String key, int stage, int line, int horn, int hat, boolean ghost, int x, int y, int w, int h, float k) {
+    /** diet: its body (spec, Stages: the diet decides the body; a Pup's is the same for every diet) */
+    void model(GuiGraphics g, String key, int stage, int line, int diet, int horn, int hat, boolean ghost, int x, int y, int w, int h, float k) {
         Minecraft mc = Minecraft.getInstance();
-        if (mc.level == null || confirming && !breeding() || picker.covers(x, y, w, h)) return;  /* models draw above the GUI: none under a box */
-        DrekkiEntity d = models.computeIfAbsent(key, id -> RancherCompanion.DREKKI.get().create(mc.level));
-        if (d == null) return;
-        if (d.stage() != stage || d.line() != line || d.horn() != horn) d.setLook(stage, line, 0, 0, horn);
-        if (d.hat() != hat) d.setGear(hat, 0, -1);
-        if (d.ghost() != ghost) d.setGhostView(ghost);
-        d.tickCount = (int) (mc.level.getGameTime() % 100000);
-        DrekkiRenderer.inScreen = true;
-        try {
-            InventoryScreen.renderEntityInInventoryFollowsAngle(g, x, y, x + w, y + h, (int) k, 0.0625f, 0.6f, -0.2f, d);
-        } finally { DrekkiRenderer.inScreen = false; }
+        /* models draw above the GUI: none under a box (the confirm box, the picker's list, a popup) */
+        if (mc.level == null || confirming && !breeding() || picker.covers(x, y, w, h) || naming != null || info != null) return;
+        ModelView.draw(g, key, stage, line, diet, horn, hat, ghost, 0, 0, x, y, w, h, k);
+    }
+
+    // ---- DrekkiInfo.Host: the info popup over this screen ----
+    @Override public int infoLeft() { return leftPos; }
+    @Override public int infoTop() { return topPos; }
+    @Override public int infoWidth() { return dev.frosthaven.ranchercompanion.block.HatcheryMenu.W; }
+    @Override public void infoTip(List<Component> t) { tip = t; }
+    /** the popup's own model, drawn whatever covers the screen; its eyes in its astral, its body by its diet */
+    @Override public void infoModel(GuiGraphics g, Row r, int x, int y, int w, int h, float k) {
+        ModelView.draw(g, r.id() + "/info", r.stage(), r.line(), r.diet(), r.horn(), r.hat(), r.ghost(), r.astral(), r.astral2(), x, y, w, h, k);
     }
 
     private void confirm(GuiGraphics g, int mx, int my, Row sel) {
@@ -301,6 +310,12 @@ public final class HatcheryScreen extends AbstractContainerScreen<HatcheryMenu> 
 
     /** a name field is open */
     public boolean naming() { return naming != null; }
+    /** a roster row's info popup is open (the self test) */
+    public boolean infoOpen() { return info != null; }
+    /** the open info popup's trait row i, or null */
+    /** scrolls the roster so row i shows (the self test); its index among the shown rows */
+    public int showRow(int i) { roster.scroll = Math.max(0, i - ROWS + 1); return i - roster.scroll; }
+    public int[] infoTrait(int i) { return info == null ? null : info.traitSpot(i); }
 
     /** types into the open name popup (as keys or a paste would) */
     public void type(String text) { if (naming != null) naming.set(text); }
@@ -345,7 +360,8 @@ public final class HatcheryScreen extends AbstractContainerScreen<HatcheryMenu> 
             case "gear" -> new int[]{leftPos + BreedTab.GEAR_X + 5, topPos + BreedTab.GEAR_Y + 5};
             default -> what.startsWith("sitepen") ? picker.penSpot(Integer.parseInt(what.substring(7)))
                 : what.startsWith("site") ? picker.rowSpot(Integer.parseInt(what.substring(4)))
-                : what.startsWith("pen") ? new int[]{leftPos + LIST_X + LIST_W - 8, topPos + LIST_Y + Integer.parseInt(what.substring(3)) * ROW_H + 6}
+                : what.startsWith("pen") ? new int[]{leftPos + LIST_X + LIST_W - 20, topPos + LIST_Y + Integer.parseInt(what.substring(3)) * ROW_H + 6}
+                : what.startsWith("info") ? new int[]{leftPos + LIST_X + LIST_W - 8, topPos + LIST_Y + Integer.parseInt(what.substring(4)) * ROW_H + 6}
                 : what.startsWith("row") ? new int[]{leftPos + LIST_X + 30, topPos + LIST_Y + Integer.parseInt(what.substring(3)) * ROW_H + 5}
                 : what.startsWith("trait") ? new int[]{leftPos + BreedTab.PICK_X + 20, topPos + BreedTab.TRAIT_LIST_Y + Integer.parseInt(what.substring(5)) * BreedTab.TRAIT_H + 3}
                 : what.startsWith("pick") ? new int[]{leftPos + BreedTab.PICK_X + 30, topPos + LIST_Y + Integer.parseInt(what.substring(4)) * ROW_H + 5} : null;
@@ -364,7 +380,8 @@ public final class HatcheryScreen extends AbstractContainerScreen<HatcheryMenu> 
             case "format_help" -> naming == null ? null : new int[]{naming.x + NameDialog.W - 20 + 7, naming.y + 3 + 7};
             default -> what.startsWith("sitepen") ? picker.penSpot(Integer.parseInt(what.substring(7)))
                 : what.startsWith("site") ? picker.rowSpot(Integer.parseInt(what.substring(4)))
-                : what.startsWith("pen") ? new int[]{leftPos + LIST_X + LIST_W - 8, topPos + LIST_Y + Integer.parseInt(what.substring(3)) * ROW_H + 6}
+                : what.startsWith("pen") ? new int[]{leftPos + LIST_X + LIST_W - 20, topPos + LIST_Y + Integer.parseInt(what.substring(3)) * ROW_H + 6}
+                : what.startsWith("info") ? new int[]{leftPos + LIST_X + LIST_W - 8, topPos + LIST_Y + Integer.parseInt(what.substring(4)) * ROW_H + 6}
                 : what.startsWith("row") ? new int[]{leftPos + LIST_X + 30, topPos + LIST_Y + Integer.parseInt(what.substring(3)) * ROW_H + 5} : null;
         };
     }
@@ -402,6 +419,7 @@ public final class HatcheryScreen extends AbstractContainerScreen<HatcheryMenu> 
     @Override
     public boolean mouseClicked(double mx, double my, int button) {
         if (naming != null) { naming.click(mx, my, button); return true; }
+        if (info != null) { if (info.click(mx, my)) { info = null; click(); } return true; }
         if (button != 0) return super.mouseClicked(mx, my, button);
         Row sel = row(selected);
         if (confirming) {
@@ -435,6 +453,7 @@ public final class HatcheryScreen extends AbstractContainerScreen<HatcheryMenu> 
         if (naming != null) { naming.key(key, scan, mods); return true; }
         if (key == org.lwjgl.glfw.GLFW.GLFW_KEY_ESCAPE) {
             if (picker.open) { picker.open = false; return true; }
+            if (info != null) { info = null; return true; }
             if (confirming) { confirming = false; return true; }
             if (breed.picking != 0) { breed.picking = 0; return true; }
         }
