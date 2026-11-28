@@ -359,7 +359,7 @@ final class SelfTestGraves {
             cmd("effect give @s minecraft:resistance 120 4 true");
             cmd("effect give @s minecraft:regeneration 120 4 true");
         });
-        quiet("cap_graves_first_dig_stirs", 1, () -> Caption.show("Hazardous graveyard", "Its only hint is one pumpkin. The first dig of its soul soil or a stone: Something is stirring... in every chat. The second wakes the Graveyard Guardian."));
+        quiet("cap_graves_first_dig_stirs", 1, () -> Caption.show("Hazardous graveyard", "Its only hint is one pumpkin. The first dig of its soul soil or a stone: Something is stirring... in nearby players' chat. The second wakes the Graveyard Guardian."));
         /* the first dig only stirs it (a warning in chat), the second wakes it (Shane, 2026-11-28) */
         step("graves_first_dig_stirs", 30, () -> dig(soil(hazardous(0))), () -> guardians() == 0);
         hold("graves_first_dig_stirs");

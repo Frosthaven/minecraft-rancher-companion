@@ -82,17 +82,20 @@ public final class Guardians extends SavedData {
         if (get(level.getServer()).defeated(key)) return;
         List<DrekkiEntity> up = level.getEntitiesOfClass(DrekkiEntity.class, new net.minecraft.world.phys.AABB(ev.getPos()).inflate(48), x -> key.equals(x.guardianOf()));
         if (!up.isEmpty()) { up.get(0).setTarget(p); return; }  /* it is up already: it turns on this digger */
-        /* the first dig only stirs it: a warning in every player's chat; the next dig wakes it (Shane, 2026-11-28). Each
-           wake starts over, so after it leaves, the next dig warns again */
+        /* the first dig only stirs it: a warning in the chat of the players near the graveyard (within NEARBY; Shane,
+           2026-11-28: nearby only); the next dig wakes it. Each wake starts over, so after it leaves, the next dig warns again */
         if (STIRRED.add(key)) {
-            level.getServer().getPlayerList().broadcastSystemMessage(Component.translatable("message.rancher_companion.guardian.stirs")
-                .withStyle(net.minecraft.ChatFormatting.DARK_PURPLE, net.minecraft.ChatFormatting.ITALIC), false);
+            Component warn = Component.translatable("message.rancher_companion.guardian.stirs").withStyle(net.minecraft.ChatFormatting.DARK_PURPLE, net.minecraft.ChatFormatting.ITALIC);
+            for (ServerPlayer near : level.players()) if (near.distanceToSqr(net.minecraft.world.phys.Vec3.atCenterOf(ev.getPos())) <= NEARBY * NEARBY) near.sendSystemMessage(warn);
             level.playSound(null, ev.getPos(), SoundEvents.SOUL_ESCAPE.value(), SoundSource.HOSTILE, 0.8f, 0.5f);
             return;
         }
         STIRRED.remove(key);
         wake(level, ev.getPos(), p, key);
     }
+
+    /** how near a player must be to hear the first dig's warning, in blocks */
+    public static final int NEARBY = 48;
 
     /** graveyards dug once since their guardian last woke (not saved: a restart lets it sleep again) */
     private static final java.util.Set<String> STIRRED = java.util.concurrent.ConcurrentHashMap.newKeySet();
@@ -114,7 +117,9 @@ public final class Guardians extends SavedData {
         level.sendParticles(net.minecraft.core.particles.ParticleTypes.SOUL, d.getX(), d.getY() + 1, d.getZ(), 30, 0.5, 0.6, 0.5, 0.03);
         level.playSound(null, spot, SoundEvents.CAT_HISS, SoundSource.HOSTILE, 1.5f, 0.6f);
         level.playSound(null, spot, SoundEvents.SOUL_ESCAPE.value(), SoundSource.HOSTILE, 1f, 0.7f);
-        if (p != null) p.displayClientMessage(Component.translatable("message.rancher_companion.guardian.wakes").withStyle(net.minecraft.ChatFormatting.DARK_RED), true);
+        /* in the chat of the players near it, as the first dig's warning (Shane, 2026-11-28) */
+        Component woke = Component.translatable("message.rancher_companion.guardian.wakes").withStyle(net.minecraft.ChatFormatting.DARK_RED);
+        for (ServerPlayer near : level.players()) if (near.distanceToSqr(d.position()) <= NEARBY * NEARBY) near.sendSystemMessage(woke);
         return d;
     }
 

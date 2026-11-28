@@ -598,7 +598,7 @@
   "message.rancher_companion.pair.remote": "Pair them at that hatchery.",
   "screen.rancher_companion.tombstone.born": "Born %s",
   "entity.rancher_companion.guardian": "Graveyard Guardian",
-  "message.rancher_companion.guardian.wakes": "Something stirs beneath the graveyard...",
+  "message.rancher_companion.guardian.wakes": "The Graveyard Guardian awakens!",
   "entity.rancher_companion.graveyard_guardian": "Graveyard Guardian",
   "structure.rancher_companion.drekki_graveyard": "Drekki Graveyard",
   "item.rancher_companion.potential_tonic": "Drekki Tonic of Potential",

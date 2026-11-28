@@ -1546,7 +1546,7 @@ The same rules as the rare lines, but the egg takes only one time in sixteen (th
   ("<name> is now available at the hatchery", green, the taming message), to be given a hatchery from any hatchery.
 - A pillager patrol or raid leader killed by a player drops such a tombstone 20% of the time (no gear).
 - Hazardous: the first dig of a hazardous graveyard's soul soil or a tombstone only stirs it ("Something is
-  stirring..." in every player's chat; Shane, 2026-11-28); the next dig wakes its Graveyard Guardian, a hostile Mature
+  stirring..." in the chat of players within 48 blocks; Shane, 2026-11-28); the next dig wakes its Graveyard Guardian ("The Graveyard Guardian awakens!", to players within 48 blocks too), a hostile Mature
   Bakeneko (its own entity type, a hostile mob to every mod) with a random diet (bite or fireball), fighting survival
   players and their drekki. It leaves when it has nobody to fight for 10 s and is never saved with its chunk; the next
   dig stirs it again and the one after wakes it. Claiming a stone,
