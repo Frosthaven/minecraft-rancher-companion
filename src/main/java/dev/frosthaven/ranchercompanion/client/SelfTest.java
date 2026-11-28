@@ -46,6 +46,8 @@ public final class SelfTest {
     private static final boolean HEARTS = Boolean.getBoolean("rancher_companion.selftest.hearts");
     /** with -Drancher_companion.selftest.breed=true: the hatchery's Roster and Breeding tabs, a pairing and the bred hatch (SelfTestBreed) */
     private static final boolean BREED = Boolean.getBoolean("rancher_companion.selftest.breed");
+    /** with -Drancher_companion.selftest.sites=true: the hatchery picker, transfers and names (SelfTestSites) */
+    private static final boolean SITES = Boolean.getBoolean("rancher_companion.selftest.sites");
     /** with -Drancher_companion.selftest.rebirth=true: the way back from death (SelfTestRebirth) */
     private static final boolean REBIRTH = Boolean.getBoolean("rancher_companion.selftest.rebirth");
     /** with -Drancher_companion.selftest.basin=true (and Create in run/mods): the tonics brewed in Create's Basin (SelfTestBasin) */
@@ -248,6 +250,7 @@ public final class SelfTest {
         if (UI) { SelfTestTraits.ui(); return; }
         if (HEARTS) { SelfTestTraits.hearts(); return; }
         if (BREED) { SelfTestBreed.steps(hatch); return; }
+        if (SITES) { SelfTestSites.steps(o, hatch); return; }
         if (REBIRTH) { SelfTestRebirth.steps(hatch); return; }
         if (BASIN) { SelfTestBasin.steps(hatch); return; }
         if (TRAILS) { SelfTestTrails.steps(hatch); return; }

@@ -24,7 +24,8 @@ import net.minecraft.network.chat.Component;
  * horns and the eyes it may get (icons, names on hover); with the Heirloom Tonic, "Keep:" and the kept trait. The trait
  * odds are not shown (they are known). Pair needs both
  * parents, an empty nest and a hatchery under its cap. Breeding then takes one Minecraft day: the parents stay in their
- * wells, a bar under the preview fills, and Cancel takes Pair's place.
+ * wells, a bar under the preview fills, and Cancel takes Pair's place. Only at the hatchery itself: the tab is shut
+ * while the picker shows another place (Shane, 2026-11-28).
  */
 final class BreedTab {
     static final int A_X = 9, B_X = 67, P_Y = 22, P_W = 54, P_H = 72, C_X = 125, C_W = 98, PICK_X = 127, PICK_W = 90, PAIR_X = 162;
@@ -105,7 +106,7 @@ final class BreedTab {
         gearButton(g, mx, my);
         g.drawString(font, Component.translatable("screen.rancher_companion.breed.tonic"), L + TEXT_X, T + 101, Art.THREAD, false);
         g.drawString(font, Component.translatable("screen.rancher_companion.breed.optional"), L + TEXT_X, T + 111, Art.DIM, false);
-        if (!s.view.breeding() && s.getMenu().tonic().isEmpty() && Art.in(mx, my, L + 9, T + 100, 18, 18)) s.tip = List.of(Component.translatable("screen.rancher_companion.breed.no_tonics"));
+        if (!s.view.breeding() && s.tonic().isEmpty() && Art.in(mx, my, L + 9, T + 100, 18, 18)) s.tip = List.of(Component.translatable("screen.rancher_companion.breed.no_tonics"));
         if (picking == 3) traitPicker(g, font, mx, my); else if (picking != 0) picker(g, font, mx, my); else preview(g, font, mx, my);
         if (s.view.breeding()) { breedingBar(g, font, mx, my); return; }
         Component why = pairWhy();
@@ -139,8 +140,8 @@ final class BreedTab {
             return;
         }
         s.model(g, r.id() + "/big", r.stage(), r.line(), r.horn(), r.hat(), r.ghost(), L + x + 2, T + P_Y + 2, P_W - 4, 52, 16);
-        String name = font.plainSubstrByWidth(r.name().getString(), P_W - 4);
-        g.drawString(font, name, cx - font.width(name) / 2, T + P_Y + 56, Art.THREAD, false);
+        int nw = Math.min(font.width(r.name()), P_W - 4);
+        Art.name(g, font, r.name(), cx - nw / 2, T + P_Y + 56, P_W - 4, Art.THREAD);
         if (hover) s.tip = s.view.breeding() ? List.of(r.name(), Component.literal(Lineage.of(r.line()).name()).withStyle(ChatFormatting.GRAY))
             : List.of(r.name(), Component.literal(Lineage.of(r.line()).name()).withStyle(ChatFormatting.GRAY),
                 Component.translatable("screen.rancher_companion.breed.change").withStyle(ChatFormatting.DARK_GRAY));
@@ -160,7 +161,7 @@ final class BreedTab {
             int x = L + PICK_X, y = T + HatcheryScreen.LIST_Y + i * HatcheryScreen.ROW_H;
             s.rowBox(g, x, y, PICK_W, false, Art.in(mx, my, x, y, PICK_W, HatcheryScreen.ROW_H - 1));
             s.portrait(g, r, x + 1, y);
-            g.drawString(font, font.plainSubstrByWidth(r.name().getString(), PICK_W - 24), x + 22, y + 2, Art.THREAD, false);
+            Art.name(g, font, r.name(), x + 22, y + 2, PICK_W - 24, Art.THREAD);
             g.drawString(font, font.plainSubstrByWidth(Lineage.of(r.line()).name(), PICK_W - 24), x + 22, y + 11, Art.DIM, false);
         }
         if (rows.size() > HatcheryScreen.ROWS) {
@@ -202,7 +203,7 @@ final class BreedTab {
     /** "Eyes:" and each astral set the child may get, as eye icons: "/" between choices, a pair as one split eye; the names
      *  on hover. With the Starlight Tonic in the slot (or in this breeding), pairs */
     private void eyesLine(GuiGraphics g, Font font, Row ra, Row rb, int x, int y, int mx, int my) {
-        boolean twin = s.view.breeding() ? s.view.breedTwin() : dev.frosthaven.ranchercompanion.ranch.Pairing.starlight(s.getMenu().tonic());
+        boolean twin = s.view.breeding() ? s.view.breedTwin() : dev.frosthaven.ranchercompanion.ranch.Pairing.starlight(s.tonic());
         List<int[]> sets = Breeding.possibleEyes(Breeding.set(ra.astral(), ra.astral2()), Breeding.set(rb.astral(), rb.astral2()), twin);
         Component label = Component.translatable("screen.rancher_companion.breed.eyes");
         g.drawString(font, label, x, y, Art.DIM, false);
@@ -234,7 +235,7 @@ final class BreedTab {
     }
 
     private boolean heirloom() {
-        return s.view.breeding() ? false : dev.frosthaven.ranchercompanion.ranch.Pairing.heirloom(s.getMenu().tonic());
+        return s.view.breeding() ? false : dev.frosthaven.ranchercompanion.ranch.Pairing.heirloom(s.tonic());
     }
 
     /** every trait the two parents hold, without repeats */
@@ -249,7 +250,7 @@ final class BreedTab {
     /** with the Heirloom Tonic in the slot: "Keep:", and on the next line the picked trait with its own tooltip (the gear picks it) */
     /** the tonic was taken out or swapped: its settings reset (the kept trait, an open trait list) */
     private void tonicChanged() {
-        var now = s.getMenu().tonic().isEmpty() ? null : s.getMenu().tonic().getItem();
+        var now = s.tonic().isEmpty() ? null : s.tonic().getItem();
         if (now != lastTonic) { keep = null; if (picking == 3) picking = 0; traitScroll = 0; }
         lastTonic = now;
     }
@@ -259,7 +260,7 @@ final class BreedTab {
      *  which needs both parents picked. A new tonic's settings go here and in the gear's click */
     private Component gearWhy() {
         if (s.view.breeding()) return Component.translatable("screen.rancher_companion.breed.gear_busy");
-        if (s.getMenu().tonic().isEmpty()) return Component.translatable("screen.rancher_companion.breed.gear_none");
+        if (s.tonic().isEmpty()) return Component.translatable("screen.rancher_companion.breed.gear_none");
         if (!heirloom()) return Component.translatable("screen.rancher_companion.breed.gear_nothing");
         if (a == null || b == null) return Component.translatable("screen.rancher_companion.breed.pick_two");
         return null;

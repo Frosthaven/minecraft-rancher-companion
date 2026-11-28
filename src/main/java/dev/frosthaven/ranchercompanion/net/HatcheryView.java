@@ -22,7 +22,8 @@ import net.minecraft.world.item.ItemStack;
 
 /**
  * What the hatchery screen shows (server to client; opens the screen or refreshes it): the hatchery's title, the egg
- * (its incubation rides on the item, for the hover), the hatch checks that fail now, the viewer's whole roster, and what
+ * (its incubation rides on the item, for the hover), the hatch checks that fail now, the viewer's drekki filed under the
+ * place the screen shows (this hatchery, or the one its picker shows: ranch/Sites; an older game gets this hatchery's), and what
  * stops a pairing here ("" for nothing; spec, Breeding: Pairing), and the breeding in progress: its parents (null for none)
  * and the overworld day time it started (the screen counts its day from the client's day time), and the coats the viewer
  * has ever had (a bit per Lineage index: the child's preview shows only those and the muted ones).
@@ -71,37 +72,16 @@ public record HatcheryView(BlockPos pos, Component title, boolean named, ItemSta
         return be.name() != null ? be.name() : Component.translatable("block.rancher_companion.hatchery");
     }
 
-    private static Component where(ServerPlayer p, Roster.Entry e) {
-        if (e.home == null) return Component.empty();
-        if (p.level().dimension().equals(e.home.dimension()) && p.level().isLoaded(e.home.pos())
-            && p.level().getBlockEntity(e.home.pos()) instanceof HatcheryBlockEntity h && h.name() != null) return h.name();
-        return Component.translatable("block.rancher_companion.hatchery");  /* unnamed, or too far to read its name: the plain name, never coordinates */
+    /** one roster row: where (a HERE..TOMB constant) and its place words; fit: it may be picked to pair at the place shown */
+    public static Row row(Roster.Entry e, int where, Component place, boolean fit, long now) {
+        return new Row(e.id, Ranch.label(e.save), e.save.getInt("Line"), e.save.getInt("Horn"), e.save.getInt("Hat"),
+            Pairing.stage(e), where, place, e.breeding(now) ? 0 : e.restDays(now), e.breeding(now), fit, Pairing.traits(e),
+            e.save.getInt("Astral"), e.save.getInt("Astral2"), Pairing.band(e), Pairing.ghost(e));
     }
 
+    /** the view of the place the screen shows (this hatchery, unless its picker shows another; ranch/Sites) */
     public static HatcheryView of(ServerPlayer p, HatcheryBlockEntity be) {
         Ranch.lostHatcheries(p);  /* a hatchery moved without breaking (Carry On) left its drekki filed there */
-        var home = Roster.at(p.level(), be.getBlockPos());
-        Roster r = Ranch.roster(p.server);
-        long now = Roster.now(p.server);
-        List<Row> rows = new ArrayList<>();
-        for (Roster.Entry e : r.of(p.getUUID())) {
-            int where = switch (e.where) {
-                case OUT -> WITH_YOU;
-                case CARRIED -> CARRIED;
-                case NONE -> NO_HATCHERY;
-                case WORK -> EMPLOYED;
-                case TOMB -> TOMB;
-                case HOME -> e.livesAt(home) ? HERE : ELSEWHERE;
-            };
-            rows.add(new Row(e.id, Ranch.label(e.save), e.save.getInt("Line"), e.save.getInt("Horn"), e.save.getInt("Hat"),
-                Pairing.stage(e), where, where == ELSEWHERE ? where(p, e) : where == EMPLOYED ? dev.frosthaven.ranchercompanion.ranch.Seats.title(e.role) : Component.empty(),
-                e.breeding(now) ? 0 : e.restDays(now), e.breeding(now), Pairing.fit(e, home, now), Pairing.traits(e),
-                e.save.getInt("Astral"), e.save.getInt("Astral2"), Pairing.band(e), Pairing.ghost(e)));
-        }
-        boolean ready = be.hasEgg() && dev.frosthaven.ranchercompanion.look.Incubation.ready(be.incubation());
-        List<String> problems = ready ? Ranch.hatchProblems(p.serverLevel(), be.getBlockPos()) : List.of();
-        String block = Pairing.blocked(r, home, be);
-        return new HatcheryView(be.getBlockPos(), title(be), be.name() != null, be.eggWithProgress(), ready, problems, r.at(home).size(), rows, block == null ? "" : block,
-            be.breedA(), be.breedB(), be.breedStart(), r.coats(p.getUUID()), Pairing.starlight(be.breedTonic()));
+        return dev.frosthaven.ranchercompanion.ranch.Sites.view(p, be);
     }
 }

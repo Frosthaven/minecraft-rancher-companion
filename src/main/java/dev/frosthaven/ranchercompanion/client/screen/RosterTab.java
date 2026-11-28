@@ -1,0 +1,229 @@
+package dev.frosthaven.ranchercompanion.client.screen;
+
+import static dev.frosthaven.ranchercompanion.client.screen.HatcheryScreen.BAR_Y;
+import static dev.frosthaven.ranchercompanion.client.screen.HatcheryScreen.BW;
+import static dev.frosthaven.ranchercompanion.client.screen.HatcheryScreen.HATCH_W;
+import static dev.frosthaven.ranchercompanion.client.screen.HatcheryScreen.HATCH_X;
+import static dev.frosthaven.ranchercompanion.client.screen.HatcheryScreen.HATCH_Y;
+import static dev.frosthaven.ranchercompanion.client.screen.HatcheryScreen.IN_X;
+import static dev.frosthaven.ranchercompanion.client.screen.HatcheryScreen.LIST_W;
+import static dev.frosthaven.ranchercompanion.client.screen.HatcheryScreen.LIST_X;
+import static dev.frosthaven.ranchercompanion.client.screen.HatcheryScreen.LIST_Y;
+import static dev.frosthaven.ranchercompanion.client.screen.HatcheryScreen.OUT_X;
+import static dev.frosthaven.ranchercompanion.client.screen.HatcheryScreen.REL_X;
+import static dev.frosthaven.ranchercompanion.client.screen.HatcheryScreen.ROWS;
+import static dev.frosthaven.ranchercompanion.client.screen.HatcheryScreen.ROW_H;
+
+import dev.frosthaven.ranchercompanion.look.Lineage;
+import dev.frosthaven.ranchercompanion.net.HatcheryEdit;
+import dev.frosthaven.ranchercompanion.net.HatcheryView;
+import dev.frosthaven.ranchercompanion.net.HatcheryView.Row;
+import dev.frosthaven.ranchercompanion.ranch.Ranch;
+import java.util.List;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.Font;
+import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.network.chat.Component;
+
+/**
+ * The hatchery's Roster tab (spec, Checkout: Roster on the hatchery screen; the hatchery picker): the nest (the egg slot:
+ * in and out until Ready; its incubation on hover, Hatch once Ready), the drekki filed under the place shown with a model
+ * portrait, the name and where each is (or how long it rests), a pencil on each row to name it (bright on an unnamed
+ * one), then Check out, Check in and Release (with a confirm step). Another place (the picker): its nest is shown, not
+ * used, and one Transfer here button takes Check out's and Check in's place.
+ */
+final class RosterTab {
+    private final HatcheryScreen s;
+    int scroll;
+
+    RosterTab(HatcheryScreen s) { this.s = s; }
+
+    private HatcheryView view() { return s.view; }
+
+    /** an unnamed drekki's row shows its bloodline */
+    static boolean unnamed(Row r) { return r.name().getString().equals(Lineage.of(r.line()).name()); }
+
+    // ---- what each button may do now, and why not ----
+
+    Component checkOutWhy(Row r) {
+        if (r == null) return Component.translatable("screen.rancher_companion.pick");
+        if (r.rest() > 0) return Component.translatable("screen.rancher_companion.resting_why", r.rest());
+        if (r.breeding()) return Component.translatable("screen.rancher_companion.breeding_why");
+        return switch (r.where()) {
+            case HatcheryView.WITH_YOU, HatcheryView.CARRIED -> Component.translatable("screen.rancher_companion.already_out");
+            case HatcheryView.ELSEWHERE -> Component.translatable("screen.rancher_companion.lives_at", r.place());
+            case HatcheryView.TOMB -> Component.translatable("screen.rancher_companion.ghost_stays");
+            default -> null;
+        };
+    }
+
+    /** a drekki is out: one in this list, or (the picker's list) any of the viewer's */
+    private boolean anyOut() {
+        if (s.sites != null) return s.sites.anyOut();
+        for (Row r : view().rows()) if (r.where() == HatcheryView.WITH_YOU || r.where() == HatcheryView.CARRIED) return true;
+        return false;
+    }
+
+    /** the selected row when it is employed: Check in recalls that one (spec, Go here: Employed) */
+    Row employed() {
+        Row sel = s.row(s.selected);
+        return sel != null && sel.where() == HatcheryView.EMPLOYED ? sel : null;
+    }
+
+    Component checkInWhy() {
+        if (!anyOut() && employed() == null) return Component.translatable("screen.rancher_companion.none_out");
+        if (view().here() >= 20) return Component.translatable("screen.rancher_companion.full");
+        return null;
+    }
+
+    Component releaseWhy(Row r) {
+        if (r == null) return Component.translatable("screen.rancher_companion.pick");
+        if (r.where() == HatcheryView.ELSEWHERE) return Component.translatable("screen.rancher_companion.lives_at", r.place());
+        if (s.remote() && r.where() == HatcheryView.HERE) return Component.translatable("screen.rancher_companion.release_there", s.view.title());
+        return null;
+    }
+
+    /** Transfer here, on another place's drekki: to this hatchery, while it has room */
+    Component transferWhy(Row r) {
+        if (r == null) return Component.translatable("screen.rancher_companion.pick");
+        if (r.breeding()) return Component.translatable("screen.rancher_companion.transfer_breeding");
+        if (r.where() == HatcheryView.TOMB) return Component.translatable("screen.rancher_companion.ghost_stays");
+        if (s.sites.hereCount() >= 20) return Component.translatable("screen.rancher_companion.full");
+        return null;
+    }
+
+    // ---- drawing ----
+
+    void render(GuiGraphics g, int mx, int my) {
+        nest(g, mx, my);
+        roster(g, mx, my);
+        Row sel = s.row(s.selected);
+        if (s.remote()) s.bar(g, mx, my, OUT_X, IN_X + BW - OUT_X, Component.translatable("screen.rancher_companion.transfer"), transferWhy(sel), false);
+        else {
+            s.bar(g, mx, my, OUT_X, Component.translatable("screen.rancher_companion.check_out"), checkOutWhy(sel), false);
+            s.bar(g, mx, my, IN_X, Component.translatable("screen.rancher_companion.check_in"), checkInWhy(), false);
+        }
+        s.bar(g, mx, my, REL_X, Component.translatable("screen.rancher_companion.release"), releaseWhy(sel), true);
+    }
+
+    private void nest(GuiGraphics g, int mx, int my) {
+        Font font = Minecraft.getInstance().font;
+        int L = s.getGuiLeft(), T = s.getGuiTop(), ex = L + 32, ey = T + 40;
+        boolean none = s.remote() && s.sites.shownPlace().none();
+        if (view().egg().isEmpty()) {
+            Component t = Component.translatable(none ? "screen.rancher_companion.no_nest" : "screen.rancher_companion.empty_nest");  /* "Empty Nest" only (Shane, 2026-11-26) */
+            g.drawString(font, t, L + 40 - font.width(t) / 2, T + 79, Art.DIM, false);
+            return;
+        }
+        /* here the egg itself is the nest slot's item (HatcheryMenu): drawn with the slots; in and out by click. Another
+           hatchery's egg is drawn, not a slot: it cannot be touched from here */
+        if (s.remote()) g.renderItem(view().egg(), ex, ey);
+        if (view().ready()) {
+            Component r = Component.translatable("screen.rancher_companion.ready");
+            g.drawString(font, r, L + 40 - font.width(r) / 2, T + 69, Art.GLOW, false);
+            if (s.remote()) {
+                Component t = Component.translatable("screen.rancher_companion.hatch_there");
+                g.drawString(font, t, L + 40 - font.width(t) / 2, T + HATCH_Y + 4, Art.DIM, false);
+            } else {
+                boolean bad = !view().problems().isEmpty();
+                boolean hover = Art.in(mx, my, L + HATCH_X, T + HATCH_Y, HATCH_W, Art.BTN_H);
+                Art.button(g, HatcheryScreen.SPR, font, L + HATCH_X, T + HATCH_Y, HATCH_W, bad ? Art.Btn.DISABLED : hover ? Art.Btn.HOVER : Art.Btn.NORMAL,
+                    Component.translatable("screen.rancher_companion.hatch"));
+                if (bad) {
+                    Component why = Component.translatable("message.rancher_companion.hatch." + view().problems().get(0));
+                    List<net.minecraft.util.FormattedCharSequence> lines = font.split(why, 54);
+                    for (int i = 0; i < Math.min(2, lines.size()); i++) g.drawString(font, lines.get(i), L + 13, T + 79 + i * 9, Art.WARN, false);
+                    if (hover) s.tip = view().problems().stream().map(p -> (Component) Component.translatable("message.rancher_companion.hatch." + p)).toList();
+                }
+            }
+        }
+        if (Art.in(mx, my, ex, ey, 16, 16)) s.tip = s.tooltipOf(view().egg());
+    }
+
+    private void roster(GuiGraphics g, int mx, int my) {
+        Font font = Minecraft.getInstance().font;
+        int L = s.getGuiLeft(), T = s.getGuiTop();
+        g.drawString(font, Component.translatable("screen.rancher_companion.your_drekki"), L + 81, T + 25, Art.THREAD, false);
+        boolean none = s.remote() && s.sites.shownPlace().none();
+        if (!none) {
+            Component here = Component.translatable(s.remote() ? "screen.rancher_companion.there_count" : "screen.rancher_companion.here_count", view().here(), 20);
+            g.drawString(font, here, L + 214 - font.width(here), T + 25, Art.DIM, false);
+        }
+        List<Row> rows = view().rows();
+        if (rows.isEmpty()) {
+            g.drawString(font, Component.translatable("screen.rancher_companion.no_drekki"), L + 84, T + LIST_Y + 6, Art.DIM, false);
+            return;
+        }
+        for (int i = 0; i < ROWS && i + scroll < rows.size(); i++) {
+            Row r = rows.get(i + scroll);
+            int x = L + LIST_X, y = T + LIST_Y + i * ROW_H;
+            s.rowBox(g, x, y, LIST_W, r.id().equals(s.selected), Art.in(mx, my, x, y, LIST_W, ROW_H - 1));
+            s.portrait(g, r, x + 1, y);
+            Art.name(g, font, r.name(), x + 22, y + 2, LIST_W - 22 - 14, Art.THREAD);
+            g.drawString(font, where(r), x + 22, y + 11, r.breeding() ? HatcheryScreen.BREEDING : r.rest() > 0 ? HatcheryScreen.REST : r.where() == HatcheryView.HERE ? Art.GLOW : Art.DIM, false);
+            if (s.sites != null) pen(g, r, x + LIST_W - 12, y + 2, mx, my);
+        }
+        s.knob(g, L + 217, T + LIST_Y, rows.size(), scroll);
+    }
+
+    /** a row's pencil: bright on an unnamed drekki, so naming one needs no name tag (Shane, 2026-11-28) */
+    private void pen(GuiGraphics g, Row r, int x, int y, int mx, int my) {
+        boolean hover = Art.in(mx, my, x - 1, y - 1, 10, 10), bare = unnamed(r);
+        Art.pencil(g, x, y, hover ? Art.GLOW : bare ? Art.THREAD : Art.DIM);
+        if (hover) s.tip = List.of(Component.translatable(bare ? "screen.rancher_companion.name_drekki" : "screen.rancher_companion.rename_drekki"));
+    }
+
+    /** the roster column: breeding, or how long it rests after a pairing, else where it is */
+    private Component where(Row r) {
+        if (r.breeding()) return Component.translatable("screen.rancher_companion.where.breeding");
+        if (r.rest() > 0) return Component.translatable("screen.rancher_companion.where.resting", r.rest());
+        return switch (r.where()) {
+            case HatcheryView.HERE -> Component.translatable(s.remote() ? "screen.rancher_companion.where.there" : "screen.rancher_companion.where.here");
+            case HatcheryView.WITH_YOU -> Component.translatable("screen.rancher_companion.where.with_you");
+            case HatcheryView.CARRIED -> Component.translatable("screen.rancher_companion.where.carried");
+            case HatcheryView.EMPLOYED -> r.place().getString().isEmpty() ? Component.translatable("screen.rancher_companion.where.employed") : r.place();  /* its job's title */
+            case HatcheryView.ELSEWHERE -> Component.translatable("screen.rancher_companion.where.at", r.place());
+            case HatcheryView.TOMB -> Component.translatable("screen.rancher_companion.where.tomb");
+            default -> Component.translatable("screen.rancher_companion.where.none");
+        };
+    }
+
+    // ---- input ----
+
+    boolean click(double mx, double my) {
+        int L = s.getGuiLeft(), T = s.getGuiTop();
+        List<Row> rows = view().rows();
+        for (int i = 0; i < ROWS && i + scroll < rows.size(); i++) {
+            int x = L + LIST_X, y = T + LIST_Y + i * ROW_H;
+            if (!Art.in(mx, my, x, y, LIST_W, ROW_H - 1)) continue;
+            Row r = rows.get(i + scroll);
+            if (s.sites != null && Art.in(mx, my, x + LIST_W - 14, y, 14, 12)) { name(r, x, y); return true; }
+            s.selected = r.id();
+            return true;
+        }
+        Row sel = s.row(s.selected);
+        int by = T + BAR_Y;
+        if (s.remote()) {
+            if (Art.in(mx, my, L + OUT_X, by, IN_X + BW - OUT_X, Art.BTN_H) && transferWhy(sel) == null) { s.edit(HatcheryEdit.TRANSFER, null, sel.id(), ""); return true; }
+        } else {
+            if (Art.in(mx, my, L + OUT_X, by, BW, Art.BTN_H) && checkOutWhy(sel) == null) { s.send(Ranch.Action.CHECK_OUT, sel.id(), null); return true; }
+            if (Art.in(mx, my, L + IN_X, by, BW, Art.BTN_H) && checkInWhy() == null) { Row job = employed(); s.send(Ranch.Action.CHECK_IN, job == null ? null : job.id(), null); return true; }
+            if (view().ready() && view().problems().isEmpty() && Art.in(mx, my, L + HATCH_X, T + HATCH_Y, HATCH_W, Art.BTN_H)) { s.send(Ranch.Action.HATCH, null, null); return true; }
+        }
+        if (Art.in(mx, my, L + REL_X, by, BW, Art.BTN_H) && releaseWhy(sel) == null) { s.confirming = true; return true; }
+        return false;
+    }
+
+    /** the name popup for a row's drekki: an unnamed one starts empty */
+    void name(Row r, int x, int y) {
+        s.selected = r.id();
+        Component title = unnamed(r) ? Component.translatable("screen.rancher_companion.name.drekki_new", r.name()) : Component.translatable("screen.rancher_companion.name.drekki", r.name());
+        s.name(r.id(), title, r.name(), !unnamed(r), t -> s.edit(HatcheryEdit.NAME_DREKKI, null, r.id(), t));
+    }
+
+    boolean scroll(double mx, double my, double dy) {
+        if (!Art.in(mx, my, s.getGuiLeft() + LIST_X, s.getGuiTop() + LIST_Y, LIST_W, ROWS * ROW_H)) return false;
+        scroll = Math.max(0, Math.min(scroll - (int) Math.signum(dy), Math.max(0, view().rows().size() - ROWS)));
+        return true;
+    }
+}

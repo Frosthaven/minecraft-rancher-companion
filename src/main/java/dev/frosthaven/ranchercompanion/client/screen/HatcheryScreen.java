@@ -5,6 +5,8 @@ import dev.frosthaven.ranchercompanion.block.HatcheryMenu;
 import dev.frosthaven.ranchercompanion.client.DrekkiRenderer;
 import dev.frosthaven.ranchercompanion.entity.DrekkiEntity;
 import dev.frosthaven.ranchercompanion.net.HatcheryAction;
+import dev.frosthaven.ranchercompanion.net.HatcheryEdit;
+import dev.frosthaven.ranchercompanion.net.HatcherySites;
 import dev.frosthaven.ranchercompanion.net.HatcheryView;
 import dev.frosthaven.ranchercompanion.net.HatcheryView.Row;
 import dev.frosthaven.ranchercompanion.ranch.Ranch;
@@ -22,11 +24,11 @@ import net.minecraft.world.entity.player.Inventory;
 import net.neoforged.neoforge.network.PacketDistributor;
 
 /**
- * The hatchery screen (spec, Checkout: Roster on the hatchery screen; Breeding: Pairing), two tabs over the player's
- * inventory. Roster: the nest (the egg slot: in and out until Ready; its incubation on hover, Hatch once Ready), the viewer's drekki with a model
- * portrait, the name and where each is (or how long it rests), then Check out, Check in and Release (with a confirm
- * step). Breeding: {@link BreedTab}. The tab parts are drawn in screen coordinates in {@link #renderBg}; tooltips after
- * the slots.
+ * The hatchery screen (spec, Checkout: Roster on the hatchery screen, the hatchery picker; Breeding: Pairing), two tabs
+ * over the player's inventory, for the place the title's drop-down shows ({@link SitePicker}: this hatchery by default,
+ * another of the player's, or No hatchery). Roster: {@link RosterTab}. Breeding: {@link BreedTab}. The tab parts are
+ * drawn in screen coordinates in {@link #renderBg}; the open drop-down, the confirm box and tooltips after the slots.
+ * Against a server without the picker (no {@link HatcherySites}) the title is plain text and the screen works as before.
  */
 public final class HatcheryScreen extends AbstractContainerScreen<HatcheryMenu> {
     static final ResourceLocation TEX = ResourceLocation.fromNamespaceAndPath(RancherCompanion.ID, "textures/gui/hatchery.png"),
@@ -39,11 +41,18 @@ public final class HatcheryScreen extends AbstractContainerScreen<HatcheryMenu> 
     static final int REST = 0xFFE0B860, BREEDING = 0xFFF09AC8;
 
     HatcheryView view;
-    private int scroll;
-    private UUID selected;
-    private boolean confirming;
+    /** the picker's list, or null from a server without it */
+    HatcherySites sites;
+    /** a list that came before its screen opened */
+    private static HatcherySites pending;
+    UUID selected;
+    boolean confirming;
+    /** the name popup (a drekki's or a hatchery's name), or null */
+    NameDialog naming;
     private final Map<String, DrekkiEntity> models = new HashMap<>();
     final BreedTab breed = new BreedTab(this);
+    final RosterTab roster = new RosterTab(this);
+    final SitePicker picker = new SitePicker(this);
     /** what the mouse is over this frame, set while drawing, shown after the slots */
     List<Component> tip;
 
@@ -56,6 +65,43 @@ public final class HatcheryScreen extends AbstractContainerScreen<HatcheryMenu> 
         imageHeight = HatcheryMenu.H;
         inventoryLabelY = 10000;  /* the steel panel needs no label */
         titleLabelY = 10000;      /* drawn by renderTitle, clipped before the tabs */
+        if (pending != null && view != null && pending.pos().equals(view.pos())) sites(pending);
+        pending = null;
+    }
+
+    /** the picker's list from the server: for this screen when it shows the same hatchery */
+    public static void showSites(HatcherySites v) {
+        if (Minecraft.getInstance().screen instanceof HatcheryScreen s && s.view.pos().equals(v.pos())) s.sites(v);
+        else pending = v;
+    }
+
+    private void sites(HatcherySites v) {
+        HatcherySites.Place before = sites == null ? null : sites.shownPlace(), now = v.shownPlace();
+        sites = v;
+        menu.remote = v.remote();
+        if (v.remote() && menu.breeding) tab(false);  /* another place has no Breeding tab here */
+        if (before != null && now != null && java.util.Objects.equals(before.at(), now.at())) return;
+        /* another place: its own list, picks and parents */
+        roster.scroll = 0;
+        confirming = false;
+        breed.picking = 0;
+        breed.a = null; breed.b = null;
+        breed.update();
+        pickFirst();
+    }
+
+    /** the screen shows another place than the hatchery it is open at */
+    boolean remote() { return sites != null && sites.remote(); }
+
+    /** the tonic in the slot, none while another place shows (its slot is shut) */
+    net.minecraft.world.item.ItemStack tonic() { return remote() ? net.minecraft.world.item.ItemStack.EMPTY : menu.tonic(); }
+
+    List<Component> tooltipOf(net.minecraft.world.item.ItemStack st) { return getTooltipFromContainerItem(st); }
+
+    private void pickFirst() {
+        selected = null;
+        for (Row r : view.rows()) if (r.where() == HatcheryView.HERE) { selected = r.id(); break; }
+        if (selected == null && !view.rows().isEmpty() && remote()) selected = view.rows().get(0).id();
     }
 
     /** a fresh view from the server: refresh this screen when it shows the same hatchery */
@@ -69,7 +115,8 @@ public final class HatcheryScreen extends AbstractContainerScreen<HatcheryMenu> 
         menu.readyEgg = v.ready();
         confirming = false;
         if (selected != null && row(selected) == null) selected = null;
-        scroll = Math.max(0, Math.min(scroll, Math.max(0, v.rows().size() - ROWS)));
+        if (naming != null && naming.target instanceof UUID id && row(id) == null) naming = null;
+        roster.scroll = Math.max(0, Math.min(roster.scroll, Math.max(0, v.rows().size() - ROWS)));
         breed.update();
     }
 
@@ -82,7 +129,7 @@ public final class HatcheryScreen extends AbstractContainerScreen<HatcheryMenu> 
     @Override
     protected void init() {
         super.init();
-        if (selected == null) for (Row r : view.rows()) if (r.where() == HatcheryView.HERE) { selected = r.id(); break; }
+        if (selected == null) pickFirst();
     }
 
     @Override
@@ -91,7 +138,7 @@ public final class HatcheryScreen extends AbstractContainerScreen<HatcheryMenu> 
     boolean breeding() { return menu.breeding; }
 
     private void tab(boolean toBreeding) {
-        if (menu.breeding == toBreeding) return;
+        if (menu.breeding == toBreeding || toBreeding && remote()) return;
         menu.breeding = toBreeding;
         confirming = false;
         breed.picking = 0;
@@ -99,41 +146,23 @@ public final class HatcheryScreen extends AbstractContainerScreen<HatcheryMenu> 
         click();
     }
 
-    // ---- what each Roster button may do now, and why not ----
-
-    private Component checkOutWhy(Row r) {
-        if (r == null) return Component.translatable("screen.rancher_companion.pick");
-        if (r.rest() > 0) return Component.translatable("screen.rancher_companion.resting_why", r.rest());
-        if (r.breeding()) return Component.translatable("screen.rancher_companion.breeding_why");
-        return switch (r.where()) {
-            case HatcheryView.WITH_YOU, HatcheryView.CARRIED -> Component.translatable("screen.rancher_companion.already_out");
-            case HatcheryView.ELSEWHERE -> Component.translatable("screen.rancher_companion.lives_at", r.place());
-            case HatcheryView.TOMB -> Component.translatable("screen.rancher_companion.ghost_stays");
-            default -> null;
-        };
+    /** a picker action to the server (only one that has the picker sends a list, so only then) */
+    /** opens the name popup; done gets the typed name, or null when it is dropped */
+    void name(Object target, Component title, Component now, boolean named, java.util.function.Consumer<String> done) {
+        naming = new NameDialog(this, target, title, named ? dev.frosthaven.ranchercompanion.ranch.Names.legacy(now) : "", t -> { naming = null; if (t != null) done.accept(t); });
+        click();
     }
 
-    private Row out() {
-        for (Row r : view.rows()) if (r.where() == HatcheryView.WITH_YOU || r.where() == HatcheryView.CARRIED) return r;
-        return null;
+    /** Unlocked Typing's "§" and "?" buttons for the popup, taken off the screen so the popup draws them over the items */
+    List<net.minecraft.client.gui.components.AbstractWidget> formatButtons(int copyX, int helpX, int y, int size) {
+        var added = dev.frosthaven.ranchercompanion.compat.unlockedtyping.FormatButtons.add(this, copyX, helpX, y, size);
+        for (var w : added) removeWidget(w);
+        return added;
     }
 
-    /** the selected row when it is employed: Check in recalls that one (spec, Go here: Employed) */
-    private Row employed() {
-        Row sel = row(selected);
-        return sel != null && sel.where() == HatcheryView.EMPLOYED ? sel : null;
-    }
-
-    private Component checkInWhy() {
-        if (out() == null && employed() == null) return Component.translatable("screen.rancher_companion.none_out");
-        if (view.here() >= 20) return Component.translatable("screen.rancher_companion.full");
-        return null;
-    }
-
-    private Component releaseWhy(Row r) {
-        if (r == null) return Component.translatable("screen.rancher_companion.pick");
-        if (r.where() == HatcheryView.ELSEWHERE) return Component.translatable("screen.rancher_companion.lives_at", r.place());
-        return null;
+    void edit(int op, net.minecraft.core.GlobalPos site, UUID id, String text) {
+        PacketDistributor.sendToServer(new HatcheryEdit(view.pos(), op, site, id, text));
+        click();
     }
 
     // ---- drawing ----
@@ -141,17 +170,11 @@ public final class HatcheryScreen extends AbstractContainerScreen<HatcheryMenu> 
     @Override
     protected void renderBg(GuiGraphics g, float pt, int mx, int my) {
         g.blit(breeding() ? TEX_BREED : TEX, leftPos, topPos, 0, 0, imageWidth, imageHeight);
-        int cx = confirming ? -1 : mx, cy = confirming ? -1 : my;
-        header(g, cx, cy);
+        boolean shut = confirming || picker.open;
+        int cx = shut ? -1 : mx, cy = shut ? -1 : my;
+        header(g, confirming ? -1 : mx, confirming ? -1 : my);
         if (breeding()) breed.render(g, cx, cy);
-        else {
-            nest(g, cx, cy);
-            roster(g, cx, cy);
-            Row sel = row(selected);
-            bar(g, cx, cy, OUT_X, Component.translatable("screen.rancher_companion.check_out"), checkOutWhy(sel), false);
-            bar(g, cx, cy, IN_X, Component.translatable("screen.rancher_companion.check_in"), checkInWhy(), false);
-            bar(g, cx, cy, REL_X, Component.translatable("screen.rancher_companion.release"), releaseWhy(sel), true);
-        }
+        else roster.render(g, cx, cy);
     }
 
     @Override
@@ -162,6 +185,8 @@ public final class HatcheryScreen extends AbstractContainerScreen<HatcheryMenu> 
         if (testMouse != null) { mx = testMouse[0]; my = testMouse[1]; }
         tip = null;
         super.render(g, mx, my, pt);
+        if (sites != null) picker.list(g, font, naming != null ? -1 : mx, naming != null ? -1 : my, pt);
+        if (naming != null) { naming.render(g, mx, my, pt); return; }
         if (confirming) confirm(g, mx, my, row(selected));
         else if (tip != null) Art.tip(g, font, tip, false, mx, my);
         else renderTooltip(g, mx, my);
@@ -170,6 +195,12 @@ public final class HatcheryScreen extends AbstractContainerScreen<HatcheryMenu> 
     /** the title on the left, clipped before the tabs; a named one says what it is in the dimmer thread (spec, Checkout:
      *  Names). No coordinates: they do not matter to a player (Shane, 2026-11-24) */
     private void header(GuiGraphics g, int mx, int my) {
+        if (sites != null) {
+            picker.button(g, font, mx, my);
+            tabButton(g, TAB1, false, picker.open ? -1 : mx, my);
+            tabButton(g, TAB2, true, picker.open ? -1 : mx, my);
+            return;
+        }
         int room = TAB1 - 8 - 6;
         g.drawString(font, font.plainSubstrByWidth(title.getString(), room), leftPos + 8, topPos + 6, Art.THREAD, false);
         Component kind = Component.translatable("block.rancher_companion.hatchery");
@@ -180,66 +211,25 @@ public final class HatcheryScreen extends AbstractContainerScreen<HatcheryMenu> 
     }
 
     private void tabButton(GuiGraphics g, int x, boolean isBreeding, int mx, int my) {
-        boolean on = breeding() == isBreeding, hover = !on && Art.in(mx, my, leftPos + x, topPos + 4, TAB_W, TAB_H);
+        boolean shut = isBreeding && remote();  /* breeding is done at the hatchery itself (Shane, 2026-11-28) */
+        boolean on = breeding() == isBreeding, over = Art.in(mx, my, leftPos + x, topPos + 4, TAB_W, TAB_H), hover = !on && !shut && over;
+        if (shut && over) tip = List.of(Component.translatable("screen.rancher_companion.tab.breeding_there"));
         int v = on ? TAB_H : hover ? TAB_H * 2 : 0, tx = leftPos + x, ty = topPos + 4;  /* the 40 px sprite widened: its left part, its middle again, its right edge */
         g.blit(TABS, tx, ty, 0, v, 37, TAB_H);
         g.blit(TABS, tx + 37, ty, 3, v, TAB_W - 40, TAB_H);
         g.blit(TABS, tx + TAB_W - 3, ty, 37, v, 3, TAB_H);
         Component l = Component.translatable("screen.rancher_companion.tab." + (isBreeding ? "breeding" : "roster"));
-        g.drawString(font, l, leftPos + x + (TAB_W - font.width(l)) / 2, topPos + 6, on ? Art.THREAD : Art.DIM, false);
+        g.drawString(font, l, leftPos + x + (TAB_W - font.width(l)) / 2, topPos + 6, on ? Art.THREAD : shut ? 0xFF6F6650 : Art.DIM, false);
     }
 
-    void bar(GuiGraphics g, int mx, int my, int x, Component label, Component why, boolean danger) {
+    void bar(GuiGraphics g, int mx, int my, int x, Component label, Component why, boolean danger) { bar(g, mx, my, x, BW, label, why, danger); }
+
+    void bar(GuiGraphics g, int mx, int my, int x, int w, Component label, Component why, boolean danger) {
         int bx = leftPos + x, by = topPos + BAR_Y;
-        boolean hover = Art.in(mx, my, bx, by, BW, Art.BTN_H);
+        boolean hover = Art.in(mx, my, bx, by, w, Art.BTN_H);
         Art.Btn st = why != null ? Art.Btn.DISABLED : danger && hover ? Art.Btn.DANGER : hover ? Art.Btn.HOVER : Art.Btn.NORMAL;
-        Art.button(g, SPR, font, bx, by, BW, st, label);
+        Art.button(g, SPR, font, bx, by, w, st, label);
         if (hover && why != null) tip = List.of(why);
-    }
-
-    private void nest(GuiGraphics g, int mx, int my) {
-        int ex = leftPos + 32, ey = topPos + 40;
-        if (view.egg().isEmpty()) {
-            Component t = Component.translatable("screen.rancher_companion.empty_nest");  /* "Empty Nest" only (Shane, 2026-11-26) */
-            g.drawString(font, t, leftPos + 40 - font.width(t) / 2, topPos + 79, Art.DIM, false);
-            return;
-        }
-        /* the egg itself is the nest slot's item (HatcheryMenu): drawn with the slots; in and out by click */
-        if (view.ready()) {
-            Component r = Component.translatable("screen.rancher_companion.ready");
-            g.drawString(font, r, leftPos + 40 - font.width(r) / 2, topPos + 69, Art.GLOW, false);
-            boolean bad = !view.problems().isEmpty();
-            boolean hover = Art.in(mx, my, leftPos + HATCH_X, topPos + HATCH_Y, HATCH_W, Art.BTN_H);
-            Art.button(g, SPR, font, leftPos + HATCH_X, topPos + HATCH_Y, HATCH_W, bad ? Art.Btn.DISABLED : hover ? Art.Btn.HOVER : Art.Btn.NORMAL,
-                Component.translatable("screen.rancher_companion.hatch"));
-            if (bad) {
-                Component why = Component.translatable("message.rancher_companion.hatch." + view.problems().get(0));
-                List<net.minecraft.util.FormattedCharSequence> lines = font.split(why, 54);
-                for (int i = 0; i < Math.min(2, lines.size()); i++) g.drawString(font, lines.get(i), leftPos + 13, topPos + 79 + i * 9, Art.WARN, false);
-                if (hover) tip = view.problems().stream().map(p -> (Component) Component.translatable("message.rancher_companion.hatch." + p)).toList();
-            }
-        }
-        if (Art.in(mx, my, ex, ey, 16, 16)) tip = getTooltipFromContainerItem(view.egg());
-    }
-
-    private void roster(GuiGraphics g, int mx, int my) {
-        g.drawString(font, Component.translatable("screen.rancher_companion.your_drekki"), leftPos + 81, topPos + 25, Art.THREAD, false);
-        Component here = Component.translatable("screen.rancher_companion.here_count", view.here(), 20);
-        g.drawString(font, here, leftPos + 214 - font.width(here), topPos + 25, Art.DIM, false);
-        List<Row> rows = view.rows();
-        if (rows.isEmpty()) {
-            g.drawString(font, Component.translatable("screen.rancher_companion.no_drekki"), leftPos + 84, topPos + LIST_Y + 6, Art.DIM, false);
-            return;
-        }
-        for (int i = 0; i < ROWS && i + scroll < rows.size(); i++) {
-            Row r = rows.get(i + scroll);
-            int x = leftPos + LIST_X, y = topPos + LIST_Y + i * ROW_H;
-            rowBox(g, x, y, LIST_W, r.id().equals(selected), Art.in(mx, my, x, y, LIST_W, ROW_H - 1));
-            if (!confirming) portrait(g, r, x + 1, y);  /* models draw above the GUI; none under the confirm box */
-            g.drawString(font, r.name(), x + 22, y + 2, Art.THREAD, false);
-            g.drawString(font, where(r), x + 22, y + 11, r.breeding() ? BREEDING : r.rest() > 0 ? REST : r.where() == HatcheryView.HERE ? Art.GLOW : Art.DIM, false);
-        }
-        knob(g, leftPos + 217, topPos + LIST_Y, rows.size(), scroll);
     }
 
     /** a roster row's highlight: picked, or under the mouse (dimmer) */
@@ -258,21 +248,6 @@ public final class HatcheryScreen extends AbstractContainerScreen<HatcheryMenu> 
         g.blit(SPR, x, y + track * at / (size - ROWS), 144, 220, 6, 15);
     }
 
-    /** the roster column: breeding, or how long it rests after a pairing, else where it is */
-    private Component where(Row r) {
-        if (r.breeding()) return Component.translatable("screen.rancher_companion.where.breeding");
-        if (r.rest() > 0) return Component.translatable("screen.rancher_companion.where.resting", r.rest());
-        return switch (r.where()) {
-            case HatcheryView.HERE -> Component.translatable("screen.rancher_companion.where.here");
-            case HatcheryView.WITH_YOU -> Component.translatable("screen.rancher_companion.where.with_you");
-            case HatcheryView.CARRIED -> Component.translatable("screen.rancher_companion.where.carried");
-            case HatcheryView.EMPLOYED -> r.place().getString().isEmpty() ? Component.translatable("screen.rancher_companion.where.employed") : r.place();  /* its job's title */
-            case HatcheryView.ELSEWHERE -> Component.translatable("screen.rancher_companion.where.at", r.place());
-            case HatcheryView.TOMB -> Component.translatable("screen.rancher_companion.where.tomb");
-            default -> Component.translatable("screen.rancher_companion.where.none");
-        };
-    }
-
     /** a row's model, turned three quarters, in a 20 x 20 box */
     void portrait(GuiGraphics g, Row r, int x, int y) {
         float k = r.stage() == 1 ? 26 : r.stage() == 2 ? 17 : 11;  /* stage 2 and 3 models are at 75% (Dims.scale) */
@@ -286,7 +261,7 @@ public final class HatcheryScreen extends AbstractContainerScreen<HatcheryMenu> 
 
     void model(GuiGraphics g, String key, int stage, int line, int horn, int hat, boolean ghost, int x, int y, int w, int h, float k) {
         Minecraft mc = Minecraft.getInstance();
-        if (mc.level == null) return;
+        if (mc.level == null || confirming && !breeding() || picker.covers(x, y, w, h)) return;  /* models draw above the GUI: none under a box */
         DrekkiEntity d = models.computeIfAbsent(key, id -> RancherCompanion.DREKKI.get().create(mc.level));
         if (d == null) return;
         if (d.stage() != stage || d.line() != line || d.horn() != horn) d.setLook(stage, line, 0, 0, horn);
@@ -304,8 +279,8 @@ public final class HatcheryScreen extends AbstractContainerScreen<HatcheryMenu> 
         g.pose().translate(0, 0, 400);  /* over the slots' items */
         g.fill(leftPos + 3, topPos + 3, leftPos + imageWidth - 3, topPos + imageHeight - 3, 0xC0100a12);
         int px = leftPos + 26, py = topPos + 50, pw = imageWidth - 52, ph = 70;
-        g.fill(px, py, px + pw, py + ph, 0xFF221428);
-        g.renderOutline(px, py, pw, ph, 0xFF5D636E);
+        g.fill(px, py, px + pw, py + ph, Art.PANEL);
+        g.renderOutline(px, py, pw, ph, Art.EDGE);
         Component name = sel == null ? Component.empty() : sel.name();
         List<net.minecraft.util.FormattedCharSequence> lines = font.split(Component.translatable("screen.rancher_companion.release_confirm", name), pw - 12);
         for (int i = 0; i < lines.size(); i++) g.drawString(font, lines.get(i), px + 6, py + 6 + i * 10, Art.THREAD, false);
@@ -318,6 +293,22 @@ public final class HatcheryScreen extends AbstractContainerScreen<HatcheryMenu> 
     // ---- for the self test (client/SelfTest): press a control by name, as a click on it would ----
 
     public HatcheryView view() { return view; }
+
+    /** the picker's list, or null */
+    public HatcherySites sites() { return sites; }
+
+    public boolean pickerOpen() { return picker.open; }
+
+    /** a name field is open */
+    public boolean naming() { return naming != null; }
+
+    /** types into the open name popup (as keys or a paste would) */
+    public void type(String text) { if (naming != null) naming.set(text); }
+
+    /** the open name popup shows Unlocked Typing's buttons */
+    public boolean formatButtonsShown() { return naming != null && naming.hasFormatButtons(); }
+
+    public void enter() { keyPressed(org.lwjgl.glfw.GLFW.GLFW_KEY_ENTER, 0, 0); }
 
     /** the self test's mouse (a cursor moved by the program does not reach a headless window): screen coordinates, or null */
     public static int[] testMouse;
@@ -338,8 +329,10 @@ public final class HatcheryScreen extends AbstractContainerScreen<HatcheryMenu> 
     public int[] eggCenter() { return new int[]{leftPos + 40, topPos + 48}; }
 
     public boolean press(String what) {
+        if (what.equals("format_help")) { int[] a = spot(what); return a != null && mouseClicked(a[0], a[1], 0); }
         int[] at = switch (what) {
-            case "out" -> new int[]{leftPos + OUT_X + 5, topPos + BAR_Y + 5};
+            case "out", "transfer" -> new int[]{leftPos + OUT_X + 5, topPos + BAR_Y + 5};
+            case "picker" -> picker.buttonSpot();
             case "in" -> new int[]{leftPos + IN_X + 5, topPos + BAR_Y + 5};
             case "release" -> new int[]{leftPos + REL_X + 5, topPos + BAR_Y + 5};
             case "pair", "cancel" -> new int[]{leftPos + BreedTab.PAIR_X + 5, topPos + BAR_Y + 5};
@@ -350,7 +343,10 @@ public final class HatcheryScreen extends AbstractContainerScreen<HatcheryMenu> 
             case "parent0" -> new int[]{leftPos + BreedTab.A_X + 20, topPos + BreedTab.P_Y + 20};
             case "parent1" -> new int[]{leftPos + BreedTab.B_X + 20, topPos + BreedTab.P_Y + 20};
             case "gear" -> new int[]{leftPos + BreedTab.GEAR_X + 5, topPos + BreedTab.GEAR_Y + 5};
-            default -> what.startsWith("row") ? new int[]{leftPos + LIST_X + 30, topPos + LIST_Y + Integer.parseInt(what.substring(3)) * ROW_H + 5}
+            default -> what.startsWith("sitepen") ? picker.penSpot(Integer.parseInt(what.substring(7)))
+                : what.startsWith("site") ? picker.rowSpot(Integer.parseInt(what.substring(4)))
+                : what.startsWith("pen") ? new int[]{leftPos + LIST_X + LIST_W - 8, topPos + LIST_Y + Integer.parseInt(what.substring(3)) * ROW_H + 6}
+                : what.startsWith("row") ? new int[]{leftPos + LIST_X + 30, topPos + LIST_Y + Integer.parseInt(what.substring(3)) * ROW_H + 5}
                 : what.startsWith("trait") ? new int[]{leftPos + BreedTab.PICK_X + 20, topPos + BreedTab.TRAIT_LIST_Y + Integer.parseInt(what.substring(5)) * BreedTab.TRAIT_H + 3}
                 : what.startsWith("pick") ? new int[]{leftPos + BreedTab.PICK_X + 30, topPos + LIST_Y + Integer.parseInt(what.substring(4)) * ROW_H + 5} : null;
         };
@@ -362,8 +358,14 @@ public final class HatcheryScreen extends AbstractContainerScreen<HatcheryMenu> 
         return switch (what) {
             case "kept" -> new int[]{leftPos + BreedTab.C_X + 20, topPos + BreedTab.TRAITS_Y + 14};
             case "eyes" -> new int[]{leftPos + BreedTab.C_X + 40, topPos + 87 + 3};
-            case "pair" -> new int[]{leftPos + BreedTab.PAIR_X + 5, topPos + BAR_Y + 5};
-            default -> null;
+            case "pair", "transfer" -> new int[]{leftPos + BreedTab.PAIR_X + 5 - (what.equals("transfer") ? BreedTab.PAIR_X - OUT_X : 0), topPos + BAR_Y + 5};
+            case "picker" -> picker.buttonSpot();
+            case "tab_breeding" -> new int[]{leftPos + TAB2 + 5, topPos + 6};
+            case "format_help" -> naming == null ? null : new int[]{naming.x + NameDialog.W - 20 + 7, naming.y + 3 + 7};
+            default -> what.startsWith("sitepen") ? picker.penSpot(Integer.parseInt(what.substring(7)))
+                : what.startsWith("site") ? picker.rowSpot(Integer.parseInt(what.substring(4)))
+                : what.startsWith("pen") ? new int[]{leftPos + LIST_X + LIST_W - 8, topPos + LIST_Y + Integer.parseInt(what.substring(3)) * ROW_H + 6}
+                : what.startsWith("row") ? new int[]{leftPos + LIST_X + 30, topPos + LIST_Y + Integer.parseInt(what.substring(3)) * ROW_H + 5} : null;
         };
     }
 
@@ -399,6 +401,7 @@ public final class HatcheryScreen extends AbstractContainerScreen<HatcheryMenu> 
 
     @Override
     public boolean mouseClicked(double mx, double my, int button) {
+        if (naming != null) { naming.click(mx, my, button); return true; }
         if (button != 0) return super.mouseClicked(mx, my, button);
         Row sel = row(selected);
         if (confirming) {
@@ -407,30 +410,31 @@ public final class HatcheryScreen extends AbstractContainerScreen<HatcheryMenu> 
             if (Art.in(mx, my, px + 8, py + ph - 22, BW, Art.BTN_H) || Art.in(mx, my, px + pw - 8 - BW, py + ph - 22, BW, Art.BTN_H)) confirming = false;
             return true;
         }
+        if (sites != null && picker.click(mx, my)) return true;
         if (Art.in(mx, my, leftPos + TAB1, topPos + 4, TAB_W, TAB_H)) { tab(false); return true; }
         if (Art.in(mx, my, leftPos + TAB2, topPos + 4, TAB_W, TAB_H)) { tab(true); return true; }
         if (breeding()) return breed.click(mx, my) || super.mouseClicked(mx, my, button);
-        for (int i = 0; i < ROWS && i + scroll < view.rows().size(); i++)
-            if (Art.in(mx, my, leftPos + LIST_X, topPos + LIST_Y + i * ROW_H, LIST_W, ROW_H - 1)) { selected = view.rows().get(i + scroll).id(); return true; }
-        int by = topPos + BAR_Y;
-        if (Art.in(mx, my, leftPos + OUT_X, by, BW, Art.BTN_H) && checkOutWhy(sel) == null) { send(Ranch.Action.CHECK_OUT, sel.id(), null); return true; }
-        if (Art.in(mx, my, leftPos + IN_X, by, BW, Art.BTN_H) && checkInWhy() == null) { Row job = employed(); send(Ranch.Action.CHECK_IN, job == null ? null : job.id(), null); return true; }
-        if (Art.in(mx, my, leftPos + REL_X, by, BW, Art.BTN_H) && releaseWhy(sel) == null) { confirming = true; return true; }
-        if (view.ready() && view.problems().isEmpty() && Art.in(mx, my, leftPos + HATCH_X, topPos + HATCH_Y, HATCH_W, Art.BTN_H)) { send(Ranch.Action.HATCH, null, null); return true; }
-        return super.mouseClicked(mx, my, button);
+        return roster.click(mx, my) || super.mouseClicked(mx, my, button);
     }
 
     @Override
     public boolean mouseScrolled(double mx, double my, double dx, double dy) {
+        if (picker.scroll(dy)) return true;
         if (breeding()) return breed.scroll(dy) || super.mouseScrolled(mx, my, dx, dy);
-        if (!Art.in(mx, my, leftPos + LIST_X, topPos + LIST_Y, LIST_W, ROWS * ROW_H)) return super.mouseScrolled(mx, my, dx, dy);
-        scroll = Math.max(0, Math.min(scroll - (int) Math.signum(dy), Math.max(0, view.rows().size() - ROWS)));
-        return true;
+        return roster.scroll(mx, my, dy) || super.mouseScrolled(mx, my, dx, dy);
+    }
+
+    @Override
+    public boolean charTyped(char c, int mods) {
+        if (naming != null) { naming.typed(c, mods); return true; }
+        return super.charTyped(c, mods);
     }
 
     @Override
     public boolean keyPressed(int key, int scan, int mods) {
+        if (naming != null) { naming.key(key, scan, mods); return true; }
         if (key == org.lwjgl.glfw.GLFW.GLFW_KEY_ESCAPE) {
+            if (picker.open) { picker.open = false; return true; }
             if (confirming) { confirming = false; return true; }
             if (breed.picking != 0) { breed.picking = 0; return true; }
         }

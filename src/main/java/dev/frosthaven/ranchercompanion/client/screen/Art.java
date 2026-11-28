@@ -74,4 +74,31 @@ public final class Art {
     static void gear(GuiGraphics g, int x, int y, int color) {
         for (int r = 0; r < 8; r++) for (int c = 0; c < 8; c++) if (GEAR[r].charAt(c) == 'G') g.fill(x + c, y + r, x + c + 1, y + r + 1, color);
     }
+
+    /** the screens' panels: a drop-down list or a confirm box, its outline, and a sunk field or track */
+    static final int PANEL = 0xFF221428, EDGE = 0xFF5D636E, SUNK = 0xFF170E1B, PICKED = 0x664A2A52, HOVER = 0x44FFFFFF;
+
+    /** a name in its own colors and styles (Names), cut to a width; plain parts in the given color */
+    static void name(GuiGraphics g, Font font, Component name, int x, int y, int w, int color) {
+        g.drawString(font, net.minecraft.locale.Language.getInstance().getVisualOrder(font.substrByWidth(name, Math.max(0, w))), x, y, color, false);
+    }
+
+    /** a pencil glyph, 8 x 8, drawn down to the left (name a drekki or a hatchery): X its body, T its tip */
+    private static final String[] PENCIL = {"......XX", ".....XXX", "....XXX.", "...XXX..", "..XXX...", ".XXX....", "TT......", "T......."};
+
+    static void pencil(GuiGraphics g, int x, int y, int color) {
+        for (int r = 0; r < 8; r++)
+            for (int c = 0; c < 8; c++) {
+                char ch = PENCIL[r].charAt(c);
+                if (ch != '.') g.fill(x + c, y + r, x + c + 1, y + r + 1, ch == 'T' ? 0xFF000000 | dev.frosthaven.ranchercompanion.look.Palette.shade(color & 0xFFFFFF, -.4) : color);
+            }
+    }
+
+    /** a drop-down's caret, 5 x 3: pointing down while closed, up while open */
+    static void caret(GuiGraphics g, int x, int y, boolean up, int color) {
+        for (int r = 0; r < 3; r++) {
+            int row = up ? 2 - r : r;
+            g.fill(x + row, y + r, x + 5 - row, y + r + 1, color);
+        }
+    }
 }

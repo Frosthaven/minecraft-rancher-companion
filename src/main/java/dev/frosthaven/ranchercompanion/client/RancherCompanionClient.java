@@ -50,6 +50,7 @@ public final class RancherCompanionClient {
         /* Create's job hats (a conductor, a stock keeper) on the drekki's crown, only with Create loaded */
         if (net.neoforged.fml.ModList.get().isLoaded("create")) dev.frosthaven.ranchercompanion.compat.create.client.CreateClient.init(modBus);
         dev.frosthaven.ranchercompanion.net.DrekkiNet.onView = dev.frosthaven.ranchercompanion.client.screen.HatcheryScreen::show;
+        dev.frosthaven.ranchercompanion.net.DrekkiNet.onSites = dev.frosthaven.ranchercompanion.client.screen.HatcheryScreen::showSites;
         NeoForge.EVENT_BUS.addListener(ClientTickEvent.Post.class, DrekkiAudio::tick);
         DrekkiDebug.register();
         NeoForge.EVENT_BUS.addListener(ClientTickEvent.Post.class, ShowcaseClient::tick);

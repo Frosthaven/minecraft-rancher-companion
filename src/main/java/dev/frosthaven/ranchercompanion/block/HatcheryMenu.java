@@ -45,25 +45,34 @@ public final class HatcheryMenu extends AbstractContainerMenu {
     private final SimpleContainer tonic = new SimpleContainer(1);
     /** the client's copy of the nest's flags, set by the screen from each view */
     public boolean readyEgg;
+    /** the place the picker shows (server; spec, Checkout: the hatchery picker): another hatchery, or No hatchery
+     *  (viewingNone); neither: this one */
+    public net.minecraft.core.GlobalPos viewing;
+    public boolean viewingNone;
+    /** the client's copy: the screen shows another place, so the nest and the tonic slot are shut */
+    public boolean remote;
+
+    /** the screen shows another place than this hatchery: its nest and tonic slot are not this one's to use */
+    public boolean remote(Player p) { return p.level().isClientSide ? remote : viewing != null || viewingNone; }
 
     public HatcheryMenu(int id, Inventory inv, BlockPos pos, HatcheryView view) {
         super(DrekkiMenus.HATCHERY.get(), id);
         this.pos = pos;
         this.view = view;
         addSlot(new Slot(tonic, 0, TONIC_X, TONIC_Y) {
-            @Override public boolean mayPlace(ItemStack s) { return s.is(TONICS) && !pairing(inv.player); }
+            @Override public boolean mayPlace(ItemStack s) { return s.is(TONICS) && !pairing(inv.player) && !remote(inv.player); }
             @Override public int getMaxStackSize() { return 1; }
-            @Override public boolean isActive() { return breeding && !pairing(inv.player); }
+            @Override public boolean isActive() { return breeding && !pairing(inv.player) && !remote(inv.player); }
         });
         for (int r = 0; r < 3; r++)
             for (int c = 0; c < 9; c++) addSlot(new Slot(inv, 9 + r * 9 + c, INV_X + c * 18, INV_Y + r * 18));
         for (int c = 0; c < 9; c++) addSlot(new Slot(inv, c, INV_X + c * 18, INV_Y + 58));
         Player pl = inv.player;
         addSlot(new Slot(pl.level().isClientSide ? new SimpleContainer(1) : new Nest(pl), 0, NEST_X, NEST_Y) {
-            @Override public boolean mayPlace(ItemStack s) { return s.is(dev.frosthaven.ranchercompanion.item.DrekkiItems.INTRIGUING_EGG.get()) && !hasItem() && !pairing(pl); }
-            @Override public boolean mayPickup(Player p) { return !ready(p); }
+            @Override public boolean mayPlace(ItemStack s) { return s.is(dev.frosthaven.ranchercompanion.item.DrekkiItems.INTRIGUING_EGG.get()) && !hasItem() && !pairing(pl) && !remote(pl); }
+            @Override public boolean mayPickup(Player p) { return !ready(p) && !remote(p); }
             @Override public int getMaxStackSize() { return 1; }
-            @Override public boolean isActive() { return !breeding; }
+            @Override public boolean isActive() { return !breeding && !remote(pl); }
         });
     }
 
@@ -128,6 +137,7 @@ public final class HatcheryMenu extends AbstractContainerMenu {
     @Override
     public boolean clickMenuButton(Player p, int id) {
         if (id != 0 && id != 1) return false;
+        if (id == 1 && remote(p)) return false;  /* breeding is done at the hatchery itself (Shane, 2026-11-28) */
         breeding = id == 1;
         return true;
     }
@@ -149,7 +159,7 @@ public final class HatcheryMenu extends AbstractContainerMenu {
             return ItemStack.EMPTY;
         }
         if (index == TONIC) { if (!moveItemStackTo(st, INV, NEST, true)) return ItemStack.EMPTY; }
-        else if (!breeding || pairing(p) || !st.is(TONICS) || !moveItemStackTo(st, TONIC, TONIC + 1, false)) return ItemStack.EMPTY;
+        else if (!breeding || pairing(p) || remote(p) || !st.is(TONICS) || !moveItemStackTo(st, TONIC, TONIC + 1, false)) return ItemStack.EMPTY;
         if (st.isEmpty()) s.setByPlayer(ItemStack.EMPTY); else s.setChanged();
         return before;
     }

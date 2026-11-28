@@ -971,12 +971,33 @@ Decided 2026-11-04. A player has one drekki checked out at a time; the rest are 
 
 - Names (revised 2026-11-16): a hatchery is named with an anvil, like a chest; the name stays on the block and on the
   item when broken. The screen's title is the name, with "Drekki Hatchery" beside it; unnamed, the
-  title is "Drekki Hatchery". No coordinates anywhere a player reads (Shane, 2026-11-24): they do not matter to players. Every hatchery screen shows the owner's whole roster, every drekki they own and where it
-  is: "Here", "With you", "At <name>", "At Drekki Hatchery" for an unnamed one (or one too far to read its name), or "No hatchery".
-- Move… (2026-11-16): any drekki that is not checked out can be moved from any hatchery screen to any of the owner's
-  hatcheries. The picker lists them by name (unnamed ones as "Drekki Hatchery") with each one's count against its cap; a
-  full one is disabled. The target's chunk is loaded briefly to place it.
-- Roster on the hatchery screen (proposal 2026-11-16, design page UI tab): one row per drekki the player owns, with a
+  title is "Drekki Hatchery". No coordinates anywhere a player reads (Shane, 2026-11-24): they do not matter to players.
+- The hatchery picker (Shane, 2026-11-28; 0.9.0, replaces the whole-roster list and the Move… proposal): the screen's
+  title is a drop-down with a caret at its end. Closed, it names the place shown, this hatchery at first. Open, it lists
+  this hatchery ("Here"), the player's other hatcheries by name (each one they placed or first used, and each one a drekki
+  of theirs lives at or calls its base), and "No hatchery" last, only while a drekki of theirs is there; each with its
+  count against the cap. Each place has its own Roster and Breeding tabs with only its drekki: at home there, or out,
+  carried, employed or a ghost with that hatchery as its base (a ghost under a hatchery within 24 blocks of its tombstone
+  first). Another place's nest is shown and cannot be used from here (its egg is not a slot; no Hatch), and its Breeding
+  tab is shut ("Breed at that hatchery"; Shane, 2026-11-28): pairing, its tonic slot and Cancel are that hatchery's. On another
+  place, one "Transfer drekki here" button takes Check out's and Check in's place: the drekki comes to live at the
+  hatchery the screen is open at (one out is checked in, one employed comes off its job, one on a trail leaves it),
+  disabled while this hatchery is full, while it breeds and for a ghost. Release there is refused, as before ("Lives at
+  <name>: release it there"). A far hatchery's name, egg and breeding come from the server's saved copy (written at each
+  change and load); nothing is loaded to show it.
+- Names on the hatchery screen (Shane, 2026-11-28): each roster row has a pencil, bright on an unnamed drekki, and each of
+  the player's hatcheries (or an unowned one) has a pencil in the picker; either opens the name popup over the screen (no
+  name tag needed). Names take the game's formatting codes ("§" and a letter: colors, bold, italic, underline,
+  strikethrough, obfuscated, plain), as signs and the anvil do with Unlocked Typing: the field shows each code dimmed and
+  the text in its style, a line under it shows the name as it will look, and with Unlocked Typing loaded its "§" (copy the
+  sign) and "?" (the list of codes) buttons sit at the popup's top right (only those, Shane's pick). A typed or pasted "§"
+  goes in with or without that mod. Enter or Done keeps the name, Escape or Cancel drops it, an empty one clears it; at
+  most 32 characters show. The server keeps the name as styled text (an unknown code goes with its sign, as the game
+  hides it), so it shows in its colors on the roster, the picker, the name tag and in chat; a styled name opens with its
+  codes to edit. A hatchery that is not loaded takes its new name when it next loads; the picker shows it at once.
+- Network: the picker's list and actions are their own optional packets, so a game one release ahead still joins an
+  older server (it shows the plain title and this hatchery's drekki) and an older game joins a newer server.
+- Roster on the hatchery screen (proposal 2026-11-16, design page UI tab): one row per drekki of the player's filed under the place shown (the picker), with a
   portrait of its head rendered from its own model, face on (in the game: the entity renderer drawn into the row, as
   the inventory draws the player), its name, stage and bloodline, and where it is (Here, With you, or
   At <hatchery name>). Pick a row, then Check out (or Check in), Pair or Trade, plain labels. Pair only for a stage 3

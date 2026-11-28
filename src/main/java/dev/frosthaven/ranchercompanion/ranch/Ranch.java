@@ -124,7 +124,7 @@ public final class Ranch {
     static void poofAt(DrekkiEntity d) { poof((ServerLevel) d.level(), d.getX(), d.getY(), d.getZ()); }
     public static void say(Player p, String key, Object... args) { msg(p, key, args); }
 
-    private static void poof(ServerLevel level, double x, double y, double z) {
+    static void poof(ServerLevel level, double x, double y, double z) {
         level.sendParticles(ParticleTypes.POOF, x, y + 0.3, z, 12, 0.25, 0.25, 0.25, 0.02);
         level.playSound(null, x, y, z, SoundEvents.CHICKEN_EGG, SoundSource.NEUTRAL, 0.8f, 1.2f);
     }
@@ -215,11 +215,12 @@ public final class Ranch {
 
     /** the screen's view to a player whose client has the mod's channel (a GameTest's mock player has none): a refresh
      *  while its hatchery screen is open, else the screen opens */
-    private static void send(ServerPlayer p, HatcheryBlockEntity be) {
+    static void send(ServerPlayer p, HatcheryBlockEntity be) {
         if (p.connection == null || !p.connection.hasChannel(HatcheryView.TYPE)) return;
         HatcheryView v = HatcheryView.of(p, be);
         if (p.containerMenu instanceof dev.frosthaven.ranchercompanion.block.HatcheryMenu m && m.pos.equals(be.getBlockPos())) PacketDistributor.sendToPlayer(p, v);
         else dev.frosthaven.ranchercompanion.block.HatcheryMenu.open(p, be.getBlockPos(), v);
+        Sites.sendList(p, be);
     }
 
     /** a click on the hatchery (or on a drekki that lives there): the screen opens fresh */
@@ -227,13 +228,16 @@ public final class Ranch {
         HatcheryBlockEntity be = hatchery(p, pos);
         if (be == null || p.connection == null || !p.connection.hasChannel(HatcheryView.TYPE)) return;
         dev.frosthaven.ranchercompanion.block.HatcheryMenu.open(p, pos, HatcheryView.of(p, be));
+        Sites.sendList(p, be);
     }
 
     /** a change made without the player's click (a breeding laid its egg): refresh their screen when it shows this hatchery */
     public static void refreshFor(ServerPlayer p, BlockPos pos) {
         if (p.containerMenu instanceof dev.frosthaven.ranchercompanion.block.HatcheryMenu m && m.pos.equals(pos)
-            && p.level().getBlockEntity(pos) instanceof HatcheryBlockEntity be && p.connection != null && p.connection.hasChannel(HatcheryView.TYPE))
+            && p.level().getBlockEntity(pos) instanceof HatcheryBlockEntity be && p.connection != null && p.connection.hasChannel(HatcheryView.TYPE)) {
             PacketDistributor.sendToPlayer(p, HatcheryView.of(p, be));
+            Sites.sendList(p, be);
+        }
     }
 
     /** after a change: the open screen refreshes, else it opens */
@@ -252,6 +256,7 @@ public final class Ranch {
             if (d != null) { r.snapshot(e, save(d)); poof(level, d.getX(), d.getY(), d.getZ()); d.discard(); }
         }
         r.orphan(home);
+        Hatcheries.get(level.getServer()).remove(home);
     }
 
     /**
@@ -362,7 +367,7 @@ public final class Ranch {
         msg(p, "checkout.done", label(e.save));
     }
 
-    private static void checkIn(ServerPlayer p, BlockPos pos) {
+    static void checkIn(ServerPlayer p, BlockPos pos) {
         Roster r = roster(p.server);
         ServerLevel level = p.serverLevel();
         GlobalPos home = Roster.at(level, pos);
@@ -413,7 +418,7 @@ public final class Ranch {
 
     // ---- carriers ----
 
-    private static ItemStack carrierOf(Player p, Entry e) {
+    static ItemStack carrierOf(Player p, Entry e) {
         for (ItemStack s : p.getInventory().items) if (holds(s, e)) return s;
         for (ItemStack s : p.getInventory().offhand) if (holds(s, e)) return s;
         return null;
@@ -896,7 +901,7 @@ public final class Ranch {
     }
 
     /** the hatchery screen's Check in on an employed drekki: off its job, home here */
-    private static boolean recall(ServerPlayer p, BlockPos pos, UUID id) {
+    static boolean recall(ServerPlayer p, BlockPos pos, UUID id) {
         Roster r = roster(p.server);
         Entry e = r.get(id);
         if (e == null || !e.owner.equals(p.getUUID()) || e.where != Where.WORK) return false;

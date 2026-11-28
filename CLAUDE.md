@@ -55,6 +55,14 @@ hatching, the roster, check in and out, the small carrier, petting, names, the t
   hatchery), `Ranch` (hatch, check in and out, carriers, release; keeps each drekki in the world once: a joining entity
   the roster disagrees with is refused), `Flood` (the walk out from a hatchery, pure and unit tested), `Ground` (the
   world as a drekki stands in it: placement, the pen, the stable's ceiling and light checks).
+  `Sites` (0.9.0, spec "the hatchery picker"): the hatchery screen's drop-down: which drekki are filed under which place,
+  each place's view, Transfer here, naming drekki and hatcheries; `Hatcheries` (saved data) is the last-seen copy of every
+  hatchery (owner, name, egg, breeding) so a far one shows without loading. Its packets (`net/HatcherySites`,
+  `net/HatcheryEdit`) are optional, so games a release apart still join. GameTests in `test/SiteTests`; the real
+  screen: `./gradlew runSelfTestSites` (`-Prancher_hold=<ticks>` holds each screen longer for a watched run; put Unlocked
+  Typing and MonoLib in `run/mods` to see its buttons on the name popup). `ranch/Names`: names with formatting codes as
+  styled text; `compat/unlockedtyping/FormatButtons` adds that mod's "§" and "?" buttons by class name (3.0.1's
+  `FormattingWidgets.addTo`): after an Unlocked Typing update, check the popup still shows them.
 - `entity/DrekkiGoals` (follow the owner with the catch-up teleport, stroll and sleep in the pen, pen-bound
   navigation) and `entity/DrekkiInteract` (petting, hats, owner-only name tags and carriers).
 - `block/TombstoneBlock` + `TombstoneBlockEntity` + `TombstoneMenu`, `ranch/Tombs` (placing it at a death, the owner's

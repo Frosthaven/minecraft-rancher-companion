@@ -85,6 +85,14 @@ neoForge {
             jvmArgument '-Drancher_companion.selftest=true'
             jvmArgument '-Drancher_companion.selftest.breed=true'
         }
+        // the hatchery picker, transfers and names (client/SelfTestSites); -Prancher_hold=<ticks> for a watched run
+        selfTestSites {
+            client()
+            programArguments.addAll '--quickPlaySingleplayer', 'selftest'
+            jvmArgument '-Drancher_companion.selftest=true'
+            jvmArgument '-Drancher_companion.selftest.sites=true'
+            jvmArgument "-Drancher_companion.selftest.hold=${project.findProperty('rancher_hold') ?: '40'}"
+        }
         // barding and bags through the real drekki screen (SelfTestTraits.gear)
         selfTestGear {
             client()

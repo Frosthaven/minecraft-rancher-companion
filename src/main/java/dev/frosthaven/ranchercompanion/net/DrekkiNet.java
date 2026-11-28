@@ -12,6 +12,8 @@ public final class DrekkiNet {
     public static java.util.function.Consumer<HatcheryView> onView = v -> {};
     /** set by the client: marks where the player's drekki died (JourneyMap, when installed) */
     public static java.util.function.Consumer<DeathMark> onDeathMark = m -> {};
+    /** set by the client: the hatchery picker's list for the open screen */
+    public static java.util.function.Consumer<HatcherySites> onSites = v -> {};
 
     public static void register(RegisterPayloadHandlersEvent e) {
         var r = e.registrar("2");  /* 2: the hatchery action carries a second drekki (pairing), its view the rest and pairing state */
@@ -19,6 +21,13 @@ public final class DrekkiNet {
         r.playToClient(DeathMark.TYPE, DeathMark.CODEC, (m, ctx) -> ctx.enqueueWork(() -> onDeathMark.accept(m)));
         r.playToServer(HatcheryAction.TYPE, HatcheryAction.CODEC, (a, ctx) -> ctx.enqueueWork(() -> {
             if (ctx.player() instanceof ServerPlayer p && p.blockPosition().closerThan(a.pos(), 8)) Ranch.act(p, a.pos(), a.kind(), a.id(), a.other(), a.trait());
+        }));
+        /* the hatchery picker (0.9.0): optional both ways, so a game a release ahead joins an older server and the
+           reverse; the server sends the list only to a game that has it, and the game sends edits only to such a server */
+        var opt = r.optional();
+        opt.playToClient(HatcherySites.TYPE, HatcherySites.CODEC, (v, ctx) -> ctx.enqueueWork(() -> onSites.accept(v)));
+        opt.playToServer(HatcheryEdit.TYPE, HatcheryEdit.CODEC, (a, ctx) -> ctx.enqueueWork(() -> {
+            if (ctx.player() instanceof ServerPlayer p && p.blockPosition().closerThan(a.pos(), 8)) dev.frosthaven.ranchercompanion.ranch.Sites.edit(p, a);
         }));
         /* a decorative tombstone's message, typed in its screen */
         r.playToServer(TombMessage.TYPE, TombMessage.CODEC, (m, ctx) -> ctx.enqueueWork(() -> {

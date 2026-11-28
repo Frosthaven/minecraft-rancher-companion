@@ -163,6 +163,21 @@ public class HatcheryBlockEntity extends BlockEntity {
     private void changed() {
         setChanged();
         if (level != null) level.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), 3);
+        if (level instanceof ServerLevel sl) dev.frosthaven.ranchercompanion.ranch.Hatcheries.get(sl.getServer()).note(this);
+    }
+
+    /** the egg's incubation and the game and day time it was counted at (the picker's copy counts on from these) */
+    public long[] eggClock() { return new long[]{eggBase, eggSince, eggSinceDay}; }
+
+    /** loaded: the picker's copy is brought up to date, and a rename made while it was away applies (spec, Checkout) */
+    @Override
+    public void onLoad() {
+        super.onLoad();
+        if (!(level instanceof ServerLevel sl)) return;
+        var sites = dev.frosthaven.ranchercompanion.ranch.Hatcheries.get(sl.getServer());
+        String rename = sites.takeRename(dev.frosthaven.ranchercompanion.ranch.Roster.at(level, worldPosition));
+        sites.note(this);
+        if (rename != null) sl.getServer().execute(() -> { if (!isRemoved()) setName(dev.frosthaven.ranchercompanion.ranch.Names.parse(rename)); });  /* not while the chunk loads */
     }
 
     @Override
