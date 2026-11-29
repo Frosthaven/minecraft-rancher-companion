@@ -206,8 +206,13 @@ final class SelfTestColonies {
             () -> ColonyClientKit.townHallWindow());
         step("col_hall_citizens", 30, () -> { Caption.hide(); ColonyClientKit.openCitizensPage(); }, () -> ColonyClientKit.citizensPage());
         hold("col_hall_citizens");
+        /* the wheel must reach the page's own lists (0.9.3: our toggle's view lay over the whole window and took it) */
+        step("col_hall_people_lists", 10, () -> {}, () -> ColonyClientKit.paneAt(174, 150).equals("happinessList") && ColonyClientKit.paneAt(350, 160).equals("citizenList"));
         step("col_hall_drekki", 30, () -> ColonyClientKit.toggle(true), () -> ColonyClientKit.drekkiShown() && ColonyClientKit.listRows() == 1);
         hold("col_hall_drekki");
+        /* on Drekki our lists take the wheel and the bookmarks on the left stay clickable (0.9.3: our page covered them) */
+        step("col_hall_drekki_lists", 10, () -> {}, () -> ColonyClientKit.paneAt(174, 150).equals("drekkiPage") && ColonyClientKit.paneAt(350, 160).equals("drekkiRight"));
+        step("col_hall_bookmarks", 10, () -> {}, () -> { String at = ColonyClientKit.paneAt(70, 128); dev.frosthaven.ranchercompanion.RancherCompanion.LOG.info("[selftest] bookmark spot: pane '{}'", at); return !at.isEmpty() && !at.startsWith("drekki"); });
         quiet("cap_col_dismiss", 1, () -> Caption.show("Dismiss", "Anyone whose colony rank may manage huts can dismiss any hired drekki: it goes home to its hatchery."));
         step("col_dismissed", 40, () -> { close(); var e = work(); if (e != null) { hired = e.id; net.neoforged.neoforge.network.PacketDistributor.sendToServer(new dev.frosthaven.ranchercompanion.net.ColonyAct(tower, dev.frosthaven.ranchercompanion.net.ColonyAct.DISMISS, 0, e.id)); } },
             () -> on(() -> { var e = Ranch.roster(sp().server).get(hired); return e != null && e.where == Roster.Where.HOME; }));

@@ -67,5 +67,7 @@ public final class ColonyClientKit {
 
     public static boolean drekkiShown() { return TownHallDrekki.drekkiShown(); }
 
+    public static String paneAt(int x, int y) { return TownHallDrekki.paneAt(x, y); }
+
     public static int listRows() { return TownHallDrekki.rows(); }
 }

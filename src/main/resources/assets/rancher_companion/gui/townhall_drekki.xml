@@ -1,31 +1,13 @@
 <!-- The town hall Citizens page's Drekki view (compat/minecolonies/client/TownHallDrekki): laid over MineColonies'
      layoutcitizens.xml in the same window, at the same positions (the left page's list, the right page's title, icon
-     row, button and list), shown while the People / Drekki toggle is on Drekki. -->
-<view id="drekkiPage" size="524 243" pos="0 0">
-    <text id="drekkiTitle" size="120 11" color="black" pos="100 61" textalign="MIDDLE"/>
-    <list id="drekkiSummary" size="148 136" pos="100 83">
+     row, button and list), shown while the People / Drekki toggle is on Drekki. One view per page, each only as large
+     as what it holds: BlockUI gives a click to the top pane under the pointer and to no pane below it, so a view over
+     the whole window covered the bookmarks on the left. -->
+<view id="drekkiPage" size="148 158" pos="100 61">
+    <text id="drekkiTitle" size="120 11" color="black" pos="0 0" textalign="MIDDLE"/>
+    <list id="drekkiSummary" size="148 136" pos="0 22">
         <view size="100% 11">
             <text id="line" pos="0 0" size="148 11" color="black"/>
-        </view>
-    </list>
-
-    <text id="drekkiName" size="120 11" color="black" pos="276 28" textalign="MIDDLE"/>
-    <text id="drekkiHealth" size="35 8" color="black" pos="271 47" textalign="MIDDLE_RIGHT" textscale="0.7"/>
-    <text id="drekkiMood" size="25 8" color="black" pos="316 47" textalign="MIDDLE_RIGHT" textscale="0.7"/>
-    <text id="drekkiFood" size="25 8" color="black" pos="351 47" textalign="MIDDLE_RIGHT" textscale="0.7"/>
-    <image source="minecraft:hud/heart/full" size="9 9" pos="306 46"/>
-    <image source="minecolonies:citizen/smiley/full" size="9 9" pos="341 46"/>
-    <image source="minecraft:hud/food_full" size="9 9" pos="376 46"/>
-
-    <text id="drekkiJob" size="148 9" color="black" pos="276 58" textalign="MIDDLE" textscale="0.8"/>
-    <button id="drekkiDismiss" pos="306 70" size="86 17" source="minecolonies:textures/gui/builderhut/builder_button_medium.png" color="black"
-            label="$(screen.rancher_companion.colony.dismiss)"/>
-    <text id="drekkiWhere" size="148 18" color="black" pos="276 90" textalign="MIDDLE" textscale="0.7" wrap="true"/>
-    <list id="drekkiList" size="148 106" pos="276 110">
-        <view size="100% 17">
-            <button id="name" pos="9 0" size="129 17" color="black"
-                    source="minecolonies:textures/gui/builderhut/builder_button_medium_large.png"
-                    disabled="minecolonies:textures/gui/builderhut/builder_button_medium_large_disabled.png"/>
         </view>
     </list>
 </view>

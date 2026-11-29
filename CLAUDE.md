@@ -212,6 +212,10 @@ Integrations with other mods are optional and stay that way, as in arachnowhat's
   players a login packet they refuse). Colony tests use fake players with a fresh UUID each run (the test world's
   roster is kept between runs) and keep MineColonies types out of lambdas (NeoForge reads every test method's
   parameters, a lambda's too). In-game: `./gradlew runSelfTestColonies` (client/SelfTestColonies) with the same jars.
+  That scene's map step also needs JourneyMap in `run/mods`. BlockUI gives a click or a wheel step to the top pane
+  under the pointer and to no pane below it: a view we add to a MineColonies window must be only as large as what it
+  holds (0.9.3's town hall views covered the whole window: no scrolling in the page's lists, no clicks on the left
+  bookmarks while Drekki showed; 0.9.4, steps `col_hall_people_lists`, `col_hall_drekki_lists`, `col_hall_bookmarks`).
 - After a MineColonies update: compile, both test runs, and the in-game scene; check the `[colony jobs]` lines.
 
 ## Testing, fastest loop first

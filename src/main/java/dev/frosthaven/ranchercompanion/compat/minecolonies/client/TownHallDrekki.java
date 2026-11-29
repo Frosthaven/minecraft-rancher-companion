@@ -38,6 +38,8 @@ public final class TownHallDrekki {
     static final String PAGE = "com.minecolonies.core.client.gui.townhall.WindowCitizenPage";
     /** the Citizens page's own panes, hidden while the Drekki view shows */
     static final String[] THEIRS = {"happinessTitle", "happinessList", "job", "gender", "health", "happinessLevel", "saturation", "entity", "recallone", "search", "citizenList"};
+    /** our two pages (townhall_drekki.xml, townhall_drekki_right.xml), shown while the Drekki view shows */
+    static final String[] OURS = {"drekkiPage", "drekkiRight"};
     private static boolean drekki, warned;
     private static ColonyRoster roster;
     private static int selected, colony = -1;
@@ -67,6 +69,7 @@ public final class TownHallDrekki {
         colony = id;
         open = w;
         Loader.createFromXMLFile(ResourceLocation.fromNamespaceAndPath("rancher_companion", "gui/townhall_drekki.xml"), w);
+        Loader.createFromXMLFile(ResourceLocation.fromNamespaceAndPath("rancher_companion", "gui/townhall_drekki_right.xml"), w);
         Loader.createFromXMLFile(ResourceLocation.fromNamespaceAndPath("rancher_companion", "gui/townhall_drekki_toggle.xml"), w);
         w.findPaneOfTypeByID("togglePeople", ButtonImage.class).setHandler(b -> show(false));
         w.findPaneOfTypeByID("toggleDrekki", ButtonImage.class).setHandler(b -> show(true));
@@ -128,8 +131,7 @@ public final class TownHallDrekki {
         BOWindow w = open;
         if (w == null) return;
         for (String id : THEIRS) { Pane p = w.findPaneByID(id); if (p != null && !(id.equals("entity") && !drekki)) p.setVisible(!drekki); }
-        Pane page = w.findPaneByID("drekkiPage");
-        if (page != null) page.setVisible(drekki);
+        for (String id : OURS) { Pane page = w.findPaneByID(id); if (page != null) page.setVisible(drekki); }
         Button ribbonButton = w.findPaneOfTypeByID("citizens1", Button.class);
         if (ribbonButton != null && ribbon != null) ribbonButton.setText(drekki ? Component.translatable("screen.rancher_companion.colony.toggle_drekki") : ribbon);
         mark("togglePeople", !drekki);
@@ -215,5 +217,11 @@ public final class TownHallDrekki {
     /** for the in-game scene */
     public static boolean drekkiShown() { return open != null && drekki && open.findPaneByID("drekkiPage") != null && open.findPaneByID("drekkiPage").isVisible(); }
     public static int rows() { return roster == null ? -1 : roster.rows().size(); }
+    /** the id of the window's pane that takes a click or a wheel step at this spot of the window ("" for none) */
+    public static String paneAt(int x, int y) {
+        if (open == null) return "";
+        Pane p = open.findPaneForClick(x, y);
+        return p == null || p.getID() == null ? "" : p.getID();
+    }
     public static boolean installed() { return open != null && open.findPaneByID("toggleDrekki") != null; }
 }

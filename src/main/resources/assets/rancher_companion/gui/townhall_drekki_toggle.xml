@@ -1,7 +1,9 @@
-<!-- The People / Drekki toggle above the Citizens page's left title (compat/minecolonies/client/TownHallDrekki) -->
-<view id="drekkiToggle" size="524 243" pos="0 0">
-    <button id="togglePeople" pos="112 25" size="62 15" source="minecolonies:textures/gui/builderhut/builder_button_mini.png" disabled="minecolonies:textures/gui/builderhut/builder_button_mini_disabled.png" color="black"
+<!-- The People / Drekki toggle above the Citizens page's left title (compat/minecolonies/client/TownHallDrekki). The view
+     is only as large as the two buttons: BlockUI gives a click or a wheel step to the top pane under the pointer and to
+     no pane below it, so a view over the whole window took every wheel step of the page's lists. -->
+<view id="drekkiToggle" size="128 15" pos="112 25">
+    <button id="togglePeople" pos="0 0" size="62 15" source="minecolonies:textures/gui/builderhut/builder_button_mini.png" disabled="minecolonies:textures/gui/builderhut/builder_button_mini_disabled.png" color="black"
             label="$(screen.rancher_companion.colony.toggle_people)"/>
-    <button id="toggleDrekki" pos="178 25" size="62 15" source="minecolonies:textures/gui/builderhut/builder_button_mini.png" disabled="minecolonies:textures/gui/builderhut/builder_button_mini_disabled.png" color="black"
+    <button id="toggleDrekki" pos="66 0" size="62 15" source="minecolonies:textures/gui/builderhut/builder_button_mini.png" disabled="minecolonies:textures/gui/builderhut/builder_button_mini_disabled.png" color="black"
             label="$(screen.rancher_companion.colony.toggle_drekki)"/>
 </view>

@@ -1,0 +1,22 @@
+<!-- The Drekki view's right page (see townhall_drekki.xml): the selected drekki over the list of them -->
+<view id="drekkiRight" size="153 188" pos="271 28">
+    <text id="drekkiName" size="120 11" color="black" pos="5 0" textalign="MIDDLE"/>
+    <text id="drekkiHealth" size="35 8" color="black" pos="0 19" textalign="MIDDLE_RIGHT" textscale="0.7"/>
+    <text id="drekkiMood" size="25 8" color="black" pos="45 19" textalign="MIDDLE_RIGHT" textscale="0.7"/>
+    <text id="drekkiFood" size="25 8" color="black" pos="80 19" textalign="MIDDLE_RIGHT" textscale="0.7"/>
+    <image source="minecraft:hud/heart/full" size="9 9" pos="35 18"/>
+    <image source="minecolonies:citizen/smiley/full" size="9 9" pos="70 18"/>
+    <image source="minecraft:hud/food_full" size="9 9" pos="105 18"/>
+
+    <text id="drekkiJob" size="148 9" color="black" pos="5 30" textalign="MIDDLE" textscale="0.8"/>
+    <button id="drekkiDismiss" pos="35 42" size="86 17" source="minecolonies:textures/gui/builderhut/builder_button_medium.png" color="black"
+            label="$(screen.rancher_companion.colony.dismiss)"/>
+    <text id="drekkiWhere" size="148 18" color="black" pos="5 62" textalign="MIDDLE" textscale="0.7" wrap="true"/>
+    <list id="drekkiList" size="148 106" pos="5 82">
+        <view size="100% 17">
+            <button id="name" pos="9 0" size="129 17" color="black"
+                    source="minecolonies:textures/gui/builderhut/builder_button_medium_large.png"
+                    disabled="minecolonies:textures/gui/builderhut/builder_button_medium_large_disabled.png"/>
+        </view>
+    </list>
+</view>
