@@ -483,9 +483,11 @@ with one log line if a MineColonies update breaks the hook.
 
 ### JourneyMap (Shane, 2026-11-28)
 
-- On JourneyMap's minimap and full map a drekki shows its own face (16 by 16) in its bloodline's coat and trim colors with
-  its first eye's astral color; a dark coat (Soot, Glitch) gets a light edge. The skin's crop JourneyMap used was too
-  small to read.
+- On JourneyMap's minimap and full map each drekki within 128 blocks shows as a front shot of its own model, head and
+  shoulders (its coat, horns, hat, eyes and stage), 24 map pixels with a dark edge (Shane, 2026-11-29: bigger, not
+  round). It is a marker of its own, moved twice a second: JourneyMap's radar draws every mob icon over a round backing
+  and shrinks a custom one past 22 pixels to 16, so drekki are left off the radar. Each look is drawn once, offscreen
+  on the client tick, and kept. The skin's crop JourneyMap used at first was too small to read.
 
 ### Drekki lists (Shane, 2026-11-28)
 
@@ -496,6 +498,8 @@ with one log line if a MineColonies update breaks the hook.
 
 - The roster's left well holds the egg in its top half and the mentor panel in its lower half: "Mentor", the mentor's
   name (or None) and one button, Set mentor (the selected drekki) or Cancel. Another hatchery's mentor is shown, not set.
+  No rule between them (Shane, 2026-11-29). Under the egg, one row: Empty Nest; once the egg is Ready, Hatch in its
+  place, or the first reason it cannot hatch (every reason on hover), or "Hatch it there" for another hatchery's egg.
 - Only a Mature drekki checked in at the hatchery can mentor it, one at a time; setting another replaces it.
 - A mentor shows "Mentoring" in the roster. It cannot be checked out or transferred (the reason says to cancel first).
   On its own screen, Stop mentoring takes Check out's place.
@@ -505,10 +509,10 @@ with one log line if a MineColonies update breaks the hook.
   ground), while the hatchery is loaded. Its drekki away at a job (a Create seat, a MineColonies job) whose base is this
   hatchery do too (Shane, 2026-11-28). Eggs are unchanged: they hatch only when Hatch is pressed.
 - Settings (Shane, 2026-11-29): a gear at the right of the panel's "Mentor" title opens "Mentor settings", "Automatically
-  raise:" with a check box each for Drekki at the hatchery (the mentor too), Drekki employed by Create and Drekki employed
+  raise:" with a check box each for Drekki at this hatchery (the mentor too), Drekki employed by Create and Drekki employed
   by MineColonies (the last two only with that mod loaded). Any, all or none; all at first. A click takes effect at
   once. The settings are the hatchery's: they stay when the mentor stops or is replaced, and raise nobody while the
-  hatchery has no mentor (the ticks show grey, "No mentor: kept until one is set"). The mentor's owner changes
+  hatchery has no mentor (the ticks show grey). The mentor's owner changes
   them; with no mentor, anyone at the hatchery.
 - The mentor lives on the hatchery's record. A mentor that no longer qualifies (released, a ghost, moved, the hatchery
   gone) is cleared the next time it is looked at.

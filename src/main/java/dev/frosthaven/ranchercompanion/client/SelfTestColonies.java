@@ -108,15 +108,32 @@ final class SelfTestColonies {
         step("col_hired", 40, () -> ColonyClientKit.pressHire(), () -> { var e = work(); return e != null && e.role == ColonyRules.GUARD && ColonyClientKit.hiredShown() == 1; });
         hold("col_hired");
         quiet("cap_col_nametag", 1, () -> Caption.show("At work in the colony", "Its name always shows, as a citizen's does; on the minimap, its own face in its bloodline's colors."));
-        step("col_nametag", 60, () -> { close(); cmd("tp @s " + (tower.getX() + 6.5) + " " + (tower.getY() + 1) + " " + (tower.getZ() + 4.5) + " 135 25"); },
-            () -> { DrekkiEntity d = mine(); return d != null && d.shouldShowName(); });
+        /* the guard stands still for the shot (it walks its patrol), the camera 6 blocks off and aimed above it: it and its
+           tag sit below the crosshair and the caption, so the tag shows without looking at it */
+        quiet("col_nametag_pose", 40, () -> { close(); on(() -> { DrekkiEntity d = mine(); if (d != null) { d.setNoAi(true); d.setDeltaMovement(net.minecraft.world.phys.Vec3.ZERO); } return null; });
+            DrekkiEntity d = mine();
+            if (d != null) cmd("tp @s " + (d.getX() + 4.6) + " " + (d.getY() + 0.5) + " " + (d.getZ() + 4.6) + " facing " + d.getX() + " " + (d.getY() + 2.5) + " " + d.getZ()); });
+        step("col_nametag", 30, () -> {}, () -> {
+            DrekkiEntity d = mine();
+            var ce = d == null ? null : mc().level.getEntity(d.getId());
+            return ce instanceof DrekkiEntity cd && cd.shouldShowName() && mc().crosshairPickEntity != cd && mc().player.distanceTo(cd) < 10 && mc().player.hasLineOfSight(cd); });
         hold("col_nametag");
-        quiet("cap_col_screen", 1, () -> Caption.show("Its own screen", "Return home's tooltip: Employed, its job in cyan, then what the button does."));
+        quiet("col_nametag_free", 1, () -> on(() -> { DrekkiEntity d = mine(); if (d != null) d.setNoAi(false); return null; }));
+        quiet("cap_col_map", 1, () -> Caption.show("On the map", "Each drekki shows on JourneyMap as a front shot of itself: its coat, horns, hat and eyes."));
         step("col_minimap", 60, () -> { DrekkiEntity d = mine(); if (d != null) cmd("tp @s " + (d.getX() + 10) + " " + (d.getY() + 1) + " " + (d.getZ() + 6)); },
-            () -> dev.frosthaven.ranchercompanion.compat.journeymap.DrekkiMap.facesSet > 0);
+            () -> dev.frosthaven.ranchercompanion.compat.journeymap.DrekkiMap.markersForTest() > 0);
+        /* the map icons to look at (Shane, 2026-11-29: a front shot of the drekki): a Mature of each family, a rare line, a
+           Pup and a Fledgling, saved under run/map_icons */
+        quiet("col_map_icons_ask", 20, () -> {
+            for (int f = 0; f < dev.frosthaven.ranchercompanion.look.Lineage.FAMILIES; f++) dev.frosthaven.ranchercompanion.compat.journeymap.DrekkiIcons.askForTest(3, f * 4, 0, f % 3, 1 + f % 6);
+            dev.frosthaven.ranchercompanion.compat.journeymap.DrekkiIcons.askForTest(3, dev.frosthaven.ranchercompanion.look.Lineage.BLOODLINES, 1, 0, 2);
+            dev.frosthaven.ranchercompanion.compat.journeymap.DrekkiIcons.askForTest(1, 8, 0, 0, 1);
+            dev.frosthaven.ranchercompanion.compat.journeymap.DrekkiIcons.askForTest(2, 8, 0, 1, 1); });
+        step("col_map_icons_saved", 10, () -> {}, () -> dev.frosthaven.ranchercompanion.compat.journeymap.DrekkiIcons.saveForTest(mc().gameDirectory.toPath().resolve("map_icons")) >= 12);
         quiet("col_map_splash", 30, () -> { DrekkiEntity d = mine(); fullMap(d.getX(), d.getZ()); });  /* JourneyMap's one-time what's new first */
         step("col_fullmap", 40, () -> { close(); DrekkiEntity d = mine(); fullMap(d.getX(), d.getZ()); }, () -> mc().screen != null && mc().screen.getClass().getSimpleName().equals("Fullscreen"));
         hold("col_fullmap");
+        quiet("cap_col_screen", 1, () -> Caption.show("Its own screen", "Return home's tooltip: Employed, its job in cyan, then what the button does."));
         /* employed: its owner's sneak click opens its screen (DrekkiInteract.onEntityInteractSpecific); opened as that does */
         step("col_drekki_screen", 40, () -> { close(); DrekkiEntity d = mine(); SelfTest.near(d);
             on(() -> { dev.frosthaven.ranchercompanion.entity.DrekkiInteract.openScreen(sp(), Ranch.liveOf(work().id), false); return null; }); }, () -> SelfTest.ds() != null);
@@ -158,6 +175,23 @@ final class SelfTestColonies {
             Mentors.clear(sp(), Roster.at(sp().serverLevel(), hatch));
             if (mentorId != null) { DrekkiEntity d = Ranch.liveOf(mentorId); if (d != null) d.discard(); Ranch.roster(sp().server).remove(mentorId); }
             return null; }); });
+        /* the nest's one row (Shane, 2026-11-29): a Ready egg that cannot hatch shows the first reason in Empty Nest's place
+           (a block right above the hatchery: no room for a roof); with the room clear, Hatch takes that place */
+        String above = (hatch.getX()) + " " + (hatch.getY() + 2) + " " + (hatch.getZ());
+        quiet("cap_col_nest", 1, () -> Caption.show("The nest's row", "Under the egg, one row: Empty Nest, Hatch, or why it cannot hatch now (every reason on hover)."));
+        quiet("col_nest_egg", 20, () -> { cmd("setblock " + above + " minecraft:stone"); on(() -> { Ranch.putEgg(sp(), hatch, dev.frosthaven.ranchercompanion.item.CreativeEggItem.egg(4)); return null; }); });
+        step("col_nest_reason", 40, () -> useOn(hatch, Direction.NORTH),
+            () -> hs() != null && hs().view().ready() && !hs().view().problems().isEmpty());
+        step("col_nest_reason_tip", 10, () -> { if (hs() != null) HatcheryScreen.testMouse = hs().spot("hatch"); },
+            () -> hs() != null && hs().shownTip() != null && !hs().shownTip().isEmpty());
+        hold("col_nest_reason_tip");
+        step("col_nest_reason_long", 10, () -> { HatcheryScreen.testMouse = null; HatcheryScreen.reasonForTest = "full"; }, () -> hs() != null);
+        hold("col_nest_reason_long");
+        quiet("col_nest_clear", 20, () -> { HatcheryScreen.testMouse = null; HatcheryScreen.reasonForTest = null; close(); cmd("setblock " + above + " minecraft:air"); });
+        step("col_nest_hatch", 40, () -> useOn(hatch, Direction.NORTH),
+            () -> hs() != null && hs().view().ready() && hs().view().problems().isEmpty());
+        hold("col_nest_hatch");
+        quiet("col_nest_end", 20, () -> { close(); on(() -> { Ranch.takeEgg(sp(), hatch); return null; }); });
         quiet("col_back_to_tower", 40, () -> { close(); cmd("tp @s " + (tower.getX() + 6.5) + " " + (tower.getY() + 1) + " " + (tower.getZ() + 4.5) + " 135 25"); });
         quiet("cap_col_patrol", 1, () -> Caption.show("On guard", "It walks the tower's patrol (MineColonies' settings: patrol, guard, follow, rally, mine) with its own walk and run."));
         quiet("col_close_tab", 100, () -> { close(); cmd("tp @s " + (tower.getX() + 6.5) + " " + (tower.getY() + 6) + " " + (tower.getZ() + 6.5) + " 135 40"); });

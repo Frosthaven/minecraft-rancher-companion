@@ -96,8 +96,9 @@ final class RosterTab {
 
     // ---- the mentor (spec, Mentoring; Shane, 2026-11-28) ----
 
-    /** the left well's rows: the egg's text and the mentor panel (tools/screen_textures.py hatchery) */
-    static final int EGG_TEXT_Y = 50, MENTOR_TITLE_Y = 81, MENTOR_NAME_Y = 92, MENTOR_BTN_Y = 102;
+    /** the left well's rows (tools/screen_textures.py hatchery): the nest's one row under the straw (its text, or Hatch
+     *  at HATCH_Y), then the mentor panel (Shane, 2026-11-29: no rule, moved up) */
+    static final int EGG_TEXT_Y = 54, MENTOR_TITLE_Y = 71, MENTOR_NAME_Y = 82, MENTOR_BTN_Y = 92;
     /** the settings gear's x from the screen's left: "Mentor" and the gear centered together in the well (its 8 x 8
      *  glyph; a 10 x 10 hit spot around it) */
     static int gearX() {
@@ -162,33 +163,44 @@ final class RosterTab {
         mentor(g, mx, my);  /* the well's lower half (Shane, 2026-11-28: the egg up top, the mentor below) */
         boolean none = s.remote() && s.sites.shownPlace().none();
         if (view().egg().isEmpty()) {
-            Component t = Component.translatable(none ? "screen.rancher_companion.no_nest" : "screen.rancher_companion.empty_nest");  /* "Empty Nest" only (Shane, 2026-11-26) */
-            g.drawString(font, t, L + 40 - font.width(t) / 2, T + EGG_TEXT_Y, Art.DIM, false);
+            rowText(g, font, Component.translatable(none ? "screen.rancher_companion.no_nest" : "screen.rancher_companion.empty_nest"), L, T, Art.DIM);  /* "Empty Nest" only (Shane, 2026-11-26) */
             return;
         }
         /* here the egg itself is the nest slot's item (HatcheryMenu): drawn with the slots; in and out by click. Another
            hatchery's egg is drawn, not a slot: it cannot be touched from here */
         if (s.remote()) g.renderItem(view().egg(), ex, ey);
+        /* ready: one row in Empty Nest's place (Shane, 2026-11-29): Hatch, or why it cannot hatch (the first reason; every
+           reason on hover), or, at another hatchery, "Hatch it there" */
         if (view().ready()) {
-            Component r = Component.translatable("screen.rancher_companion.ready");
-            if (s.remote() || view().problems().isEmpty()) g.drawString(font, r, L + 40 - font.width(r) / 2, T + EGG_TEXT_Y, Art.GLOW, false);
             if (s.remote()) {
-                Component t = Component.translatable("screen.rancher_companion.hatch_there");
-                g.drawString(font, t, L + 40 - font.width(t) / 2, T + HATCH_Y + 4, Art.DIM, false);
-            } else {
-                boolean bad = !view().problems().isEmpty();
+                rowText(g, font, Component.translatable("screen.rancher_companion.hatch_there"), L, T, Art.DIM);
+            } else if (view().problems().isEmpty()) {
                 boolean hover = Art.in(mx, my, L + HATCH_X, T + HATCH_Y, HATCH_W, Art.BTN_H);
-                Art.button(g, HatcheryScreen.SPR, font, L + HATCH_X, T + HATCH_Y, HATCH_W, bad ? Art.Btn.DISABLED : hover ? Art.Btn.HOVER : Art.Btn.NORMAL,
+                Art.button(g, HatcheryScreen.SPR, font, L + HATCH_X, T + HATCH_Y, HATCH_W, hover ? Art.Btn.HOVER : Art.Btn.NORMAL,
                     Component.translatable("screen.rancher_companion.hatch"));
-                if (bad) {  /* the first reason in Ready's place, the rest on the button's hover */
-                    Component why = Component.translatable("message.rancher_companion.hatch." + view().problems().get(0));
-                    String one = font.plainSubstrByWidth(why.getString(), 56);
-                    g.drawString(font, one, L + 40 - font.width(one) / 2, T + EGG_TEXT_Y, Art.WARN, false);
-                    if (hover) s.tip = view().problems().stream().map(p -> (Component) Component.translatable("message.rancher_companion.hatch." + p)).toList();
-                }
+            } else {
+                rowText(g, font, Component.translatable("message.rancher_companion.hatch." + (HatcheryScreen.reasonForTest != null ? HatcheryScreen.reasonForTest : view().problems().get(0))), L, T, Art.WARN);
+                if (Art.in(mx, my, L + HATCH_X, T + HATCH_Y, HATCH_W, Art.BTN_H))
+                    s.tip = view().problems().stream().map(p -> (Component) Component.translatable("message.rancher_companion.hatch." + p)).toList();
             }
         }
         if (Art.in(mx, my, ex, ey, 16, 16)) s.tip = s.tooltipOf(view().egg());
+    }
+
+    /** the nest's row (HATCH_Y, a button's height): the text at full size when it fits the well, else in two lines at
+     *  three quarters size in the same row (Shane, 2026-11-29: a reason never takes a new line or is cut) */
+    static final int ROW_W = HATCH_W + 2;
+
+    private static void rowText(GuiGraphics g, Font font, Component t, int L, int T, int color) {
+        if (font.width(t) <= ROW_W) { g.drawString(font, t, L + 40 - font.width(t) / 2, T + EGG_TEXT_Y, color, false); return; }
+        float k = 0.75f;
+        var lines = font.split(t, (int) (ROW_W / k));
+        int n = Math.min(2, lines.size());
+        g.pose().pushPose();
+        g.pose().translate(L + 40, T + HATCH_Y + (Art.BTN_H - n * 9 * k) / 2f + 0.5f, 0);
+        g.pose().scale(k, k, 1);
+        for (int i = 0; i < n; i++) g.drawString(font, lines.get(i), -font.width(lines.get(i)) / 2, i * 9, color, false);
+        g.pose().popPose();
     }
 
     private void roster(GuiGraphics g, int mx, int my) {

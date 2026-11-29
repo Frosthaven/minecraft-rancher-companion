@@ -14,8 +14,7 @@ import net.minecraft.network.chat.Component;
  * The mentor panel's settings (its gear; Shane, 2026-11-29), over the hatchery screen: "Automatically raise:" and a check
  * box for each group the hatchery's mentor may raise: drekki at the hatchery, and drekki employed by Create or by
  * MineColonies (each only with that mod loaded). Any, all or none; each click goes to the server at once. The settings
- * stay on the hatchery with no mentor, and raise nobody until one is set again: then the ticks are grey and a line says
- * so (Shane, 2026-11-29). Done, Escape or a click outside closes it.
+ * stay on the hatchery with no mentor, and raise nobody until one is set again: then the ticks are grey (Shane, 2026-11-29). Done, Escape or a click outside closes it.
  */
 final class MentorSettings {
     static final int W = 204, ROW = 14;
@@ -34,7 +33,7 @@ final class MentorSettings {
         if (HatcheryScreen.allGroupsForTest || net.neoforged.fml.ModList.get().isLoaded("create")) groups.add(Mentors.CREATE);
         if (HatcheryScreen.allGroupsForTest || net.neoforged.fml.ModList.get().isLoaded("minecolonies")) groups.add(Mentors.COLONY);
         raise = s.view.raise();
-        h = TOP + groups.size() * ROW + 40;
+        h = TOP + groups.size() * ROW + 30;
         x = s.getGuiLeft() + (dev.frosthaven.ranchercompanion.block.HatcheryMenu.W - W) / 2;
         y = s.getGuiTop() + 20;
     }
@@ -68,10 +67,6 @@ final class MentorSettings {
             Art.checkbox(g, x + 10, ry, (raise & group) != 0, hover, live);
             g.drawString(font, Component.translatable(key(group)), x + 24, ry + 1, Art.THREAD, false);
             if (hover) s.tip = List.of(Component.translatable(key(group) + ".tip").withStyle(ChatFormatting.GRAY));
-        }
-        if (!live) {
-            var lines = font.split(Component.translatable("screen.rancher_companion.mentor.raise.idle"), W - 16);
-            for (int i = 0; i < Math.min(2, lines.size()); i++) g.drawString(font, lines.get(i), x + 8, rowY(groups.size()) + 2 + i * 10, Art.WARN, false);
         }
         Art.button(g, HatcheryScreen.SPR, font, doneX(), doneY(), BW, Art.in(mx, my, doneX(), doneY(), BW, Art.BTN_H) ? Art.Btn.HOVER : Art.Btn.NORMAL,
             Component.translatable("screen.rancher_companion.name.done"));

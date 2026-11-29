@@ -159,17 +159,21 @@ public final class BardingEnchantTests {
         return n;
     }
 
+    private static final int KILLS = 100;
+
     @GameTest(template = "floor")
     public static void lootingCountsForItsKills(GameTestHelper t) {
         ServerPlayer p = LifeTests.player(t);
         DrekkiEntity d = fledgling(t, p, barding(t));
         t.assertTrue(d.getMainHandItem().isEmpty(), "it holds nothing");
-        for (int i = 0; i < 40; i++) BardingEnchants.strike(d, husk(t, -3, 3), d.damageSources().mobAttack(d), 1000, true);
+        /* 100 kills each (2026-11-29: 40 missed the bar once by chance, 77 against 54; a husk drops 0 to 2 flesh, Looting III
+           up to 3 more: about 100 against 250 here) */
+        for (int i = 0; i < KILLS; i++) BardingEnchants.strike(d, husk(t, -3, 3), d.damageSources().mobAttack(d), 1000, true);
         int plain = flesh(t);
         d.setBardingItem(barding(t, Enchantments.LOOTING, 3));
-        for (int i = 0; i < 40; i++) BardingEnchants.strike(d, husk(t, -3, 3), d.damageSources().mobAttack(d), 1000, true);
+        for (int i = 0; i < KILLS; i++) BardingEnchants.strike(d, husk(t, -3, 3), d.damageSources().mobAttack(d), 1000, true);
         int looted = flesh(t);
-        t.assertTrue(looted > plain * 1.5 && d.getMainHandItem().isEmpty(), "40 kills with Looting III drop far more than 40 without (" + looted + " against " + plain + "), and its barding is in no hand after");
+        t.assertTrue(looted > plain * 1.5 && d.getMainHandItem().isEmpty(), KILLS + " kills with Looting III drop far more than " + KILLS + " without (" + looted + " against " + plain + "), and its barding is in no hand after");
         t.succeed();
     }
 

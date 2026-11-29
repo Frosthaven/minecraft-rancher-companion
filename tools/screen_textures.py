@@ -173,13 +173,11 @@ def hatchery_top(s):
 def hatchery():
     s = Sheet()
     hatchery_top(s)
-    # the nest well, left: an egg slot on a bed of straw in its top half; a rule, then the mentor panel below (Shane,
-    # 2026-11-28: the well was far taller than one egg needs; RosterTab draws the mentor's name and button there)
+    # the nest well, left: an egg slot on a bed of straw in its top half, the mentor panel below with no rule between
+    # (Shane, 2026-11-28 and 2026-11-29; RosterTab draws the nest's one row and the mentor's name and button there)
     s.well(9, 22, 62, 98)
     s.straw(27, 36, 26, 14)               # a bed of straw a little wider than the egg's slot (Shane, 2026-11-26)
     s.slot(31, 26)
-    for x in range(12, 68):
-        s.put(x, 78, STEEL[0]); s.put(x, 79, STEEL[2])
     # the roster well, right: four rows of 21 px and a scroll track
     s.well(77, 22, 146, 98)
     for y in range(24, 118):

@@ -36,7 +36,7 @@ public final class HatcheryScreen extends AbstractContainerScreen<HatcheryMenu> 
         SPR = ResourceLocation.fromNamespaceAndPath(RancherCompanion.ID, "textures/gui/hatchery_sprites.png"),
         TABS = ResourceLocation.fromNamespaceAndPath(RancherCompanion.ID, "textures/gui/drekki_sprites.png");
     static final int ROWS = 4, ROW_H = 21, LIST_X = 79, LIST_Y = 34, LIST_W = 138;
-    static final int BAR_Y = 124, OUT_X = 10, IN_X = 86, REL_X = 162, BW = 60, HATCH_X = 12, HATCH_Y = 60, HATCH_W = 56;
+    static final int BAR_Y = 124, OUT_X = 10, IN_X = 86, REL_X = 162, BW = 60, HATCH_X = 12, HATCH_Y = 50, HATCH_W = 56;
     static final int TAB_W = 52, TAB_H = 12, TAB1 = 122, TAB2 = 174;  /* wider than the drekki screen's 40: "Breeding" needs 44 */
     static final int REST = 0xFFE0B860, BREEDING = 0xFFF09AC8;
 
@@ -394,6 +394,7 @@ public final class HatcheryScreen extends AbstractContainerScreen<HatcheryMenu> 
             case "out" -> new int[]{leftPos + OUT_X + 5, topPos + BAR_Y + 5};
             case "mentor" -> new int[]{leftPos + HATCH_X + 5, topPos + RosterTab.MENTOR_BTN_Y + 5};
             case "mentor_gear" -> new int[]{leftPos + RosterTab.gearX() + 4, topPos + RosterTab.MENTOR_TITLE_Y + 4};
+            case "hatch" -> new int[]{leftPos + HATCH_X + 5, topPos + HATCH_Y + 5};
             case "format_help" -> naming == null ? null : new int[]{naming.x + NameDialog.W - 20 + 7, naming.y + 3 + 7};
             default -> what.startsWith("sitepen") ? picker.penSpot(Integer.parseInt(what.substring(7)))
                 : what.startsWith("site") ? picker.rowSpot(Integer.parseInt(what.substring(4)))
@@ -404,6 +405,10 @@ public final class HatcheryScreen extends AbstractContainerScreen<HatcheryMenu> 
     }
 
     public List<Component> shownTip() { return tip; }
+
+    /** the self test's screenshots: the nest row shows this reason (a key under message.rancher_companion.hatch.) in place
+     *  of the first real one, to see a long one wrap */
+    public static String reasonForTest;
 
     /** the self test's screenshots: the mentor settings show every group (a dev run has no Create) */
     public static boolean allGroupsForTest;
