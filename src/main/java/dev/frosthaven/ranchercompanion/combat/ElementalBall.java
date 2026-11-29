@@ -50,6 +50,9 @@ public final class ElementalBall extends ThrowableProjectile {
         Entity owner = getOwner();
         if (e == owner) return false;
         if (owner instanceof DrekkiEntity d && d.owner() != null && d.owner().equals(e.getUUID())) return false;
+        /* a colony guard's ball passes through all but what it may fight: citizens, guards, visitors, players */
+        if (owner instanceof DrekkiEntity d && dev.frosthaven.ranchercompanion.ranch.ColonyRules.guarding(d)
+            && !(e instanceof LivingEntity l && CombatGoals.fair(d, l))) return false;
         return super.canHitEntity(e);
     }
 

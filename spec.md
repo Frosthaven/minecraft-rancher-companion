@@ -400,6 +400,95 @@ Inventory by stage. Items stay in their slots when the drekki grows.
   - Netherite: diamond barding, a netherite upgrade template and a netherite ingot in a smithing table.
   - Checked against every vanilla 1.21.1 shaped recipe: no overlap with horse armor, wolf armor or anything else.
 
+### Rails and tracks (Shane, 2026-11-28)
+
+- Drekki keep off rails and train tracks (vanilla's rails, and every block in `create:tracks`: Create's, Steam 'n'
+  Rails', Haven Compat's), so passing trains and carts do not push them about. A step on one costs as much as 16
+  blocks of walking: they take a way under or over the line (a footprint trail under a raised track) or a detour, and
+  cross only where nothing shorter goes. They are never placed on one (a teleport to their owner, a hatchery spawn).
+
+### MineColonies jobs (Shane, 2026-11-28)
+
+Drekki can be hired by a MineColonies colony as guards or couriers. They are not citizens: no housing, no colony food
+from the restaurant, no citizen count. Everything runs through MineColonies' public API (no mixins); the jobs turn off
+with one log line if a MineColonies update breaks the hook.
+
+- **Where:** a Drekki tab on guard towers, barracks towers and warehouses (MineColonies' own module list, the tab icon
+  is the drekki egg). It shows the colony's count ("Colony: 2 of 3 drekki hired"; hover: "One drekki per 5 built
+  buildings (12 built). Build 3 more to hire another."), the hut's count, the drekki working there (A to Z, with owner
+  and what each is doing, and Dismiss), and the drekki travelling with you within 5 blocks of the hut block with Hire,
+  or why it cannot be hired.
+- **Who:** any player whose colony rank may manage huts hires their own drekki and dismisses anyone's. Checked by
+  rank only (an operator's bypass does not count), at the click and again every 5 seconds.
+- **Colony limit:** one drekki per 5 built buildings (level 1 or more; postboxes and stashes do not count).
+- **Hut limit:** half the hut's own capacity, rounded up: a guard tower 1; a barracks tower 1, 1, 2, 2, 3 by level; a
+  warehouse its level (MineColonies gives it 2 couriers per level).
+- **Guards:** Mature, with a nighttime eye (Lunar, Underworld or Deep), any of its eyes. **Couriers:** Fledgling or
+  Mature, with a daytime eye (Solar, Aero or End) or Dormant eyes, any of its eyes. Pups and ghosts take no job. A drekki
+  with one of each can take either job; its schedule follows the job.
+- **Guards at work:** the hut's own settings, read through MineColonies' API: a rally banner first, then the task:
+  patrol (the hut's manual points in MineColonies' own order, else random spots and colony buildings within the hut's
+  patrol range, 50 + 30 per level), guard a spot, follow a player (6 or 15 blocks, never into another dimension), or
+  patrol the mine. In a hut that also has citizen guards, the citizens decide when the manual patrol moves on. Targets:
+  MineColonies' monster list less the hut's ignore list, in sight (16 blocks plus the hut's vision bonus); a citizen
+  attacked within 32 blocks is helped; never players, citizens, other drekki or colony members' pets and summons (its
+  fireballs pass through them). Retreat below 20% health to the hut when the hut says so and the colony has the Retreat
+  research, back to work at 50%. Dozing on duty: every 10 s with nothing to fight, 1 in 20, less with Sleep Less, for
+  about 2 minutes; a hit, a hostile within 16 blocks or a raid wakes it.
+- **Couriers at work:** a warehouse gets two drekki courier services (deliveries and pickups) beside MineColonies' own;
+  MineColonies gives each request to the best fit, so drekki and citizen couriers share the work, and a warehouse with no
+  citizen courier still gets its deliveries done. The services take requests only while one of the warehouse's drekki
+  couriers is at work (loaded, seen working within a minute, not stuck with a load the full warehouse refuses); with
+  none at work, the queued requests go back to the colony's other couriers (as MineColonies fails an inactive courier's
+  requests back). A warehouse built before this release gets the two services added on its first drekki courier hire,
+  its own services and their requests untouched. A courier at work never fights. A courier takes its warehouse's best request (MineColonies' priority,
+  nearer, older); a delivery is fetched from the rack the request names (or the warehouse) and put into the hut (what
+  does not fit goes back to the warehouse); a pickup takes what the hut does not keep (MineColonies' own rule). It
+  carries 9 stacks (Fledgling) or 18 (Mature); its load is kept in its record, never on the drekki itself. A task not
+  finished in 5 minutes goes back to the queue. At night it finishes the task in hand, empties its load and sleeps on
+  the nearest free Straw Bedding within 50 blocks of the warehouse, inside the colony and outside any hatchery's pen,
+  else by the warehouse.
+- **Meals:** a drekki at a colony job eats only from its colony's warehouses (its diet), never from its bag or its
+  hatchery's troughs, and never food the warehouse holds for its own needs or that a queued drekki delivery will fetch.
+- **Not on-site:** like Create jobs, colony drekki are away from their hatchery: no mentoring, no home terrain growth.
+- **Town hall:** every town hall page has a Drekki button: the colony's hired drekki, their jobs, huts, owners and what
+  they are doing.
+- **Leaving a job:** Dismiss (any manager), Return home, Check in or Check out (its owner), Release, death, and the job
+  ending by itself all release it the same way (the roster does it on any move off the job): its requests go back to its warehouse's queue, or to the colony's other couriers when it was the
+  last; its load goes into the warehouse, else to its owner (inventory, or at their feet when full), else waits for the owner's
+  next login (kept with the world); it goes home to its
+  hatchery, or to No hatchery when that is full or gone. Its owner hears why in chat (at once, or at their next login).
+- **A job ends by itself** after 60 seconds of no longer holding (a hut picked up to move it is not dismissed at once):
+  the colony deleted, the hut removed, the hirer's rank no longer allowed to manage huts, its eyes or stage no longer
+  fitting the job, the colony or hut over its limit (the newest hires go first). Without MineColonies (taken out of the
+  pack), every drekki at a colony job goes home at the server's start.
+- **Restarts and unloading:** the queue of requests is saved with the colony by MineColonies; a courier that unloads
+  mid-task leaves its request for the others; its load is on its record, never on the entity, so any saved copy of it
+  (anywhere in its colony's level, one live at a time) duplicates nothing. A colony drekki cannot be put in a carrier.
+- **Taking Drekki Rancher out later** (MineColonies staying): run `/minecolonies colony requestsystem-reset` on colonies
+  whose warehouses had drekki couriers first: MineColonies saved the drekki courier services with them and cannot load
+  them without this mod.
+
+### Drekki lists (Shane, 2026-11-28)
+
+- Every list of drekki (the hatchery roster, the breeding picker, the MineColonies tabs and town hall list) sorts A to
+  Z by the name shown, ignoring case and formatting codes; an unnamed drekki sorts by its coat's name.
+
+### Mentoring (Shane, 2026-11-28)
+
+- The roster's left well holds the egg in its top half and the mentor panel in its lower half: "Mentor", the mentor's
+  name (or None) and one button, Set mentor (the selected drekki) or Cancel. Another hatchery's mentor is shown, not set.
+- Only a Mature drekki checked in at the hatchery can mentor it, one at a time; setting another replaces it.
+- A mentor shows "Mentoring" in the roster. It cannot be checked out or transferred (the reason says to cancel first).
+  On its own screen, Stop mentoring takes Check out's place.
+- While a hatchery has a mentor, every drekki checked in there (the mentor too) has time pass, more slowly than out
+  with its owner: each stage takes one day more (stage days / (stage days + 1) of the time: 6/7 with the 6-day stage;
+  Shane, 2026-11-28: it grows without its owner, but not as fast). It grows and its astral counts (the hatchery's
+  ground), while the hatchery is loaded. An employed drekki (a
+  Create seat, a MineColonies job) does not. Eggs are unchanged: they hatch only when Hatch is pressed.
+- The mentor lives on the hatchery's record. A mentor that no longer qualifies (released, a ghost, moved, the hatchery
+  gone) is cleared the next time it is looked at.
+
 ### Return home and Check out on the drekki screen (Shane, 2026-11-28)
 
 - Return home (replaces Recall from job): on any of its owner's drekki that is out or employed, in one fixed
@@ -503,7 +592,9 @@ Sneak and use the Drekki Whistle while looking at a block (up to 64 blocks away)
   adult's head reaches past a carriage's roof into a tunnel).
 - **Hunger at work** (revised 2026-11-27, was "no hunger at work" from 2026-11-22): an employed drekki gets hungry at
   the rate it would at home and eats as a drekki at home does, without leaving its seat: from its bag, else from its
-  owner's troughs at its hatchery (its base) while that hatchery is loaded, with a meal's +5 mood. A driver that never
+  owner's troughs at its hatchery (its base) while that hatchery is loaded, with a meal's +5 mood. The trough is the
+  one closest to the hatchery that holds its diet's food (Shane, 2026-11-28; it used to be whichever the chunk scan met
+  first, often a far one). A driver that never
   ate never got a meal's mood and sat Miserable (Shane, 2026-11-27). At work it does not age by default (server config `age_at_work`, see Growth).
 - **Back on its seat** (decided 2026-11-26): an employed drekki off its train seat (dropped at a portal) sits on that
   seat again; when that seat is not known (after a server restart) or gone (the train assembled again), it takes a
@@ -971,7 +1062,8 @@ Effect numbers, written into the sheet's rows (starting points, to tune in testi
 - The Open Road: +10% movement speed for the player and the ridden drekki.
 - Downstream: +25% swim speed, oxygen bonus 0.25 (air lasts exactly 1.25 times as long).
 - Four Winds: the camel's dash at twice its speed, with the camel's 55-tick cooldown.
-- Training Day: 18 XP every 6,000 ticks (3.5 skeletons at 5 XP, rounded up).
+- Training Day: 18 XP every 12,000 ticks, 10 minutes (Shane, 2026-11-28; was 6,000), halved in its home terrain like
+  every trait cooldown.
 - Patchwork (was Jerryrigging): the 7 days are elapsed game time, 168,000 ticks, so sleeping does not shorten them.
 - Inverse Luminance: light 14 minus the light where it stands, at most 14 (a torch).
 - Draconic Vampirism: 10% of damage dealt, at most 2 health (1 heart) a second (2026-11-23, Claude's numbers, accepted by
@@ -1024,7 +1116,7 @@ Decided 2026-11-04. A player has one drekki checked out at a time; the rest are 
     disabled), then "Move to <name>".
   - Pair: the picked drekki plus a partner from the stage 3 drekki living here (resting or hungry ones disabled with
     the reason), the optional tonic slot, and a preview of the child by the breeding rules (fur tier or new hue, eyes,
-    horns, trait odds, the 3-day rest). Pair needs an empty nest, since the egg goes into this hatchery.
+    horns, trait odds, the 4-day rest). Pair needs an empty nest, since the egg goes into this hatchery.
   - Trade: nearby players (over 8 blocks disabled), both offers side by side as cards (traits, mood resetting to 50,
     equipment), each side switching between its drekki and Nothing (a swap, or a gift either way; both empty cannot
     be confirmed, and Trade opens from any row so a player can offer nothing and receive), Confirm on each side, and the rules (any change clears both, Confirm unlocks 3 s after it, the pack
@@ -1358,7 +1450,7 @@ These rules replace the ones below where they differ; rare lines and tonics come
   no other pairing), and the nest is kept for their egg (an egg cannot be put in).
 - When the day is out, the rolls are made and kept on the egg (`rancher_companion:bred`: line, horn, traits, parents'
   names; tooltip "Bred from <A> and <B>"), the egg goes into the nest and incubates 3 days like any egg, and both
-  parents rest 3 in-game days. The roster shows "Resting 3d", 2d, 1d in place of where it is; a resting drekki cannot
+  parents rest 4 in-game days (Shane, 2026-11-28; was 3: a day apart from the egg). The roster shows "Resting 4d", 3d, 2d, 1d in place of where it is; a resting drekki cannot
   pair and cannot be checked out.
 - All of it runs on the clock (overworld day time: a slept night counts), not on loaded chunks: each parent's record
   holds "breeding until" and "resting until" from the start, so its status is right while its hatchery is unloaded;
@@ -1403,7 +1495,7 @@ Names (Shane, 2026-11-26): a potion used on a drekki is "Drekki Potion of ...", 
 Decided 2026-11-04. Recipes are proposals.
 
 - Pairing happens in the hatchery screen: pick two of your drekki that live at that hatchery and press Pair. Both
-  must be stage 3 and not hungry. Each parent then rests 3 in-game days before it can pair again. The egg goes
+  must be stage 3 and not hungry. Each parent then rests 4 in-game days before it can pair again. The egg goes
   straight into that hatchery and incubates as usual.
 - The pairing screen has one tonic slot. A tonic is optional, crafted at a crafting table, and used up on Pair. Only
   one tonic fits a pairing, so a player chooses which roll to push.
@@ -1538,7 +1630,8 @@ The same rules as the rare lines, but the egg takes only one time in sixteen (th
   them as its owner. The rest of the way back is as for a death's tombstone.
 - A tombstone's message (a stone without a drekki) takes formatting codes as names do: the same field, Unlocked Typing's
   "§" and "?" buttons beside it, shown styled in the item's tooltip and the Jade hover (Shane, 2026-11-28).
-- A tombstone that holds a drekki has an "i" (top right of its screen; Shane, 2026-11-28): the roster's info popup, but the
+- A tombstone that holds a drekki (found or a death's) opens its drekki's info from its dates: they light up on hover with
+  "Click to view details", and a click opens the roster's info popup (Shane, 2026-11-28; was an "i" in the title bar), but the
   drekki as it was in life (never its ghost's look; the ritual's ghost is unchanged), its eyes as everywhere (two-eyed
   too), only how many traits it holds (not which), no mood, and a coat the viewer never had as the breeding preview's "?".
 - Revived (any tombstone, found or a death's; Shane, 2026-11-28): it follows its reviver ("<name> has been brought back

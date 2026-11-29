@@ -1,0 +1,439 @@
+package dev.frosthaven.ranchercompanion.test;
+
+import dev.frosthaven.ranchercompanion.RancherCompanion;
+import dev.frosthaven.ranchercompanion.compat.minecolonies.ColonyTestKit;
+import dev.frosthaven.ranchercompanion.entity.DrekkiEntity;
+import dev.frosthaven.ranchercompanion.look.Diet;
+import dev.frosthaven.ranchercompanion.life.Life;
+import dev.frosthaven.ranchercompanion.look.Astral;
+import dev.frosthaven.ranchercompanion.ranch.ColonyRules;
+import dev.frosthaven.ranchercompanion.ranch.Ranch;
+import dev.frosthaven.ranchercompanion.ranch.Roster;
+import net.minecraft.core.BlockPos;
+import net.minecraft.gametest.framework.GameTest;
+import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.server.level.ServerPlayer;
+import net.neoforged.fml.ModList;
+import net.neoforged.neoforge.gametest.GameTestHolder;
+import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
+
+/** Colony jobs in a colony made through MineColonies' API (spec, MineColonies jobs). Their own namespace, run by
+ *  {@code runGameTestServer -PcolonyTests} with MineColonies in run/mods; fake players, which MineColonies sends nothing */
+@GameTestHolder("rancher_colonies")
+@PrefixGameTestTemplate(false)
+public final class ColonyJobTests {
+    private ColonyJobTests() {}
+
+    static boolean skip(GameTestHelper t) {
+        if (ModList.get().isLoaded("minecolonies") && ColonyTestKit.on()) { ColonyTestKit.clearStale(t.getLevel().getServer()); return false; }
+        t.succeed();
+        return true;
+    }
+
+    /** a test player MineColonies leaves alone (a fake player never logs in) */
+    static ServerPlayer player(GameTestHelper t, String name) {
+        var p = net.neoforged.neoforge.common.util.FakePlayerFactory.get(t.getLevel(),
+            new com.mojang.authlib.GameProfile(java.util.UUID.randomUUID(), name));  /* new each run: the test world's roster is kept between runs */
+        p.moveTo(t.absoluteVec(LifeTests.H.offset(2, 0, 2).getCenter()));
+        p.setGameMode(net.minecraft.world.level.GameType.SURVIVAL);
+        return p;
+    }
+
+    /** a second player's drekki: hatched at their own hatchery (the first player's refuses them), out, beside the hut */
+    static DrekkiEntity theirs(GameTestHelper t, ServerPlayer q, int astral, BlockPos near) {
+        BlockPos hRel = new BlockPos(9, 1, 3), h = t.absolutePos(hRel);
+        t.setBlock(hRel, dev.frosthaven.ranchercompanion.block.DrekkiBlocks.HATCHERY.get());
+        q.moveTo(t.absoluteVec(hRel.offset(1, 0, 1).getCenter()));
+        Ranch.putEgg(q, h, dev.frosthaven.ranchercompanion.item.CreativeEggItem.egg(4));
+        Ranch.hatch(q, h);
+        var list = t.getLevel().getEntitiesOfClass(DrekkiEntity.class, new net.minecraft.world.phys.AABB(h).inflate(12), x -> q.getUUID().equals(x.owner()));
+        if (list.isEmpty()) throw new net.minecraft.gametest.framework.GameTestAssertException("the second player's drekki did not hatch");
+        DrekkiEntity d = list.get(0);
+        Ranch.act(q, h, Ranch.Action.CHECK_OUT, d.drekkiId());
+        d.setLook(3, d.line(), d.diet(), astral, d.horn());
+        BlockPos at = t.absolutePos(near);
+        d.moveTo(at.getX() + 0.5, at.getY(), at.getZ() + 0.5);
+        return d;
+    }
+
+    /** a Mature with a night eye, out with the player beside the hut */
+    static DrekkiEntity mature(GameTestHelper t, ServerPlayer p, int astral, BlockPos near) {
+        DrekkiEntity d = CombatTests.out(t, p, 3, Diet.RAW, Life.Stance.PASSIVE);
+        d.setLook(3, d.line(), d.diet(), astral, d.horn());
+        BlockPos at = t.absolutePos(near);
+        d.moveTo(at.getX() + 0.5, at.getY(), at.getZ() + 0.5);
+        return d;
+    }
+
+    @GameTest(template = "floor", timeoutTicks = 200)
+    public static void aColonyGuardIsHiredByTheRules(GameTestHelper t) {
+        if (skip(t)) return;
+        var l = t.getLevel();
+        ServerPlayer p = player(t, "Keeper");
+        BlockPos towerRel = new BlockPos(1, 1, 11), tower = t.absolutePos(towerRel);
+        DrekkiEntity d = mature(t, p, Astral.LUNAR, towerRel.offset(2, 0, 0));  /* the stable first: its floor is y 0 */
+        var c = ColonyTestKit.colony(l, t.absolutePos(new BlockPos(1, 1, 1)), p);
+        try {
+            var b = ColonyTestKit.guardTower(l, c, tower, 1);
+            Roster.Entry e = Ranch.roster(l.getServer()).get(d.drekkiId());
+            t.assertTrue(e.where == Roster.Where.OUT && d.move() == 1, "out with the player: " + e.where + " move " + d.move());
+            /* 2 built (town hall, tower): the colony may hire none yet */
+            ColonyTestKit.hire(p, tower, d);
+            t.assertTrue(e.where == Roster.Where.OUT, "2 built buildings: no hire (" + ColonyTestKit.built(c) + " counted, " + e.where + ")");
+            for (int i = 0; i < 3; i++) ColonyTestKit.home(l, c, t.absolutePos(new BlockPos(11, 1, 1 + i * 4)), 1);
+            t.assertTrue(ColonyTestKit.built(c) == 5, "5 built: " + ColonyTestKit.built(c));
+            String why = ColonyTestKit.why(p, tower, d);
+            ColonyTestKit.hire(p, tower, d);
+            t.assertTrue(e.where == Roster.Where.WORK && e.role == ColonyRules.GUARD && e.colony == c.getID(), "hired as a guard: " + e.where + " role " + e.role + " (" + why + ")");
+            t.assertTrue(d.atColonyWork() && ColonyRules.guarding(d), "at colony work, guarding");
+            t.succeed();
+        } catch (RuntimeException ex) { org.slf4j.LoggerFactory.getLogger("colony tests").error("failed", ex); throw ex; }
+        finally { ColonyTestKit.delete(c); }
+    }
+
+    // ---- a colony to work in ------------------------------------------------------------------------------------------
+
+    /** a stable for the player's drekki, then a colony of {@code built} level-1 buildings (town hall, the hut, homes) */
+    record Colony(com.minecolonies.api.colony.IColony c, com.minecolonies.api.colony.buildings.IBuilding hut, BlockPos hutPos, DrekkiEntity d, ServerPlayer p) {}
+
+    static final BlockPos HUT = new BlockPos(1, 1, 11), BESIDE = HUT.offset(2, 0, 0);
+    static final BlockPos[] HOMES = {new BlockPos(11, 1, 1), new BlockPos(11, 1, 5), new BlockPos(11, 1, 9), new BlockPos(11, 1, 12), new BlockPos(5, 1, 12),
+        new BlockPos(8, 1, 12), new BlockPos(1, 1, 5), new BlockPos(1, 1, 8)};
+
+    static Colony colony(GameTestHelper t, String name, int astral, int stage, boolean warehouse, int built) {
+        ServerPlayer p = player(t, name);
+        DrekkiEntity d = mature(t, p, astral, BESIDE);
+        if (stage != 3) d.setLook(stage, d.line(), d.diet(), d.astral(), d.horn());
+        var l = t.getLevel();
+        var c = ColonyTestKit.colony(l, t.absolutePos(new BlockPos(1, 1, 1)), p);
+        BlockPos hutPos = t.absolutePos(HUT);
+        var hut = warehouse ? ColonyTestKit.warehouse(l, c, hutPos, 1) : ColonyTestKit.guardTower(l, c, hutPos, 1);
+        for (int i = 0; i < built - 2; i++) ColonyTestKit.home(l, c, t.absolutePos(HOMES[i]), 1);
+        return new Colony(c, hut, hutPos, d, p);
+    }
+
+    static Roster.Entry entry(GameTestHelper t, DrekkiEntity d) { return Ranch.roster(t.getLevel().getServer()).get(d.drekkiId()); }
+
+    static void done(GameTestHelper t, Colony k) { ColonyTestKit.delete(k.c()); }
+
+    // ---- rules --------------------------------------------------------------------------------------------------------
+
+    @GameTest(template = "floor", timeoutTicks = 200, batch = "colony_eyes")
+    public static void onlyTheRightStageAndEyesAreHired(GameTestHelper t) {
+        if (skip(t)) return;
+        Colony k = colony(t, "Eyes", Astral.SOLAR, 3, false, 5);
+        try {
+            ColonyTestKit.hire(k.p(), k.hutPos(), k.d());
+            t.assertTrue(entry(t, k.d()).where == Roster.Where.OUT, "a Solar Mature cannot guard");
+            k.d().setLook(3, k.d().line(), k.d().diet(), Astral.SOLAR, k.d().horn());
+            k.d().setLook(2, k.d().line(), k.d().diet(), Astral.LUNAR, k.d().horn());
+            ColonyTestKit.hire(k.p(), k.hutPos(), k.d());
+            t.assertTrue(entry(t, k.d()).where == Roster.Where.OUT, "a Lunar Fledgling cannot guard");
+            k.d().setLook(3, k.d().line(), k.d().diet(), Astral.SOLAR, k.d().horn());
+            setSecondEye(k.d(), Astral.DEEP);
+            ColonyTestKit.hire(k.p(), k.hutPos(), k.d());
+            t.assertTrue(entry(t, k.d()).where == Roster.Where.WORK, "a Mature Solar with a second Deep eye guards (any eye)");
+            t.succeed();
+        } finally { done(t, k); }
+    }
+
+    static void setSecondEye(DrekkiEntity d, int a2) { d.setAstral2(a2); }
+
+    @GameTest(template = "floor", timeoutTicks = 200, batch = "colony_courier_rules")
+    public static void aDaytimeFledglingCarriesAndANightOneDoesNot(GameTestHelper t) {
+        if (skip(t)) return;
+        Colony k = colony(t, "Carrier", Astral.LUNAR, 2, true, 5);
+        try {
+            ColonyTestKit.hire(k.p(), k.hutPos(), k.d());
+            t.assertTrue(entry(t, k.d()).where == Roster.Where.OUT, "a Lunar cannot carry");
+            k.d().setLook(1, k.d().line(), k.d().diet(), Astral.SOLAR, k.d().horn());
+            ColonyTestKit.hire(k.p(), k.hutPos(), k.d());
+            t.assertTrue(entry(t, k.d()).where == Roster.Where.OUT, "a pup takes no job");
+            k.d().setLook(2, k.d().line(), k.d().diet(), Astral.DORMANT, k.d().horn());
+            ColonyTestKit.hire(k.p(), k.hutPos(), k.d());
+            Roster.Entry e = entry(t, k.d());
+            t.assertTrue(e.where == Roster.Where.WORK && e.role == ColonyRules.COURIER, "a Dormant-eyed Fledgling carries");
+            t.assertTrue(ColonyTestKit.services(k.hut()) == 2, "the warehouse has the drekki courier services: " + ColonyTestKit.services(k.hut()));
+            t.succeed();
+        } finally { done(t, k); }
+    }
+
+    @GameTest(template = "floor", timeoutTicks = 200, batch = "colony_caps")
+    public static void theHutCapAndTheReachHold(GameTestHelper t) {
+        if (skip(t)) return;
+        Colony k = colony(t, "Caps", Astral.LUNAR, 3, false, 10);
+        try {
+            BlockPos far = t.absolutePos(HUT.offset(8, 0, -6));
+            k.d().moveTo(far.getX() + 0.5, far.getY(), far.getZ() + 0.5);
+            ColonyTestKit.hire(k.p(), k.hutPos(), k.d());
+            t.assertTrue(entry(t, k.d()).where == Roster.Where.OUT, "8 blocks from the hut block: no hire");
+            BlockPos near = t.absolutePos(BESIDE);
+            k.d().moveTo(near.getX() + 0.5, near.getY(), near.getZ() + 0.5);
+            ColonyTestKit.hire(k.p(), k.hutPos(), k.d());
+            t.assertTrue(entry(t, k.d()).where == Roster.Where.WORK, "beside it: hired");
+            /* a second guard (another player's) at the same tower: a guard tower holds one, the colony two (10 built) */
+            ServerPlayer q = player(t, "Second");
+            ColonyTestKit.rank(k.c(), q, "officer");
+            DrekkiEntity d2 = theirs(t, q, Astral.LUNAR, BESIDE.offset(0, 0, -1));
+            ColonyTestKit.hire(q, k.hutPos(), d2);
+            t.assertTrue(entry(t, d2).where == Roster.Where.OUT, "a guard tower holds one drekki");
+            t.succeed();
+        } finally { done(t, k); }
+    }
+
+    @GameTest(template = "floor", timeoutTicks = 200, batch = "colony_ranks")
+    public static void ranksThatManageHutsHireAndDismissAnyone(GameTestHelper t) {
+        if (skip(t)) return;
+        Colony k = colony(t, "Owner", Astral.LUNAR, 3, false, 5);
+        try {
+            ServerPlayer stranger = player(t, "Stranger");
+            DrekkiEntity theirs = theirs(t, stranger, Astral.LUNAR, BESIDE.offset(0, 0, -1));
+            ColonyTestKit.hire(stranger, k.hutPos(), theirs);
+            t.assertTrue(entry(t, theirs).where == Roster.Where.OUT, "not a member: no hire");
+            ColonyTestKit.rank(k.c(), stranger, "friend");
+            ColonyTestKit.hire(stranger, k.hutPos(), theirs);
+            t.assertTrue(entry(t, theirs).where == Roster.Where.OUT, "a Friend cannot manage huts");
+            ColonyTestKit.hire(k.p(), k.hutPos(), k.d());
+            Roster.Entry e = entry(t, k.d());
+            t.assertTrue(e.where == Roster.Where.WORK, "the owner hires");
+            ColonyTestKit.dismiss(stranger, k.hutPos(), e.id);
+            t.assertTrue(e.where == Roster.Where.WORK, "a Friend cannot dismiss");
+            ColonyTestKit.rank(k.c(), stranger, "officer");
+            ColonyTestKit.dismiss(stranger, k.hutPos(), e.id);
+            t.assertTrue(e.where == Roster.Where.HOME && e.role == 0 && e.colony == 0, "an Officer dismisses the owner's drekki: home, job cleared (" + e.where + ")");
+            t.succeed();
+        } finally { done(t, k); }
+    }
+
+    // ---- guards ------------------------------------------------------------------------------------------------------
+
+    @GameTest(template = "floor", timeoutTicks = 300, batch = "colony_fight")
+    public static void aGuardFightsMonstersAndNeverPlayers(GameTestHelper t) {
+        if (skip(t)) return;
+        Colony k = colony(t, "Fighter", Astral.LUNAR, 3, false, 5);
+        ColonyTestKit.hire(k.p(), k.hutPos(), k.d());
+        var zombie = CombatTests.zombie(t, BESIDE.offset(0, 0, -3));
+        t.assertFalse(ColonyTestKit.guardFair(k.d(), k.p()), "never a player");
+        t.assertTrue(ColonyTestKit.guardFair(k.d(), zombie), "a husk is a monster to the colony (" + ColonyTestKit.monsters(zombie) + ")");
+        t.succeedWhen(() -> {
+            t.assertTrue(k.d().getTarget() == zombie || !zombie.isAlive(), "the guard takes the husk on: " + k.d().getTarget());
+            t.assertTrue(entry(t, k.d()).where == Roster.Where.WORK, "still at work (not sent home off a seat)");
+            done(t, k);
+        });
+    }
+
+    // ---- the sweep ------------------------------------------------------------------------------------------------------
+
+    @GameTest(template = "floor", timeoutTicks = 200, batch = "colony_sweep")
+    public static void theSweepEndsJobsThatNoLongerHold(GameTestHelper t) {
+        if (skip(t)) return;
+        Colony k = colony(t, "Sweep", Astral.LUNAR, 3, false, 5);
+        try {
+            var s = t.getLevel().getServer();
+            ColonyTestKit.hire(k.p(), k.hutPos(), k.d());
+            Roster.Entry e = entry(t, k.d());
+            /* its eyes change: no night eye, no guard */
+            k.d().setLook(3, k.d().line(), k.d().diet(), Astral.SOLAR, k.d().horn());
+            ColonyTestKit.sweepLater(s);
+            t.assertTrue(e.where == Roster.Where.HOME, "Solar now: dismissed home (" + e.where + ")");
+            t.assertTrue(dev.frosthaven.ranchercompanion.ranch.Notices.waiting(s, k.p().getUUID()) >= 1, "its owner hears why (kept for a fake player, who is never online)");
+            t.succeed();
+        } finally { done(t, k); }
+    }
+
+    @GameTest(template = "floor", timeoutTicks = 200, batch = "colony_hut_gone")
+    public static void aRemovedHutSendsItsDrekkiHome(GameTestHelper t) {
+        if (skip(t)) return;
+        Colony k = colony(t, "HutGone", Astral.LUNAR, 3, false, 5);
+        try {
+            ColonyTestKit.hire(k.p(), k.hutPos(), k.d());
+            Roster.Entry e = entry(t, k.d());
+            ColonyTestKit.removeHut(k.c(), k.hut());
+            ColonyTestKit.sweepNow(t.getLevel().getServer());
+            t.assertTrue(e.where == Roster.Where.WORK, "within the grace (a hut picked up to move it): still at work");
+            ColonyTestKit.sweepLater(t.getLevel().getServer());
+            t.assertTrue(e.where == Roster.Where.HOME, "the hut gone past the grace: home (" + e.where + ")");
+            t.succeed();
+        } finally { done(t, k); }
+    }
+
+    @GameTest(template = "floor", timeoutTicks = 200, batch = "colony_deleted")
+    public static void aDeletedColonySendsItsDrekkiHome(GameTestHelper t) {
+        if (skip(t)) return;
+        Colony k = colony(t, "Deleted", Astral.LUNAR, 3, false, 5);
+        ColonyTestKit.hire(k.p(), k.hutPos(), k.d());
+        Roster.Entry e = entry(t, k.d());
+        ColonyTestKit.delete(k.c());
+        ColonyTestKit.sweepLater(t.getLevel().getServer());
+        t.assertTrue(e.where == Roster.Where.HOME, "colony deleted: home (" + e.where + ")");
+        t.succeed();
+    }
+
+    // ---- couriers ----------------------------------------------------------------------------------------------------
+
+    @GameTest(template = "floor", timeoutTicks = 900, batch = "colony_deliver")
+    public static void aDrekkiCourierDeliversARequest(GameTestHelper t) {
+        if (skip(t)) return;
+        t.getLevel().setDayTime(1000);
+        Colony k = colony(t, "Deliver", Astral.SOLAR, 3, true, 5);
+        ColonyTestKit.hire(k.p(), k.hutPos(), k.d());
+        Object home = ColonyTestKit.building(k.c(), t.absolutePos(HOMES[0]));
+        net.neoforged.neoforge.items.ItemHandlerHelper.insertItemStacked(ColonyTestKit.items(k.hut()), new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.BREAD, 8), false);
+        Object token = ColonyTestKit.deliver(k.c(), k.hut(), home, new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.BREAD, 8));
+        t.assertTrue(ColonyTestKit.ours(k.c(), token), "no citizen couriers: the drekki courier service takes it (" + ColonyTestKit.state(k.c(), token) + ")");
+        t.assertTrue(ColonyTestKit.queueAfterReload(k.hut(), t.getLevel().registryAccess()) == 1, "the queued request survives a save and load");
+        t.succeedWhen(() -> {
+            t.assertTrue(ColonyTestKit.count(home, net.minecraft.world.item.Items.BREAD) == 8, "the home has the bread (" + ColonyTestKit.count(home, net.minecraft.world.item.Items.BREAD) + "), request " + ColonyTestKit.state(k.c(), token));
+            t.assertTrue(entry(t, k.d()).cargo.isEmpty(), "nothing left in its load");
+            t.assertTrue(ColonyTestKit.queued(k.hut()) == 0, "the queue is empty");
+            done(t, k);
+        });
+    }
+
+    @GameTest(template = "floor", timeoutTicks = 900, batch = "colony_pickup")
+    public static void aDrekkiCourierPicksUpFromAHut(GameTestHelper t) {
+        if (skip(t)) return;
+        t.getLevel().setDayTime(1000);
+        Colony k = colony(t, "Pickup", Astral.SOLAR, 3, true, 5);
+        ColonyTestKit.hire(k.p(), k.hutPos(), k.d());
+        Object home = ColonyTestKit.building(k.c(), t.absolutePos(HOMES[1]));
+        net.neoforged.neoforge.items.ItemHandlerHelper.insertItemStacked(ColonyTestKit.items(home), new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.COBBLESTONE, 32), false);
+        t.assertTrue(ColonyTestKit.pickup(home), "the home asks for a pickup");
+        t.succeedWhen(() -> {
+            t.assertTrue(ColonyTestKit.count(k.hut(), net.minecraft.world.item.Items.COBBLESTONE) == 32, "the warehouse has the cobblestone (" + ColonyTestKit.count(k.hut(), net.minecraft.world.item.Items.COBBLESTONE) + ")");
+            t.assertTrue(ColonyTestKit.count(home, net.minecraft.world.item.Items.COBBLESTONE) == 0, "taken from the home");
+            done(t, k);
+        });
+    }
+
+    @GameTest(template = "floor", timeoutTicks = 200, batch = "colony_release")
+    public static void dismissingTheLastCourierHandsItsRequestsBack(GameTestHelper t) {
+        if (skip(t)) return;
+        Colony k = colony(t, "Release", Astral.SOLAR, 3, true, 5);
+        ColonyTestKit.night(k.d());  /* night: the courier sleeps, the request waits in its queue */
+        try {
+            ColonyTestKit.hire(k.p(), k.hutPos(), k.d());
+            Object home = ColonyTestKit.building(k.c(), t.absolutePos(HOMES[0]));
+            Object token = ColonyTestKit.deliver(k.c(), k.hut(), home, new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.BREAD, 4));
+            t.assertTrue(ColonyTestKit.ours(k.c(), token) && ColonyTestKit.queued(k.hut()) == 1, "queued with the drekki service");
+            Roster.Entry e = entry(t, k.d());
+            ColonyTestKit.dismiss(k.p(), k.hutPos(), e.id);
+            t.assertTrue(ColonyTestKit.queued(k.hut()) == 0, "the queue is handed back");
+            t.assertFalse(ColonyTestKit.ours(k.c(), token), "the request is no longer the drekki service's (" + ColonyTestKit.state(k.c(), token) + ")");
+            t.succeed();
+        } finally { done(t, k); }
+    }
+
+    @GameTest(template = "floor", timeoutTicks = 600, batch = "colony_food")
+    public static void aColonyDrekkiEatsFromTheWarehouse(GameTestHelper t) {
+        if (skip(t)) return;
+        t.getLevel().setDayTime(1000);
+        Colony k = colony(t, "Hungry", Astral.SOLAR, 3, true, 5);
+        ColonyTestKit.hire(k.p(), k.hutPos(), k.d());
+        net.neoforged.neoforge.items.ItemHandlerHelper.insertItemStacked(ColonyTestKit.items(k.hut()), new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.BEEF, 4), false);
+        k.d().life.food = 0;
+        k.d().syncLife();
+        t.succeedWhen(() -> {
+            t.assertTrue(ColonyTestKit.count(k.hut(), net.minecraft.world.item.Items.BEEF) < 4, "it ate beef from the warehouse (" + ColonyTestKit.count(k.hut(), net.minecraft.world.item.Items.BEEF) + " left)");
+            done(t, k);
+        });
+    }
+
+    @GameTest(template = "floor", timeoutTicks = 600, batch = "colony_night")
+    public static void aCourierSleepsOnBeddingByTheWarehouseAtNight(GameTestHelper t) {
+        if (skip(t)) return;
+        Colony k = colony(t, "Night", Astral.SOLAR, 3, true, 5);
+        ColonyTestKit.night(k.d());  /* its night (the tests share one clock) */
+        t.setBlock(LifeTests.H, net.minecraft.world.level.block.Blocks.AIR);  /* the test stable's pen is beside the warehouse: its bedding is never a courier's */
+        BlockPos bedRel = HUT.offset(3, 0, -2), bed = t.absolutePos(bedRel);
+        t.setBlock(bedRel, dev.frosthaven.ranchercompanion.block.DrekkiBlocks.STRAW_BEDDING.get());
+        dev.frosthaven.ranchercompanion.trail.Trails.get(t.getLevel()).putBed(bed);
+        ColonyTestKit.hire(k.p(), k.hutPos(), k.d());
+        t.succeedWhen(() -> {
+            t.assertTrue(k.d().isSleepingLoop() && k.d().blockPosition().equals(bed), "asleep on the bedding by the warehouse (at " + k.d().blockPosition().toShortString() + ", sleeping " + k.d().isSleepingLoop() + "; " + ColonyTestKit.bedInfo(k.c(), t.getLevel(), k.hutPos(), bed) + "; " + ColonyTestKit.status(k.d()) + ")");
+            done(t, k);
+        });
+    }
+
+    /** under the cap, hired and dismissed twice: each time a clean start and nothing left behind (Shane, 2026-11-28) */
+    @GameTest(template = "floor", timeoutTicks = 300, batch = "colony_again")
+    public static void hiringAndDismissingAgainLeavesNothingBehind(GameTestHelper t) {
+        if (skip(t)) return;
+        Colony k = colony(t, "Again", Astral.SOLAR, 3, true, 5);
+        try {
+            Roster.Entry e = entry(t, k.d());
+            for (int round = 1; round <= 2; round++) {
+                BlockPos near = t.absolutePos(BESIDE);
+                k.d().moveTo(near.getX() + 0.5, near.getY(), near.getZ() + 0.5);
+                ColonyTestKit.hire(k.p(), k.hutPos(), k.d());
+                t.assertTrue(e.where == Roster.Where.WORK && e.role == ColonyRules.COURIER && e.post != null, "round " + round + ": hired (" + e.where + ")");
+                t.assertTrue(ColonyTestKit.services(k.hut()) == 2, "round " + round + ": two courier services, no more (" + ColonyTestKit.services(k.hut()) + ")");
+                ColonyTestKit.dismiss(k.p(), k.hutPos(), e.id);
+                t.assertTrue(e.where == Roster.Where.HOME && e.role == 0 && e.colony == 0 && e.post == null && e.hiredAt == 0 && e.cargo.isEmpty(),
+                    "round " + round + ": home with no job left on its record (" + e.where + ", role " + e.role + ")");
+                t.assertTrue(ColonyTestKit.queued(k.hut()) == 0, "round " + round + ": no queued request");
+                /* home: out again with the player for the next round */
+                Ranch.act(k.p(), Ranch.roster(t.getLevel().getServer()).get(e.id).home.pos(), Ranch.Action.CHECK_OUT, e.id);
+                DrekkiEntity d = Ranch.liveOf(e.id);
+                t.assertTrue(d != null && ColonyTestKit.leftovers(d).isEmpty(), "round " + round + ": nothing left on the drekki or in our maps (" + (d == null ? "not live" : ColonyTestKit.leftovers(d)) + ")");
+                k = new Colony(k.c(), k.hut(), k.hutPos(), d, k.p());
+            }
+            t.assertTrue(dev.frosthaven.ranchercompanion.ranch.Ranch.roster(t.getLevel().getServer()).inColony(k.c().getID(), k.c().getDimension()).isEmpty(), "the colony has no drekki left");
+            t.succeed();
+        } finally { done(t, k); }
+    }
+
+    /** a colony with fewer built buildings than its drekki need: the newest goes after the grace */
+    @GameTest(template = "floor", timeoutTicks = 200, batch = "colony_shrink")
+    public static void aColonyThatShrinksSendsItsNewestHome(GameTestHelper t) {
+        if (skip(t)) return;
+        Colony k = colony(t, "Shrink", Astral.LUNAR, 3, false, 5);
+        try {
+            ColonyTestKit.hire(k.p(), k.hutPos(), k.d());
+            Roster.Entry e = entry(t, k.d());
+            t.assertTrue(e.where == Roster.Where.WORK, "hired");
+            ColonyTestKit.removeHut(k.c(), (com.minecolonies.api.colony.buildings.IBuilding) ColonyTestKit.building(k.c(), t.absolutePos(HOMES[0])));
+            ColonyTestKit.sweepNow(t.getLevel().getServer());
+            t.assertTrue(e.where == Roster.Where.WORK, "4 built, within the grace: still at work");
+            ColonyTestKit.sweepLater(t.getLevel().getServer());
+            t.assertTrue(e.where == Roster.Where.HOME, "4 built past the grace: home (" + e.where + ")");
+            t.succeed();
+        } finally { done(t, k); }
+    }
+
+    /** a courier that dies with a load: the load goes into the warehouse, not lost with it */
+    @GameTest(template = "floor", timeoutTicks = 200, batch = "colony_death")
+    public static void aCourierThatDiesLeavesItsLoadInTheWarehouse(GameTestHelper t) {
+        if (skip(t)) return;
+        Colony k = colony(t, "Death", Astral.SOLAR, 3, true, 5);
+        try {
+            ColonyTestKit.night(k.d());  /* asleep: it does not empty its load by itself first */
+            ColonyTestKit.hire(k.p(), k.hutPos(), k.d());
+            ColonyTestKit.load(k.d(), new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.BREAD, 3));
+            k.d().kill();
+            t.assertTrue(ColonyTestKit.count(k.hut(), net.minecraft.world.item.Items.BREAD) == 3, "the bread is in the warehouse (" + ColonyTestKit.count(k.hut(), net.minecraft.world.item.Items.BREAD) + ")");
+            t.succeed();
+        } finally { done(t, k); }
+    }
+
+    /** a warehouse built before this mod's couriers: the first courier hired there adds our two services to it, leaving
+     *  its own services in place, and deliveries then run through the drekki */
+    @GameTest(template = "floor", timeoutTicks = 900, batch = "colony_old_warehouse")
+    public static void anOlderWarehouseTakesTheServicesGently(GameTestHelper t) {
+        if (skip(t)) return;
+        t.getLevel().setDayTime(1000);
+        Colony k = colony(t, "Older", Astral.SOLAR, 3, true, 5);
+        int own = ColonyTestKit.allServices(k.hut()) - 2;
+        ColonyTestKit.stripServices(k.c(), k.hut());
+        t.assertTrue(ColonyTestKit.services(k.hut()) == 0 && ColonyTestKit.allServices(k.hut()) == own, "an older warehouse: its own " + own + " services, none of ours");
+        ColonyTestKit.hire(k.p(), k.hutPos(), k.d());
+        t.assertTrue(ColonyTestKit.services(k.hut()) == 2 && ColonyTestKit.allServices(k.hut()) == own + 2, "ours added, its own kept (" + ColonyTestKit.allServices(k.hut()) + ")");
+        Object home = ColonyTestKit.building(k.c(), t.absolutePos(HOMES[0]));
+        net.neoforged.neoforge.items.ItemHandlerHelper.insertItemStacked(ColonyTestKit.items(k.hut()), new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.BREAD, 5), false);
+        Object token = ColonyTestKit.deliver(k.c(), k.hut(), home, new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.BREAD, 5));
+        t.succeedWhen(() -> {
+            t.assertTrue(ColonyTestKit.count(home, net.minecraft.world.item.Items.BREAD) == 5, "delivered (" + ColonyTestKit.state(k.c(), token) + ")");
+            done(t, k);
+        });
+    }
+}

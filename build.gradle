@@ -93,6 +93,14 @@ neoForge {
             jvmArgument '-Drancher_companion.selftest.sites=true'
             jvmArgument "-Drancher_companion.selftest.hold=${project.findProperty('rancher_hold') ?: '40'}"
         }
+        // MineColonies jobs in the real game (client/SelfTestColonies; MineColonies and its libraries in run/mods)
+        selfTestColonies {
+            client()
+            programArguments.addAll '--quickPlaySingleplayer', 'selftest'
+            jvmArgument '-Drancher_companion.selftest=true'
+            jvmArgument '-Drancher_companion.selftest.colonies=true'
+            jvmArgument "-Drancher_companion.selftest.hold=${project.findProperty('rancher_hold') ?: '40'}"
+        }
         // Drekki tonics and potions in Lootr chests (client/SelfTestLootr; Lootr in run/mods)
         selfTestLootr {
             client()
@@ -150,7 +158,9 @@ neoForge {
         }
         gameTestServer {
             type = "gameTestServer"
-            systemProperty "neoforge.enabledGameTestNamespaces", project.mod_id
+            /* -PcolonyTests: only the MineColonies job tests (with MineColonies and its libraries in run/mods); the rest
+               cannot run with MineColonies loaded (it sends the mock test players a login packet they refuse) */
+            systemProperty "neoforge.enabledGameTestNamespaces", project.hasProperty('colonyTests') ? 'rancher_colonies' : project.mod_id
         }
         // The showcase world: straight into the saved world, with the showcase driver on (tools/showcase.py builds it).
         showcase {
@@ -223,6 +233,16 @@ dependencies {
     // Create 6.0.10 (the Haven pack's; CurseForge file id 7963363): compile only, used only when Create is loaded
     // (compat/create: seats for the whistle's Go here, its job hats). Its Flywheel types are reached by method handles
     compileOnly('curse.maven:create-328085:7963363') { transitive = false }
+    // MineColonies (the pack's 1.1.1368) for the optional compat/minecolonies drekki jobs; Structurize and BlockUI for the
+    // API's signatures and our hut tab's BlockUI window. -PwithColonies puts all three on the dev runtime.
+    compileOnly('curse.maven:minecolonies-245506:8562588') { transitive = false }
+    compileOnly('curse.maven:structurize-298744:8610535') { transitive = false }
+    compileOnly('curse.maven:blockui-522992:7541336') { transitive = false }
+    if (project.hasProperty('withColonies')) {
+        localRuntime('curse.maven:minecolonies-245506:8562588') { transitive = false }
+        localRuntime('curse.maven:structurize-298744:8610535') { transitive = false }
+        localRuntime('curse.maven:blockui-522992:7541336') { transitive = false }
+    }
     testImplementation platform('org.junit:junit-bom:5.10.2')
     testImplementation 'org.junit.jupiter:junit-jupiter'
     testRuntimeOnly 'org.junit.platform:junit-platform-launcher'

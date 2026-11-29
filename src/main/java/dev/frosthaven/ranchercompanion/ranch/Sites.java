@@ -141,6 +141,12 @@ public final class Sites {
         return L.here;
     }
 
+    /** drekki lists sort A to Z by the name they show (formatting codes and case ignored; an unnamed one by its coat's
+     *  name), then by id so equal names keep one order (Shane, 2026-11-28) */
+    public static final java.util.Comparator<HatcheryView.Row> BY_NAME = java.util.Comparator
+        .comparing((HatcheryView.Row r) -> r.name().getString().toLowerCase(java.util.Locale.ROOT))
+        .thenComparing(HatcheryView.Row::id);
+
     /** the screen's view of the place it shows (HatcheryView.of) */
     public static HatcheryView view(ServerPlayer p, HatcheryBlockEntity be) {
         MinecraftServer s = p.server;
@@ -161,8 +167,9 @@ public final class Sites {
                 case HOME -> e.livesAt(at) ? HatcheryView.HERE : HatcheryView.ELSEWHERE;
             };
             Component place = where == HatcheryView.EMPLOYED ? Seats.title(e.role) : where == HatcheryView.ELSEWHERE ? L.title(e.home) : Component.empty();
-            rows.add(HatcheryView.row(e, where, place, at != null && Pairing.fit(e, at, now), now));
+            rows.add(HatcheryView.row(e, where, place, at != null && Pairing.fit(e, at, now), now, Mentors.mentoring(s, e)));
         }
+        rows.sort(BY_NAME);  /* A to Z by the name shown (Shane, 2026-11-28): the roster and the breeding picker */
         ItemStack egg = ItemStack.EMPTY;
         List<String> problems = List.of();
         UUID ba = null, bb = null;
@@ -195,7 +202,7 @@ public final class Sites {
 
     /** the picker's list, after each view, to a game that has the packet */
     public static void sendList(ServerPlayer p, HatcheryBlockEntity be) {
-        if (p.connection == null || !p.connection.hasChannel(HatcherySites.TYPE)) return;
+        if (!Ranch.takes(p, HatcherySites.TYPE)) return;
         PacketDistributor.sendToPlayer(p, places(p, be));
     }
 
@@ -223,6 +230,8 @@ public final class Sites {
             case HatcheryEdit.TRANSFER -> transfer(p, a.pos(), a.id());
             case HatcheryEdit.NAME_DREKKI -> nameDrekki(p, a.id(), a.text());
             case HatcheryEdit.NAME_HATCHERY -> { if (a.site() != null) nameHatchery(p, a.site(), a.text()); }
+            case HatcheryEdit.MENTOR -> Mentors.set(p, here, a.id());  /* the mentor panel: only at the hatchery itself */
+            case HatcheryEdit.UNMENTOR -> Mentors.clear(p, here);
             default -> { return; }
         }
         Ranch.send(p, be);
@@ -238,6 +247,7 @@ public final class Sites {
         GlobalPos here = Roster.at(level, pos);
         if (e == null || !e.owner.equals(p.getUUID()) || e.livesAt(here)) return;
         if (e.breeding(Roster.now(p.server))) { Ranch.say(p, "transfer.breeding", Ranch.label(e.save)); return; }
+        if (Mentors.mentoring(p.server, e)) { Ranch.say(p, "transfer.mentoring", Ranch.label(e.save)); return; }
         switch (e.where) {
             case TOMB -> { Ranch.say(p, "transfer.ghost", Ranch.label(e.save)); return; }
             case OUT, CARRIED -> { if (r.out(p.getUUID()) == e) Ranch.checkIn(p, pos); return; }

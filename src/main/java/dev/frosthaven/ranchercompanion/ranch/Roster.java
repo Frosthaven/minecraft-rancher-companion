@@ -25,7 +25,7 @@ public final class Roster extends SavedData {
      *  (spec, Go here: Employed); TOMB: a ghost summoned at its tombstone (home: the tombstone), within 3 blocks of it */
     public enum Where { HOME, OUT, CARRIED, NONE, WORK, TOMB }
 
-    public static final long DAY = 24000, REST = 3 * DAY;
+    public static final long DAY = 24000, REST = 4 * DAY;  /* 4 days (Shane, 2026-11-28; was 3): a day apart from the egg's 3 */
 
     /** the clock rest is counted on: the overworld's day time, which a night slept through or /time add moves on */
     public static long now(MinecraftServer server) { return server.overworld().getDayTime(); }
@@ -54,6 +54,15 @@ public final class Roster extends SavedData {
         /** WORK on a train: the train (Create's id), so a recall gives its owner the train's schedule back even when the
          *  drekki is not loaded (Seats.returnTools); null otherwise */
         public UUID workplace;
+        /** WORK in a colony job (role ColonyRules.COURIER or GUARD): the MineColonies colony's id and its hut's position
+         *  (the guard tower, barracks tower or warehouse); 0 and null otherwise */
+        public int colony;
+        public GlobalPos post;
+        /** WORK in a colony job: the overworld day time it was hired (the newest go first when a colony shrinks) */
+        public long hiredAt;
+        /** a colony courier's load (items it carries), kept here and never on the entity, so a stale copy of the entity
+         *  cannot duplicate it; an empty list when it carries nothing. Survives the job ending until it is handed back */
+        public net.minecraft.nbt.ListTag cargo = new net.minecraft.nbt.ListTag();
         /** after a pairing: the overworld day time its 3-day rest ends (spec, Pairing); 0 when not resting */
         public long restUntil;
         /** pairing at its hatchery until this overworld day time (a day; spec, Breeding: Pairing): it stays home and cannot
@@ -132,6 +141,21 @@ public final class Roster extends SavedData {
     /** the owner's checked-out drekki (with them or in a carrier), or null */
     public Entry out(UUID owner) { return outByOwner.get(owner); }
 
+    /** the drekki in this colony's jobs (MineColonies: its id and dimension), at any hut */
+    public List<Entry> inColony(int colony, net.minecraft.resources.ResourceKey<net.minecraft.world.level.Level> dim) {
+        List<Entry> l = new java.util.ArrayList<>();
+        for (Entry e : byId.values())
+            if (e.where == Where.WORK && e.colony == colony && e.post != null && e.post.dimension().equals(dim)) l.add(e);
+        return l;
+    }
+
+    /** every drekki in a colony job (the start-up sweep, the town hall) */
+    public List<Entry> inColonies() {
+        List<Entry> l = new java.util.ArrayList<>();
+        for (Entry e : byId.values()) if (e.where == Where.WORK && ColonyRules.colonyRole(e.role)) l.add(e);
+        return l;
+    }
+
     public Entry add(UUID id, UUID owner, CompoundTag save, Where where, GlobalPos home) {
         Entry e = new Entry(id, owner, save, where, null);
         e.home = home;
@@ -144,16 +168,29 @@ public final class Roster extends SavedData {
     }
 
     public void remove(UUID id) {
+        Entry gone = byId.get(id);
+        if (gone != null) leaveColony(gone);  /* released, dead: off its colony job first */
         Entry e = byId.remove(id);
         if (e != null) { outByOwner.remove(e.owner, e); base(e, null); setDirty(); }
     }
 
+    /** a drekki leaves a colony job, by any way (dismissed, recalled, sent home, checked in or out, released, dead):
+     *  the compat hands its requests and load back (ColonyRules.onRelease), the hut's tab is told, and whatever load is
+     *  left goes to its owner (ColonyRules.handBack). Called before the record changes, while it still says where it worked */
+    private void leaveColony(Entry e) {
+        if (e.where != Where.WORK || !ColonyRules.colonyRole(e.role)) return;
+        ColonyRules.onRelease.accept(e);
+        ColonyRules.onChanged.accept(e);
+        ColonyRules.handBack(e);
+    }
+
     public void move(Entry e, Where where, GlobalPos home) {
+        if (where != Where.WORK || e.where != Where.WORK) leaveColony(e);
         e.where = where; e.home = home;
         if (home != null) base(e, home);
         if (where != Where.CARRIED) e.carry = null;
         e.stay = null;  /* checked in, carried or checked out again: it follows */
-        if (where != Where.WORK) { e.role = 0; e.workplace = null; }
+        if (where != Where.WORK) { e.role = 0; e.workplace = null; e.colony = 0; e.post = null; e.hiredAt = 0; }
         index(e); setDirty();
     }
 
@@ -180,9 +217,15 @@ public final class Roster extends SavedData {
             Where where = Where.valueOf(c.getString("where"));
             Entry e = new Entry(c.getUUID("id"), c.getUUID("owner"), c.getCompound("save"), where, home);
             if (c.hasUUID("carry")) e.carry = c.getUUID("carry");
+            e.cargo = c.getList("cargo", net.minecraft.nbt.Tag.TAG_COMPOUND);
             /* "phoenix" (a Phoenix egg owed or out) went with Phoenix Heart in 0.7: that drekki is back, as data at No hatchery */
             e.role = where == Where.WORK ? Math.max(1, c.getInt("role")) : 0;  /* employed before 0.4.13 kept no role */
             if (where == Where.WORK && c.hasUUID("workplace")) e.workplace = c.getUUID("workplace");
+            if (where == Where.WORK) {
+                e.colony = c.getInt("colony");
+                e.hiredAt = c.getLong("hired");
+                if (c.contains("post")) e.post = GlobalPos.CODEC.parse(NbtOps.INSTANCE, c.get("post")).result().orElse(null);
+            }
             e.restUntil = c.getLong("restUntil");
             e.breedUntil = c.getLong("breedUntil");
             if (c.contains("stay")) e.stay = GlobalPos.CODEC.parse(NbtOps.INSTANCE, c.get("stay")).result().orElse(null);
@@ -215,6 +258,10 @@ public final class Roster extends SavedData {
             if (e.carry != null) c.putUUID("carry", e.carry);
             if (e.role != 0) c.putInt("role", e.role);
             if (e.workplace != null) c.putUUID("workplace", e.workplace);
+            if (e.colony != 0) c.putInt("colony", e.colony);
+            if (e.hiredAt != 0) c.putLong("hired", e.hiredAt);
+            if (!e.cargo.isEmpty()) c.put("cargo", e.cargo);
+            if (e.post != null) GlobalPos.CODEC.encodeStart(NbtOps.INSTANCE, e.post).result().ifPresent(h -> c.put("post", h));
             if (e.restUntil != 0) c.putLong("restUntil", e.restUntil);
             if (e.breedUntil != 0) c.putLong("breedUntil", e.breedUntil);
             if (e.home != null) GlobalPos.CODEC.encodeStart(NbtOps.INSTANCE, e.home).result().ifPresent(h -> c.put("home", h));

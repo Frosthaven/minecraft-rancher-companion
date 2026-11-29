@@ -26,7 +26,7 @@ import net.minecraft.network.chat.Component;
  * Pairing): seven Mature drekki and a Fledgling at the hatchery, one of the Matures resting; the picker lists only the
  * six fit ones and scrolls; an unowned coat (Rose pure) previews as the "?" badge, a muted one always shows; the preview for a same-line and a mixed pairing with the trait odds on hover; Pair starts a day of
  * breeding ("Breeding" in the roster, no check out), the bar half full half a day on, Cancel frees both; Pair again and
- * a day later the egg is in the nest; the roster's "Resting 3d" and the refused check out; the bred egg's tooltip; a day later "Resting 2d"; the hatch and the child's
+ * a day later the egg is in the nest; the roster's "Resting 4d" and the refused check out; the bred egg's tooltip; a day later "Resting 3d"; the hatch and the child's
  * sleeping traits. Each screen holds a few seconds for the watcher, with Dark Mode Everywhere off and then on when the
  * game has it.
  */
@@ -95,7 +95,7 @@ final class SelfTestBreed {
             });
         });
         quiet("breed_close", 10, () -> { SelfTest.close(); dme(0); });
-        step("breed_roster", 30, () -> useOn(hatch, Direction.NORTH), () -> hs() != null && named("Dune") != null && named("Dune").rest() == 3);
+        step("breed_roster", 30, () -> useOn(hatch, Direction.NORTH), () -> hs() != null && named("Dune") != null && named("Dune").rest() == 4);
         hold("breed_roster");
         step("breed_tab", 15, () -> hs().press("tab_breeding"), () -> hs() != null && hs().getMenu().breeding);
         hold("breed_tab");
@@ -181,7 +181,7 @@ final class SelfTestBreed {
             cmd("tp @s " + (hatch.getX() - 2.5) + " " + hatch.getY() + " " + (hatch.getZ() + 0.5) + " -90 30"); });
         quiet("breed_full_day", 30, () -> { SelfTest.close(); cmd("time add 24100"); });
         step("breed_egg_laid", 60, () -> useOn(hatch, Direction.NORTH),
-            () -> hs() != null && !hs().view().breeding() && hs().view().egg().has(DrekkiData.BRED.get()) && named("Ashford").rest() == 3 && named("Bramble").rest() == 3);
+            () -> hs() != null && !hs().view().breeding() && hs().view().egg().has(DrekkiData.BRED.get()) && named("Ashford").rest() == 4 && named("Bramble").rest() == 4);
         hold("breed_egg_laid");
         step("breed_roster_resting", 15, () -> hs().press("tab_roster"), () -> !hs().getMenu().breeding);
         quiet("breed_roster_dark", 10, () -> dme(1));
@@ -193,7 +193,7 @@ final class SelfTestBreed {
             () -> hs().shownTip() != null && hs().shownTip().stream().anyMatch(c -> c.getString().contains("Bred from Ashford and Bramble")));
         hold("breed_egg_tooltip");
         quiet("breed_day", 30, () -> { HatcheryScreen.testMouse = null; SelfTest.close(); cmd("time add 24000"); });
-        step("breed_rest_counts_down", 30, () -> useOn(hatch, Direction.NORTH), () -> named("Ashford") != null && named("Ashford").rest() == 2);
+        step("breed_rest_counts_down", 30, () -> useOn(hatch, Direction.NORTH), () -> named("Ashford") != null && named("Ashford").rest() == 3);
         hold("breed_rest_2d");
         quiet("breed_days", 30, () -> { SelfTest.close(); cmd("time add 48500"); });
         quiet("breed_known", 5, () -> { known.clear(); var srv = mc().getSingleplayerServer(); if (srv != null) for (var e : Ranch.roster(srv).of(mc().player.getUUID())) known.add(e.id); });

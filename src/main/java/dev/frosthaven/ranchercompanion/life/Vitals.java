@@ -65,8 +65,13 @@ public final class Vitals {
         /* it ages while out with its owner; at work and at its hatchery only where the server config says so (age_at_work,
            age_at_home: off by default, Shane, 2026-11-27). Time at work counts as time out (its eyes and biome); time at
            the stable shapes nothing (spec, Affinities). A ghost does not age */
-        boolean ages = travelling || employed && DrekkiConfig.AGE_AT_WORK.get() || !d.isOut() && !employed && DrekkiConfig.AGE_AT_HOME.get();
-        if (!l.ghost && ages) grow(d, dt, travelling || employed);
+        /* at a hatchery with a mentor (spec, Mentoring; Shane, 2026-11-28), a checked-in drekki has time pass as when out: it ages
+           and its astral counts (the hatchery's ground); an employed one does not */
+        var entry = d.getServer() == null || d.drekkiId() == null ? null : dev.frosthaven.ranchercompanion.ranch.Ranch.roster(d.getServer()).get(d.drekkiId());
+        boolean mentored = !d.isOut() && !employed && dev.frosthaven.ranchercompanion.ranch.Mentors.timePasses(d.getServer(), entry);
+        d.setMentoring(dev.frosthaven.ranchercompanion.ranch.Mentors.mentoring(d.getServer(), entry));  /* its screen's Stop mentoring */
+        boolean full = travelling || employed && DrekkiConfig.AGE_AT_WORK.get() || !d.isOut() && !employed && DrekkiConfig.AGE_AT_HOME.get();
+        if (!l.ghost && (full || mentored)) grow(d, full ? dt : mentorTime(d, dt), travelling || employed || mentored);
         mood(d, dt);
         d.syncLife();
         effects(d, dt);
@@ -111,6 +116,17 @@ public final class Vitals {
     }
 
     // ---- growth ----
+
+    /** time under a mentor runs slower than travel: each stage takes one day more (stage days / (stage days + 1);
+     *  Shane, 2026-11-28: it grows without its owner, but not as fast as out with them). The fraction left over is
+     *  carried to the next second, so nothing is lost to rounding */
+    static long mentorTime(DrekkiEntity d, long dt) {
+        double days = DrekkiConfig.STAGE_DAYS.get();
+        d.mentorCarry += dt * days / (days + 1);
+        long whole = (long) d.mentorCarry;
+        d.mentorCarry -= whole;
+        return whole;
+    }
 
     private static void grow(DrekkiEntity d, long dt, boolean out) {
         Life l = d.life;

@@ -17,7 +17,7 @@ import net.minecraft.resources.ResourceLocation;
  * ("" clears a name). A separate, optional packet: sent only to a server that has it.
  */
 public record HatcheryEdit(BlockPos pos, int op, GlobalPos site, UUID id, String text) implements CustomPacketPayload {
-    public static final int VIEW = 0, TRANSFER = 1, NAME_DREKKI = 2, NAME_HATCHERY = 3;
+    public static final int VIEW = 0, TRANSFER = 1, NAME_DREKKI = 2, NAME_HATCHERY = 3, MENTOR = 4, UNMENTOR = 5;
     /** the longest name either takes with its formatting codes (ranch/Names) */
     public static final int MAX_NAME = dev.frosthaven.ranchercompanion.ranch.Names.MAX_RAW;
     public static final UUID NONE = new UUID(0, 0);

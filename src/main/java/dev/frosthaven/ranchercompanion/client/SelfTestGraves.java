@@ -311,7 +311,10 @@ final class SelfTestGraves {
         step("graves_active_screen", 25, () -> { if (shown != null) SelfTest.useOn(shown, front(shown)); }, () -> mc().screen instanceof TombstoneScreen);
         hold("graves_active_screen");
         /* its "i": who rests here, as the hatchery's info shows a drekki, but the traits only counted and an unknown coat a "?" */
-        quiet("cap_graves_active_info", 1, () -> Caption.show("Who rests here", "The stone's i: its drekki as it was in life, its eyes, and how many traits it holds (not which). A coat you never had shows ?."));
+        quiet("cap_graves_active_info", 1, () -> Caption.show("Who rests here", "Click a stone's dates: its drekki as it was in life, its eyes, and how many traits it holds (not which). A coat you never had shows ?."));
+        step("graves_dates_hint", 10, () -> { if (mc().screen instanceof TombstoneScreen s) TombstoneScreen.testMouse = s.infoSpot(); },
+            () -> mc().screen instanceof TombstoneScreen s && s.shownTip() != null && s.shownTip().get(0).getString().equals("Click to view details"));  /* its dates are the button */
+        hold("graves_dates_hint");
         step("graves_active_info", 15, () -> { if (mc().screen instanceof TombstoneScreen s) { int[] at = s.infoSpot(); TombstoneScreen.testMouse = at; s.mouseClicked(at[0], at[1], 0); TombstoneScreen.testMouse = new int[]{2, 2}; } },
             () -> mc().screen instanceof TombstoneScreen s && s.infoOpen());
         hold("graves_active_info");

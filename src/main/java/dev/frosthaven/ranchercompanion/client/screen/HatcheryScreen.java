@@ -36,7 +36,7 @@ public final class HatcheryScreen extends AbstractContainerScreen<HatcheryMenu> 
         SPR = ResourceLocation.fromNamespaceAndPath(RancherCompanion.ID, "textures/gui/hatchery_sprites.png"),
         TABS = ResourceLocation.fromNamespaceAndPath(RancherCompanion.ID, "textures/gui/drekki_sprites.png");
     static final int ROWS = 4, ROW_H = 21, LIST_X = 79, LIST_Y = 34, LIST_W = 138;
-    static final int BAR_Y = 124, OUT_X = 10, IN_X = 86, REL_X = 162, BW = 60, HATCH_X = 12, HATCH_Y = 97, HATCH_W = 56;
+    static final int BAR_Y = 124, OUT_X = 10, IN_X = 86, REL_X = 162, BW = 60, HATCH_X = 12, HATCH_Y = 60, HATCH_W = 56;
     static final int TAB_W = 52, TAB_H = 12, TAB1 = 122, TAB2 = 174;  /* wider than the drekki screen's 40: "Breeding" needs 44 */
     static final int REST = 0xFFE0B860, BREEDING = 0xFFF09AC8;
 
@@ -312,6 +312,8 @@ public final class HatcheryScreen extends AbstractContainerScreen<HatcheryMenu> 
     public boolean naming() { return naming != null; }
     /** a roster row's info popup is open (the self test) */
     public boolean infoOpen() { return info != null; }
+    /** the self test selects a row, as a click on it does */
+    public void select(java.util.UUID id) { selected = id; }
     /** the open info popup's trait row i, or null */
     /** scrolls the roster so row i shows (the self test); its index among the shown rows */
     public int showRow(int i) { roster.scroll = Math.max(0, i - ROWS + 1); return i - roster.scroll; }
@@ -341,7 +343,7 @@ public final class HatcheryScreen extends AbstractContainerScreen<HatcheryMenu> 
     public String parentName(int i) { Row r = row(breed.parent(i)); return r == null ? "" : r.name().getString(); }
 
     /** the egg slot's center, in GUI pixels */
-    public int[] eggCenter() { return new int[]{leftPos + 40, topPos + 48}; }
+    public int[] eggCenter() { return new int[]{leftPos + 40, topPos + dev.frosthaven.ranchercompanion.block.HatcheryMenu.NEST_Y + 8}; }
 
     public boolean press(String what) {
         if (what.equals("format_help")) { int[] a = spot(what); return a != null && mouseClicked(a[0], a[1], 0); }
@@ -353,6 +355,7 @@ public final class HatcheryScreen extends AbstractContainerScreen<HatcheryMenu> 
             case "pair", "cancel" -> new int[]{leftPos + BreedTab.PAIR_X + 5, topPos + BAR_Y + 5};
             case "confirm" -> new int[]{leftPos + 26 + 10, topPos + 50 + 70 - 20};
             case "hatch" -> new int[]{leftPos + HATCH_X + 5, topPos + HATCH_Y + 5};
+            case "mentor" -> new int[]{leftPos + HATCH_X + 5, topPos + RosterTab.MENTOR_BTN_Y + 5};
             case "tab_roster" -> new int[]{leftPos + TAB1 + 5, topPos + 6};
             case "tab_breeding" -> new int[]{leftPos + TAB2 + 5, topPos + 6};
             case "parent0" -> new int[]{leftPos + BreedTab.A_X + 20, topPos + BreedTab.P_Y + 20};
@@ -377,6 +380,8 @@ public final class HatcheryScreen extends AbstractContainerScreen<HatcheryMenu> 
             case "pair", "transfer" -> new int[]{leftPos + BreedTab.PAIR_X + 5 - (what.equals("transfer") ? BreedTab.PAIR_X - OUT_X : 0), topPos + BAR_Y + 5};
             case "picker" -> picker.buttonSpot();
             case "tab_breeding" -> new int[]{leftPos + TAB2 + 5, topPos + 6};
+            case "out" -> new int[]{leftPos + OUT_X + 5, topPos + BAR_Y + 5};
+            case "mentor" -> new int[]{leftPos + HATCH_X + 5, topPos + RosterTab.MENTOR_BTN_Y + 5};
             case "format_help" -> naming == null ? null : new int[]{naming.x + NameDialog.W - 20 + 7, naming.y + 3 + 7};
             default -> what.startsWith("sitepen") ? picker.penSpot(Integer.parseInt(what.substring(7)))
                 : what.startsWith("site") ? picker.rowSpot(Integer.parseInt(what.substring(4)))

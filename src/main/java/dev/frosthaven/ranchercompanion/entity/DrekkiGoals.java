@@ -34,7 +34,7 @@ public final class DrekkiGoals {
         @Override
         public boolean canUse() {
             Player p = d.ownerPlayer();
-            if (p == null || !d.isOut() || d.isStaying() || d.held() || p.isSpectator() || d.distanceToSqr(p) < 4 * 4) return false;
+            if (p == null || !d.isOut() || d.move() != 1 || d.held() || p.isSpectator() || d.distanceToSqr(p) < 4 * 4) return false;
             if (d.eating && d.distanceToSqr(p) < 12 * 12) return false;  /* at a trough near its still owner */
             owner = p;
             return true;
@@ -42,7 +42,7 @@ public final class DrekkiGoals {
 
         @Override
         public boolean canContinueToUse() {
-            return owner != null && owner.isAlive() && d.isOut() && !d.isStaying() && !d.getNavigation().isDone() && d.distanceToSqr(owner) > 2.5 * 2.5;
+            return owner != null && owner.isAlive() && d.isOut() && d.move() == 1 && !d.getNavigation().isDone() && d.distanceToSqr(owner) > 2.5 * 2.5;
         }
 
         @Override
@@ -210,7 +210,21 @@ public final class DrekkiGoals {
                     ? dev.frosthaven.ranchercompanion.trail.Trails.get((net.minecraft.server.level.ServerLevel) d.level()).nearestPrint(new BlockPos(x, y, z), dev.frosthaven.ranchercompanion.ranch.Ground.ANCHOR) == null
                     : d.inPen(d.blockPosition())))
                 return PathType.BLOCKED;
+            /* never on a rail or train track if it can help it (a passing train or cart pushes it about; Shane, 2026-11-28):
+               a high cost, so it takes a way under or over the line, or a detour, and crosses only where nothing else goes */
+            if (mob instanceof DrekkiEntity && Rails.is(ctx.getBlockState(new BlockPos(x, y, z)))) return PathType.RAIL;
             return super.getPathTypeOfMob(ctx, x, y, z, mob);
         }
+    }
+
+    /** rails and train tracks: vanilla's rails, and every track in create:tracks (Create's, Steam 'n' Rails', Haven
+     *  Compat's), read by tag so no mod is needed for it */
+    public static final class Rails {
+        private Rails() {}
+        /** a step on one costs this many blocks of walking (spec, Paths: rails) */
+        public static final float MALUS = 16f;
+        private static final net.minecraft.tags.TagKey<net.minecraft.world.level.block.Block> TRACKS = net.minecraft.tags.TagKey.create(
+            net.minecraft.core.registries.Registries.BLOCK, net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("create", "tracks"));
+        public static boolean is(net.minecraft.world.level.block.state.BlockState s) { return s.is(net.minecraft.tags.BlockTags.RAILS) || s.is(TRACKS); }
     }
 }

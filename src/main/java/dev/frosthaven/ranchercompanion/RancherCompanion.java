@@ -107,6 +107,14 @@ public final class RancherCompanion {
         NeoForge.EVENT_BUS.addListener(net.neoforged.neoforge.event.TagsUpdatedEvent.class, e -> { FoodDiets.invalidate(); dev.frosthaven.ranchercompanion.life.Places.invalidate(); });
         /* Create's seats for the whistle's Go here, only with Create loaded */
         if (net.neoforged.fml.ModList.get().isLoaded("create")) dev.frosthaven.ranchercompanion.compat.create.CreateCompat.init();
+        /* MineColonies jobs for drekki (spec, MineColonies jobs): a Drekki tab on guard towers, barracks towers and warehouses */
+        if (net.neoforged.fml.ModList.get().isLoaded("minecolonies")) dev.frosthaven.ranchercompanion.compat.minecolonies.ColonyCompat.init(modBus);
+        /* without MineColonies (taken out of the pack): every drekki still at a colony job goes home at the start */
+        else NeoForge.EVENT_BUS.addListener(ServerStartedEvent.class, e -> {
+            var r = dev.frosthaven.ranchercompanion.ranch.Ranch.roster(e.getServer());
+            for (var en : r.inColonies()) dev.frosthaven.ranchercompanion.ranch.Ranch.dismissFromColony(e.getServer(), en,
+                net.minecraft.network.chat.Component.translatable("message.rancher_companion.colony.mod_gone.ended", dev.frosthaven.ranchercompanion.ranch.Ranch.label(en.save)));
+        });
         if (FMLEnvironment.dist.isClient()) RancherCompanionClient.init(modBus);
     }
 }

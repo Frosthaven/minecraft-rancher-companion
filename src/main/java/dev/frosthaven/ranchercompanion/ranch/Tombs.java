@@ -88,7 +88,7 @@ public final class Tombs {
 
     /** only to a connection that takes the packet (a fake player's does not) */
     private static void send(ServerPlayer p, DeathMark m) {
-        if (p.connection != null && p.connection.hasChannel(DeathMark.TYPE)) PacketDistributor.sendToPlayer(p, m);
+        if (Ranch.takes(p, DeathMark.TYPE)) PacketDistributor.sendToPlayer(p, m);
     }
 
     private static Pending pending(MinecraftServer s) {

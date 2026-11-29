@@ -71,6 +71,14 @@ public final class Trails extends SavedData {
         setDirty();
     }
 
+    /** every Straw Bedding within r blocks of a spot (a colony courier's bed for the night), nearest first */
+    public java.util.List<BlockPos> bedsNear(BlockPos at, int r) {
+        java.util.List<BlockPos> l = new java.util.ArrayList<>();
+        for (long q : beds) { BlockPos b = BlockPos.of(q); if (b.distSqr(at) <= (double) r * r) l.add(b); }
+        l.sort(java.util.Comparator.comparingDouble(b -> b.distSqr(at)));
+        return l;
+    }
+
     public boolean isPrint(long p) { return prints.containsKey(p); }
     public Direction facing(long p) { return Direction.from2DDataValue(prints.get(p)); }
     public int printCount() { return prints.size(); }

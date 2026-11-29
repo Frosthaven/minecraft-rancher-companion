@@ -199,7 +199,8 @@ public final class Effects {
         return false;
     }
 
-    /** Training Day: every 6,000 ticks, 18 XP dropped by the drekki (each drekki drops its own) */
+    /** Training Day: every 12,000 ticks (10 minutes; half in its home terrain, Traits.cool), 18 XP dropped by the drekki
+     *  (each drekki drops its own) */
     public static void trainingDay(DrekkiEntity d) {
         if (d.life.ghost || !d.life.traits.contains(Trait.TRAINING_DAY.id) || !(d.level() instanceof ServerLevel sl)) return;
         long now = Vitals.now(d), next = d.life.cooldowns.getOrDefault(Trait.TRAINING_DAY.id, now + Trait.TRAINING_DAY.cooldown);

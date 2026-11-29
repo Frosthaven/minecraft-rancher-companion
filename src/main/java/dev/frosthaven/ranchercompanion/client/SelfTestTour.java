@@ -7,6 +7,7 @@ import dev.frosthaven.ranchercompanion.client.screen.HatcheryScreen;
 import dev.frosthaven.ranchercompanion.entity.DrekkiEntity;
 import dev.frosthaven.ranchercompanion.item.DrekkiData;
 import dev.frosthaven.ranchercompanion.item.DrekkiItems;
+import dev.frosthaven.ranchercompanion.ranch.Mentors;
 import dev.frosthaven.ranchercompanion.ranch.Ranch;
 import dev.frosthaven.ranchercompanion.ranch.Roster;
 import java.util.List;
@@ -52,10 +53,11 @@ final class SelfTestTour {
 
     static void steps(BlockPos o, BlockPos hatch) {
         quiet("tour_intro", 80, () -> Caption.show("Drekki Rancher 0.9.0 walkthrough",
-            "Hatchery picker and names, roster info, Tonic of Unstable Knowledge, Check out and Return home, home terrain, Soft Landing, graveyards and abandoned stables."));
+            "Hatchery picker and names, roster info, mentoring, Tonic of Unstable Knowledge, Check out and Return home, home terrain, Soft Landing, graveyards and abandoned stables."));
         SelfTestSites.steps(o, hatch);
         unstable(hatch);
         info(hatch);
+        mentoring(hatch);
         screen(hatch);
         softLanding();
         SelfTestGraves.steps(o);
@@ -82,6 +84,79 @@ final class SelfTestTour {
         var rows = hs().view().rows();
         for (int i = 0; i < rows.size(); i++) if (rows.get(i).id().equals(id)) return i;
         return 0;
+    }
+
+    private static UUID elder, elderEntity;
+
+    /** mentoring (Shane, 2026-11-28): the egg up top, the mentor panel below; a Mature mentors, cannot be checked out, stops
+     *  from its own screen or the panel's Cancel */
+    private static void mentoring(BlockPos hatch) {
+        quiet("tour_mentor_setup", 20, () -> on(() -> {
+            ServerPlayer p = sp();
+            var before = new java.util.HashSet<UUID>();
+            for (var e : Ranch.roster(p.server).of(p.getUUID())) before.add(e.id);
+            Ranch.putEgg(p, hatch, dev.frosthaven.ranchercompanion.item.CreativeEggItem.egg(4));
+            Ranch.hatch(p, hatch);
+            for (var e : Ranch.roster(p.server).of(p.getUUID())) if (!before.contains(e.id)) elder = e.id;
+            DrekkiEntity d = Ranch.liveOf(elder);
+            if (d != null) {
+                elderEntity = d.getUUID();
+                d.setLook(3, d.line(), d.diet(), d.astral(), d.horn());
+                d.setCustomName(net.minecraft.network.chat.Component.literal("Elder"));
+                Ranch.touch(d);  /* its roster copy: Mature, named */
+            }
+            Ranch.putEgg(p, hatch, dev.frosthaven.ranchercompanion.item.CreativeEggItem.egg(2));  /* an egg in the nest, not Ready: the new top half */
+            return true;
+        }));
+        quiet("tour_mentor_open", 20, () -> { close(); cmd("clear @s"); select(8); cmd("tp @s " + (hatch.getX() - 2.5) + " " + hatch.getY() + " " + (hatch.getZ() + 0.5) + " -90 30"); });
+        quiet("tour_mentor_use", 10, () -> useOn(hatch, Direction.NORTH));
+        quiet("cap_tour_mentor", 1, () -> Caption.show("Mentoring", "The egg sits up top; below it the mentor panel. Select a Mature drekki checked in here and press Set mentor."));
+        step("tour_mentor_layout", 15, () -> { if (hs() != null) { hs().select(elder); hs().showRow(rowOf(elder)); HatcheryScreen.testMouse = hs().spot("mentor"); } },
+            () -> hs() != null && !hs().view().egg().isEmpty());
+        hold("tour_mentor_layout");
+        quiet("cap_tour_mentor_set", 1, () -> Caption.show("Mentoring", "While a hatchery has a mentor, every drekki checked in here grows and kindles its astral as if out with you."));
+        step("tour_mentor_set", 20, () -> { if (hs() != null) hs().press("mentor"); },
+            () -> hs() != null && hs().view().rows().stream().anyMatch(r -> r.mentoring() && r.id().equals(elder)) && on(() -> Mentors.of(sp().server, Roster.at(sp().serverLevel(), hatch)) != null));
+        hold("tour_mentor_set");
+        quiet("cap_tour_mentor_stays", 1, () -> Caption.show("A mentor stays", "It cannot be checked out or transferred until it stops mentoring."));
+        step("tour_mentor_no_checkout", 10, () -> { if (hs() != null) { hs().select(elder); HatcheryScreen.testMouse = hs().spot("out"); } },
+            () -> hs() != null && hs().shownTip() != null && hs().shownTip().get(0).getString().startsWith("Mentoring"));
+        hold("tour_mentor_no_checkout");
+        /* its own screen: Stop mentoring in Check out's place */
+        quiet("tour_mentor_to_elder", 15, () -> { HatcheryScreen.testMouse = null; close(); DrekkiEntity d = clientEntity(elderEntity); if (d != null) near(d); });
+        step("tour_mentor_screen", 20, () -> { DrekkiEntity d = clientEntity(elderEntity); if (d != null) mc().gameMode.interact(mc().player, d, net.minecraft.world.InteractionHand.MAIN_HAND); },
+            () -> SelfTest.ds() != null);
+        quiet("cap_tour_mentor_stop", 1, () -> Caption.show("Stop mentoring", "On the mentor's own screen, Stop mentoring takes Check out's place."));
+        step("tour_mentor_stop_button", 15, () -> hoverSpot("stop_mentoring"), () -> SelfTest.ds() != null && SelfTest.ds().spot("stop_mentoring") != null);
+        hold("tour_mentor_stop_button");
+        step("tour_mentor_stopped", 20, () -> clickSpot("stop_mentoring"), () -> on(() -> Mentors.of(sp().server, Roster.at(sp().serverLevel(), hatch)) == null));
+        /* and the panel's Cancel */
+        quiet("tour_mentor_reopen", 15, () -> { DrekkiScreen.testMouse = null; close(); cmd("clear @s"); select(8); cmd("tp @s " + (hatch.getX() - 2.5) + " " + hatch.getY() + " " + (hatch.getZ() + 0.5) + " -90 30"); });
+        quiet("tour_mentor_reuse", 10, () -> useOn(hatch, Direction.NORTH));
+        step("tour_mentor_again", 20, () -> { if (hs() != null) { hs().select(elder); hs().press("mentor"); } },
+            () -> hs() != null && hs().view().rows().stream().anyMatch(r -> r.mentoring() && r.id().equals(elder)));
+        quiet("cap_tour_mentor_cancel", 1, () -> Caption.show("Cancel", "The panel's Cancel ends it too."));
+        step("tour_mentor_cancel_button", 10, () -> { if (hs() != null) HatcheryScreen.testMouse = hs().spot("mentor"); },
+            () -> hs() != null && hs().shownTip() != null && hs().shownTip().get(0).getString().contains("steps down"));
+        hold("tour_mentor_cancel_button");
+        step("tour_mentor_cancelled", 20, () -> { if (hs() != null) hs().press("mentor"); },
+            () -> hs() != null && hs().view().rows().stream().noneMatch(HatcheryView_mentoring()) && on(() -> Mentors.of(sp().server, Roster.at(sp().serverLevel(), hatch)) == null));
+        quiet("tour_mentor_end", 10, () -> { HatcheryScreen.testMouse = null; on(() -> { Ranch.takeEgg(sp(), hatch); return true; }); close(); });
+    }
+
+    private static java.util.function.Predicate<dev.frosthaven.ranchercompanion.net.HatcheryView.Row> HatcheryView_mentoring() { return dev.frosthaven.ranchercompanion.net.HatcheryView.Row::mentoring; }
+
+    private static int rowOf(UUID id) {
+        if (hs() == null || id == null) return 0;
+        var rows = hs().view().rows();
+        for (int i = 0; i < rows.size(); i++) if (rows.get(i).id().equals(id)) return i;
+        return 0;
+    }
+
+    private static DrekkiEntity clientEntity(UUID id) {
+        if (mc().level == null || id == null) return null;
+        for (var e : mc().level.entitiesForRendering()) if (e instanceof DrekkiEntity d && d.getUUID().equals(id)) return d;
+        return null;
     }
 
     /** brewed for real: three Potions of Horizons and a shulker shell (the End's material) */

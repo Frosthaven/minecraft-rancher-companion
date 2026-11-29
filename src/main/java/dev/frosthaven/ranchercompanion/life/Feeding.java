@@ -143,8 +143,9 @@ public final class Feeding {
         return ItemStack.EMPTY;
     }
 
-    /** an employed drekki's meal from its hatchery's troughs, wherever it works (its seat is its post): the first trough
-     *  of its owner's that holds its food, while the hatchery is loaded (Shane, 2026-11-27) */
+    /** an employed drekki's meal from its hatchery's troughs, wherever it works (its seat is its post), while the hatchery
+     *  is loaded (Shane, 2026-11-27): the trough line closest to the hatchery that is its owner's, of its diet (any, for a
+     *  pup) and not empty (Shane, 2026-11-28: closest first, not the chunk scan's order); each line looked at once */
     public static ItemStack fromHome(DrekkiEntity d) {
         var s = d.getServer();
         var e = s == null || d.drekkiId() == null ? null : dev.frosthaven.ranchercompanion.ranch.Ranch.roster(s).get(d.drekkiId());
@@ -152,11 +153,18 @@ public final class Feeding {
         net.minecraft.server.level.ServerLevel level = s.getLevel(e.base.dimension());
         if (level == null || !level.isLoaded(e.base.pos())
             || !(level.getBlockEntity(e.base.pos()) instanceof dev.frosthaven.ranchercompanion.block.HatcheryBlockEntity be)) return ItemStack.EMPTY;
-        for (BlockPos p : be.troughs()) {
+        BlockPos home = e.base.pos();
+        java.util.List<BlockPos> byDistance = new java.util.ArrayList<>(be.troughs());
+        byDistance.sort(java.util.Comparator.comparingDouble(p -> p.distSqr(home)));
+        java.util.Set<BlockPos> seen = new java.util.HashSet<>();
+        for (BlockPos p : byDistance) {
+            if (seen.contains(p)) continue;  /* a trough of a line already looked at */
             if (!(level.getBlockEntity(p) instanceof TroughBlockEntity tb) || !java.util.Objects.equals(tb.owner(), d.owner())) continue;
             int diet = level.getBlockState(p).getValue(TroughBlock.DIET);
             if (diet == 0 || d.stage() > 1 && diet - 1 != d.diet()) continue;
-            for (BlockPos q : TroughBlock.line(level, p))
+            java.util.List<BlockPos> line = TroughBlock.line(level, p);
+            seen.addAll(line);
+            for (BlockPos q : line)
                 if (level.getBlockEntity(q) instanceof TroughBlockEntity t) {
                     var c = t.container();
                     for (int i = 0; i < TroughBlockEntity.SLOTS; i++) if (Vitals.eats(d, c.getItem(i))) {

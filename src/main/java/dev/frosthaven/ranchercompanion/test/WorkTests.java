@@ -55,6 +55,42 @@ public final class WorkTests {
         });
     }
 
+    /** at work it eats from the trough closest to its hatchery that holds its food (Shane, 2026-11-28): not an empty one
+     *  nearer, not one of another diet nearer, not a farther one */
+    @GameTest(template = "floor", timeoutTicks = 100)
+    public static void anEmployedDrekkiEatsFromTheClosestTroughWithItsFood(GameTestHelper t) {
+        BlockPos h = LifeTests.stable(t);
+        ServerPlayer p = LifeTests.player(t);
+        var carrot = net.minecraft.world.item.Items.CARROT;
+        BlockPos empty = trough(t, p, new BlockPos(8, 1, 6), carrot, 0);   /* closest: its diet, empty */
+        BlockPos other = trough(t, p, new BlockPos(6, 1, 9), net.minecraft.world.item.Items.BEEF, 8);  /* next: another diet */
+        BlockPos near = trough(t, p, new BlockPos(10, 1, 6), carrot, 8);   /* the closest that holds its food */
+        java.util.List<BlockPos> far = new java.util.ArrayList<>();  /* farther ones with its food, all around: the scan meets some first */
+        for (BlockPos rel : new BlockPos[]{new BlockPos(0, 1, 0), new BlockPos(14, 1, 0), new BlockPos(0, 1, 14), new BlockPos(14, 1, 14), new BlockPos(1, 1, 10), new BlockPos(13, 1, 11)})
+            far.add(trough(t, p, rel, carrot, 8));
+        DrekkiEntity d = LifeTests.hatchOne(t, p, h);
+        d.setLook(2, d.line(), dev.frosthaven.ranchercompanion.FoodDiets.of(new net.minecraft.world.item.ItemStack(carrot)).ordinal(), d.astral(), d.horn());  /* a Fledgling of the carrots' diet */
+        Roster r = Ranch.roster(t.getLevel().getServer());
+        Roster.Entry e = r.of(p.getUUID()).get(0);
+        r.move(e, Roster.Where.WORK, null);
+        for (int i = 0; i < 3; i++) t.assertFalse(dev.frosthaven.ranchercompanion.life.Feeding.fromHome(d).isEmpty(), "a meal from home");
+        t.assertTrue(LifeTests.food(t, near) == 5 && far.stream().allMatch(f -> LifeTests.food(t, f) == 8) && LifeTests.food(t, other) == 8 && LifeTests.food(t, empty) == 0,
+            "all three from the closest trough with its food: near " + LifeTests.food(t, near) + ", farther " + far.stream().map(f -> LifeTests.food(t, f)).toList() + ", other diet " + LifeTests.food(t, other));
+        r.remove(e.id);
+        t.succeed();
+    }
+
+    /** a lone trough of a diet, owned, holding n of the item (0: empty, its diet still set) */
+    private static BlockPos trough(GameTestHelper t, ServerPlayer owner, BlockPos rel, net.minecraft.world.item.Item item, int n) {
+        var diet = dev.frosthaven.ranchercompanion.FoodDiets.of(new net.minecraft.world.item.ItemStack(item));
+        t.setBlock(rel, dev.frosthaven.ranchercompanion.block.DrekkiBlocks.TROUGH.get().defaultBlockState()
+            .setValue(dev.frosthaven.ranchercompanion.block.TroughBlock.FACING, net.minecraft.core.Direction.WEST)
+            .setValue(dev.frosthaven.ranchercompanion.block.TroughBlock.DIET, diet.ordinal() + 1));
+        ((dev.frosthaven.ranchercompanion.block.TroughBlockEntity) t.getBlockEntity(rel)).claim(owner.getUUID());
+        if (n > 0) dev.frosthaven.ranchercompanion.block.TroughBlock.lineInsert(t.getLevel(), t.absolutePos(rel), new net.minecraft.world.item.ItemStack(item, n), false);
+        return t.absolutePos(rel);
+    }
+
     /** a drekki at its hatchery does not age by default; with age_at_home on it does (Shane, 2026-11-27) */
     @GameTest(template = "floor", timeoutTicks = 300)
     public static void aDrekkiAtItsHatcheryAgesOnlyWhenSet(GameTestHelper t) {

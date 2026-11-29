@@ -105,7 +105,7 @@ public final class PairingTests {
         t.assertTrue(bred.getInt("Line") == 2 * Breeding.TIERS + 2, "the same bloodline: one tier up from the lower parent (clear to vivid)");
         t.assertTrue(bred.getInt("Horn") == 3, "the horn both parents have");
         long now = Roster.now(t.getLevel().getServer());
-        t.assertTrue(a.restDays(now) == 3 && b.restDays(now) == 3, "both parents rest 3 days");
+        t.assertTrue(a.restDays(now) == 4 && b.restDays(now) == 4, "both parents rest 4 days");
 
         Ranch.act(p, h, Ranch.Action.CHECK_OUT, a.id);
         t.assertTrue(a.where == Roster.Where.HOME, "a resting drekki is not checked out");
@@ -135,8 +135,8 @@ public final class PairingTests {
         be.startBreeding(be.breedA(), be.breedB(), be.breedStart() - Pairing.DAY - 30000);
         for (Roster.Entry e : new Roster.Entry[]{a, b}) { e.breedUntil -= Pairing.DAY + 30000; e.restUntil -= Pairing.DAY + 30000; }
         long now = now(t);
-        t.assertTrue(!a.breeding(now) && a.restDays(now) == 2 && be.breeding() && !be.hasEgg(),
-            "before the hatchery's next check: the roster already reads the clock (rest 2d left), the egg is not laid yet");
+        t.assertTrue(!a.breeding(now) && a.restDays(now) == 3 && be.breeding() && !be.hasEgg(),
+            "before the hatchery's next check: the roster already reads the clock (rest 3d left of 4), the egg is not laid yet");
         Pairing.tick(t.getLevel(), h, be);
         Long inc = be.egg().get(DrekkiData.INCUBATION.get());
         t.assertTrue(be.egg().has(DrekkiData.BRED.get()) && inc != null && inc >= 30000 && be.incubation() >= 30000,

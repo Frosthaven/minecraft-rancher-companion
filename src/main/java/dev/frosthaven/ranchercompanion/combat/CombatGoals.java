@@ -28,7 +28,9 @@ public final class CombatGoals {
 
     public static boolean fights(DrekkiEntity d) {
         if (d.guardian()) return !d.life.ghost && !d.isVehicle();  /* a graveyard's guardian: always (ranch/Guardians) */
-        return d.owned() && d.stage() >= 2 && !d.life.ghost && !d.isVehicle() && (d.life.stance != Life.Stance.PASSIVE || order(d) != null) && !d.isSleepingLoop() && !d.calm();
+        return d.owned() && d.stage() >= 2 && !d.life.ghost && !d.isVehicle() && (d.life.stance != Life.Stance.PASSIVE || order(d) != null
+            || dev.frosthaven.ranchercompanion.ranch.ColonyRules.guarding(d)) && !d.isSleepingLoop() && !d.calm()  /* a colony guard fights whatever its stance */
+            && !(d.atColonyWork() && d.job() == dev.frosthaven.ranchercompanion.ranch.ColonyRules.COURIER);  /* a courier at work never fights, as MineColonies' couriers */
     }
 
     /** in a fight now: it has a target, or a hostile mob has it as its own */
@@ -47,6 +49,8 @@ public final class CombatGoals {
     /** a fair target: alive, not itself, its owner, the owner's pets or drekki; no creepers; players only with PvP on */
     public static boolean fair(DrekkiEntity d, LivingEntity t) {
         if (t == null || !t.isAlive() || t == d || t instanceof Creeper || t.isInvulnerable()) return false;
+        /* a colony guard: the colony's rules alone (spec, MineColonies jobs: Guards), never a player */
+        if (dev.frosthaven.ranchercompanion.ranch.ColonyRules.guarding(d)) return !(t instanceof Player) && dev.frosthaven.ranchercompanion.ranch.ColonyRules.guardFair.test(d, t);
         if (d.guardian()) return t instanceof Player p ? !p.isCreative() && !p.isSpectator() : t instanceof DrekkiEntity o && o.owned();  /* a guardian: players, PvP or not, and their drekki */
         var owner = d.owner();
         if (owner != null && owner.equals(t.getUUID())) return false;
@@ -86,6 +90,7 @@ public final class CombatGoals {
             if (o != null) return o == cur ? null : o;  /* an attack order: that mob, nothing else */
             if (cur != null && fair(d, cur) && cur.distanceToSqr(d) <= LEASH * LEASH) return null;  /* keeps its fight */
             d.setTarget(null);
+            if (dev.frosthaven.ranchercompanion.ranch.ColonyRules.guarding(d)) return dev.frosthaven.ranchercompanion.ranch.ColonyRules.guardPick.apply(d);
             if (d.guardian()) {  /* the nearest player it may fight */
                 Player near = d.level().getNearestPlayer(d.getX(), d.getY(), d.getZ(), LEASH, e -> e instanceof LivingEntity l && fair(d, l));
                 if (near != null) return near;

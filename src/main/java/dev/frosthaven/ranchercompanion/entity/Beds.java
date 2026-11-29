@@ -63,10 +63,12 @@ public final class Beds {
         return false;
     }
 
-    public static void release(DrekkiEntity d) {
-        if (d.drekkiId() == null) return;
-        Spot s = BY.remove(d.drekkiId());
-        if (s != null) CLAIMS.remove(s, d.drekkiId());
+    public static void release(DrekkiEntity d) { if (d.drekkiId() != null) release(d.drekkiId()); }
+
+    /** by the drekki's id: its entity may be gone already (a colony courier dismissed while asleep) */
+    public static void release(java.util.UUID id) {
+        Spot s = BY.remove(id);
+        if (s != null) CLAIMS.remove(s, id);
     }
 
     public enum Step { ON, GOING, STUCK }

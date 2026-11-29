@@ -213,10 +213,16 @@ public final class Ranch {
         refresh(p, pos);
     }
 
+    /** a real player's game that takes this packet: not a fake player (a Create deployer, a test's), whose connection has
+     *  no channel to ask (asking threw), nor a game without the mod's channel */
+    public static boolean takes(ServerPlayer p, net.minecraft.network.protocol.common.custom.CustomPacketPayload.Type<?> type) {
+        return !(p instanceof net.neoforged.neoforge.common.util.FakePlayer) && p.connection != null && p.connection.hasChannel(type);
+    }
+
     /** the screen's view to a player whose client has the mod's channel (a GameTest's mock player has none): a refresh
      *  while its hatchery screen is open, else the screen opens */
     static void send(ServerPlayer p, HatcheryBlockEntity be) {
-        if (p.connection == null || !p.connection.hasChannel(HatcheryView.TYPE)) return;
+        if (!takes(p, HatcheryView.TYPE)) return;
         HatcheryView v = HatcheryView.of(p, be);
         if (p.containerMenu instanceof dev.frosthaven.ranchercompanion.block.HatcheryMenu m && m.pos.equals(be.getBlockPos())) PacketDistributor.sendToPlayer(p, v);
         else dev.frosthaven.ranchercompanion.block.HatcheryMenu.open(p, be.getBlockPos(), v);
@@ -226,7 +232,7 @@ public final class Ranch {
     /** a click on the hatchery (or on a drekki that lives there): the screen opens fresh */
     public static void openHatchery(ServerPlayer p, BlockPos pos) {
         HatcheryBlockEntity be = hatchery(p, pos);
-        if (be == null || p.connection == null || !p.connection.hasChannel(HatcheryView.TYPE)) return;
+        if (be == null || !takes(p, HatcheryView.TYPE)) return;
         dev.frosthaven.ranchercompanion.block.HatcheryMenu.open(p, pos, HatcheryView.of(p, be));
         Sites.sendList(p, be);
     }
@@ -234,7 +240,7 @@ public final class Ranch {
     /** a change made without the player's click (a breeding laid its egg): refresh their screen when it shows this hatchery */
     public static void refreshFor(ServerPlayer p, BlockPos pos) {
         if (p.containerMenu instanceof dev.frosthaven.ranchercompanion.block.HatcheryMenu m && m.pos.equals(pos)
-            && p.level().getBlockEntity(pos) instanceof HatcheryBlockEntity be && p.connection != null && p.connection.hasChannel(HatcheryView.TYPE)) {
+            && p.level().getBlockEntity(pos) instanceof HatcheryBlockEntity be && takes(p, HatcheryView.TYPE)) {
             PacketDistributor.sendToPlayer(p, HatcheryView.of(p, be));
             Sites.sendList(p, be);
         }
@@ -343,6 +349,7 @@ public final class Ranch {
         if (e.where == Where.OUT || e.where == Where.CARRIED) return;
         /* No hatchery: it must be given one first (Transfer here), then it checks out from there (Shane, 2026-11-28) */
         if (e.where == Where.NONE) { msg(p, "checkout.no_hatchery", label(e.save)); return; }
+        if (Mentors.mentoring(p.server, e)) { msg(p, "checkout.mentoring", label(e.save)); return; }  /* it mentors: Cancel first */
         long now = Roster.now(p.server);
         if (e.breeding(now)) { msg(p, "checkout.breeding", label(e.save)); return; }  /* breeding, then resting after it: it stays home */
         int rest = e.restDays(now);
@@ -444,6 +451,7 @@ public final class Ranch {
         Roster r = roster(p.server);
         Entry e = r.get(d.drekkiId());
         if (e == null) return;
+        if (e.where == Where.WORK && ColonyRules.colonyRole(e.role)) { msg(p, "colony.no_carry", label(e.save)); return; }  /* at a colony job: dismiss it first */
         r.snapshot(e, save(d));
         r.move(e, Where.CARRIED, null);
         e.carry = UUID.randomUUID();
@@ -498,9 +506,13 @@ public final class Ranch {
         /* a drekki out on a trail as a record: it appears at its walk's print, never from a chunk's old copy */
         var walk = ok ? dev.frosthaven.ranchercompanion.trail.TrailWalks.get(ev.getLevel().getServer()).of(d.drekkiId()) : null;
         if (walk != null && !walk.live) ok = false;
+        /* a colony drekki's copy anywhere in its colony's level: its load is on its record, never on the entity, so an
+           older copy duplicates nothing; one live copy at a time (above) */
+        if (ok && other != d && e.where == Where.WORK && ColonyRules.colonyRole(e.role) && (e.post == null || !e.post.dimension().equals(ev.getLevel().dimension()))) ok = false;
         if (!ok) { dev.frosthaven.ranchercompanion.Debug.log("server: refused a copy, {} (roster {}, live copy {})", dev.frosthaven.ranchercompanion.Debug.of(d), e == null ? "none" : e.where, other != null); ev.setCanceled(true); return; }
         d.setStaying(e.stay != null);
         d.setJob(e.where == Where.WORK ? e.role : 0);
+        if (e.where == Where.WORK && ColonyRules.colonyRole(e.role)) d.setColonyWork();
         LIVE.put(d.drekkiId(), d);
         dev.frosthaven.ranchercompanion.trait.Traits.changed();
     }
@@ -552,8 +564,8 @@ public final class Ranch {
 
     /* a checked-out drekki comes back next to its owner on the events that part them: login, respawn, a dimension
        change, leaving spectator mode, and its chunk unloading while the owner is online. keepUp is the net under them */
-    public static void onLogin(net.neoforged.neoforge.event.entity.player.PlayerEvent.PlayerLoggedInEvent ev) { if (ev.getEntity() instanceof ServerPlayer p) { bringBack(p); Tombs.onLogin(p); } }
-    public static void onRespawn(net.neoforged.neoforge.event.entity.player.PlayerEvent.PlayerRespawnEvent ev) { if (ev.getEntity() instanceof ServerPlayer p) bringBack(p); }
+    public static void onLogin(net.neoforged.neoforge.event.entity.player.PlayerEvent.PlayerLoggedInEvent ev) { if (ev.getEntity() instanceof ServerPlayer p) { bringBack(p); Tombs.onLogin(p); Notices.onLogin(p); } }
+    public static void onRespawn(net.neoforged.neoforge.event.entity.player.PlayerEvent.PlayerRespawnEvent ev) { if (ev.getEntity() instanceof ServerPlayer p) { bringBack(p); Notices.handOver(p); } }
     public static void onDimension(net.neoforged.neoforge.event.entity.player.PlayerEvent.PlayerChangedDimensionEvent ev) { if (ev.getEntity() instanceof ServerPlayer p) follow(p); }
 
     /** the owner joins a level: their checked-out drekki comes along when it is loaded in another one. Some portal mods
@@ -845,6 +857,32 @@ public final class Ranch {
         touch(d);
     }
 
+    /** hired into a colony job (MineColonies compat: the checks are done): off its owner, at the hut, its job's goals
+     *  move it from now on. Its stance stays its own (a guard fights) */
+    public static void employColony(DrekkiEntity d, int role, int colony, GlobalPos post) {
+        Roster r = roster(d.getServer());
+        Entry e = d.drekkiId() == null ? null : r.get(d.drekkiId());
+        if (e == null || e.where != Where.OUT) return;
+        if (d.isPassenger()) d.stopRiding();
+        r.move(e, Where.WORK, null);
+        e.role = role; e.colony = colony; e.post = post; e.hiredAt = Roster.now(d.getServer());
+        STAYS.remove(d.owner());
+        d.goHere = null;
+        d.setJob(role);
+        d.setColonyWork();
+        touch(d);
+        ColonyRules.onChanged.accept(e);
+    }
+
+    /** once a second for a drekki at a colony job: never a passenger (a boat or cart picks mobs up); the compat does the rest */
+    public static void colonyTick(DrekkiEntity d) {
+        if (d.tickCount % 20 != 0 || d.drekkiId() == null) return;
+        Entry e = roster(d.getServer()).get(d.drekkiId());
+        if (e == null || e.where != Where.WORK || !ColonyRules.colonyRole(e.role)) { d.setStaying(false); return; }
+        if (d.isPassenger()) d.stopRiding();
+        ColonyRules.onWork.accept(d);
+    }
+
     /** once a second for a staying drekki. On a seat that moves (a train) its spot moves with it, so a chunk loading it
      *  on the way keeps it. Employed and off its seat for 2 seconds (the train taken apart, the seat broken): it goes
      *  home to its hatchery, or to No hatchery without one */
@@ -886,7 +924,7 @@ public final class Ranch {
         Roster r = roster(p.server);
         Entry e = d.drekkiId() == null ? null : r.get(d.drekkiId());
         if (e == null || e.where != Where.WORK || !e.owner.equals(p.getUUID())) return;
-        Seats.get().returnTools(p, e.workplace != null ? e.workplace : Seats.get().workplace(d), d.getUUID());
+        if (!ColonyRules.colonyRole(e.role)) Seats.get().returnTools(p, e.workplace != null ? e.workplace : Seats.get().workplace(d), d.getUUID());
         if (d.isPassenger()) d.stopRiding();
         d.setJob(0);
         d.goHere = null;
@@ -940,8 +978,8 @@ public final class Ranch {
         GlobalPos to = e.base;
         if (to != null && r.at(to).size() >= HatcheryBlockEntity.CAP) { msg(p, "hatchery.full"); return false; }
         DrekkiEntity d = live(e.id);
-        if (e.where == Where.WORK) {  /* off its job: the train's schedule back to its owner, off its seat */
-            Seats.get().returnTools(p, e.workplace != null ? e.workplace : d != null ? Seats.get().workplace(d) : null, d != null ? d.getUUID() : null);
+        if (e.where == Where.WORK) {  /* off its job (a colony job is released by the roster's move): the train's schedule back to its owner, off its seat */
+            if (!ColonyRules.colonyRole(e.role)) Seats.get().returnTools(p, e.workplace != null ? e.workplace : d != null ? Seats.get().workplace(d) : null, d != null ? d.getUUID() : null);
             if (d != null) { if (d.isPassenger()) d.stopRiding(); d.setJob(0); d.goHere = null; }
         }
         if (e.where == Where.CARRIED) { ItemStack c = carrierOf(p, e); if (c != null) clearCarrier(c); }
@@ -949,6 +987,28 @@ public final class Ranch {
         r.move(e, to != null ? Where.HOME : Where.NONE, to);
         if (to != null) msg(p, "home.sent", label(e.save), dev.frosthaven.ranchercompanion.ranch.Sites.hatcheryName(p.server, to));
         else msg(p, "home.none", label(e.save));
+        return true;
+    }
+
+    /** a colony job ends without a player (the hut removed, the colony deleted, the hiring rank lost, the colony limit or
+     *  the eye rule): home to its hatchery when it has room, else to No hatchery; works on a drekki that is not loaded
+     *  (as data). Its owner hears why (Notices: now, or at their next login). Returns false for a drekki not in a colony job */
+    public static boolean dismissFromColony(MinecraftServer s, Entry e, Component why) {
+        if (e == null || e.where != Where.WORK || !ColonyRules.colonyRole(e.role)) return false;
+        Roster r = roster(s);
+        GlobalPos to = e.base != null && r.at(e.base).size() < HatcheryBlockEntity.CAP ? e.base : null;
+        DrekkiEntity d = live(e.id);
+        if (d != null) {
+            if (d.isPassenger()) d.stopRiding();
+            d.setJob(0); d.goHere = null;
+            r.snapshot(e, save(d));
+            poof((ServerLevel) d.level(), d.getX(), d.getY(), d.getZ());
+            d.discard();
+        }
+        r.move(e, to != null ? Where.HOME : Where.NONE, to);
+        Component where = to != null ? Component.translatable("message.rancher_companion.colony.home", label(e.save), Sites.hatcheryName(s, to))
+            : Component.translatable("message.rancher_companion.colony.none", label(e.save));
+        Notices.tell(s, e.owner, why.copy().append(" ").append(where));
         return true;
     }
 
@@ -975,8 +1035,10 @@ public final class Ranch {
         BlockPos at = new Ground(level).place(pos, Math.max(1, e.save.getInt("Stage")));
         if (at == null) { msg(p, "no_room"); return true; }
         DrekkiEntity d = live(e.id);
-        java.util.UUID work = e.workplace != null ? e.workplace : d != null ? Seats.get().workplace(d) : null;
-        Seats.get().returnTools(p, work, d != null ? d.getUUID() : e.save.hasUUID("UUID") ? e.save.getUUID("UUID") : null);
+        if (!ColonyRules.colonyRole(e.role)) {
+            java.util.UUID work = e.workplace != null ? e.workplace : d != null ? Seats.get().workplace(d) : null;
+            Seats.get().returnTools(p, work, d != null ? d.getUUID() : e.save.hasUUID("UUID") ? e.save.getUUID("UUID") : null);
+        }
         if (d != null) { r.snapshot(e, save(d)); d.discard(); }
         r.move(e, Where.HOME, home);
         DrekkiEntity n = spawn(level, e, at, pos);

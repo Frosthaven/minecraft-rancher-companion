@@ -14,6 +14,12 @@ public final class DrekkiNet {
     public static java.util.function.Consumer<DeathMark> onDeathMark = m -> {};
     /** set by the client: the hatchery picker's list for the open screen */
     public static java.util.function.Consumer<HatcherySites> onSites = v -> {};
+    /** set by the MineColonies compat: a Drekki tab's Hire or Dismiss */
+    public static java.util.function.BiConsumer<ServerPlayer, ColonyAct> onColonyAct = (p, a) -> {};
+    /** set by the MineColonies compat: a town hall's Drekki list asked for */
+    public static java.util.function.BiConsumer<ServerPlayer, ColonyRoster.Ask> onColonyRosterAsk = (p, a) -> {};
+    /** set by the client: the town hall's Drekki list arrived */
+    public static java.util.function.Consumer<ColonyRoster> onColonyRoster = r -> {};
 
     public static void register(RegisterPayloadHandlersEvent e) {
         var r = e.registrar("2");  /* 2: the hatchery action carries a second drekki (pairing), its view the rest and pairing state */
@@ -29,6 +35,14 @@ public final class DrekkiNet {
         opt.playToServer(HatcheryEdit.TYPE, HatcheryEdit.CODEC, (a, ctx) -> ctx.enqueueWork(() -> {
             if (ctx.player() instanceof ServerPlayer p && p.blockPosition().closerThan(a.pos(), 8)) dev.frosthaven.ranchercompanion.ranch.Sites.edit(p, a);
         }));
+        /* a MineColonies hut's Drekki tab (0.9.2): optional, the compat answers it when MineColonies is loaded */
+        opt.playToServer(ColonyAct.TYPE, ColonyAct.CODEC, (a, ctx) -> ctx.enqueueWork(() -> {
+            if (ctx.player() instanceof ServerPlayer p && p.blockPosition().closerThan(a.hut(), 12)) onColonyAct.accept(p, a);
+        }));
+        opt.playToServer(ColonyRoster.Ask.TYPE, ColonyRoster.Ask.CODEC, (a, ctx) -> ctx.enqueueWork(() -> {
+            if (ctx.player() instanceof ServerPlayer p) onColonyRosterAsk.accept(p, a);
+        }));
+        opt.playToClient(ColonyRoster.TYPE, ColonyRoster.CODEC, (list, ctx) -> ctx.enqueueWork(() -> onColonyRoster.accept(list)));
         /* a decorative tombstone's message, typed in its screen */
         r.playToServer(TombMessage.TYPE, TombMessage.CODEC, (m, ctx) -> ctx.enqueueWork(() -> {
             if (ctx.player() instanceof ServerPlayer p) dev.frosthaven.ranchercompanion.block.TombstoneBlockEntity.editMessage(p, m.pos(), m.text());

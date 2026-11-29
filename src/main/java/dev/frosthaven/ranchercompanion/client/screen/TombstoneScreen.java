@@ -27,9 +27,8 @@ public final class TombstoneScreen extends AbstractContainerScreen<TombstoneMenu
     /** the self test's mouse (a cursor moved by the program does not reach a headless window): screen coordinates, or null */
     public static int[] testMouse;
     private List<Component> tip;
-    /** its drekki's info popup (the "i" at the top right of a stone that holds one; Shane, 2026-11-28), or null */
+    /** its drekki's info popup, or null: its dates are the button (Shane, 2026-11-28: click them, a hint on hover) */
     private DrekkiInfo info;
-    static final int INFO_X = 176 - 16, INFO_Y = 5;
 
     public TombstoneScreen(TombstoneMenu menu, Inventory inv, Component title) {
         super(menu, inv, title);
@@ -133,12 +132,13 @@ public final class TombstoneScreen extends AbstractContainerScreen<TombstoneMenu
         TombstoneBlockEntity b = be();
         if (b != null && !b.date().isEmpty()) {
             boolean two = !b.born().isEmpty();  /* a wild drekki's: born and died, one under the other */
+            int color = hasInfo(b) && Art.in(mx, my, leftPos + datesX(b), topPos + datesY(b), datesW(b), datesH(b)) ? Art.GLOW : Art.DIM;  /* a button: lit on hover */
             Component d = Component.translatable("screen.rancher_companion.tombstone.date", b.date());
             if (two) {
                 Component bo = Component.translatable("screen.rancher_companion.tombstone.born", b.born());
-                g.drawString(font, bo, (imageWidth - font.width(bo)) / 2, DATE_Y - 5, Art.DIM, false);
+                g.drawString(font, bo, (imageWidth - font.width(bo)) / 2, DATE_Y - 5, color, false);
             }
-            g.drawString(font, d, (imageWidth - font.width(d)) / 2, two ? DATE_Y + 4 : DATE_Y, Art.DIM, false);
+            g.drawString(font, d, (imageWidth - font.width(d)) / 2, two ? DATE_Y + 4 : DATE_Y, color, false);
         }
         if (unlit()) {  /* a blossom in, the candle not lit yet (Shane, 2026-11-26); off soul soil, it says so instead */
             Component c = Component.translatable(b.onSoulSoil() ? "screen.rancher_companion.tombstone.unlit" : "screen.rancher_companion.tombstone.soul_soil");
@@ -160,12 +160,8 @@ public final class TombstoneScreen extends AbstractContainerScreen<TombstoneMenu
             if (hover && why != null) tip = List.of(why);
         }
         TombstoneBlockEntity b = be();
-        boolean hasInfo = b != null && b.showsRecord() && !b.clientInfo().isEmpty();
-        if (hasInfo && info == null) {
-            boolean over = Art.in(mx, my, leftPos + INFO_X, topPos + INFO_Y, 10, 10);
-            Art.info(g, leftPos + INFO_X, topPos + INFO_Y, over ? Art.GLOW : Art.DIM);
-            if (over) tip = List.of(Component.translatable("screen.rancher_companion.tombstone.info"));
-        }
+        if (info == null && b != null && hasInfo(b) && Art.in(mx, my, leftPos + datesX(b), topPos + datesY(b), datesW(b), datesH(b)))
+            tip = List.of(Component.translatable("screen.rancher_companion.tombstone.info"));
         if (info != null) { tip = null; info.render(g, mx, my); }
         if (tip != null) Art.tip(g, font, tip, false, mx, my);
         else if (info == null) renderTooltip(g, mx, my);
@@ -177,7 +173,7 @@ public final class TombstoneScreen extends AbstractContainerScreen<TombstoneMenu
         var i = b.clientInfo();
         var row = new dev.frosthaven.ranchercompanion.net.HatcheryView.Row(i.getUUID("Id"), dev.frosthaven.ranchercompanion.ranch.Names.parse(b.name()),
             i.getInt("Line"), i.getInt("Horn"), i.getInt("Hat"), Math.max(1, i.getInt("Stage")), 0, Component.empty(), 0, false, false, List.of(),
-            i.getInt("Astral"), i.getInt("Astral2"), 0, false, i.getBoolean("Horizons"), i.getInt("Diet"));
+            i.getInt("Astral"), i.getInt("Astral2"), 0, false, i.getBoolean("Horizons"), i.getInt("Diet"), false);
         int line = row.line();
         boolean known = dev.frosthaven.ranchercompanion.life.Breeding.tier(line) == 0 && line < dev.frosthaven.ranchercompanion.life.Breeding.BLOODLINES
             || line >= 0 && line < 64 && (menu.coats >> line & 1) != 0;  /* the breeding preview's rule */
@@ -195,13 +191,26 @@ public final class TombstoneScreen extends AbstractContainerScreen<TombstoneMenu
 
     /** the info popup is open (the self test) */
     public boolean infoOpen() { return info != null; }
-    public int[] infoSpot() { return new int[]{leftPos + INFO_X + 4, topPos + INFO_Y + 4}; }
+    public int[] infoSpot() { TombstoneBlockEntity b = be(); return b == null ? new int[]{0, 0} : new int[]{leftPos + datesX(b) + datesW(b) / 2, topPos + datesY(b) + datesH(b) / 2}; }
+
+    /** a stone that holds a drekki: its dates open the info popup */
+    private static boolean hasInfo(TombstoneBlockEntity b) { return b.showsRecord() && !b.clientInfo().isEmpty() && !b.date().isEmpty(); }
+
+    /** the dates' box in the screen (one line, or born over died), as renderLabels draws them */
+    private int datesW(TombstoneBlockEntity b) {
+        int w = font.width(Component.translatable("screen.rancher_companion.tombstone.date", b.date()));
+        if (!b.born().isEmpty()) w = Math.max(w, font.width(Component.translatable("screen.rancher_companion.tombstone.born", b.born())));
+        return w + 4;
+    }
+    private int datesX(TombstoneBlockEntity b) { return (imageWidth - datesW(b)) / 2; }
+    private int datesY(TombstoneBlockEntity b) { return (b.born().isEmpty() ? DATE_Y : DATE_Y - 5) - 2; }
+    private int datesH(TombstoneBlockEntity b) { return b.born().isEmpty() ? 12 : 21; }
 
     @Override
     public boolean mouseClicked(double mx, double my, int button) {
         TombstoneBlockEntity b = be();
         if (info != null) { if (info.click(mx, my)) { info = null; HatcheryScreen.click(); } return true; }
-        if (button == 0 && b != null && b.showsRecord() && !b.clientInfo().isEmpty() && Art.in(mx, my, leftPos + INFO_X, topPos + INFO_Y, 10, 10)) {
+        if (button == 0 && b != null && hasInfo(b) && Art.in(mx, my, leftPos + datesX(b), topPos + datesY(b), datesW(b), datesH(b))) {
             info = openInfo(b);
             HatcheryScreen.click();
             return true;

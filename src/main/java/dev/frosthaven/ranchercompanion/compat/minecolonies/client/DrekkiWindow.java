@@ -1,0 +1,128 @@
+package dev.frosthaven.ranchercompanion.compat.minecolonies.client;
+
+import com.ldtteam.blockui.Pane;
+import com.ldtteam.blockui.PaneBuilders;
+import com.ldtteam.blockui.controls.Button;
+import com.ldtteam.blockui.controls.Text;
+import com.ldtteam.blockui.views.ScrollingList;
+import com.minecolonies.api.colony.permissions.Action;
+import com.minecolonies.core.client.gui.AbstractModuleWindow;
+import dev.frosthaven.ranchercompanion.compat.minecolonies.DrekkiModuleView;
+import dev.frosthaven.ranchercompanion.entity.DrekkiEntity;
+import dev.frosthaven.ranchercompanion.net.ColonyAct;
+import dev.frosthaven.ranchercompanion.ranch.ColonyRules;
+import net.minecraft.client.Minecraft;
+import net.minecraft.network.chat.Component;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
+import net.neoforged.neoforge.network.PacketDistributor;
+
+/**
+ * Client: a hut's Drekki tab (spec, MineColonies jobs). The colony's and the hut's counts (the colony's with "Build X
+ * more to hire another" on hover), the drekki working here with Dismiss, and the drekki travelling with the player
+ * within 5 blocks of the hut block with Hire, or why not. The server checks everything again.
+ */
+public class DrekkiWindow extends AbstractModuleWindow<DrekkiModuleView> {
+    private static final int GREY = 0x555555, RED = 0xAA0000;
+    private int ticks;
+
+    public DrekkiWindow(DrekkiModuleView view) {
+        super(view, ResourceLocation.fromNamespaceAndPath("rancher_companion", "gui/layoutdrekki.xml"));
+        registerButton("dismiss", this::dismiss);
+        registerButton("hire", this::hire);
+    }
+
+    private static Component t(String key, Object... args) { return Component.translatable("screen.rancher_companion.colony." + key, args); }
+
+    private boolean mayManage() {
+        var mc = Minecraft.getInstance();
+        return mc.player != null && moduleView.getColony().getPermissions().hasPermission(mc.player, Action.MANAGE_HUTS);
+    }
+
+    @Override
+    public void onOpened() {
+        super.onOpened();
+        PacketDistributor.sendToServer(new ColonyAct(buildingView.getPosition(), ColonyAct.REFRESH, 0, ColonyAct.NONE));  /* fresh counts */
+        fill();
+    }
+
+    @Override
+    public void onUpdate() {
+        super.onUpdate();
+        if (++ticks % 10 == 0) fill();
+    }
+
+    private void fill() {
+        boolean guard = moduleView.role == ColonyRules.GUARD;
+        findPaneOfTypeByID("title", Text.class).setText(t(guard ? "title_guards" : "title_couriers"));
+        Text colony = findPaneOfTypeByID("colonyCount", Text.class);
+        colony.setText(t("colony_count", moduleView.used, moduleView.limit));
+        PaneBuilders.tooltipBuilder().hoverPane(colony)
+            .append(t("colony_tip", ColonyRules.PER_BUILDINGS, moduleView.built)).newLine()
+            .append(t("build_more", ColonyRules.buildMore(moduleView.built))).build();
+        findPaneOfTypeByID("hutCount", Text.class).setText(t("hut_count", moduleView.hired.size(), moduleView.cap));
+        boolean manage = mayManage();
+        ScrollingList list = findPaneOfTypeByID("hired", ScrollingList.class);
+        list.setDataProvider(new ScrollingList.DataProvider() {
+            @Override public int getElementCount() { return moduleView.hired.size(); }
+            @Override public void updateElement(int i, Pane row) {
+                var h = moduleView.hired.get(i);
+                row.findPaneOfTypeByID("name", Text.class).setText(h.name());
+                Text detail = row.findPaneOfTypeByID("detail", Text.class);
+                detail.setText(t("detail", h.ownerName(), Component.translatable("message.rancher_companion." + h.status())));
+                detail.setColors(GREY);
+                row.findPaneOfTypeByID("dismiss", Button.class).setEnabled(manage);
+            }
+        });
+        DrekkiEntity mine = candidate();
+        Text cand = findPaneOfTypeByID("candidate", Text.class), why = findPaneOfTypeByID("why", Text.class);
+        Button hire = findPaneOfTypeByID("hire", Button.class);
+        why.setColors(RED);
+        if (mine == null) {
+            cand.setText(t("none_near", ColonyRules.HIRE_REACH));
+            why.setText(Component.empty());
+            hire.setEnabled(false);
+            lastWhy = "none";
+            return;
+        }
+        /* its name, or its bloodline for an unnamed one, as the hatchery shows it */
+        cand.setText(mine.hasCustomName() ? mine.getCustomName() : Component.literal(dev.frosthaven.ranchercompanion.look.Lineage.of(mine.line()).name()));
+        String reason = ColonyRules.why(moduleView.role, mine.stage(), mine.astral(), mine.astral2(), mine.ghost());
+        Component whyText = !manage ? Component.translatable("message.rancher_companion.colony.no_permission")
+            : reason != null ? Component.translatable("message.rancher_companion." + reason)
+            : moduleView.used >= moduleView.limit ? Component.translatable("message.rancher_companion.colony.limit", ColonyRules.buildMore(moduleView.built))
+            : moduleView.hired.size() >= moduleView.cap ? Component.translatable("message.rancher_companion.colony.hut_full") : Component.empty();
+        why.setText(whyText);
+        lastWhy = whyText.getString();
+        hire.setEnabled(whyText.getString().isEmpty());
+    }
+
+    public int hiredCount() { return moduleView.hired.size(); }
+
+    private String lastWhy = "";
+
+    /** the reason under the candidate, as last shown ("" when it can be hired; "none" without a candidate) */
+    public String whyText() { return lastWhy; }
+
+    /** the player's own drekki that travels with them (follows, no job), within reach of the hut block */
+    private DrekkiEntity candidate() {
+        var mc = Minecraft.getInstance();
+        if (mc.player == null || mc.level == null) return null;
+        Vec3 hut = Vec3.atCenterOf(buildingView.getPosition());
+        for (DrekkiEntity d : mc.level.getEntitiesOfClass(DrekkiEntity.class, new AABB(buildingView.getPosition()).inflate(ColonyRules.HIRE_REACH + 1)))
+            if (mc.player.getUUID().equals(d.owner()) && d.move() == 1 && d.job() == 0 && d.position().distanceTo(hut) <= ColonyRules.HIRE_REACH + 0.5) return d;
+        return null;
+    }
+
+    private void hire(Button b) {
+        DrekkiEntity d = candidate();
+        if (d != null) PacketDistributor.sendToServer(new ColonyAct(buildingView.getPosition(), ColonyAct.HIRE, d.getId(), ColonyAct.NONE));
+    }
+
+    private void dismiss(Button b) {
+        int i = findPaneOfTypeByID("hired", ScrollingList.class).getListElementIndexByPane(b);
+        if (i >= 0 && i < moduleView.hired.size())
+            PacketDistributor.sendToServer(new ColonyAct(buildingView.getPosition(), ColonyAct.DISMISS, 0, moduleView.hired.get(i).id()));
+    }
+}

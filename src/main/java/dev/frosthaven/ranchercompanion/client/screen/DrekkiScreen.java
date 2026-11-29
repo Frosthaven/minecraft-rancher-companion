@@ -388,11 +388,14 @@ public final class DrekkiScreen extends AbstractContainerScreen<DrekkiMenu> {
     private void homeButton(GuiGraphics g, DrekkiEntity d, boolean away, int rx, int ry) {
         int x = homeX(d), y = WELL_BOTTOM - STANCE - 2;
         boolean over = Art.in(rx, ry, x, y, STANCE, STANCE);
-        spot(away ? "recall" : "check_out", x, y, STANCE, STANCE);
+        boolean mentor = !away && d.mentoring();  /* its hatchery's mentor: Stop mentoring in Check out's place (Shane, 2026-11-28) */
+        spot(away ? "recall" : mentor ? "stop_mentoring" : "check_out", x, y, STANCE, STANCE);
         g.blit(SPR, x, y, SX + (over ? 2 : 0) * STANCE, STANCE_Y, STANCE, STANCE);
-        g.blit(SPR, x + 3, y + 3, SX + (away ? 5 : 4) * 8, ICON_Y, 8, 8);
+        g.blit(SPR, x + 3, y + 3, SX + (away || mentor ? 5 : 4) * 8, ICON_Y, 8, 8);
         if (!over) return;
-        if (!away) tip = List.of(Component.translatable("move.rancher_companion.check_out").withStyle(ChatFormatting.WHITE),
+        if (mentor) tip = List.of(Component.translatable("move.rancher_companion.stop_mentoring").withStyle(ChatFormatting.WHITE),
+            Component.translatable("move.rancher_companion.stop_mentoring.desc").withStyle(ChatFormatting.GRAY));
+        else if (!away) tip = List.of(Component.translatable("move.rancher_companion.check_out").withStyle(ChatFormatting.WHITE),
             Component.translatable("move.rancher_companion.check_out.desc").withStyle(ChatFormatting.GRAY));
         else if (d.job() > 0) tip = List.of(Component.translatable("move.rancher_companion.recall").withStyle(ChatFormatting.WHITE),
             dev.frosthaven.ranchercompanion.ranch.Seats.title(d.job()).copy().withStyle(ChatFormatting.GOLD),
@@ -448,7 +451,7 @@ public final class DrekkiScreen extends AbstractContainerScreen<DrekkiMenu> {
             }
         }
         if (button == 0 && d != null && !d.ghost() && Art.in(rx, ry, homeX(d), WELL_BOTTOM - STANCE - 2, STANCE, STANCE)) {
-            int id = d.job() > 0 || d.move() > 0 ? DrekkiMenu.RECALL : DrekkiMenu.CHECK_OUT;
+            int id = d.job() > 0 || d.move() > 0 ? DrekkiMenu.RECALL : d.mentoring() ? DrekkiMenu.STOP_MENTORING : DrekkiMenu.CHECK_OUT;
             if (minecraft != null && minecraft.gameMode != null) minecraft.gameMode.handleInventoryButtonClick(menu.containerId, id);
             click();
             return true;

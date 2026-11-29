@@ -147,6 +147,16 @@ public final class WorldTraits {
         else if (p.onGround()) { LANDING.remove(p.getUUID()); Traits.activity(p, Trait.REWIND); }  /* the pearl saved them */
     }
 
+    /** a drekki staying where nothing is loaded is in its home terrain there: the spot's astral is one of its eyes (its mood
+     *  is not known unloaded, so a Miserable one counts too) */
+    private static boolean homeAway(net.minecraft.server.MinecraftServer s, Roster.Entry e) {
+        if (e.stay == null || e.save == null) return false;
+        ServerLevel l = s.getLevel(e.stay.dimension());
+        if (l == null) return false;
+        int at = dev.frosthaven.ranchercompanion.life.Places.astral(l, e.stay.pos()), a1 = e.save.getInt("Astral"), a2 = e.save.getInt("Astral2");
+        return a1 != dev.frosthaven.ranchercompanion.look.Astral.DORMANT && (at == a1 || a2 != dev.frosthaven.ranchercompanion.look.Astral.DORMANT && at == a2);
+    }
+
     /** void damage to a player whose checked-out drekki holds Rewind: none, and back to the last solid ground */
     private static void voidHurt(LivingIncomingDamageEvent e) {
         if (!(e.getEntity() instanceof ServerPlayer p) || !e.getSource().is(DamageTypes.FELL_OUT_OF_WORLD) || p.server == null) return;
@@ -168,7 +178,8 @@ public final class WorldTraits {
             boolean holds = false;
             for (Tag t : life.getList("traits", Tag.TAG_STRING)) holds |= t.getAsString().equals(Trait.REWIND.id);
             if (!holds || life.getCompound("cooldowns").getLong(Trait.REWIND.id) > now) return;
-            AWAY_COOL.put(out.id, now + Trait.REWIND.cooldown);
+            /* half in its home terrain, as every trait's cooldown (Shane, 2026-11-28): the terrain where it stays, by its saved eyes */
+            AWAY_COOL.put(out.id, now + (homeAway(p.server, out) ? Trait.REWIND.cooldown / 2 : Trait.REWIND.cooldown));
         }
         e.setCanceled(true);
         BlockPos at = safe.pos();

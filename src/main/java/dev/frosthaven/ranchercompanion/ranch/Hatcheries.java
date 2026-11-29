@@ -37,6 +37,8 @@ public final class Hatcheries extends SavedData {
         /** a rename made while the hatchery was unloaded, with its formatting codes (Names): the name it takes when it
          *  loads ("" clears it); null for none */
         public String rename;
+        /** the drekki (roster id) mentoring here, or null (ranch/Mentors checks it still qualifies) */
+        public UUID mentor;
 
         Site(GlobalPos pos) { this.pos = pos; }
 
@@ -110,6 +112,7 @@ public final class Hatcheries extends SavedData {
             s.breedStart = c.getLong("breedStart");
             s.twin = c.getBoolean("twin");
             if (c.contains("rename")) s.rename = c.getString("rename");
+            if (c.hasUUID("mentor")) s.mentor = c.getUUID("mentor");
             h.sites.put(pos, s);
         }
         return h;
@@ -128,6 +131,7 @@ public final class Hatcheries extends SavedData {
             if (s.breedA != null && s.breedB != null) { c.putUUID("breedA", s.breedA); c.putUUID("breedB", s.breedB); c.putLong("breedStart", s.breedStart); }
             if (s.twin) c.putBoolean("twin", true);
             if (s.rename != null) c.putString("rename", s.rename);
+            if (s.mentor != null) c.putUUID("mentor", s.mentor);
             list.add(c);
         }
         tag.put("sites", list);

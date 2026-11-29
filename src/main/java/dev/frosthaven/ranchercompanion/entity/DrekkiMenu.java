@@ -118,7 +118,7 @@ public final class DrekkiMenu extends AbstractContainerMenu {
 
     /** RECALL is Return home (Shane, 2026-11-28; was Recall from job): off a job if it has one, back to its hatchery;
      *  CHECK_OUT: one at its hatchery comes with its owner (the one out goes home first) */
-    public static final int LEARN = 3, PASS = 4, BAG = 5, STAY = 6, FOLLOW = 7, RECALL = 8, CHECK_OUT = 9;
+    public static final int LEARN = 3, PASS = 4, BAG = 5, STAY = 6, FOLLOW = 7, RECALL = 8, CHECK_OUT = 9, STOP_MENTORING = 10;
 
     /** the stance buttons (stage 2 on; spec, Combat), the offer's yes and no, and the bag */
     @Override
@@ -128,6 +128,16 @@ public final class DrekkiMenu extends AbstractContainerMenu {
         if (id == BAG) {
             if (!(player instanceof net.minecraft.server.level.ServerPlayer sp) || drekki.bagStorage() == null) return false;
             BagMenu.open(sp, drekki);
+            return true;
+        }
+        if (id == STOP_MENTORING) {  /* its hatchery's mentor steps down (Return home's place on a mentor's screen) */
+            if (player instanceof net.minecraft.server.level.ServerPlayer sp && drekki != null && drekki.drekkiId() != null) {
+                var e = Ranch.roster(sp.server).get(drekki.drekkiId());
+                if (e != null && e.owner.equals(sp.getUUID()) && dev.frosthaven.ranchercompanion.ranch.Mentors.mentoring(sp.server, e)) {
+                    dev.frosthaven.ranchercompanion.ranch.Mentors.clear(sp, e.home);
+                    drekki.setMentoring(false);
+                }
+            }
             return true;
         }
         if (id == RECALL || id == CHECK_OUT) {  /* Return home (off its job first if employed), or Check out */

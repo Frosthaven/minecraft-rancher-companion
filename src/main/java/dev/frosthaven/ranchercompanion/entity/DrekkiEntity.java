@@ -87,6 +87,8 @@ public class DrekkiEntity extends PathfinderMob implements net.minecraft.world.e
     /** the barding it wears, with its wear and enchantments, for every game (another mod's health bar reads its
      *  durability through bardingItem() on the client). Declared last: see CLAUDE.md, network compatibility */
     private static final EntityDataAccessor<net.minecraft.world.item.ItemStack> BARDING_STACK = SynchedEntityData.defineId(DrekkiEntity.class, EntityDataSerializers.ITEM_STACK);
+    /** its hatchery's mentor (ranch/Mentors; refreshed once a second by Vitals): its screen shows Stop mentoring. Declared last (see above) */
+    private static final EntityDataAccessor<Boolean> MENTORING = SynchedEntityData.defineId(DrekkiEntity.class, EntityDataSerializers.BOOLEAN);
 
     /** its life (server: the truth, saved under "Life"; client: unused, the synched values above stand in) */
     public final dev.frosthaven.ranchercompanion.life.Life life = new dev.frosthaven.ranchercompanion.life.Life();
@@ -137,6 +139,7 @@ public class DrekkiEntity extends PathfinderMob implements net.minecraft.world.e
         b.define(SADDLED, false);
         b.define(BIRTH, dev.frosthaven.ranchercompanion.look.FootTint.PLAINS);
         b.define(BARDING_STACK, net.minecraft.world.item.ItemStack.EMPTY);
+        b.define(MENTORING, false);
     }
 
     public int stage() { return entityData.get(STAGE); }
@@ -383,11 +386,18 @@ public class DrekkiEntity extends PathfinderMob implements net.minecraft.world.e
     /** told to stay (spec, Stay and follow): it does not walk, follow or catch up; Ranch keeps the spot */
     public boolean isStaying() { return entityData.get(MOVE) == 2; }
     public int move() { return entityData.get(MOVE); }
+    /** its hatchery's mentor (both sides) */
+    public boolean mentoring() { return entityData.get(MENTORING); }
+    public void setMentoring(boolean on) { if (entityData.get(MENTORING) != on) entityData.set(MENTORING, on); }
     /** 0 not employed, else its role (Seats.EMPLOYED, CONDUCTOR, STOCK_KEEPER) */
     public int job() { return entityData.get(JOB); }
     /** at work it carries no rider */
     public void setJob(int j) { entityData.set(JOB, j); if (j > 0) ejectPassengers(); }
     public void setStaying(boolean on) { entityData.set(MOVE, !out ? 0 : on ? 2 : 1); if (on) getNavigation().stop(); }
+    /** MOVE 3: at a colony job (spec, MineColonies jobs): it neither stays nor follows; its job's goals move it */
+    public static final int COLONY_WORK = 3;
+    public boolean atColonyWork() { return entityData.get(MOVE) == COLONY_WORK; }
+    public void setColonyWork() { if (out) { entityData.set(MOVE, COLONY_WORK); getNavigation().stop(); } }
 
     public net.minecraft.world.entity.player.Player ownerPlayer() { return owner == null ? null : level().getPlayerByUUID(owner); }
 
@@ -533,6 +543,7 @@ public class DrekkiEntity extends PathfinderMob implements net.minecraft.world.e
     private boolean safeAt(BlockPos p, net.minecraft.world.phys.AABB box) {
         if (!level().noCollision(this, box)) return false;
         if (level().getBlockStates(box).anyMatch(DrekkiEntity::portal)) return false;  /* never in a portal */
+        if (level().getBlockStates(box).anyMatch(DrekkiGoals.Rails::is)) return false;  /* never put on a rail or track */
         var type = net.minecraft.world.level.pathfinder.WalkNodeEvaluator.getPathTypeStatic(this, p);
         boolean fireproof = fireproof();
         if (fireproof && (type == net.minecraft.world.level.pathfinder.PathType.LAVA || type == net.minecraft.world.level.pathfinder.PathType.DANGER_FIRE
@@ -548,6 +559,8 @@ public class DrekkiEntity extends PathfinderMob implements net.minecraft.world.e
     public GoHere.Target goHere;
     /** employed and off its seat this long (ticks); at 40 its job is over (Ranch.workTick) */
     public int offJob;
+    /** under a mentor: the part of a tick of growth not yet counted (Vitals.mentorTime); not saved */
+    public double mentorCarry;
 
     /** room for it to stand on the block above the one under pos, out of lava and fire (Go here's exact spot) */
     public boolean fitsAt(BlockPos p) {
@@ -564,6 +577,7 @@ public class DrekkiEntity extends PathfinderMob implements net.minecraft.world.e
         boolean hot = type == net.minecraft.world.level.pathfinder.PathType.LAVA || type == net.minecraft.world.level.pathfinder.PathType.DAMAGE_FIRE
             || type == net.minecraft.world.level.pathfinder.PathType.DANGER_FIRE;
         if (hot && !isVehicle()) return fireproof() ? 0 : -1;
+        if (type == net.minecraft.world.level.pathfinder.PathType.RAIL) return DrekkiGoals.Rails.MALUS;
         return super.getPathfindingMalus(type);
     }
 
@@ -1043,6 +1057,7 @@ public class DrekkiEntity extends PathfinderMob implements net.minecraft.world.e
                 if (!birthKnown) settleBirth();
                 if (stage() >= 3) dev.frosthaven.ranchercompanion.combat.Abilities.tick(this);
                 if (isStaying()) dev.frosthaven.ranchercompanion.ranch.Ranch.workTick(this);  /* on a seat that moves, or employed */
+                else if (atColonyWork()) dev.frosthaven.ranchercompanion.ranch.Ranch.colonyTick(this);
                 truceTick();
                 if (heldUntil >= 0 && !held()) {  /* Go here's hold is over: not told to stay, it gets up from a plain seat and follows */
                     heldUntil = -1;

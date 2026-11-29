@@ -33,7 +33,7 @@ public final class HatcheryMenu extends AbstractContainerMenu {
     private static final int TONIC = 0, INV = 1;
     public static final int NEST = 37;
     /** the nest slot's place on the screen (the egg's spot in the nest) */
-    public static final int NEST_X = 32, NEST_Y = 40;
+    public static final int NEST_X = 32, NEST_Y = 27;  /* the top of the left well; its lower half is the mentor panel */
 
     public final BlockPos pos;
     /** the first view (client); the screen keeps the newer ones */

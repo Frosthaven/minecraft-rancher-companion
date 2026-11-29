@@ -34,31 +34,36 @@ final class DrekkiInfo {
     /** a tombstone's (Shane, 2026-11-28): only how many traits it holds (shown, unnamed, by hiddenTraits), and an undiscovered
      *  coat as the breeding preview's "?" */
     private final int hiddenTraits;
+    /** this popup's height: H, or more for a sixth trait */
+    private final int h;
     private final boolean coatKnown;
 
     DrekkiInfo(Host s, Row row) { this(s, row, -1, true); }
 
     DrekkiInfo(Host s, Row row, int hiddenTraits, boolean coatKnown) {
         this.s = s; this.row = row; this.hiddenTraits = hiddenTraits; this.coatKnown = coatKnown;
+        /* tall enough for every trait row above Close: 5 fit the usual height, a sixth (the Horizons slot) takes one more row */
+        int rows = hiddenTraits >= 0 ? 1 : Math.max(1, row.traits().size());
+        h = Math.max(H, 56 + rows * 10 + 26);
         x = s.infoLeft() + (s.infoWidth() - W) / 2;
         y = s.infoTop() + 8;
     }
 
     private int closeX() { return x + W - BW - 8; }
-    private int closeY() { return y + H - 22; }
+    private int closeY() { return y + h - 22; }
 
     /** the middle of trait row i (the self test hovers it) */
     int[] traitSpot(int i) { return new int[]{x + MODEL + 14 + 20, y + 56 + i * 10 + 4}; }
 
-    boolean inside(double mx, double my) { return Art.in(mx, my, x, y, W, H); }
+    boolean inside(double mx, double my) { return Art.in(mx, my, x, y, W, h); }
 
     void render(GuiGraphics g, int mx, int my) {
         Font font = Minecraft.getInstance().font;
         g.pose().pushPose();
         g.pose().translate(0, 0, 500);  /* over the picker list and the slots' items */
         g.fill(0, 0, g.guiWidth(), g.guiHeight(), 0x90100a12);
-        g.fill(x, y, x + W, y + H, Art.PANEL);
-        g.renderOutline(x, y, W, H, Art.EDGE);
+        g.fill(x, y, x + W, y + h, Art.PANEL);
+        g.renderOutline(x, y, W, h, Art.EDGE);
         g.fill(x + 6, y + 6, x + 6 + MODEL, y + 6 + MODEL + 14, Art.SUNK);
         g.renderOutline(x + 6, y + 6, MODEL, MODEL + 14, Art.EDGE);
         int tx = x + MODEL + 14, tw = W - MODEL - 20;

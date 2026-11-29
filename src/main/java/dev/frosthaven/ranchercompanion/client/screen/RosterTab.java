@@ -49,6 +49,7 @@ final class RosterTab {
         if (r == null) return Component.translatable("screen.rancher_companion.pick");
         if (r.rest() > 0) return Component.translatable("screen.rancher_companion.resting_why", r.rest());
         if (r.breeding()) return Component.translatable("screen.rancher_companion.breeding_why");
+        if (r.mentoring()) return Component.translatable("screen.rancher_companion.mentoring_why");
         return switch (r.where()) {
             case HatcheryView.WITH_YOU, HatcheryView.CARRIED -> Component.translatable("screen.rancher_companion.already_out");
             case HatcheryView.ELSEWHERE -> Component.translatable("screen.rancher_companion.lives_at", r.place());
@@ -87,9 +88,48 @@ final class RosterTab {
     Component transferWhy(Row r) {
         if (r == null) return Component.translatable("screen.rancher_companion.pick");
         if (r.breeding()) return Component.translatable("screen.rancher_companion.transfer_breeding");
+        if (r.mentoring()) return Component.translatable("screen.rancher_companion.mentoring_why");
         if (r.where() == HatcheryView.TOMB) return Component.translatable("screen.rancher_companion.ghost_stays");
         if (s.sites.hereCount() >= 20) return Component.translatable("screen.rancher_companion.full");
         return null;
+    }
+
+    // ---- the mentor (spec, Mentoring; Shane, 2026-11-28) ----
+
+    /** the left well's rows: the egg's text and the mentor panel (tools/screen_textures.py hatchery) */
+    static final int EGG_TEXT_Y = 50, MENTOR_TITLE_Y = 81, MENTOR_NAME_Y = 92, MENTOR_BTN_Y = 102;
+
+    /** the shown place's mentor row, or null */
+    Row mentorRow() { return view().rows().stream().filter(Row::mentoring).findFirst().orElse(null); }
+
+    /** why the selected drekki cannot become this hatchery's mentor, or null */
+    Component mentorWhy(Row r) {
+        if (r == null) return Component.translatable("screen.rancher_companion.mentor.pick");
+        if (r.where() != HatcheryView.HERE) return Component.translatable("screen.rancher_companion.mentor.here");
+        if (r.ghost()) return Component.translatable("screen.rancher_companion.ghost_stays");
+        if (r.stage() < 3) return Component.translatable("screen.rancher_companion.mentor.mature");
+        return null;
+    }
+
+    /** the well's lower half: "Mentor", its name (or None) and Set mentor or Cancel; another hatchery's is shown, not set */
+    private void mentor(GuiGraphics g, int mx, int my) {
+        Font font = Minecraft.getInstance().font;
+        int L = s.getGuiLeft(), T = s.getGuiTop();
+        if (s.remote() && s.sites.shownPlace().none()) return;  /* No hatchery has no mentor */
+        Component title = Component.translatable("screen.rancher_companion.mentor");
+        g.drawString(font, title, L + 40 - font.width(title) / 2, T + MENTOR_TITLE_Y, Art.THREAD, false);
+        Row m = mentorRow();
+        Component name = m != null ? m.name() : Component.translatable("screen.rancher_companion.mentor.none");
+        String shown = font.plainSubstrByWidth(name.getString(), 56);
+        if (m != null) Art.name(g, font, name, L + 40 - Math.min(56, font.width(name)) / 2, T + MENTOR_NAME_Y, 56, Art.THREAD);
+        else g.drawString(font, shown, L + 40 - font.width(shown) / 2, T + MENTOR_NAME_Y, Art.DIM, false);
+        if (s.remote()) return;
+        Row sel = s.row(s.selected);
+        Component why = m != null ? null : mentorWhy(sel);
+        boolean hover = Art.in(mx, my, L + HATCH_X, T + MENTOR_BTN_Y, HATCH_W, Art.BTN_H);
+        Art.button(g, HatcheryScreen.SPR, font, L + HATCH_X, T + MENTOR_BTN_Y, HATCH_W, why != null ? Art.Btn.DISABLED : hover ? Art.Btn.HOVER : Art.Btn.NORMAL,
+            Component.translatable(m != null ? "screen.rancher_companion.mentor.cancel" : "screen.rancher_companion.mentor.set"));
+        if (hover) s.tip = List.of(why != null ? why : Component.translatable(m != null ? "screen.rancher_companion.mentor.cancel_tip" : "screen.rancher_companion.mentor.set_tip"));
     }
 
     // ---- drawing ----
@@ -108,11 +148,12 @@ final class RosterTab {
 
     private void nest(GuiGraphics g, int mx, int my) {
         Font font = Minecraft.getInstance().font;
-        int L = s.getGuiLeft(), T = s.getGuiTop(), ex = L + 32, ey = T + 40;
+        int L = s.getGuiLeft(), T = s.getGuiTop(), ex = L + dev.frosthaven.ranchercompanion.block.HatcheryMenu.NEST_X, ey = T + dev.frosthaven.ranchercompanion.block.HatcheryMenu.NEST_Y;
+        mentor(g, mx, my);  /* the well's lower half (Shane, 2026-11-28: the egg up top, the mentor below) */
         boolean none = s.remote() && s.sites.shownPlace().none();
         if (view().egg().isEmpty()) {
             Component t = Component.translatable(none ? "screen.rancher_companion.no_nest" : "screen.rancher_companion.empty_nest");  /* "Empty Nest" only (Shane, 2026-11-26) */
-            g.drawString(font, t, L + 40 - font.width(t) / 2, T + 79, Art.DIM, false);
+            g.drawString(font, t, L + 40 - font.width(t) / 2, T + EGG_TEXT_Y, Art.DIM, false);
             return;
         }
         /* here the egg itself is the nest slot's item (HatcheryMenu): drawn with the slots; in and out by click. Another
@@ -120,7 +161,7 @@ final class RosterTab {
         if (s.remote()) g.renderItem(view().egg(), ex, ey);
         if (view().ready()) {
             Component r = Component.translatable("screen.rancher_companion.ready");
-            g.drawString(font, r, L + 40 - font.width(r) / 2, T + 69, Art.GLOW, false);
+            if (s.remote() || view().problems().isEmpty()) g.drawString(font, r, L + 40 - font.width(r) / 2, T + EGG_TEXT_Y, Art.GLOW, false);
             if (s.remote()) {
                 Component t = Component.translatable("screen.rancher_companion.hatch_there");
                 g.drawString(font, t, L + 40 - font.width(t) / 2, T + HATCH_Y + 4, Art.DIM, false);
@@ -129,10 +170,10 @@ final class RosterTab {
                 boolean hover = Art.in(mx, my, L + HATCH_X, T + HATCH_Y, HATCH_W, Art.BTN_H);
                 Art.button(g, HatcheryScreen.SPR, font, L + HATCH_X, T + HATCH_Y, HATCH_W, bad ? Art.Btn.DISABLED : hover ? Art.Btn.HOVER : Art.Btn.NORMAL,
                     Component.translatable("screen.rancher_companion.hatch"));
-                if (bad) {
+                if (bad) {  /* the first reason in Ready's place, the rest on the button's hover */
                     Component why = Component.translatable("message.rancher_companion.hatch." + view().problems().get(0));
-                    List<net.minecraft.util.FormattedCharSequence> lines = font.split(why, 54);
-                    for (int i = 0; i < Math.min(2, lines.size()); i++) g.drawString(font, lines.get(i), L + 13, T + 79 + i * 9, Art.WARN, false);
+                    String one = font.plainSubstrByWidth(why.getString(), 56);
+                    g.drawString(font, one, L + 40 - font.width(one) / 2, T + EGG_TEXT_Y, Art.WARN, false);
                     if (hover) s.tip = view().problems().stream().map(p -> (Component) Component.translatable("message.rancher_companion.hatch." + p)).toList();
                 }
             }
@@ -185,6 +226,7 @@ final class RosterTab {
     private Component where(Row r) {
         if (r.breeding()) return Component.translatable("screen.rancher_companion.where.breeding");
         if (r.rest() > 0) return Component.translatable("screen.rancher_companion.where.resting", r.rest());
+        if (r.mentoring()) return Component.translatable("screen.rancher_companion.where.mentoring");
         return switch (r.where()) {
             case HatcheryView.HERE -> Component.translatable(s.remote() ? "screen.rancher_companion.where.there" : "screen.rancher_companion.where.here");
             case HatcheryView.WITH_YOU -> Component.translatable("screen.rancher_companion.where.with_you");
@@ -218,6 +260,11 @@ final class RosterTab {
             if (Art.in(mx, my, L + OUT_X, by, BW, Art.BTN_H) && checkOutWhy(sel) == null) { s.send(Ranch.Action.CHECK_OUT, sel.id(), null); return true; }
             if (Art.in(mx, my, L + IN_X, by, BW, Art.BTN_H) && checkInWhy() == null) { Row job = employed(); s.send(Ranch.Action.CHECK_IN, job == null ? null : job.id(), null); return true; }
             if (view().ready() && view().problems().isEmpty() && Art.in(mx, my, L + HATCH_X, T + HATCH_Y, HATCH_W, Art.BTN_H)) { s.send(Ranch.Action.HATCH, null, null); return true; }
+            if (Art.in(mx, my, L + HATCH_X, T + MENTOR_BTN_Y, HATCH_W, Art.BTN_H)) {  /* the mentor panel's button */
+                Row m = mentorRow();
+                if (m != null) { s.edit(HatcheryEdit.UNMENTOR, null, m.id(), ""); return true; }
+                if (mentorWhy(sel) == null) { s.edit(HatcheryEdit.MENTOR, null, sel.id(), ""); return true; }
+            }
         }
         if (Art.in(mx, my, L + REL_X, by, BW, Art.BTN_H) && releaseWhy(sel) == null) { s.confirming = true; return true; }
         return false;

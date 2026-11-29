@@ -1,0 +1,137 @@
+package dev.frosthaven.ranchercompanion.client;
+
+import static dev.frosthaven.ranchercompanion.client.SelfTest.at;
+import static dev.frosthaven.ranchercompanion.client.SelfTest.close;
+import static dev.frosthaven.ranchercompanion.client.SelfTest.cmd;
+import static dev.frosthaven.ranchercompanion.client.SelfTest.mc;
+import static dev.frosthaven.ranchercompanion.client.SelfTest.pup;
+import static dev.frosthaven.ranchercompanion.client.SelfTest.quiet;
+import static dev.frosthaven.ranchercompanion.client.SelfTest.step;
+import static dev.frosthaven.ranchercompanion.client.SelfTest.stepUntil;
+import static dev.frosthaven.ranchercompanion.client.SelfTest.useOn;
+
+import dev.frosthaven.ranchercompanion.compat.minecolonies.client.ColonyClientKit;
+import dev.frosthaven.ranchercompanion.entity.DrekkiEntity;
+import dev.frosthaven.ranchercompanion.look.Astral;
+import dev.frosthaven.ranchercompanion.ranch.ColonyRules;
+import dev.frosthaven.ranchercompanion.ranch.Ranch;
+import dev.frosthaven.ranchercompanion.ranch.Roster;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.server.level.ServerPlayer;
+
+/**
+ * MineColonies jobs in the real game (with -Drancher_companion.selftest.colonies=true and MineColonies in run/mods; spec,
+ * MineColonies jobs): a colony of five built huts 70 blocks east (town hall, guard tower, warehouse, two homes). The
+ * guard tower's window lists the Drekki tab; the tab shows the drekki travelling with the player and Hire; hired, it
+ * patrols and fights a husk; the town hall's Drekki button and list; Dismiss sends it home; a Solar drekki hired at the
+ * warehouse picks up a home's cobblestone and brings it to the warehouse, then sleeps on Straw Bedding by it at night.
+ */
+final class SelfTestColonies {
+    private SelfTestColonies() {}
+
+    private static final int HOLD = Integer.getInteger("rancher_companion.selftest.hold", 40);
+    private static void hold(String n) { quiet(n + "_hold", HOLD, () -> {}); }
+
+    private static <T> T on(java.util.function.Supplier<T> f) {
+        var s = mc().getSingleplayerServer();
+        if (s == null) return null;
+        return s.isSameThread() ? f.get() : s.submit(f).join();
+    }
+
+    private static ServerPlayer sp() { var s = mc().getSingleplayerServer(); return s == null ? null : s.getPlayerList().getPlayer(mc().player.getUUID()); }
+
+    private static DrekkiEntity mine() {
+        return on(() -> { var e = Ranch.roster(sp().server).out(sp().getUUID()); if (e == null) e = work(); return e == null ? null : Ranch.liveOf(e.id); });
+    }
+
+    private static Roster.Entry work() {
+        return on(() -> Ranch.roster(sp().server).inColonies().stream().filter(e -> e.owner.equals(sp().getUUID())).findFirst().orElse(null));
+    }
+
+    private static Object colony;
+    private static java.util.UUID hired;
+
+    static void steps(BlockPos o, BlockPos hatch) {
+        BlockPos c = o.offset(70, 0, 0), hall = c, tower = c.offset(0, 0, 10), warehouse = c.offset(12, 0, 0),
+            home1 = c.offset(12, 0, 10), home2 = c.offset(6, 0, 16), bed = warehouse.offset(3, 0, 3);
+        quiet("col_intro", 80, () -> Caption.show("MineColonies jobs", "Drekki hired as colony guards and couriers through a Drekki tab in the guard tower, barracks tower and warehouse."));
+        quiet("col_build", 60, () -> {
+            close();
+            cmd("time set 1000");
+            cmd("fill " + at(c.offset(-4, -1, -4)) + " " + at(c.offset(20, -1, 22)) + " stone");
+            cmd("fill " + at(c.offset(-4, 0, -4)) + " " + at(c.offset(20, 8, 22)) + " air");
+            on(() -> {
+                var l = sp().serverLevel();
+                var col = dev.frosthaven.ranchercompanion.compat.minecolonies.ColonyTestKit.colony(l, hall, sp());
+                colony = col;
+                dev.frosthaven.ranchercompanion.compat.minecolonies.ColonyTestKit.guardTower(l, col, tower, 1);
+                dev.frosthaven.ranchercompanion.compat.minecolonies.ColonyTestKit.warehouse(l, col, warehouse, 1);
+                dev.frosthaven.ranchercompanion.compat.minecolonies.ColonyTestKit.home(l, col, home1, 1);
+                dev.frosthaven.ranchercompanion.compat.minecolonies.ColonyTestKit.home(l, col, home2, 1);
+                return null;
+            });
+        });
+        quiet("col_buildings", 40, () -> dev.frosthaven.ranchercompanion.RancherCompanion.LOG.info("[selftest] colony buildings: {}",
+            (String) on(() -> dev.frosthaven.ranchercompanion.compat.minecolonies.ColonyTestKit.describe((com.minecolonies.api.colony.IColony) colony))));
+        /* the pup out with the player becomes a Mature with a Lunar eye: a guard */
+        quiet("col_guard_ready", 20, () -> on(() -> { DrekkiEntity d = pup(); if (d == null) d = mine(); var s = Ranch.liveOf(Ranch.roster(sp().server).out(sp().getUUID()).id);
+            s.setLook(3, s.line(), s.diet(), Astral.LUNAR, s.horn()); s.applyStageHealth(true); Ranch.touch(s); return null; }));
+        /* the scene is about the jobs: the drekki is brought along beside the player (following after a teleport is the tour's) */
+        quiet("col_walk", 60, () -> cmd("tp @s " + (tower.getX() + 3.5) + " " + tower.getY() + " " + (tower.getZ() + 0.5) + " 90 20"));
+        quiet("col_bring_guard", 40, () -> on(() -> { var e = Ranch.roster(sp().server).out(sp().getUUID()); var d = e == null ? null : Ranch.liveOf(e.id);
+            if (d != null) d.teleportTo(tower.getX() + 2.5, tower.getY(), tower.getZ() + 1.5); return null; }));
+        stepUntil("col_drekki_near", 10, 150, () -> {}, () -> { DrekkiEntity d = mine(); return d != null && d.position().distanceTo(net.minecraft.world.phys.Vec3.atCenterOf(tower)) < 5; });
+        quiet("cap_col_tab", 1, () -> Caption.show("The guard tower's window", "MineColonies' own hut window: the Drekki tab sits among its tabs."));
+        step("col_tower_window", 40, () -> useOn(tower, Direction.UP), () -> ColonyClientKit.anyWindow() && ColonyClientKit.tabListed(tower));
+        hold("col_tower_window");
+        quiet("cap_col_hire", 1, () -> Caption.show("The Drekki tab", "The colony's count (one drekki per 5 built buildings, here 5 of them), the hut's, and your drekki beside the hut with Hire."));
+        step("col_tab", 30, () -> ColonyClientKit.openTab(tower), () -> ColonyClientKit.tab() != null && ColonyClientKit.why().isEmpty());
+        hold("col_tab");
+        step("col_hired", 40, () -> ColonyClientKit.pressHire(), () -> { var e = work(); return e != null && e.role == ColonyRules.GUARD && ColonyClientKit.hiredShown() == 1; });
+        hold("col_hired");
+        quiet("cap_col_patrol", 1, () -> Caption.show("On guard", "It walks the tower's patrol (MineColonies' settings: patrol, guard, follow, rally, mine) with its own walk and run."));
+        quiet("col_close_tab", 100, () -> { close(); cmd("tp @s " + (tower.getX() + 6.5) + " " + (tower.getY() + 6) + " " + (tower.getZ() + 6.5) + " 135 40"); });
+        step("col_patrols", 20, () -> {}, () -> { DrekkiEntity d = mine(); return d != null && d.atColonyWork() && ColonyRules.guarding(d); });
+        quiet("cap_col_fight", 1, () -> Caption.show("A monster near the colony", "A husk: the guard takes it on, as the colony's guards do; players, citizens and pets are never its targets."));
+        quiet("col_husk", 1, () -> cmd("summon husk " + (tower.getX() + 4.5) + " " + tower.getY() + " " + (tower.getZ() - 4.5)));
+        stepUntil("col_fights", 20, 30, () -> {}, () -> on(() -> sp().serverLevel().getEntitiesOfClass(net.minecraft.world.entity.monster.Husk.class, new net.minecraft.world.phys.AABB(tower).inflate(20)).isEmpty()));
+        quiet("cap_col_hall", 1, () -> Caption.show("The town hall", "Every page of the town hall gets a Drekki button: the colony's hired drekki, their jobs, huts and what they are doing."));
+        step("col_hall_button", 40, () -> { close(); cmd("tp @s " + (hall.getX() + 2.5) + " " + hall.getY() + " " + (hall.getZ() + 2.5)); useOn(hall, Direction.UP); }, () -> ColonyClientKit.townHallWindow() && ColonyClientKit.townHallButton());
+        hold("col_hall_button");
+        step("col_hall_list", 30, () -> { Caption.hide(); ColonyClientKit.pressTownHallButton(); }, () -> ColonyClientKit.listRows() == 1);
+        hold("col_hall_list");
+        quiet("cap_col_dismiss", 1, () -> Caption.show("Dismiss", "Anyone whose colony rank may manage huts can dismiss any hired drekki: it goes home to its hatchery."));
+        step("col_dismissed", 40, () -> { close(); var e = work(); if (e != null) { hired = e.id; net.neoforged.neoforge.network.PacketDistributor.sendToServer(new dev.frosthaven.ranchercompanion.net.ColonyAct(tower, dev.frosthaven.ranchercompanion.net.ColonyAct.DISMISS, 0, e.id)); } },
+            () -> on(() -> { var e = Ranch.roster(sp().server).get(hired); return e != null && e.where == Roster.Where.HOME; }));
+        /* the same drekki, given a Solar eye, back out with the player: a courier */
+        quiet("col_back_home", 80, () -> cmd("tp @s " + (hatch.getX() + 2.5) + " " + hatch.getY() + " " + (hatch.getZ() + 2.5)));
+        step("col_checked_out_again", 40, () -> on(() -> { Ranch.act(sp(), hatch, Ranch.Action.CHECK_OUT, hired); return null; }),
+            () -> on(() -> { var e = Ranch.roster(sp().server).get(hired); return e != null && e.where == Roster.Where.OUT && Ranch.liveOf(e.id) != null; }));
+        quiet("col_courier_ready", 20, () -> on(() -> {
+            var d = Ranch.liveOf(hired);
+            d.setLook(3, d.line(), d.diet(), Astral.SOLAR, d.horn()); Ranch.touch(d);
+            return null;
+        }));
+        quiet("col_to_warehouse", 60, () -> cmd("tp @s " + (warehouse.getX() + 3.5) + " " + warehouse.getY() + " " + (warehouse.getZ() + 0.5) + " 90 20"));
+        quiet("col_bring_courier", 40, () -> on(() -> { var d = Ranch.liveOf(hired); if (d != null) d.teleportTo(warehouse.getX() + 2.5, warehouse.getY(), warehouse.getZ() + 1.5); return null; }));
+        stepUntil("col_courier_near", 10, 150, () -> {}, () -> { DrekkiEntity d = mine(); return d != null && d.position().distanceTo(net.minecraft.world.phys.Vec3.atCenterOf(warehouse)) < 5; });
+        quiet("cap_col_courier", 1, () -> Caption.show("A courier", "At the warehouse: a daytime drekki (Solar, Aero, End or Dormant eyes) carries for the colony through MineColonies' own requests."));
+        step("col_courier_hired", 40, () -> { useOn(warehouse, Direction.UP); }, () -> ColonyClientKit.anyWindow());
+        step("col_courier_tab", 30, () -> ColonyClientKit.openTab(warehouse), () -> ColonyClientKit.tab() != null && ColonyClientKit.why().isEmpty());
+        step("col_courier_on", 40, () -> ColonyClientKit.pressHire(), () -> { var e = work(); return e != null && e.role == ColonyRules.COURIER; });
+        hold("col_courier_on");
+        quiet("cap_col_pickup", 1, () -> Caption.show("A pickup", "A home asks for its cobblestone to be picked up: the drekki fetches what the home does not keep and brings it to the warehouse."));
+        quiet("col_pickup", 1, () -> { close(); cmd("tp @s " + (warehouse.getX() + 6.5) + " " + (warehouse.getY() + 8) + " " + (warehouse.getZ() + 4.5) + " 90 50");
+            on(() -> { var col = (com.minecolonies.api.colony.IColony) colony; Object h = dev.frosthaven.ranchercompanion.compat.minecolonies.ColonyTestKit.building(col, home1);
+                net.neoforged.neoforge.items.ItemHandlerHelper.insertItemStacked(dev.frosthaven.ranchercompanion.compat.minecolonies.ColonyTestKit.items(h), new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.COBBLESTONE, 32), false);
+                dev.frosthaven.ranchercompanion.compat.minecolonies.ColonyTestKit.pickup(h); return null; }); });
+        stepUntil("col_picked_up", 20, 60, () -> {}, () -> on(() -> { var col = (com.minecolonies.api.colony.IColony) colony;
+            return dev.frosthaven.ranchercompanion.compat.minecolonies.ColonyTestKit.count(dev.frosthaven.ranchercompanion.compat.minecolonies.ColonyTestKit.building(col, warehouse), net.minecraft.world.item.Items.COBBLESTONE) == 32; }));
+        quiet("cap_col_night", 1, () -> Caption.show("Night", "A courier sleeps at night on the nearest free Straw Bedding within 50 blocks of its warehouse, inside the colony and outside any pen."));
+        quiet("col_night", 1, () -> { cmd("setblock " + at(bed) + " rancher_companion:straw_bedding"); cmd("time set 14000"); });
+        stepUntil("col_sleeps", 20, 40, () -> {}, () -> { DrekkiEntity d = mine(); return d != null && d.isSleepingLoop() && d.blockPosition().equals(bed); });
+        hold("col_sleeps");
+        quiet("col_end", 60, () -> { cmd("time set 1000"); Caption.show("End of the colony scene", "Each scene was a checked step: see the [selftest] PASS lines."); });
+    }
+}
