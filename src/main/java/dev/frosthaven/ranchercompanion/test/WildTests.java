@@ -233,6 +233,28 @@ public final class WildTests {
         });
     }
 
+    /** a drekki with no owner moves its legs as an owned one does (2026-11-29: an abandoned stable's stray slid about in
+     *  its idle pose); only a showcase display (no AI) keeps its pinned loop */
+    @GameTest(template = "floor", timeoutTicks = 40)
+    public static void strayAndGuardianWalkOnlyADisplayKeepsItsLoop(GameTestHelper t) {
+        Wild.wanderers(t.getLevel(), t.absolutePos(new BlockPos(5, 1, 5)));
+        DrekkiEntity s = t.getLevel().getEntitiesOfClass(DrekkiEntity.class, new net.minecraft.world.phys.AABB(t.absolutePos(new BlockPos(5, 1, 5))).inflate(12), x -> x.wild()).get(0);
+        DrekkiEntity g = Guardians.wake(t.getLevel(), t.absolutePos(new BlockPos(2, 1, 2)), null, "test_anim");
+        DrekkiEntity show = RancherCompanion.DREKKI.get().create(t.getLevel());
+        show.setNoAi(true);
+        show.setAnim(dev.frosthaven.ranchercompanion.look.Anim.FEED, 0);
+        for (DrekkiEntity d : new DrekkiEntity[]{s, g}) {
+            d.speedForTest(0); t.assertTrue(d.anim() == dev.frosthaven.ranchercompanion.look.Anim.IDLE, d.getName().getString() + " standing: idle");
+            d.speedForTest(1.2); t.assertTrue(d.anim() == dev.frosthaven.ranchercompanion.look.Anim.WALK, d.getName().getString() + " walking: its walk, not a slide");
+            d.speedForTest(4); t.assertTrue(d.anim() == dev.frosthaven.ranchercompanion.look.Anim.RUN, d.getName().getString() + " fast: its run");
+        }
+        show.speedForTest(1.2);
+        t.assertTrue(show.anim() == dev.frosthaven.ranchercompanion.look.Anim.FEED, "a showcase display keeps its pinned loop");
+        s.discard(); g.discard(); show.discard();
+        t.getLevel().getEntitiesOfClass(DrekkiEntity.class, new net.minecraft.world.phys.AABB(t.absolutePos(new BlockPos(5, 1, 5))).inflate(12), DrekkiEntity::wild).forEach(DrekkiEntity::discard);
+        t.succeed();
+    }
+
     /** an abandoned stable's trough brings one or two strays on its first tick: unowned, wild to clients, within reach of
      *  it. Fed its diet, one becomes the feeder's (out, staying, no hatchery, still wandering); Return home files it under
      *  No hatchery with its stable forgotten */

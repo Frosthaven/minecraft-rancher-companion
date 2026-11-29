@@ -551,6 +551,11 @@ final class SelfTestGraves {
         hold("stable_strays");
         step("stable_loot_chest", 5, () -> {}, () -> stableAt != null && on(() -> lootChests(stableAt[0] - 8, groundY - 4, stableAt[1] - 8, stableAt[0] + 24, groundY + 8, stableAt[1] + 24)) == 1);
         quiet("stable_wander", 100, () -> {});
+        /* this game's copy of a wandering stray moves its legs (2026-11-29: strays slid about in their idle pose) */
+        stepUntil("stable_stray_walks", 5, 30, () -> {}, () -> strays().stream().anyMatch(x -> {
+            var c = mc().level.getEntity(x.getId());
+            return c instanceof DrekkiEntity cd && (cd.anim() == dev.frosthaven.ranchercompanion.look.Anim.WALK || cd.anim() == dev.frosthaven.ranchercompanion.look.Anim.RUN);
+        }));
         step("stable_strays_wander", 5, () -> {}, () -> strays().stream().allMatch(x -> x.blockPosition().distManhattan(x.wildHome()) <= 2 * DrekkiEntity.WILD_REACH));
         /* fed its diet, a stray becomes the player's: staying at its stable, with no hatchery */
         quiet("cap_stable_feed_prep", 1, () -> Caption.show("Taming", "Food of its diet in hand: the key hint says Tame."));

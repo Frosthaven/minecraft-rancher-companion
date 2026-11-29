@@ -245,7 +245,10 @@ public class DrekkiEntity extends PathfinderMob implements net.minecraft.world.e
         return dev.frosthaven.ranchercompanion.item.DrekkiBag.kindOf(accessory) == 0 ? null : dev.frosthaven.ranchercompanion.item.Dyeing.storage(accessory);
     }
     public Anim anim() {
-        if (!entityData.get(OWNED)) return Anim.of(entityData.get(ANIM));
+        /* a fixed loop only for a showcase display (no owner, no AI). An abandoned stable's stray and a graveyard guardian
+           have no owner either but walk and fight: their legs follow their speed (2026-11-29: a stray slid about in its
+           idle pose) */
+        if (!entityData.get(OWNED) && isNoAi()) return Anim.of(entityData.get(ANIM));
         if (entityData.get(ACTION) > 0) {
             Anim act = Anim.of(entityData.get(ACTION) - 1);
             /* an attack's loop stands still. The fight ends the loop when it ends (CombatGoals.Attack.stop); this is the
@@ -1046,6 +1049,9 @@ public class DrekkiEntity extends PathfinderMob implements net.minecraft.world.e
      *  while it stood behind a player in a menu (2026-11-22) */
     private static final double TELEPORT = 8;
     private net.minecraft.resources.ResourceKey<net.minecraft.world.level.Level> seenLevel;
+
+    /** the GameTests: its smoothed speed, as the client would have it */
+    public void speedForTest(double v) { speedAvg = v; }
 
     public void trackSpeed() {
         long now = level().getGameTime(), dt = now - seenAt;
