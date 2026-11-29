@@ -397,6 +397,16 @@ public class DrekkiEntity extends PathfinderMob implements net.minecraft.world.e
     /** MOVE 3: at a colony job (spec, MineColonies jobs): it neither stays nor follows; its job's goals move it */
     public static final int COLONY_WORK = 3;
     public boolean atColonyWork() { return entityData.get(MOVE) == COLONY_WORK; }
+    /** at a colony job its name always shows, as a citizen's does (Shane, 2026-11-28); an unnamed one by its bloodline */
+    @Override
+    public boolean shouldShowName() { return super.shouldShowName() || atColonyWork(); }
+
+    @Override
+    public net.minecraft.network.chat.Component getName() {
+        if (atColonyWork() && !hasCustomName()) return net.minecraft.network.chat.Component.literal(dev.frosthaven.ranchercompanion.look.Lineage.of(line()).name());
+        return super.getName();
+    }
+
     public void setColonyWork() { if (out) { entityData.set(MOVE, COLONY_WORK); getNavigation().stop(); } }
 
     public net.minecraft.world.entity.player.Player ownerPlayer() { return owner == null ? null : level().getPlayerByUUID(owner); }
@@ -732,8 +742,10 @@ public class DrekkiEntity extends PathfinderMob implements net.minecraft.world.e
         if (s.is(net.minecraft.world.damagesource.DamageTypes.FALL) || !lavaBurns() && s.is(net.minecraft.world.damagesource.DamageTypes.LAVA)) return true;  /* a fall never, ridden or not */
         /* nor any Create machine: a train running it over (it cannot ride, so its catch-up lands it beside its owner's
            moving train), a drill, a saw, crushing wheels, a roller, a fan's fire. By the damage type's namespace, Create's
-           and its addons' ("create..."): Create is not a dependency */
-        if (s.typeHolder().unwrapKey().map(k -> k.location().getNamespace().startsWith("create")).orElse(false)) return true;
+           and its addons' ("create...", and the addons named otherwise: Power Grid's rotors, live wires and overloaded
+           machines, TFMG's blast furnace and acid, Garnished's freezing fans and mulch, Electro Energetics' wires; Shane,
+           2026-11-28: no machine hurts a drekki, crushing wheels and a saw turned up included). Create is not a dependency */
+        if (s.typeHolder().unwrapKey().map(k -> machine(k.location().getNamespace())).orElse(false)) return true;
         /* nor any mob that is not hostile (the red health bar's rule, Enemy): a village's guard or iron golem, a wolf */
         if (s.getEntity() instanceof net.minecraft.world.entity.LivingEntity a && !(a instanceof net.minecraft.world.entity.player.Player) && !(a instanceof net.minecraft.world.entity.monster.Enemy)) return true;
         /* it never suffocates, under water or with its head in a block (Shane, 2026-11-23) */
@@ -742,6 +754,11 @@ public class DrekkiEntity extends PathfinderMob implements net.minecraft.world.e
         if (isPassenger() && s.is(net.minecraft.world.damagesource.DamageTypes.IN_WALL)) return true;
         return super.isInvulnerableTo(s) || stage() == 1 && !byPlayer(s) && !s.is(net.minecraft.tags.DamageTypeTags.BYPASSES_INVULNERABILITY);
     }
+
+    private static final java.util.Set<String> MACHINE_MODS = java.util.Set.of("powergrid", "tfmg", "garnished", "electroenergetics");
+
+    /** a Create machine's damage type namespace: Create's own and its addons' */
+    public static boolean machine(String namespace) { return namespace.startsWith("create") || MACHINE_MODS.contains(namespace); }
 
     private static boolean byPlayer(net.minecraft.world.damagesource.DamageSource s) {
         return s.getEntity() instanceof net.minecraft.world.entity.player.Player || s.getDirectEntity() instanceof net.minecraft.world.entity.player.Player;

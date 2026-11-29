@@ -42,9 +42,13 @@ public final class Mentors {
         return m != null && m.id.equals(e.id);
     }
 
-    /** time passes for this drekki at home: it is checked in (or the mentor) at a hatchery that has a mentor */
+    /** time passes for this drekki under a mentor: checked in (or the mentor) at a hatchery that has one, or away at a
+     *  job (Create, MineColonies) from that hatchery, its base (Shane, 2026-11-28: a player who wants a working drekki
+     *  left out keeps it at another hatchery) */
     public static boolean timePasses(MinecraftServer server, Entry e) {
-        return e != null && e.where == Where.HOME && e.home != null && of(server, e.home) != null;
+        if (e == null) return false;
+        if (e.where == Where.HOME) return e.home != null && of(server, e.home) != null;
+        return e.where == Where.WORK && e.base != null && of(server, e.base) != null;
     }
 
     /** why this drekki cannot mentor at this hatchery (a message key), or null */

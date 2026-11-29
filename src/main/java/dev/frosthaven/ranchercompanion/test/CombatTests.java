@@ -394,4 +394,23 @@ public final class CombatTests {
             t.succeed();
         });
     }
+
+    /** no machine hurts a Mature drekki: Create's damage types (crushing wheels, a saw, a drill, a train) and its addons'
+     *  named otherwise (Power Grid, TFMG, Garnished, Electro Energetics); a cactus still does (Shane, 2026-11-28). The
+     *  types are stand-alone holders: Create is not loaded in the tests */
+    @GameTest(template = "floor", timeoutTicks = 100)
+    public static void noMachineHurtsADrekki(GameTestHelper t) {
+        ServerPlayer p = LifeTests.player(t);
+        DrekkiEntity d = out(t, p, 3, Diet.RAW, Life.Stance.PASSIVE);
+        var owner = t.getLevel().registryAccess().registryOrThrow(net.minecraft.core.registries.Registries.DAMAGE_TYPE).holderOwner();
+        for (String id : new String[]{"create:crush", "create:mechanical_saw", "create:mechanical_drill", "create:run_over", "create:mechanical_roller",
+                "create:fan_fire", "createaddition:barbed_wire", "create_enchantment_industry:grind", "powergrid:spinning_rotor",
+                "powergrid:live_wire_cutting", "tfmg:blast_furnace", "garnished:fan_freezing", "electroenergetics:electrocution"}) {
+            var key = net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.DAMAGE_TYPE, net.minecraft.resources.ResourceLocation.parse(id));
+            var src = new net.minecraft.world.damagesource.DamageSource(net.minecraft.core.Holder.Reference.createStandAlone(owner, key));
+            t.assertTrue(d.isInvulnerableTo(src), id + " hurts a drekki");
+        }
+        t.assertFalse(d.isInvulnerableTo(t.getLevel().damageSources().cactus()), "a cactus still does");
+        t.succeed();
+    }
 }

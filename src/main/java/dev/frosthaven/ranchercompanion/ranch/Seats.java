@@ -31,6 +31,8 @@ public interface Seats {
         return net.minecraft.network.chat.Component.translatable(switch (role) {
             case CONDUCTOR -> "role.rancher_companion.conductor";
             case STOCK_KEEPER -> "role.rancher_companion.stock_keeper";
+            case ColonyRules.GUARD -> "role.rancher_companion.colony_guard";
+            case ColonyRules.COURIER -> "role.rancher_companion.colony_courier";
             default -> "screen.rancher_companion.where.employed";
         });
     }

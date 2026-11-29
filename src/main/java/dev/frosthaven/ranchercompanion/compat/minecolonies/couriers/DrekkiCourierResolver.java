@@ -67,12 +67,12 @@ public abstract class DrekkiCourierResolver<R extends IRequestable> implements I
         CourierWork.cancelled(request.getId());
     }
 
-    /** as MineColonies' couriers: nearer and a shorter queue fit better */
+    /** an idle drekki courier takes the next request first (0, below MineColonies' couriers' lowest, 1); each request in
+     *  its queue weighs 3, so a busy one leaves the next to the citizens and the work is shared. The same score as the
+     *  citizens' (distance and queue) tied with theirs, and a tie went to theirs, registered first: Finn stood idle at
+     *  Terra Novus' warehouse (2026-11-28) */
     @Override
-    public int getSuitabilityMetric(IRequestManager manager, IRequest<? extends R> request) {
-        BlockPos to = request.getRequester().getLocation().getInDimensionLocation();
-        return (int) Math.max(1, Math.sqrt(to.distSqr(warehouse())) / 10) + queue.size();
-    }
+    public int getSuitabilityMetric(IRequestManager manager, IRequest<? extends R> request) { return queue.size() * 3; }
 
     @Override public void onRequestedRequestComplete(IRequestManager manager, IRequest<?> request) {}
     @Override public void onRequestedRequestCancelled(IRequestManager manager, IRequest<?> request) {}

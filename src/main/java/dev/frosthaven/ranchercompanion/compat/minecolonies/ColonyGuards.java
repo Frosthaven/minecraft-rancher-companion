@@ -194,7 +194,7 @@ final class ColonyGuards {
 
     /** the next patrol point: the hut's manual points in order (MineColonies' own cycle; drekki move it only in a hut
      *  with no citizen guard, so they never pull citizens along), else a building of the colony or a spot of loaded ground
-     *  within the hut's patrol range */
+     *  inside the colony's land, within the hut's patrol range */
     static BlockPos nextPatrol(DrekkiEntity d, IGuardBuilding g, IBuilding b, ServerLevel l) {
         BlockPos hut = b.getPosition();
         if (g != null && g.shallPatrolManually() && !g.requiresManualTarget()) {
@@ -211,13 +211,26 @@ final class ColonyGuards {
             java.util.Collections.shuffle(all, new java.util.Random(d.getRandom().nextLong()));
             for (BlockPos p : all) if (p.distSqr(hut) <= (double) range * range && l.isPositionEntityTicking(p)) return p;
         }
-        for (int i = 0; i < 8; i++) {
+        /* open ground only inside the colony's claimed land: the patrol range reaches past the border, and a guard out
+           there walked into a neighbour's base (Pom Pom, 2026-11-28) */
+        for (int i = 0; i < 24; i++) {
             int x = hut.getX() + d.getRandom().nextInt(range * 2 + 1) - range, z = hut.getZ() + d.getRandom().nextInt(range * 2 + 1) - range;
             BlockPos p = new BlockPos(x, 0, z);
-            if (!l.isPositionEntityTicking(p)) continue;
-            return l.getHeightmapPos(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, p);
+            if (!l.isPositionEntityTicking(p) || !b.getColony().isCoordInColony(l, p)) continue;
+            BlockPos top = l.getHeightmapPos(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, p);
+            if (dryGround(l, top)) return top;
         }
         return hut;
+    }
+
+    /** dry ground to stand on, as MineColonies' own random patrol spots are (its path job wants walkable land): a solid
+     *  top underfoot, no water or lava at the spot or under it, and room above. A column's height over a lake is the
+     *  water's surface: a guard was sent swimming (Pom Pom, 2026-11-28) */
+    static boolean dryGround(ServerLevel l, BlockPos at) {
+        BlockPos below = at.below();
+        if (!l.getFluidState(at).isEmpty() || !l.getFluidState(below).isEmpty()) return false;
+        if (!l.getBlockState(below).isFaceSturdy(l, below, net.minecraft.core.Direction.UP)) return false;
+        return l.getBlockState(at).getCollisionShape(l, at).isEmpty() && l.getBlockState(at.above()).getCollisionShape(l, at.above()).isEmpty();
     }
 
     /** a spot no farther from the hut than its patrol range, in loaded ground (else the hut) */

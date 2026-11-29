@@ -108,6 +108,7 @@ public final class ColonyJobTests {
         var c = ColonyTestKit.colony(l, t.absolutePos(new BlockPos(1, 1, 1)), p);
         BlockPos hutPos = t.absolutePos(HUT);
         var hut = warehouse ? ColonyTestKit.warehouse(l, c, hutPos, 1) : ColonyTestKit.guardTower(l, c, hutPos, 1);
+        if (warehouse) ColonyTestKit.satchel(d);  /* a courier carries in its bag */
         for (int i = 0; i < built - 2; i++) ColonyTestKit.home(l, c, t.absolutePos(HOMES[i]), 1);
         return new Colony(c, hut, hutPos, d, p);
     }
@@ -284,7 +285,7 @@ public final class ColonyJobTests {
         t.assertTrue(ColonyTestKit.queueAfterReload(k.hut(), t.getLevel().registryAccess()) == 1, "the queued request survives a save and load");
         t.succeedWhen(() -> {
             t.assertTrue(ColonyTestKit.count(home, net.minecraft.world.item.Items.BREAD) == 8, "the home has the bread (" + ColonyTestKit.count(home, net.minecraft.world.item.Items.BREAD) + "), request " + ColonyTestKit.state(k.c(), token));
-            t.assertTrue(entry(t, k.d()).cargo.isEmpty(), "nothing left in its load");
+            t.assertTrue(ColonyTestKit.inBag(k.d(), net.minecraft.world.item.Items.BREAD) == 0, "nothing left in its bag");
             t.assertTrue(ColonyTestKit.queued(k.hut()) == 0, "the queue is empty");
             done(t, k);
         });
@@ -401,23 +402,37 @@ public final class ColonyJobTests {
         } finally { done(t, k); }
     }
 
-    /** a courier that dies with a load: the load goes into the warehouse, not lost with it */
-    @GameTest(template = "floor", timeoutTicks = 200, batch = "colony_death")
-    public static void aCourierThatDiesLeavesItsLoadInTheWarehouse(GameTestHelper t) {
+    /** a courier carries in its bag: none, or one with things in it, is refused; dismissed, its load stays in the bag */
+    @GameTest(template = "floor", timeoutTicks = 200, batch = "colony_bag")
+    public static void aCourierNeedsAnEmptyBagAndKeepsItsLoad(GameTestHelper t) {
         if (skip(t)) return;
-        Colony k = colony(t, "Death", Astral.SOLAR, 3, true, 5);
+        Colony k = colony(t, "Bag", Astral.SOLAR, 3, true, 5);
         try {
-            ColonyTestKit.night(k.d());  /* asleep: it does not empty its load by itself first */
+            Roster.Entry e = entry(t, k.d());
+            k.d().setAccessory(net.minecraft.world.item.ItemStack.EMPTY);
             ColonyTestKit.hire(k.p(), k.hutPos(), k.d());
+            t.assertTrue(e.where == Roster.Where.OUT, "no bag: no hire");
+            ColonyTestKit.satchel(k.d());
+            ColonyTestKit.load(k.d(), new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.APPLE, 2));
+            ColonyTestKit.hire(k.p(), k.hutPos(), k.d());
+            t.assertTrue(e.where == Roster.Where.OUT, "a bag with things in it: no hire");
+            ColonyTestKit.satchel(k.d());  /* a fresh, empty one */
+            ColonyTestKit.night(k.d());
+            ColonyTestKit.hire(k.p(), k.hutPos(), k.d());
+            t.assertTrue(e.where == Roster.Where.WORK, "an empty bag: hired");
             ColonyTestKit.load(k.d(), new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.BREAD, 3));
-            k.d().kill();
-            t.assertTrue(ColonyTestKit.count(k.hut(), net.minecraft.world.item.Items.BREAD) == 3, "the bread is in the warehouse (" + ColonyTestKit.count(k.hut(), net.minecraft.world.item.Items.BREAD) + ")");
+            ColonyTestKit.dismiss(k.p(), k.hutPos(), e.id);
+            t.assertTrue(e.where == Roster.Where.HOME, "dismissed: home");
+            var tag = e.save.getCompound("Accessory");
+            var bag = net.minecraft.world.item.ItemStack.parseOptional(t.getLevel().registryAccess(), tag);
+            var h = dev.frosthaven.ranchercompanion.item.Dyeing.storage(bag);
+            int bread = 0;
+            for (int i = 0; h != null && i < h.getSlots(); i++) if (h.getStackInSlot(i).is(net.minecraft.world.item.Items.BREAD)) bread += h.getStackInSlot(i).getCount();
+            t.assertTrue(bread == 3, "its bread stays in its bag (" + bread + ")");
             t.succeed();
         } finally { done(t, k); }
     }
 
-    /** a warehouse built before this mod's couriers: the first courier hired there adds our two services to it, leaving
-     *  its own services in place, and deliveries then run through the drekki */
     @GameTest(template = "floor", timeoutTicks = 900, batch = "colony_old_warehouse")
     public static void anOlderWarehouseTakesTheServicesGently(GameTestHelper t) {
         if (skip(t)) return;
@@ -433,6 +448,48 @@ public final class ColonyJobTests {
         Object token = ColonyTestKit.deliver(k.c(), k.hut(), home, new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.BREAD, 5));
         t.succeedWhen(() -> {
             t.assertTrue(ColonyTestKit.count(home, net.minecraft.world.item.Items.BREAD) == 5, "delivered (" + ColonyTestKit.state(k.c(), token) + ")");
+            done(t, k);
+        });
+    }
+
+    /** automatic patrol spots are dry ground inside the colony (Pom Pom was sent swimming and into a neighbour's base) */
+    @GameTest(template = "floor", timeoutTicks = 200, batch = "colony_patrol")
+    public static void patrolSpotsAreDryGroundInTheColony(GameTestHelper t) {
+        if (skip(t)) return;
+        Colony k = colony(t, "Patrol", Astral.LUNAR, 3, false, 5);
+        try {
+            /* a wide pool around the colony (the floor's own spots aside): most of its land is water */
+            for (int x = -30; x <= 42; x++) for (int z = -30; z <= 42; z++)
+                if (x < 0 || x > 12 || z < 0 || z > 12) t.setBlock(new BlockPos(x, 0, z), net.minecraft.world.level.block.Blocks.WATER);
+            ColonyTestKit.hire(k.p(), k.hutPos(), k.d());
+            String bad = ColonyTestKit.badPatrolSpots(k.d(), k.c(), k.hut(), 200);
+            t.assertTrue(bad.isEmpty(), "every patrol spot dry and in the colony: " + bad);
+            t.succeed();
+        } finally { done(t, k); }
+    }
+
+    /** the Drekki Companions happiness line: 1.1 for one drekki at work; citizens pet a due drekki; a hired drekki's name
+     *  always shows (its bloodline unnamed) and only on hover again once dismissed (Shane, 2026-11-28) */
+    @GameTest(template = "floor", timeoutTicks = 600, batch = "colony_citizens")
+    public static void citizensPetDrekkiAndAreHappierWithThem(GameTestHelper t) {
+        if (skip(t)) return;
+        t.getLevel().setDayTime(1000);
+        Colony k = colony(t, "Citizens", Astral.LUNAR, 3, false, 5);
+        k.d().setCustomName(null);
+        t.assertFalse(k.d().shouldShowName(), "out with its owner: the name only on hover");
+        ColonyTestKit.hire(k.p(), k.hutPos(), k.d());
+        t.assertTrue(k.d().shouldShowName() && k.d().getName().getString().equals(dev.frosthaven.ranchercompanion.look.Lineage.of(k.d().line()).name()),
+            "at work: its name always shows, its bloodline when unnamed (" + k.d().getName().getString() + ")");
+        Object citizen = ColonyTestKit.citizen(k.c(), t.getLevel(), k.d().blockPosition().offset(1, 0, 0));
+        ColonyTestKit.sweepNow(t.getLevel().getServer());
+        double v = ColonyTestKit.drekkiHappiness(citizen);
+        t.assertTrue(Math.abs(v - ColonyTestKit.expectedHappiness(1)) < 1e-6, "one drekki at work: Drekki Companions " + ColonyTestKit.expectedHappiness(1) + " (" + v + ")");
+        long before = k.d().life.petUntil;
+        ColonyTestKit.petDue(k.d());
+        t.succeedWhen(() -> {
+            t.assertTrue(k.d().life.petUntil > before, "a citizen pets it (Recently pet)");
+            Roster.Entry e = entry(t, k.d());
+            ColonyTestKit.dismiss(k.p(), k.hutPos(), e.id);
             done(t, k);
         });
     }

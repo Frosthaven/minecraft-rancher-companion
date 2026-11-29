@@ -53,7 +53,7 @@ public final class RancherCompanionClient {
         dev.frosthaven.ranchercompanion.net.DrekkiNet.onView = dev.frosthaven.ranchercompanion.client.screen.HatcheryScreen::show;
         dev.frosthaven.ranchercompanion.net.DrekkiNet.onSites = dev.frosthaven.ranchercompanion.client.screen.HatcheryScreen::showSites;
         /* MineColonies: the Drekki button on its town hall's pages (spec, MineColonies jobs: Town hall) */
-        if (net.neoforged.fml.ModList.get().isLoaded("minecolonies")) dev.frosthaven.ranchercompanion.compat.minecolonies.client.TownHallButton.register();
+        if (net.neoforged.fml.ModList.get().isLoaded("minecolonies")) dev.frosthaven.ranchercompanion.compat.minecolonies.client.TownHallDrekki.register();
         NeoForge.EVENT_BUS.addListener(ClientTickEvent.Post.class, DrekkiAudio::tick);
         DrekkiDebug.register();
         NeoForge.EVENT_BUS.addListener(ClientTickEvent.Post.class, ShowcaseClient::tick);

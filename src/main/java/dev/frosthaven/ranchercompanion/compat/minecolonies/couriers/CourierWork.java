@@ -44,7 +44,8 @@ import net.neoforged.neoforge.items.ItemHandlerHelper;
  * <li>Pickup: takes from the hut what the hut does not keep (MineColonies' own buildingRequiresCertainAmountOfItem),
  *     RESOLVED, and empties its load into the warehouse.</li>
  * </ul>
- * It carries 9 stacks (a Fledgling) or 18 (a Mature). Its load lives in the roster (Entry.cargo), never on the entity.
+ * It carries in the satchel or saddlebag it wears (Shane, 2026-11-28): its load is the bag's contents, which its owner can
+ * open, and which stay in the bag when it is hired or dismissed. Without a bag it takes no requests.
  * At night it finishes the task in hand, empties its load and sleeps on the nearest free Straw Bedding within 50 blocks
  * of the warehouse inside the colony and outside any hatchery's pen, else by the warehouse. A task it cannot finish in
  * 5 minutes goes back to the queue.
@@ -94,7 +95,7 @@ public final class CourierWork {
         long now = server.getTickCount();
         int n = 0;
         for (Entry e : Ranch.roster(server).inColony(c.getID(), c.getDimension()))
-            if (e.role == ColonyRules.COURIER && e.post.pos().equals(warehouse) && Ranch.liveOf(e.id) != null
+            if (e.role == ColonyRules.COURIER && e.post.pos().equals(warehouse) && Ranch.liveOf(e.id) != null && Ranch.liveOf(e.id).bagStorage() != null
                 && now - SEEN.getOrDefault(e.id, Long.MIN_VALUE / 2) < 1200 && STUCK.getOrDefault(e.id, 0) < 30) n++;
         return n;
     }
@@ -163,8 +164,7 @@ public final class CourierWork {
         return l.isLoaded(p) ? l.getCapability(Capabilities.ItemHandler.BLOCK, p, null) : null;
     }
 
-    private static int capacity(DrekkiEntity d) { return d.stage() >= 3 ? 18 : 9; }
-
+    /** the old 0.9.2 load on the record (before couriers carried in their bags) */
     static List<ItemStack> cargo(DrekkiEntity d, Entry e) {
         List<ItemStack> l = new ArrayList<>();
         for (Tag t : e.cargo) ItemStack.parse(d.registryAccess(), t).ifPresent(l::add);
@@ -188,6 +188,40 @@ public final class CourierWork {
         return rest;
     }
 
+    public static boolean empty(IItemHandler bag) {
+        for (int i = 0; i < bag.getSlots(); i++) if (!bag.getStackInSlot(i).isEmpty()) return false;
+        return true;
+    }
+
+    /** from a slot into the bag, at most this many and only what the bag takes; what was moved */
+    static ItemStack intoBag(IItemHandler from, int slot, int amount, IItemHandler bag) {
+        ItemStack peek = from.extractItem(slot, amount, true);
+        if (peek.isEmpty()) return ItemStack.EMPTY;
+        int fits = peek.getCount() - ItemHandlerHelper.insertItemStacked(bag, peek.copy(), true).getCount();
+        if (fits <= 0) return ItemStack.EMPTY;
+        ItemStack out = from.extractItem(slot, fits, false);
+        ItemStack back = ItemHandlerHelper.insertItemStacked(bag, out.copy(), false);
+        if (!back.isEmpty()) ItemHandlerHelper.insertItemStacked(from, back, false);  /* never lost */
+        return out;
+    }
+
+    /** from the bag into a handler: these stacks, as much as it takes, at most {@code max} items; how many moved */
+    static int outOfBag(IItemHandler bag, IItemHandler to, java.util.function.Predicate<ItemStack> which, int max) {
+        int moved = 0;
+        for (int i = 0; i < bag.getSlots() && moved < max; i++) {
+            ItemStack in = bag.getStackInSlot(i);
+            if (in.isEmpty() || !which.test(in)) continue;
+            ItemStack peek = bag.extractItem(i, Math.min(in.getCount(), max - moved), true);
+            int fits = peek.getCount() - ItemHandlerHelper.insertItemStacked(to, peek.copy(), true).getCount();
+            if (fits <= 0) continue;
+            ItemStack out = bag.extractItem(i, fits, false);
+            ItemStack back = ItemHandlerHelper.insertItemStacked(to, out, false);
+            if (!back.isEmpty()) ItemHandlerHelper.insertItemStacked(bag, back, false);
+            moved += fits - back.getCount();
+        }
+        return moved;
+    }
+
     private static void finish(IColony c, IBuilding warehouse, Task t, RequestState state) {
         for (var r : resolvers(warehouse)) r.queue.remove(t.token);
         try { c.getRequestManager().updateRequestState(t.token, state); } catch (IllegalArgumentException ignored) {}
@@ -197,22 +231,26 @@ public final class CourierWork {
 
     public static void work(DrekkiEntity d, Entry e, IColony c, IBuilding warehouse) {
         ServerLevel l = (ServerLevel) d.level();
-        SEEN.put(e.id, (long) l.getServer().getTickCount());
         BlockPos home = warehouse.getPosition();
+        IItemHandler bag = d.bagStorage();
+        /* a load from 0.9.2 (on the record): into the warehouse first */
+        if (!e.cargo.isEmpty()) { emptyCargo(d, e, warehouse); return; }
+        /* it carries in its bag (Shane, 2026-11-28): without one it waits by the warehouse and takes no requests */
+        if (bag == null) { TASKS.remove(e.id); status.accept(e.id, "colony.status.no_bag"); walk.go(d, home, 6, 1.0); return; }
+        SEEN.put(e.id, (long) l.getServer().getTickCount());
         Task t = TASKS.get(e.id);
         if (t != null && l.getGameTime() - t.since > TASK_LIMIT) { TASKS.remove(e.id); t = null; }  /* stays in the queue for another try */
         boolean night = l.isNight() || NIGHT_FOR_TESTS.contains(e.id);
-        if (t == null && !e.cargo.isEmpty()) { emptyAt(d, e, warehouse); return; }
+        if (t == null && !empty(bag)) { emptyAt(d, e, warehouse, bag); return; }
         if (t == null && night) { sleep(d, e, c, home, l); return; }
         if (d.isSleepingLoop()) { d.setSleepingLoop(false); Beds.release(d); BEDS.remove(e.id); }
         if (t == null) t = pick(d, e, c, warehouse, l);
         if (t == null) { status.accept(e.id, "colony.status.waiting"); walk.go(d, home, 6, 1.0); return; }
         IRequest<?> r = request(c.getRequestManager(), t.token);
         if (r == null || r.getState() != RequestState.IN_PROGRESS && r.getState() != RequestState.ASSIGNED) { TASKS.remove(e.id); return; }
-        if (t.pickup) pickup(d, e, c, warehouse, t, l);
-        else deliver(d, e, c, warehouse, t, l);
+        if (t.pickup) pickup(d, e, c, warehouse, t, l, bag);
+        else deliver(d, e, c, warehouse, t, l, bag);
     }
-
     /** the queue's best request no other drekki has: MineColonies' priority first, then nearer, then older */
     private static Task pick(DrekkiEntity d, Entry e, IColony c, IBuilding warehouse, ServerLevel l) {
         /* a claim counts only while its drekki is loaded: one that unloaded mid-task (its chunk, a restart) leaves the request
@@ -246,27 +284,20 @@ public final class CourierWork {
         return best;
     }
 
-    private static void deliver(DrekkiEntity d, Entry e, IColony c, IBuilding warehouse, Task t, ServerLevel l) {
+    private static void deliver(DrekkiEntity d, Entry e, IColony c, IBuilding warehouse, Task t, ServerLevel l, IItemHandler bag) {
         if (t.leg == 0) {
             status.accept(e.id, "colony.status.fetching");
             if (d.blockPosition().distSqr(t.start) > REACH * REACH) { walk.go(d, t.start, REACH - 1, 1.0); return; }
-            List<ItemStack> load = cargo(d, e);
-            int room = capacity(d) - load.size(), want = t.want.getCount();
-            ItemStack got = ItemStack.EMPTY;
+            int want = t.want.getCount(), got = 0;
             for (IItemHandler h : new IItemHandler[]{handlerAt(l, t.start), warehouse.getItemHandlerCap()}) {
-                if (h == null || want <= 0 || room <= 0) continue;
-                for (int i = 0; i < h.getSlots() && want > 0; i++) {
-                    ItemStack in = h.getStackInSlot(i);
-                    if (!ItemStack.isSameItemSameComponents(in, t.want)) continue;
-                    ItemStack out = h.extractItem(i, Math.min(want, in.getMaxStackSize()), false);
-                    if (out.isEmpty()) continue;
-                    want -= out.getCount();
-                    if (got.isEmpty()) got = out; else got.grow(out.getCount());
-                }
+                if (h == null) continue;
+                for (int i = 0; i < h.getSlots() && got < want; i++)
+                    if (ItemStack.isSameItemSameComponents(h.getStackInSlot(i), t.want)) got += intoBag(h, i, want - got, bag).getCount();
             }
-            if (got.isEmpty()) { finish(c, warehouse, t, RequestState.FAILED); TASKS.remove(e.id); return; }  /* nothing there to bring */
-            load.add(got);
-            setCargo(d, e, load);
+            if (got == 0) {  /* nothing there, or no room in its bag: as MineColonies' courier, the request fails back */
+                finish(c, warehouse, t, RequestState.FAILED); TASKS.remove(e.id); return;
+            }
+            Ranch.touch(d);
             t.leg = 1;
             return;
         }
@@ -274,45 +305,49 @@ public final class CourierWork {
         if (d.blockPosition().distSqr(t.target) > REACH * REACH) { walk.go(d, t.target, REACH - 1, 1.0); return; }
         IBuilding hut = c.getServerBuildingManager().getBuilding(t.target);
         IItemHandler h = hut != null ? hut.getItemHandlerCap() : handlerAt(l, t.target);
-        List<ItemStack> load = cargo(d, e), mine = new ArrayList<>(), others = new ArrayList<>();
-        for (ItemStack s : load) (ItemStack.isSameItemSameComponents(s, t.want) ? mine : others).add(s);
-        others.addAll(putInto(h, mine));
-        setCargo(d, e, others);
-        finish(c, warehouse, t, RequestState.RESOLVED);  /* as MineColonies' couriers: resolved, a full hut's rest goes back */
+        if (h != null) outOfBag(bag, h, s -> ItemStack.isSameItemSameComponents(s, t.want), t.want.getCount());
+        Ranch.touch(d);
+        finish(c, warehouse, t, RequestState.RESOLVED);  /* as MineColonies' couriers: resolved; a full hut's rest goes back */
         TASKS.remove(e.id);
     }
 
-    private static void pickup(DrekkiEntity d, Entry e, IColony c, IBuilding warehouse, Task t, ServerLevel l) {
+    private static void pickup(DrekkiEntity d, Entry e, IColony c, IBuilding warehouse, Task t, ServerLevel l, IItemHandler bag) {
         status.accept(e.id, "colony.status.picking_up");
         IBuilding hut = c.getServerBuildingManager().getBuilding(t.target);
         if (hut == null) { finish(c, warehouse, t, RequestState.FAILED); TASKS.remove(e.id); return; }
         if (d.blockPosition().distSqr(t.target) > REACH * REACH) { walk.go(d, t.target, REACH - 1, 1.0); return; }
         IItemHandler h = hut.getItemHandlerCap();
-        List<ItemStack> load = cargo(d, e);
         List<ItemStorage> kept = new ArrayList<>();
-        if (h != null) for (int i = 0; i < h.getSlots() && load.size() < capacity(d); i++) {
+        if (h != null) for (int i = 0; i < h.getSlots(); i++) {
             ItemStack in = h.getStackInSlot(i);
             if (in.isEmpty()) continue;
             int take = hut.buildingRequiresCertainAmountOfItem(in, kept, false);
-            if (take <= 0) continue;
-            ItemStack out = h.extractItem(i, take, false);
-            if (!out.isEmpty()) load.add(out);
+            if (take > 0) intoBag(h, i, take, bag);  /* as much as its bag takes */
         }
         hut.markDirty();
-        setCargo(d, e, load);
+        Ranch.touch(d);
         finish(c, warehouse, t, RequestState.RESOLVED);
         TASKS.remove(e.id);
     }
 
-    /** walks to the warehouse and puts its load in; what does not fit stays with it */
-    static void emptyAt(DrekkiEntity d, Entry e, IBuilding warehouse) {
+    /** walks to the warehouse and empties its bag into it; what does not fit stays in the bag */
+    static void emptyAt(DrekkiEntity d, Entry e, IBuilding warehouse, IItemHandler bag) {
         status.accept(e.id, "colony.status.returning");
         BlockPos home = warehouse.getPosition();
         if (d.blockPosition().distSqr(home) > REACH * REACH) { walk.go(d, home, REACH - 1, 1.0); return; }
-        List<ItemStack> rest = putInto(warehouse.getItemHandlerCap(), cargo(d, e));
-        setCargo(d, e, rest);
-        if (rest.isEmpty()) STUCK.remove(e.id);
+        IItemHandler w = warehouse.getItemHandlerCap();
+        if (w != null) outOfBag(bag, w, s -> true, Integer.MAX_VALUE);
+        Ranch.touch(d);
+        if (empty(bag)) STUCK.remove(e.id);
         else { STUCK.merge(e.id, 1, Integer::sum); status.accept(e.id, "colony.status.warehouse_full"); }
+    }
+
+    /** a 0.9.2 load on the record: walked to the warehouse and put in */
+    static void emptyCargo(DrekkiEntity d, Entry e, IBuilding warehouse) {
+        status.accept(e.id, "colony.status.returning");
+        BlockPos home = warehouse.getPosition();
+        if (d.blockPosition().distSqr(home) > REACH * REACH) { walk.go(d, home, REACH - 1, 1.0); return; }
+        setCargo(d, e, putInto(warehouse.getItemHandlerCap(), cargo(d, e)));
     }
 
     /** a bed for the night by the warehouse: free Straw Bedding within 50 blocks, inside the colony, not in a pen */

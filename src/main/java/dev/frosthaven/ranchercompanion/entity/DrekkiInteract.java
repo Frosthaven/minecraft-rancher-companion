@@ -150,7 +150,7 @@ public final class DrekkiInteract {
     }
 
     /** a happy sound, hearts and a short lean-in; Recently pet starts over each time (spec, Mood) */
-    private static void pet(DrekkiEntity d) {
+    public static void pet(DrekkiEntity d) {
         dev.frosthaven.ranchercompanion.life.Vitals.pet(d);
         if (d.petTicks() > 0) return;
         d.pet();

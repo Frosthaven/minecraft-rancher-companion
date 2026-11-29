@@ -106,10 +106,20 @@ public final class ColonyTestKit {
         return sb + "built " + built(c);
     }
 
-    /** a load put on a courier's record (as one it fetched) */
+    /** a satchel on it (a courier carries in its bag) */
+    public static void satchel(DrekkiEntity d) { d.setAccessory(new net.minecraft.world.item.ItemStack(dev.frosthaven.ranchercompanion.item.DrekkiItems.BAGS.get(0).get())); }
+
+    /** items in its bag (as a load it fetched, or a player's) */
     public static void load(DrekkiEntity d, net.minecraft.world.item.ItemStack s) {
-        var e = dev.frosthaven.ranchercompanion.ranch.Ranch.roster(d.getServer()).get(d.drekkiId());
-        e.cargo.add(s.save(d.registryAccess(), new net.minecraft.nbt.CompoundTag()));
+        net.neoforged.neoforge.items.ItemHandlerHelper.insertItemStacked(d.bagStorage(), s, false);
+    }
+
+    /** how many of an item its bag holds */
+    public static int inBag(DrekkiEntity d, net.minecraft.world.item.Item item) {
+        var b = d.bagStorage();
+        int n = 0;
+        if (b != null) for (int i = 0; i < b.getSlots(); i++) if (b.getStackInSlot(i).is(item)) n += b.getStackInSlot(i).getCount();
+        return n;
     }
 
     /** a warehouse as one built before this mod: our services taken off it */
@@ -126,6 +136,40 @@ public final class ColonyTestKit {
     }
 
     public static int allServices(Object warehouse) { return ((IBuilding) warehouse).getResolvers().size(); }
+
+    /** n automatic patrol spots of this guard tower (a drekki's, MineColonies' settings): any that is not dry ground in
+     *  the colony, as text; empty when all are */
+    public static String badPatrolSpots(DrekkiEntity d, IColony c, Object tower, int n) {
+        var b = (IBuilding) tower;
+        var g = b instanceof com.minecolonies.api.colony.buildings.IGuardBuilding gb ? gb : null;
+        var l = (ServerLevel) d.level();
+        StringBuilder bad = new StringBuilder();
+        for (int i = 0; i < n; i++) {
+            BlockPos p = ColonyGuards.nextPatrol(d, g, b, l);
+            if (p.equals(b.getPosition())) continue;
+            boolean building = c.getServerBuildingManager().getBuildings().containsKey(p);
+            if (!building && (!c.isCoordInColony(l, p) || !ColonyGuards.dryGround(l, p))) bad.append(p.toShortString()).append(c.isCoordInColony(l, p) ? " wet; " : " outside; ");
+        }
+        return bad.toString();
+    }
+
+    /** a citizen of the colony, spawned at this spot */
+    public static Object citizen(IColony c, ServerLevel l, BlockPos at) {
+        var data = c.getCitizenManager().createAndRegisterCivilianData();
+        return c.getCitizenManager().spawnOrCreateCitizen(data, l, at);
+    }
+
+    /** the Drekki Companions value on a citizen's happiness, or -1 */
+    public static double drekkiHappiness(Object citizen) {
+        var data = (com.minecolonies.api.colony.ICitizenData) citizen;
+        var m = data.getCitizenHappinessHandler().getModifier(ColonyJobs.HAPPINESS);
+        return m == null ? -1 : m.getFactor(data);
+    }
+
+    public static double expectedHappiness(int drekki) { return ColonyJobs.happinessValue(drekki); }
+
+    /** its citizen pet due now */
+    public static void petDue(DrekkiEntity d) { ColonyJobs.NEXT_PET.put(d.drekkiId(), d.level().getGameTime() - 1); }
 
     public static void sweepNow(net.minecraft.server.MinecraftServer s) { ColonyJobs.sweep(s, 0); }
     public static boolean on() { return ColonyCompat.DREKKI != null; }

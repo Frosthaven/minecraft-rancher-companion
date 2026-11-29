@@ -26,7 +26,15 @@ public final class DrekkiMap implements IClientPlugin {
     public void initialize(IClientAPI jm) {
         api = jm;
         dev.frosthaven.ranchercompanion.net.DrekkiNet.onDeathMark = DrekkiMap::mark;
+        /* each drekki's own face on the map, in its bloodline's colors (the skin's crop was too small to read) */
+        journeymap.api.v2.common.event.ClientEventRegistry.ENTITY_RADAR_UPDATE_EVENT.subscribe(RancherCompanion.ID, e -> {
+            var ent = e.getWrappedEntity().getEntityRef().get();
+            if (ent instanceof dev.frosthaven.ranchercompanion.entity.DrekkiEntity d) { e.getWrappedEntity().setEntityIconLocation(DrekkiIcons.of(d)); facesSet++; }
+        });
     }
+
+    /** faces handed to JourneyMap's radar (the self-test checks it is called) */
+    public static int facesSet;
 
     public static void mark(DeathMark m) {
         if (api == null) return;

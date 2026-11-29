@@ -70,14 +70,14 @@ public final class MentorTests {
         /* a mentor stays: no check out, no transfer */
         Ranch.act(p, h, Ranch.Action.CHECK_OUT, entry(t, mentor).id);
         t.assertTrue(entry(t, mentor).where == Roster.Where.HOME, "a mentor cannot be checked out");
-        /* an employed drekki of that hatchery does not age */
+        /* away at a job from that hatchery: time passes too (Shane, 2026-11-28) */
         Roster.Entry pe = entry(t, pup);
         Ranch.roster(server).move(pe, Roster.Where.WORK, null);
         pup.bind(p.getUUID(), pe.id, null);
-        t.assertTrue(tick(pup, 100) == 0, "employed: no time passes (age_at_work off), mentor or not");
+        t.assertTrue(tick(pup, 100) > 0, "employed from the mentored hatchery: time passes, slower than travel");
         /* Cancel ends it */
         Mentors.clear(p, here);
-        t.assertTrue(Mentors.of(server, here) == null && tick(mentor, 100) == 0, "cancelled: no mentor, no time passing");
+        t.assertTrue(Mentors.of(server, here) == null && tick(mentor, 100) == 0 && tick(pup, 100) == 0, "cancelled: no mentor, no time passing, home or at work");
         Ranch.roster(server).remove(pe.id);
         Ranch.roster(server).remove(entry(t, mentor).id);
         t.succeed();

@@ -53,9 +53,19 @@ public final class ColonyClientKit {
 
     public static String why() { DrekkiWindow w = tab(); return w == null ? "" : w.whyText(); }
 
-    public static boolean townHallButton() { return TownHallButton.shown(); }
+    /** the town hall's Citizens page, as its bookmark opens it */
+    public static void openCitizensPage() {
+        if (window() instanceof com.minecolonies.core.client.gui.AbstractWindowSkeleton w) {
+            var b = w.findPaneOfTypeByID("citizens", com.ldtteam.blockui.controls.Button.class);
+            if (b != null) w.onButtonClicked(b);
+        }
+    }
 
-    public static void pressTownHallButton() { TownHallButton.press(); }
+    public static boolean citizensPage() { return TownHallDrekki.citizensPage(window()) && TownHallDrekki.installed(); }
 
-    public static int listRows() { return Minecraft.getInstance().screen instanceof DrekkiColonyScreen s ? s.rows() : -1; }
+    public static void toggle(boolean drekki) { TownHallDrekki.show(drekki); }
+
+    public static boolean drekkiShown() { return TownHallDrekki.drekkiShown(); }
+
+    public static int listRows() { return TownHallDrekki.rows(); }
 }

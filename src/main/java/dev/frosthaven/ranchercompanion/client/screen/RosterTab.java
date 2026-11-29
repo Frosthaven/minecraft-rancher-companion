@@ -202,11 +202,17 @@ final class RosterTab {
             s.portrait(g, r, x + 1, y);
             Art.name(g, font, r.name(), x + 22, y + 2, LIST_W - 22 - 26, Art.THREAD);
             g.drawString(font, where(r), x + 22, y + 11, r.breeding() ? HatcheryScreen.BREEDING : r.rest() > 0 ? HatcheryScreen.REST : r.where() == HatcheryView.HERE ? Art.GLOW : Art.DIM, false);
+            /* one that cannot be checked out (at a job, breeding, resting, mentoring): dimmed, its selection too, so it does not
+               read as a valid pick (Shane, 2026-11-28); its pencil and i stay bright and work */
+            if (held(r)) g.fill(x, y, x + LIST_W, y + ROW_H - 1, 0x99170e1b);
             if (s.sites != null) pen(g, r, x + LIST_W - 24, y + 2, mx, my);
             infoButton(g, x + LIST_W - 12, y + 2, mx, my);
         }
         s.knob(g, L + 217, T + LIST_Y, rows.size(), scroll);
     }
+
+    /** a drekki that cannot be checked out from here now */
+    static boolean held(Row r) { return r.where() == HatcheryView.EMPLOYED || r.breeding() || r.rest() > 0 || r.mentoring(); }
 
     /** a row's pencil: bright on an unnamed drekki, so naming one needs no name tag (Shane, 2026-11-28) */
     private void pen(GuiGraphics g, Row r, int x, int y, int mx, int my) {

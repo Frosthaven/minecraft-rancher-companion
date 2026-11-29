@@ -149,6 +149,9 @@ public final class ColonyJobs {
         Hut kind = kind(b);
         String why = ColonyRules.why(ColonyRules.role(kind), d.stage(), d.astral(), d.astral2(), d.ghost());
         if (why != null) return new Object[]{why};
+        /* a courier carries in its bag (Shane, 2026-11-28), and starts with it empty: it empties its bag into the warehouse */
+        if (kind == Hut.WAREHOUSE && d.bagStorage() == null) return new Object[]{"colony.courier_bag"};
+        if (kind == Hut.WAREHOUSE && !dev.frosthaven.ranchercompanion.compat.minecolonies.couriers.CourierWork.empty(d.bagStorage())) return new Object[]{"colony.courier_bag_empty"};
         int built = built(c), used = Ranch.roster(s).inColony(c.getID(), c.getDimension()).size();
         if (used >= ColonyRules.colonyLimit(built)) return new Object[]{"colony.limit", ColonyRules.buildMore(built)};
         if (atHut(s, c, b.getPosition()).size() >= ColonyRules.buildingCap(kind, b.getBuildingLevel())) return new Object[]{"colony.hut_full"};
@@ -186,10 +189,19 @@ public final class ColonyJobs {
             IBuilding b = hut(c, e.post.pos());
             String hut = b == null ? "" : kind(b).name().toLowerCase(java.util.Locale.ROOT);
             String owner = p.server.getProfileCache() == null ? "" : p.server.getProfileCache().get(e.owner).map(com.mojang.authlib.GameProfile::getName).orElse("");
-            rows.add(new dev.frosthaven.ranchercompanion.net.ColonyRoster.Row(Ranch.label(e.save), owner, e.role, hut, e.post.pos(), STATUS.getOrDefault(e.id, "colony.status.on_duty")));
+            /* health, food and mood as the town hall shows a citizen's: from the live drekki, else its saved record */
+            DrekkiEntity d = Ranch.liveOf(e.id);
+            var life = d != null ? d.life : new dev.frosthaven.ranchercompanion.life.Life();
+            if (d == null && e.save.contains("Life")) dev.frosthaven.ranchercompanion.life.LifeTag.load(life, e.save.getCompound("Life"));
+            float health = d != null ? d.getHealth() : e.save.getFloat("Health");
+            float max = d != null ? d.getMaxHealth() : (float) dev.frosthaven.ranchercompanion.life.Vitals.maxHealth(Pairing.stage(e), life);
+            rows.add(new dev.frosthaven.ranchercompanion.net.ColonyRoster.Row(e.id, Ranch.label(e.save), owner, e.role, hut, e.post.pos(),
+                STATUS.getOrDefault(e.id, "colony.status.on_duty"), health, max, (float) life.food, (int) Math.round(life.mood)));
         }
+        int built = built(c);
         if (Ranch.takes(p, dev.frosthaven.ranchercompanion.net.ColonyRoster.TYPE))
-            net.neoforged.neoforge.network.PacketDistributor.sendToPlayer(p, new dev.frosthaven.ranchercompanion.net.ColonyRoster(c.getName(), rows));
+            net.neoforged.neoforge.network.PacketDistributor.sendToPlayer(p, new dev.frosthaven.ranchercompanion.net.ColonyRoster(c.getName(), built,
+                all.size(), ColonyRules.colonyLimit(built), rows));
     }
 
     // ---- hooks from the roster --------------------------------------------------------------------------------------
@@ -211,10 +223,31 @@ public final class ColonyJobs {
             dev.frosthaven.ranchercompanion.compat.minecolonies.couriers.CourierWork.release(e, c, c == null || e.post == null ? null : hut(c, e.post.pos()));
         }
         STATUS.remove(e.id);
+        NEXT_PET.remove(e.id);
         ColonyGuards.STATES.remove(e.id);
         DrekkiEntity d = Ranch.liveOf(e.id);
         if (d != null) { d.setSleepingLoop(false); d.setTarget(null); d.getNavigation().stop(); }
         failing.remove(e.id);
+    }
+
+    /** when each colony drekki is next due a pet from a citizen (server ticks); about one a day (Shane, 2026-11-28) */
+    static final Map<UUID, Long> NEXT_PET = new HashMap<>();
+    static final long PET_EVERY = 24000;
+
+    /** a citizen within 6 blocks pets it when it is due (its hearts, sound and Recently pet, as a player's pet); the next
+     *  is a day away on average (drawn from 0.5 to 1.5 days) */
+    static void citizenPet(DrekkiEntity d, Entry e) {
+        long now = d.level().getGameTime();
+        long due = NEXT_PET.computeIfAbsent(e.id, k -> now + (long) (PET_EVERY * (0.5 + d.getRandom().nextDouble())));
+        if (now < due || d.isSleepingLoop() || d.getTarget() != null) return;
+        var near = d.level().getEntitiesOfClass(com.minecolonies.api.entity.citizen.AbstractEntityCitizen.class, d.getBoundingBox().inflate(6),
+            x -> x.isAlive() && !x.isSleeping());
+        if (near.isEmpty()) return;
+        var citizen = near.get(d.getRandom().nextInt(near.size()));
+        citizen.getLookControl().setLookAt(d, 30, 30);
+        citizen.swing(net.minecraft.world.InteractionHand.MAIN_HAND);
+        dev.frosthaven.ranchercompanion.entity.DrekkiInteract.pet(d);
+        NEXT_PET.put(e.id, now + (long) (PET_EVERY * (0.5 + d.getRandom().nextDouble())));
     }
 
     /** once a second at work: its job's work (guards: ColonyGuards); without its colony or hut it waits by the hut
@@ -224,6 +257,7 @@ public final class ColonyJobs {
         if (e == null || e.post == null || !e.post.dimension().equals(d.level().dimension())) return;
         IColony c = colonyOf(d.getServer(), e);
         IBuilding b = hut(c, e.post.pos());
+        if (b != null) citizenPet(d, e);
         if (b != null && e.role == ColonyRules.GUARD) { ColonyGuards.work(d, e, c, b); return; }
         if (b != null && e.role == ColonyRules.COURIER) { dev.frosthaven.ranchercompanion.compat.minecolonies.couriers.CourierWork.work(d, e, c, b); return; }
         BlockPos at = e.post.pos();
@@ -284,7 +318,7 @@ public final class ColonyJobs {
 
     /** the server stopped: nothing of this game stays for the next (a single-player world opened again) */
     static void onStopped(net.neoforged.neoforge.event.server.ServerStoppedEvent ev) {
-        failing.clear(); STATUS.clear();
+        failing.clear(); STATUS.clear(); NEXT_PET.clear();
         ColonyGuards.clear();
         dev.frosthaven.ranchercompanion.compat.minecolonies.couriers.CourierWork.clear();
     }
@@ -328,7 +362,30 @@ public final class ColonyJobs {
             }
         }
         for (Entry e : List.copyOf(r.inColonies())) judge(s, e, verdict.get(e.id), now);
+        for (IColony c : IColonyManager.getInstance().getAllColonies()) happiness(r, c);
         failing.keySet().removeIf(id -> { Entry e = r.get(id); return e == null || e.where != Roster.Where.WORK; });
+    }
+
+    /** the "Drekki Companions" line of every citizen's happiness (Shane, 2026-11-28): neutral (1) with no drekki at
+     *  work in the colony, up by 0.1 per drekki to 1.3, at weight 1 (security's is 4, food's 3): at most about +0.2 of
+     *  the colony's happiness. A plain value MineColonies saves with the citizen, set again here when it changes, so a
+     *  world without this mod keeps only a number */
+    public static final String HAPPINESS = "drekki";
+
+    public static double happinessValue(int drekki) { return 1 + Math.min(0.3, 0.1 * drekki); }
+
+    static void happiness(Roster r, IColony c) {
+        int n = r.inColony(c.getID(), c.getDimension()).size();
+        double v = happinessValue(n);
+        for (var data : c.getCitizenManager().getCitizens()) {
+            var h = data.getCitizenHappinessHandler();
+            var m = h.getModifier(HAPPINESS);
+            if (m == null && n == 0) continue;
+            if (m != null && Math.abs(m.getFactor(data) - v) < 1e-6) continue;
+            h.addModifier(new com.minecolonies.api.entity.citizen.happiness.StaticHappinessModifier(HAPPINESS, 1.0,
+                new com.minecolonies.api.entity.citizen.happiness.StaticHappinessSupplier(v)));
+            data.markDirty(20);
+        }
     }
 
     private static void judge(MinecraftServer s, Entry e, String why, long now) {

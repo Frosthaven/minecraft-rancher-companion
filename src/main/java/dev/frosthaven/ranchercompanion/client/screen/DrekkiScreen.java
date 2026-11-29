@@ -397,8 +397,9 @@ public final class DrekkiScreen extends AbstractContainerScreen<DrekkiMenu> {
             Component.translatable("move.rancher_companion.stop_mentoring.desc").withStyle(ChatFormatting.GRAY));
         else if (!away) tip = List.of(Component.translatable("move.rancher_companion.check_out").withStyle(ChatFormatting.WHITE),
             Component.translatable("move.rancher_companion.check_out.desc").withStyle(ChatFormatting.GRAY));
-        else if (d.job() > 0) tip = List.of(Component.translatable("move.rancher_companion.recall").withStyle(ChatFormatting.WHITE),
-            dev.frosthaven.ranchercompanion.ranch.Seats.title(d.job()).copy().withStyle(ChatFormatting.GOLD),
+        /* at a job: Employed, its job in cyan, then what the button does (Shane, 2026-11-28) */
+        else if (d.job() > 0) tip = List.of(Component.translatable("screen.rancher_companion.where.employed").withStyle(ChatFormatting.WHITE),
+            dev.frosthaven.ranchercompanion.ranch.Seats.title(d.job()).copy().withStyle(ChatFormatting.AQUA),
             Component.translatable("move.rancher_companion.recall.desc").withStyle(ChatFormatting.GRAY));
         else tip = List.of(Component.translatable("move.rancher_companion.recall").withStyle(ChatFormatting.WHITE),
             Component.translatable("move.rancher_companion.home.desc").withStyle(ChatFormatting.GRAY));

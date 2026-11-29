@@ -68,7 +68,7 @@ public final class Vitals {
         /* at a hatchery with a mentor (spec, Mentoring; Shane, 2026-11-28), a checked-in drekki has time pass as when out: it ages
            and its astral counts (the hatchery's ground); an employed one does not */
         var entry = d.getServer() == null || d.drekkiId() == null ? null : dev.frosthaven.ranchercompanion.ranch.Ranch.roster(d.getServer()).get(d.drekkiId());
-        boolean mentored = !d.isOut() && !employed && dev.frosthaven.ranchercompanion.ranch.Mentors.timePasses(d.getServer(), entry);
+        boolean mentored = !travelling && dev.frosthaven.ranchercompanion.ranch.Mentors.timePasses(d.getServer(), entry);  /* at home, or at a job from a mentored hatchery */
         d.setMentoring(dev.frosthaven.ranchercompanion.ranch.Mentors.mentoring(d.getServer(), entry));  /* its screen's Stop mentoring */
         boolean full = travelling || employed && DrekkiConfig.AGE_AT_WORK.get() || !d.isOut() && !employed && DrekkiConfig.AGE_AT_HOME.get();
         if (!l.ghost && (full || mentored)) grow(d, full ? dt : mentorTime(d, dt), travelling || employed || mentored);

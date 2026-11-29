@@ -41,6 +41,16 @@ final class SelfTestColonies {
 
     private static ServerPlayer sp() { var s = mc().getSingleplayerServer(); return s == null ? null : s.getPlayerList().getPlayer(mc().player.getUUID()); }
 
+    /** JourneyMap's full map, zoomed in on this spot (reflection: JourneyMap's client classes are not on the compile path) */
+    private static void fullMap(double x, double z) {
+        try {
+            Class<?> ui = Class.forName("journeymap.client.ui.UIManager");
+            Object map = ui.getMethod("getOrOpenFullscreenMap").invoke(ui.getField("INSTANCE").get(null));
+            for (int i = 0; i < 4; i++) map.getClass().getMethod("zoomIn").invoke(map);
+            map.getClass().getMethod("centerOn", double.class, double.class).invoke(map, x, z);
+        } catch (ReflectiveOperationException e) { dev.frosthaven.ranchercompanion.RancherCompanion.LOG.warn("[selftest] no JourneyMap full map: {}", e.toString()); }
+    }
+
     private static DrekkiEntity mine() {
         return on(() -> { var e = Ranch.roster(sp().server).out(sp().getUUID()); if (e == null) e = work(); return e == null ? null : Ranch.liveOf(e.id); });
     }
@@ -90,17 +100,43 @@ final class SelfTestColonies {
         hold("col_tab");
         step("col_hired", 40, () -> ColonyClientKit.pressHire(), () -> { var e = work(); return e != null && e.role == ColonyRules.GUARD && ColonyClientKit.hiredShown() == 1; });
         hold("col_hired");
+        quiet("cap_col_nametag", 1, () -> Caption.show("At work in the colony", "Its name always shows, as a citizen's does; on the minimap, its own face in its bloodline's colors."));
+        step("col_nametag", 60, () -> { close(); cmd("tp @s " + (tower.getX() + 6.5) + " " + (tower.getY() + 1) + " " + (tower.getZ() + 4.5) + " 135 25"); },
+            () -> { DrekkiEntity d = mine(); return d != null && d.shouldShowName(); });
+        hold("col_nametag");
+        quiet("cap_col_screen", 1, () -> Caption.show("Its own screen", "Return home's tooltip: Employed, its job in cyan, then what the button does."));
+        step("col_minimap", 60, () -> { DrekkiEntity d = mine(); if (d != null) cmd("tp @s " + (d.getX() + 10) + " " + (d.getY() + 1) + " " + (d.getZ() + 6)); },
+            () -> dev.frosthaven.ranchercompanion.compat.journeymap.DrekkiMap.facesSet > 0);
+        quiet("col_map_splash", 30, () -> { DrekkiEntity d = mine(); fullMap(d.getX(), d.getZ()); });  /* JourneyMap's one-time what's new first */
+        step("col_fullmap", 40, () -> { close(); DrekkiEntity d = mine(); fullMap(d.getX(), d.getZ()); }, () -> mc().screen != null && mc().screen.getClass().getSimpleName().equals("Fullscreen"));
+        hold("col_fullmap");
+        /* employed: its owner's sneak click opens its screen (DrekkiInteract.onEntityInteractSpecific); opened as that does */
+        step("col_drekki_screen", 40, () -> { close(); DrekkiEntity d = mine(); SelfTest.near(d);
+            on(() -> { dev.frosthaven.ranchercompanion.entity.DrekkiInteract.openScreen(sp(), Ranch.liveOf(work().id), false); return null; }); }, () -> SelfTest.ds() != null);
+        step("col_return_home_tip", 20, () -> SelfTest.hoverSpot("recall"), () -> SelfTest.ds() != null && SelfTest.ds().spot("recall") != null);
+        hold("col_return_home_tip");
+        quiet("cap_col_roster", 1, () -> Caption.show("At its hatchery", "Its row names its job, and one that cannot be checked out (at a job, breeding, resting, mentoring) is dimmed."));
+        step("col_hatchery_rows", 60, () -> { close(); cmd("tp @s " + (hatch.getX() + 2.5) + " " + hatch.getY() + " " + (hatch.getZ() + 2.5)); },
+            () -> mc().level.isLoaded(hatch));
+        step("col_hatchery_roster", 40, () -> useOn(hatch, Direction.NORTH),
+            () -> mc().screen instanceof dev.frosthaven.ranchercompanion.client.screen.HatcheryScreen);
+        hold("col_hatchery_roster");
+        quiet("col_back_to_tower", 40, () -> { close(); cmd("tp @s " + (tower.getX() + 6.5) + " " + (tower.getY() + 1) + " " + (tower.getZ() + 4.5) + " 135 25"); });
         quiet("cap_col_patrol", 1, () -> Caption.show("On guard", "It walks the tower's patrol (MineColonies' settings: patrol, guard, follow, rally, mine) with its own walk and run."));
         quiet("col_close_tab", 100, () -> { close(); cmd("tp @s " + (tower.getX() + 6.5) + " " + (tower.getY() + 6) + " " + (tower.getZ() + 6.5) + " 135 40"); });
         step("col_patrols", 20, () -> {}, () -> { DrekkiEntity d = mine(); return d != null && d.atColonyWork() && ColonyRules.guarding(d); });
         quiet("cap_col_fight", 1, () -> Caption.show("A monster near the colony", "A husk: the guard takes it on, as the colony's guards do; players, citizens and pets are never its targets."));
         quiet("col_husk", 1, () -> cmd("summon husk " + (tower.getX() + 4.5) + " " + tower.getY() + " " + (tower.getZ() - 4.5)));
         stepUntil("col_fights", 20, 30, () -> {}, () -> on(() -> sp().serverLevel().getEntitiesOfClass(net.minecraft.world.entity.monster.Husk.class, new net.minecraft.world.phys.AABB(tower).inflate(20)).isEmpty()));
-        quiet("cap_col_hall", 1, () -> Caption.show("The town hall", "Every page of the town hall gets a Drekki button: the colony's hired drekki, their jobs, huts and what they are doing."));
-        step("col_hall_button", 40, () -> { close(); cmd("tp @s " + (hall.getX() + 2.5) + " " + hall.getY() + " " + (hall.getZ() + 2.5)); useOn(hall, Direction.UP); }, () -> ColonyClientKit.townHallWindow() && ColonyClientKit.townHallButton());
-        hold("col_hall_button");
-        step("col_hall_list", 30, () -> { Caption.hide(); ColonyClientKit.pressTownHallButton(); }, () -> ColonyClientKit.listRows() == 1);
-        hold("col_hall_list");
+        quiet("col_citizen", 40, () -> on(() -> { dev.frosthaven.ranchercompanion.compat.minecolonies.ColonyTestKit.citizen((com.minecolonies.api.colony.IColony) colony, sp().serverLevel(), hall.offset(3, 0, 3));
+            dev.frosthaven.ranchercompanion.compat.minecolonies.ColonyTestKit.sweepNow(sp().server); return null; }));
+        quiet("cap_col_hall", 1, () -> Caption.show("The town hall", "The Citizens page has a People / Drekki toggle above its title: Drekki shows the colony's hired drekki in the page's own layout."));
+        step("col_hall_people", 40, () -> { close(); cmd("tp @s " + (hall.getX() + 2.5) + " " + hall.getY() + " " + (hall.getZ() + 2.5)); useOn(hall, Direction.UP); },
+            () -> ColonyClientKit.townHallWindow());
+        step("col_hall_citizens", 30, () -> { Caption.hide(); ColonyClientKit.openCitizensPage(); }, () -> ColonyClientKit.citizensPage());
+        hold("col_hall_citizens");
+        step("col_hall_drekki", 30, () -> ColonyClientKit.toggle(true), () -> ColonyClientKit.drekkiShown() && ColonyClientKit.listRows() == 1);
+        hold("col_hall_drekki");
         quiet("cap_col_dismiss", 1, () -> Caption.show("Dismiss", "Anyone whose colony rank may manage huts can dismiss any hired drekki: it goes home to its hatchery."));
         step("col_dismissed", 40, () -> { close(); var e = work(); if (e != null) { hired = e.id; net.neoforged.neoforge.network.PacketDistributor.sendToServer(new dev.frosthaven.ranchercompanion.net.ColonyAct(tower, dev.frosthaven.ranchercompanion.net.ColonyAct.DISMISS, 0, e.id)); } },
             () -> on(() -> { var e = Ranch.roster(sp().server).get(hired); return e != null && e.where == Roster.Where.HOME; }));
@@ -118,6 +154,12 @@ final class SelfTestColonies {
         stepUntil("col_courier_near", 10, 150, () -> {}, () -> { DrekkiEntity d = mine(); return d != null && d.position().distanceTo(net.minecraft.world.phys.Vec3.atCenterOf(warehouse)) < 5; });
         quiet("cap_col_courier", 1, () -> Caption.show("A courier", "At the warehouse: a daytime drekki (Solar, Aero, End or Dormant eyes) carries for the colony through MineColonies' own requests."));
         step("col_courier_hired", 40, () -> { useOn(warehouse, Direction.UP); }, () -> ColonyClientKit.anyWindow());
+        step("col_courier_needs_bag", 30, () -> ColonyClientKit.openTab(warehouse), () -> ColonyClientKit.tab() != null && ColonyClientKit.why().contains("satchel"));
+        hold("col_courier_needs_bag");
+        quiet("cap_col_bag", 1, () -> Caption.show("A courier carries in its bag", "A satchel or saddlebag, empty at the hire: its load is the bag's contents, open to its owner."));
+        quiet("col_satchel", 20, () -> { close(); on(() -> { var d = Ranch.liveOf(hired);
+            d.setAccessory(new net.minecraft.world.item.ItemStack(dev.frosthaven.ranchercompanion.item.DrekkiItems.BAGS.get(0).get())); Ranch.touch(d); return null; }); });
+        step("col_courier_reopened", 40, () -> useOn(warehouse, Direction.UP), () -> ColonyClientKit.anyWindow());
         step("col_courier_tab", 30, () -> ColonyClientKit.openTab(warehouse), () -> ColonyClientKit.tab() != null && ColonyClientKit.why().isEmpty());
         step("col_courier_on", 40, () -> ColonyClientKit.pressHire(), () -> { var e = work(); return e != null && e.role == ColonyRules.COURIER; });
         hold("col_courier_on");

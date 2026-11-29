@@ -428,7 +428,8 @@ with one log line if a MineColonies update breaks the hook.
   with one of each can take either job; its schedule follows the job.
 - **Guards at work:** the hut's own settings, read through MineColonies' API: a rally banner first, then the task:
   patrol (the hut's manual points in MineColonies' own order, else random spots and colony buildings within the hut's
-  patrol range, 50 + 30 per level), guard a spot, follow a player (6 or 15 blocks, never into another dimension), or
+  patrol range, 50 + 30 per level; a random spot must lie on the colony's claimed land, on dry ground with room to stand:
+  before, any column top within range counted, open water and land outside the colony too), guard a spot, follow a player (6 or 15 blocks, never into another dimension), or
   patrol the mine. In a hut that also has citizen guards, the citizens decide when the manual patrol moves on. Targets:
   MineColonies' monster list less the hut's ignore list, in sight (16 blocks plus the hut's vision bonus); a citizen
   attacked within 32 blocks is helped; never players, citizens, other drekki or colony members' pets and summons (its
@@ -437,22 +438,33 @@ with one log line if a MineColonies update breaks the hook.
   about 2 minutes; a hit, a hostile within 16 blocks or a raid wakes it.
 - **Couriers at work:** a warehouse gets two drekki courier services (deliveries and pickups) beside MineColonies' own;
   MineColonies gives each request to the best fit, so drekki and citizen couriers share the work, and a warehouse with no
-  citizen courier still gets its deliveries done. The services take requests only while one of the warehouse's drekki
+  citizen courier still gets its deliveries done. An idle drekki courier wins the next request over the citizens' service
+  (its fit is 3 per request in its queue, theirs at least 1), so it takes work from its first minute; a busy one leaves
+  the next to the citizens. A courier needs a satchel or saddlebag (its bag) and carries in it: without one it waits
+  ("needs a satchel or saddlebag") and cannot be hired; it is hired only with an empty bag, and keeps its bag and what is
+  in it on and off the job (the bag opens as usual). The services take requests only while one of the warehouse's drekki
   couriers is at work (loaded, seen working within a minute, not stuck with a load the full warehouse refuses); with
   none at work, the queued requests go back to the colony's other couriers (as MineColonies fails an inactive courier's
   requests back). A warehouse built before this release gets the two services added on its first drekki courier hire,
   its own services and their requests untouched. A courier at work never fights. A courier takes its warehouse's best request (MineColonies' priority,
   nearer, older); a delivery is fetched from the rack the request names (or the warehouse) and put into the hut (what
   does not fit goes back to the warehouse); a pickup takes what the hut does not keep (MineColonies' own rule). It
-  carries 9 stacks (Fledgling) or 18 (Mature); its load is kept in its record, never on the drekki itself. A task not
+  carries what its bag holds. A task not
   finished in 5 minutes goes back to the queue. At night it finishes the task in hand, empties its load and sleeps on
   the nearest free Straw Bedding within 50 blocks of the warehouse, inside the colony and outside any hatchery's pen,
   else by the warehouse.
 - **Meals:** a drekki at a colony job eats only from its colony's warehouses (its diet), never from its bag or its
   hatchery's troughs, and never food the warehouse holds for its own needs or that a queued drekki delivery will fetch.
-- **Not on-site:** like Create jobs, colony drekki are away from their hatchery: no mentoring, no home terrain growth.
-- **Town hall:** every town hall page has a Drekki button: the colony's hired drekki, their jobs, huts, owners and what
-  they are doing.
+- **Mentoring:** a colony drekki whose base hatchery has a mentor grows as that hatchery's other drekki do.
+- **Town hall:** the Citizens page has a People / Drekki toggle above the left page's title. Drekki: the colony's counts
+  on the left; on the right the selected drekki's health, mood and food, its job, Dismiss, and the list of hired drekki.
+- **Name tag:** at a colony job its name always shows, as a citizen's does (an unnamed one shows its bloodline); off the
+  job, on hover only again. One tag at a time.
+- **Citizens pet it:** a citizen within 6 blocks pets a colony drekki about once a day (drawn from half a day to a day
+  and a half): hearts, the sound, Recently pet.
+- **Happiness:** each citizen gets a "Drekki Companions" happiness line: 1.1 with one drekki at work in the colony, up
+  0.1 per drekki to 1.3, at weight 1 (security's is 4, food's 3), so at most about +0.2 overall; none with no drekki.
+  MineColonies sends only its own lines to the client, so the town hall's happiness list adds this one itself.
 - **Leaving a job:** Dismiss (any manager), Return home, Check in or Check out (its owner), Release, death, and the job
   ending by itself all release it the same way (the roster does it on any move off the job): its requests go back to its warehouse's queue, or to the colony's other couriers when it was the
   last; its load goes into the warehouse, else to its owner (inventory, or at their feet when full), else waits for the owner's
@@ -463,11 +475,17 @@ with one log line if a MineColonies update breaks the hook.
   fitting the job, the colony or hut over its limit (the newest hires go first). Without MineColonies (taken out of the
   pack), every drekki at a colony job goes home at the server's start.
 - **Restarts and unloading:** the queue of requests is saved with the colony by MineColonies; a courier that unloads
-  mid-task leaves its request for the others; its load is on its record, never on the entity, so any saved copy of it
-  (anywhere in its colony's level, one live at a time) duplicates nothing. A colony drekki cannot be put in a carrier.
+  mid-task leaves its request for the others; its load is in its bag, kept as any drekki's bag is (a load from before
+  bags, kept on its record, goes into the warehouse first). A colony drekki cannot be put in a carrier.
 - **Taking Drekki Rancher out later** (MineColonies staying): run `/minecolonies colony requestsystem-reset` on colonies
   whose warehouses had drekki couriers first: MineColonies saved the drekki courier services with them and cannot load
   them without this mod.
+
+### JourneyMap (Shane, 2026-11-28)
+
+- On JourneyMap's minimap and full map a drekki shows its own face (16 by 16) in its bloodline's coat and trim colors with
+  its first eye's astral color; a dark coat (Soot, Glitch) gets a light edge. The skin's crop JourneyMap used was too
+  small to read.
 
 ### Drekki lists (Shane, 2026-11-28)
 
@@ -484,8 +502,9 @@ with one log line if a MineColonies update breaks the hook.
 - While a hatchery has a mentor, every drekki checked in there (the mentor too) has time pass, more slowly than out
   with its owner: each stage takes one day more (stage days / (stage days + 1) of the time: 6/7 with the 6-day stage;
   Shane, 2026-11-28: it grows without its owner, but not as fast). It grows and its astral counts (the hatchery's
-  ground), while the hatchery is loaded. An employed drekki (a
-  Create seat, a MineColonies job) does not. Eggs are unchanged: they hatch only when Hatch is pressed.
+  ground), while the hatchery is loaded. Its drekki away at a job (a Create seat, a MineColonies job) whose base is this
+  hatchery do too (Shane, 2026-11-28; a player who wants one left out keeps it at another hatchery). Eggs are unchanged:
+  they hatch only when Hatch is pressed.
 - The mentor lives on the hatchery's record. A mentor that no longer qualifies (released, a ghost, moved, the hatchery
   gone) is cleared the next time it is looked at.
 
@@ -566,8 +585,10 @@ Sneak and use the Drekki Whistle while looking at a block (up to 64 blocks away)
 - **Employed.** On a job seat (a train's seat, or a seat beside a Stock Ticker) the drekki is employed: no longer with
   its owner, who may check out another. It stays in the world while its owner is offline (the train runs on), is set
   to Passive, and its stance and Stay/Follow buttons are locked ("... is employed. Recall it at a hatchery"). The
-  hatchery screen lists it by its job's title, "Conductor" or "Stock keeper" ("Employed" when the role is not known,
-  as for one employed before 0.4.13); Check in with it selected recalls it to that hatchery, and Check out brings
+  hatchery screen lists it by its job's title, "Conductor", "Stock keeper", "Colony guard" or "Colony courier"
+  ("Employed" when the role is not known, as for one employed before 0.4.13), its row dimmed as every row that cannot
+  be checked out (employed, breeding, resting, mentoring; its pencil and info stay bright). Its own screen's Return home
+  tooltip reads "Employed", the job's title in cyan, then what the button does; Check in with it selected recalls it to that hatchery, and Check out brings
   it to its owner. Off its seat for 2 seconds (the train taken apart, the seat broken) it goes home to its hatchery
   ("... lost its seat and went home"), or to No hatchery without one.
 - **Recall from job** (decided 2026-11-22): while it is employed, the drekki screen shows a Recall from job button in
@@ -1767,7 +1788,9 @@ mob's hit does not push a drekki that wears barding. A player's push still moves
 
 Safety (decided 2026-11-21): with no rider, lava and falls never hurt a drekki, and lava does not set it on fire. No
 Create machine hurts it either: a train running it over, a drill, a saw, crushing wheels, a roller, a fan's fire (every
-damage type of Create and its addons, by the `create...` namespace). It
+damage type of Create and its addons, by the `create...` namespace, and of the Create addons named otherwise: Power
+Grid's rotors, live wires and overloaded machines, TFMG's blast furnace and acid, Garnished's freezing fans and mulch,
+Electro Energetics' wires; Shane, 2026-11-28: no machine, a saw turned up and crushing wheels included). It
 keeps out of lava and fire all the same: with no rider it never walks into either, whatever the detour. A catch-up or the whistle lands it on any
 spot that is not itself on fire or in lava: lava beside the spot or below it does not rule the spot out. The exception is a drekki lava cannot harm anyway (immune by nature, or under Fire
 Resistance from a trait or a potion): it may walk and land there. One knocked into lava floats, to get out. Because a
