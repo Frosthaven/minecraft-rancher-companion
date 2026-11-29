@@ -114,6 +114,15 @@ public final class Art {
         for (int r = 0; r < 8; r++) for (int c = 0; c < 8; c++) if (INFO[r].charAt(c) == 'X') g.fill(x + c, y + r, x + c + 1, y + r + 1, color);
     }
 
+    /** a check box, 9 x 9: a sunk square, its tick in green when on (grey when it does nothing now) */
+    private static final String[] TICK = {"......X", ".....XX", "X...XX.", "XX.XX..", ".XXX...", "..X...."};
+
+    static void checkbox(GuiGraphics g, int x, int y, boolean on, boolean hover, boolean live) {
+        g.fill(x, y, x + 9, y + 9, SUNK);
+        g.renderOutline(x, y, 9, 9, hover ? THREAD : EDGE);
+        if (on) for (int r = 0; r < 6; r++) for (int c = 0; c < 7; c++) if (TICK[r].charAt(c) == 'X') g.fill(x + 1 + c, y + 2 + r, x + 2 + c, y + 3 + r, live ? ON : DIM);
+    }
+
     /** a drop-down's caret, 5 x 3: pointing down while closed, up while open */
     static void caret(GuiGraphics g, int x, int y, boolean up, int color) {
         for (int r = 0; r < 3; r++) {

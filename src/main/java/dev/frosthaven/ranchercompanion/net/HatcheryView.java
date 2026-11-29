@@ -26,9 +26,10 @@ import net.minecraft.world.item.ItemStack;
  * place the screen shows (this hatchery, or the one its picker shows: ranch/Sites; an older game gets this hatchery's), and what
  * stops a pairing here ("" for nothing; spec, Breeding: Pairing), and the breeding in progress: its parents (null for none)
  * and the overworld day time it started (the screen counts its day from the client's day time), and the coats the viewer
- * has ever had (a bit per Lineage index: the child's preview shows only those and the muted ones).
+ * has ever had (a bit per Lineage index: the child's preview shows only those and the muted ones), and whom this
+ * hatchery's mentor raises (ranch/Mentors bits; the mentor panel's settings).
  */
-public record HatcheryView(BlockPos pos, Component title, boolean named, ItemStack egg, boolean ready, List<String> problems, int here, List<Row> rows, String pairBlock, UUID breedA, UUID breedB, long breedStart, long coats, boolean breedTwin) implements CustomPacketPayload {
+public record HatcheryView(BlockPos pos, Component title, boolean named, ItemStack egg, boolean ready, List<String> problems, int here, List<Row> rows, String pairBlock, UUID breedA, UUID breedB, long breedStart, long coats, boolean breedTwin, int raise) implements CustomPacketPayload {
     /** where a drekki is, as the roster column says it */
     /** EMPLOYED (0.4.11): a game before it shows such a row as No hatchery */
     public static final int HERE = 0, WITH_YOU = 1, CARRIED = 2, ELSEWHERE = 3, NO_HATCHERY = 4, EMPLOYED = 5, TOMB = 6;
@@ -50,17 +51,17 @@ public record HatcheryView(BlockPos pos, Component title, boolean named, ItemSta
     public static final StreamCodec<RegistryFriendlyByteBuf, HatcheryView> CODEC = StreamCodec.of((b, v) -> {
         b.writeBlockPos(v.pos); ComponentSerialization.STREAM_CODEC.encode(b, v.title); b.writeBoolean(v.named); ItemStack.OPTIONAL_STREAM_CODEC.encode(b, v.egg);
         b.writeBoolean(v.ready); ByteBufCodecs.STRING_UTF8.apply(ByteBufCodecs.list()).encode(b, v.problems); b.writeVarInt(v.here);
-        Row.CODEC.apply(ByteBufCodecs.list()).encode(b, v.rows); ByteBufCodecs.STRING_UTF8.encode(b, v.pairBlock); b.writeLong(v.coats);
+        Row.CODEC.apply(ByteBufCodecs.list()).encode(b, v.rows); ByteBufCodecs.STRING_UTF8.encode(b, v.pairBlock); b.writeLong(v.coats); b.writeVarInt(v.raise);
         b.writeBoolean(v.breedA != null);
         if (v.breedA != null) { UUIDUtil.STREAM_CODEC.encode(b, v.breedA); UUIDUtil.STREAM_CODEC.encode(b, v.breedB); b.writeVarLong(v.breedStart); b.writeBoolean(v.breedTwin); }
     }, b -> new HatcheryView(b.readBlockPos(), ComponentSerialization.STREAM_CODEC.decode(b), b.readBoolean(), ItemStack.OPTIONAL_STREAM_CODEC.decode(b),
         b.readBoolean(), ByteBufCodecs.STRING_UTF8.apply(ByteBufCodecs.list()).decode(b), b.readVarInt(), Row.CODEC.apply(ByteBufCodecs.list()).decode(b),
-        ByteBufCodecs.STRING_UTF8.decode(b), null, null, 0, b.readLong(), false).breeding(b));
+        ByteBufCodecs.STRING_UTF8.decode(b), null, null, 0, b.readLong(), false, b.readVarInt()).breeding(b));
 
     /** the breeding part, read after the rest */
     private HatcheryView breeding(RegistryFriendlyByteBuf b) {
         if (!b.readBoolean()) return this;
-        return new HatcheryView(pos, title, named, egg, ready, problems, here, rows, pairBlock, UUIDUtil.STREAM_CODEC.decode(b), UUIDUtil.STREAM_CODEC.decode(b), b.readVarLong(), coats, b.readBoolean());
+        return new HatcheryView(pos, title, named, egg, ready, problems, here, rows, pairBlock, UUIDUtil.STREAM_CODEC.decode(b), UUIDUtil.STREAM_CODEC.decode(b), b.readVarLong(), coats, b.readBoolean(), raise);
     }
 
     public boolean breeding() { return breedA != null; }

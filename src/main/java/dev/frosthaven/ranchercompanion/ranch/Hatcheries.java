@@ -39,6 +39,8 @@ public final class Hatcheries extends SavedData {
         public String rename;
         /** the drekki (roster id) mentoring here, or null (ranch/Mentors checks it still qualifies) */
         public UUID mentor;
+        /** whom the mentor raises (Mentors.HOME, CREATE, COLONY bits; Shane, 2026-11-29): all by default */
+        public int raise = Mentors.ALL;
 
         Site(GlobalPos pos) { this.pos = pos; }
 
@@ -113,6 +115,7 @@ public final class Hatcheries extends SavedData {
             s.twin = c.getBoolean("twin");
             if (c.contains("rename")) s.rename = c.getString("rename");
             if (c.hasUUID("mentor")) s.mentor = c.getUUID("mentor");
+            if (c.contains("raise")) s.raise = c.getInt("raise") & Mentors.ALL;
             h.sites.put(pos, s);
         }
         return h;
@@ -132,6 +135,7 @@ public final class Hatcheries extends SavedData {
             if (s.twin) c.putBoolean("twin", true);
             if (s.rename != null) c.putString("rename", s.rename);
             if (s.mentor != null) c.putUUID("mentor", s.mentor);
+            if (s.raise != Mentors.ALL) c.putInt("raise", s.raise);
             list.add(c);
         }
         tag.put("sites", list);

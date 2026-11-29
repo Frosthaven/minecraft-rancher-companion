@@ -9,9 +9,13 @@ import net.minecraft.server.level.ServerPlayer;
 
 /**
  * A hatchery's mentor (spec, Mentoring; Shane, 2026-11-28): one Mature drekki living at the hatchery, set in the roster's
- * mentor panel. While a hatchery has one, every drekki checked in there (the mentor too, not an employed one) has time pass
- * as it does when out: it ages and its astral counts. A mentor cannot be checked out or transferred; the panel's Cancel or
+ * mentor panel. While a hatchery has one, its drekki checked in there (the mentor too) and away at a job from there have
+ * time pass as it does when out: they age and their astral counts. A mentor cannot be checked out or transferred; the panel's Cancel or
  * Return home on its own screen ends it.
+ *
+ * <p>Its settings (the mentor panel's gear; Shane, 2026-11-29) pick whom it raises: drekki at the hatchery (the mentor
+ * too), drekki at a Create job, drekki at a MineColonies job; any of them, all by default. Kept on the hatchery's record,
+ * so they stay when the mentor changes.
  *
  * <p>The mentor is kept on the hatchery's record (Hatcheries.Site.mentor, saved). It counts only while it still lives
  * there, at home, Mature and alive: anything else (released, a ghost, moved, the hatchery gone) clears it the next time
@@ -19,6 +23,22 @@ import net.minecraft.server.level.ServerPlayer;
  */
 public final class Mentors {
     private Mentors() {}
+
+    /** whom a mentor raises (Hatcheries.Site.raise): its drekki at the hatchery, at a Create job, at a MineColonies job */
+    public static final int HOME = 1, CREATE = 2, COLONY = 4, ALL = HOME | CREATE | COLONY;
+
+    /** the hatchery's settings, ALL for one with no record */
+    public static int raises(MinecraftServer server, GlobalPos hatchery) {
+        Hatcheries.Site site = hatchery == null ? null : Hatcheries.get(server).get(hatchery);
+        return site == null ? ALL : site.raise;
+    }
+
+    /** the group this drekki falls in for its base's settings (0: none, it is not home or at a job) */
+    public static int group(Entry e) {
+        if (e.where == Where.HOME) return HOME;
+        if (e.where == Where.WORK) return ColonyRules.colonyRole(e.role) ? COLONY : CREATE;
+        return 0;
+    }
 
     /** the hatchery's mentor's roster entry, or null; clears a mentor that no longer qualifies */
     public static Entry of(MinecraftServer server, GlobalPos hatchery) {
@@ -43,12 +63,22 @@ public final class Mentors {
     }
 
     /** time passes for this drekki under a mentor: checked in (or the mentor) at a hatchery that has one, or away at a
-     *  job (Create, MineColonies) from that hatchery, its base (Shane, 2026-11-28: a player who wants a working drekki
-     *  left out keeps it at another hatchery) */
+     *  job (Create, MineColonies) from that hatchery, its base; each only while the hatchery's settings raise its group */
     public static boolean timePasses(MinecraftServer server, Entry e) {
         if (e == null) return false;
-        if (e.where == Where.HOME) return e.home != null && of(server, e.home) != null;
-        return e.where == Where.WORK && e.base != null && of(server, e.base) != null;
+        GlobalPos at = e.where == Where.HOME ? e.home : e.where == Where.WORK ? e.base : null;
+        return at != null && of(server, at) != null && (raises(server, at) & group(e)) != 0;
+    }
+
+    /** the mentor panel's settings: whom the hatchery's mentor raises. Its mentor's owner may change them; with no mentor,
+     *  anyone at the hatchery (they take effect with the next mentor) */
+    public static void setRaise(ServerPlayer p, GlobalPos hatchery, int raise) {
+        Hatcheries h = Hatcheries.get(p.server);
+        Hatcheries.Site site = h.site(hatchery);
+        Entry m = site.mentor == null ? null : Ranch.roster(p.server).get(site.mentor);
+        if (m != null && !m.owner.equals(p.getUUID())) return;
+        site.raise = raise & ALL;
+        h.setDirty();
     }
 
     /** why this drekki cannot mentor at this hatchery (a message key), or null */

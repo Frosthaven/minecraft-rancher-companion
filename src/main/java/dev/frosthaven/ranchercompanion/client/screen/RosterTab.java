@@ -98,6 +98,12 @@ final class RosterTab {
 
     /** the left well's rows: the egg's text and the mentor panel (tools/screen_textures.py hatchery) */
     static final int EGG_TEXT_Y = 50, MENTOR_TITLE_Y = 81, MENTOR_NAME_Y = 92, MENTOR_BTN_Y = 102;
+    /** the settings gear's x from the screen's left: "Mentor" and the gear centered together in the well (its 8 x 8
+     *  glyph; a 10 x 10 hit spot around it) */
+    static int gearX() {
+        int w = Minecraft.getInstance().font.width(Component.translatable("screen.rancher_companion.mentor"));
+        return 40 - (w + 11) / 2 + w + 3;
+    }
 
     /** the shown place's mentor row, or null */
     Row mentorRow() { return view().rows().stream().filter(Row::mentoring).findFirst().orElse(null); }
@@ -111,19 +117,23 @@ final class RosterTab {
         return null;
     }
 
-    /** the well's lower half: "Mentor", its name (or None) and Set mentor or Cancel; another hatchery's is shown, not set */
+    /** the well's lower half: "Mentor" with its settings gear, its name (or None) and Set mentor or Cancel; another
+     *  hatchery's is shown, not set */
     private void mentor(GuiGraphics g, int mx, int my) {
         Font font = Minecraft.getInstance().font;
         int L = s.getGuiLeft(), T = s.getGuiTop();
         if (s.remote() && s.sites.shownPlace().none()) return;  /* No hatchery has no mentor */
         Component title = Component.translatable("screen.rancher_companion.mentor");
-        g.drawString(font, title, L + 40 - font.width(title) / 2, T + MENTOR_TITLE_Y, Art.THREAD, false);
+        g.drawString(font, title, L + (s.remote() ? 40 - font.width(title) / 2 : gearX() - 3 - font.width(title)), T + MENTOR_TITLE_Y, Art.THREAD, false);
         Row m = mentorRow();
         Component name = m != null ? m.name() : Component.translatable("screen.rancher_companion.mentor.none");
         String shown = font.plainSubstrByWidth(name.getString(), 56);
         if (m != null) Art.name(g, font, name, L + 40 - Math.min(56, font.width(name)) / 2, T + MENTOR_NAME_Y, 56, Art.THREAD);
         else g.drawString(font, shown, L + 40 - font.width(shown) / 2, T + MENTOR_NAME_Y, Art.DIM, false);
         if (s.remote()) return;
+        boolean gear = Art.in(mx, my, L + gearX() - 1, T + MENTOR_TITLE_Y - 1, 10, 10);
+        Art.gear(g, L + gearX(), T + MENTOR_TITLE_Y, gear ? Art.THREAD : Art.DIM);
+        if (gear) s.tip = List.of(Component.translatable("screen.rancher_companion.mentor.gear"));
         Row sel = s.row(s.selected);
         Component why = m != null ? null : mentorWhy(sel);
         boolean hover = Art.in(mx, my, L + HATCH_X, T + MENTOR_BTN_Y, HATCH_W, Art.BTN_H);
@@ -266,6 +276,7 @@ final class RosterTab {
             if (Art.in(mx, my, L + OUT_X, by, BW, Art.BTN_H) && checkOutWhy(sel) == null) { s.send(Ranch.Action.CHECK_OUT, sel.id(), null); return true; }
             if (Art.in(mx, my, L + IN_X, by, BW, Art.BTN_H) && checkInWhy() == null) { Row job = employed(); s.send(Ranch.Action.CHECK_IN, job == null ? null : job.id(), null); return true; }
             if (view().ready() && view().problems().isEmpty() && Art.in(mx, my, L + HATCH_X, T + HATCH_Y, HATCH_W, Art.BTN_H)) { s.send(Ranch.Action.HATCH, null, null); return true; }
+            if (Art.in(mx, my, L + gearX() - 1, T + MENTOR_TITLE_Y - 1, 10, 10)) { s.mentorSettings = new MentorSettings(s); HatcheryScreen.click(); return true; }
             if (Art.in(mx, my, L + HATCH_X, T + MENTOR_BTN_Y, HATCH_W, Art.BTN_H)) {  /* the mentor panel's button */
                 Row m = mentorRow();
                 if (m != null) { s.edit(HatcheryEdit.UNMENTOR, null, m.id(), ""); return true; }

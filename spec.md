@@ -503,8 +503,13 @@ with one log line if a MineColonies update breaks the hook.
   with its owner: each stage takes one day more (stage days / (stage days + 1) of the time: 6/7 with the 6-day stage;
   Shane, 2026-11-28: it grows without its owner, but not as fast). It grows and its astral counts (the hatchery's
   ground), while the hatchery is loaded. Its drekki away at a job (a Create seat, a MineColonies job) whose base is this
-  hatchery do too (Shane, 2026-11-28; a player who wants one left out keeps it at another hatchery). Eggs are unchanged:
-  they hatch only when Hatch is pressed.
+  hatchery do too (Shane, 2026-11-28). Eggs are unchanged: they hatch only when Hatch is pressed.
+- Settings (Shane, 2026-11-29): a gear at the right of the panel's "Mentor" title opens "Mentor settings", "Automatically
+  raise:" with a check box each for Drekki at the hatchery (the mentor too), Drekki employed by Create and Drekki employed
+  by MineColonies (the last two only with that mod loaded). Any, all or none; all at first. A click takes effect at
+  once. The settings are the hatchery's: they stay when the mentor stops or is replaced, and raise nobody while the
+  hatchery has no mentor (the ticks show grey, "No mentor: kept until one is set"). The mentor's owner changes
+  them; with no mentor, anyone at the hatchery.
 - The mentor lives on the hatchery's record. A mentor that no longer qualifies (released, a ghost, moved, the hatchery
   gone) is cleared the next time it is looked at.
 

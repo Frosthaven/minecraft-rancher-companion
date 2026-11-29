@@ -13,7 +13,9 @@ import static dev.frosthaven.ranchercompanion.client.SelfTest.useOn;
 import dev.frosthaven.ranchercompanion.compat.minecolonies.client.ColonyClientKit;
 import dev.frosthaven.ranchercompanion.entity.DrekkiEntity;
 import dev.frosthaven.ranchercompanion.look.Astral;
+import dev.frosthaven.ranchercompanion.client.screen.HatcheryScreen;
 import dev.frosthaven.ranchercompanion.ranch.ColonyRules;
+import dev.frosthaven.ranchercompanion.ranch.Mentors;
 import dev.frosthaven.ranchercompanion.ranch.Ranch;
 import dev.frosthaven.ranchercompanion.ranch.Roster;
 import net.minecraft.core.BlockPos;
@@ -50,6 +52,11 @@ final class SelfTestColonies {
             map.getClass().getMethod("centerOn", double.class, double.class).invoke(map, x, z);
         } catch (ReflectiveOperationException e) { dev.frosthaven.ranchercompanion.RancherCompanion.LOG.warn("[selftest] no JourneyMap full map: {}", e.toString()); }
     }
+
+    /** the mentor the scene sets for the settings shots */
+    private static java.util.UUID mentorId;
+
+    private static HatcheryScreen hs() { return mc().screen instanceof HatcheryScreen h ? h : null; }
 
     private static DrekkiEntity mine() {
         return on(() -> { var e = Ranch.roster(sp().server).out(sp().getUUID()); if (e == null) e = work(); return e == null ? null : Ranch.liveOf(e.id); });
@@ -121,6 +128,36 @@ final class SelfTestColonies {
         step("col_hatchery_roster", 40, () -> useOn(hatch, Direction.NORTH),
             () -> mc().screen instanceof dev.frosthaven.ranchercompanion.client.screen.HatcheryScreen);
         hold("col_hatchery_roster");
+        /* the mentor settings (Shane, 2026-11-29): no mentor first (kept, raising nobody), then with one */
+        quiet("cap_col_mentor_idle", 1, () -> Caption.show("Mentor settings", "The gear by Mentor picks whom a mentor raises. With no mentor they are kept, but raise nobody."));
+        step("col_mentor_gear", 20, () -> { if (hs() != null) HatcheryScreen.testMouse = hs().spot("mentor_gear"); },
+            () -> hs() != null && hs().shownTip() != null && hs().shownTip().get(0).getString().startsWith("Mentor settings"));
+        hold("col_mentor_gear");
+        step("col_mentor_settings_idle", 20, () -> { HatcheryScreen.testMouse = null; HatcheryScreen.allGroupsForTest = true; if (hs() != null) hs().press("mentor_gear"); },
+            () -> hs() != null && hs().raiseShown() == Mentors.ALL);
+        hold("col_mentor_settings_idle");
+        step("col_mentor_untick_home", 20, () -> { if (hs() != null) hs().press("raise0"); },
+            () -> hs() != null && hs().raiseShown() == (Mentors.ALL & ~Mentors.HOME) && on(() -> Mentors.raises(sp().server, Roster.at(sp().serverLevel(), hatch)) == (Mentors.ALL & ~Mentors.HOME)));
+        quiet("col_mentor_mature", 40, () -> { if (hs() != null) hs().press("raise_done"); close(); on(() -> {
+            Ranch.putEgg(sp(), hatch, dev.frosthaven.ranchercompanion.item.CreativeEggItem.egg(4));
+            Ranch.hatch(sp(), hatch);
+            for (DrekkiEntity d : sp().serverLevel().getEntitiesOfClass(DrekkiEntity.class, new net.minecraft.world.phys.AABB(hatch).inflate(20), x -> sp().getUUID().equals(x.owner()))) {
+                Roster.Entry e = Ranch.roster(sp().server).get(d.drekkiId());
+                if (e == null || e.where != Roster.Where.HOME) continue;
+                d.setLook(3, d.line(), d.diet(), d.astral(), d.horn());
+                if (Mentors.set(sp(), Roster.at(sp().serverLevel(), hatch), e.id)) { mentorId = e.id; break; }
+            }
+            return null; }); });
+        quiet("cap_col_mentor_live", 1, () -> Caption.show("With a mentor", "It raises the ticked groups; here its colony and Create drekki, not the ones at the hatchery."));
+        step("col_mentor_reopen", 40, () -> useOn(hatch, Direction.NORTH), () -> hs() != null && hs().view().rows().stream().anyMatch(r -> r.mentoring()));
+        step("col_mentor_settings_live", 20, () -> { if (hs() != null) hs().press("mentor_gear"); }, () -> hs() != null && hs().raiseShown() == (Mentors.ALL & ~Mentors.HOME));
+        hold("col_mentor_settings_live");
+        step("col_mentor_retick", 20, () -> { if (hs() != null) { hs().press("raise0"); hs().press("raise_done"); } },
+            () -> on(() -> Mentors.raises(sp().server, Roster.at(sp().serverLevel(), hatch)) == Mentors.ALL));
+        quiet("col_mentor_end", 20, () -> { HatcheryScreen.allGroupsForTest = false; close(); on(() -> {
+            Mentors.clear(sp(), Roster.at(sp().serverLevel(), hatch));
+            if (mentorId != null) { DrekkiEntity d = Ranch.liveOf(mentorId); if (d != null) d.discard(); Ranch.roster(sp().server).remove(mentorId); }
+            return null; }); });
         quiet("col_back_to_tower", 40, () -> { close(); cmd("tp @s " + (tower.getX() + 6.5) + " " + (tower.getY() + 1) + " " + (tower.getZ() + 4.5) + " 135 25"); });
         quiet("cap_col_patrol", 1, () -> Caption.show("On guard", "It walks the tower's patrol (MineColonies' settings: patrol, guard, follow, rally, mine) with its own walk and run."));
         quiet("col_close_tab", 100, () -> { close(); cmd("tp @s " + (tower.getX() + 6.5) + " " + (tower.getY() + 6) + " " + (tower.getZ() + 6.5) + " 135 40"); });

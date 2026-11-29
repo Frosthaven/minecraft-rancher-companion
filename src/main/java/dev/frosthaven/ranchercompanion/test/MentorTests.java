@@ -4,9 +4,11 @@ import dev.frosthaven.ranchercompanion.RancherCompanion;
 import dev.frosthaven.ranchercompanion.entity.DrekkiEntity;
 import dev.frosthaven.ranchercompanion.item.CreativeEggItem;
 import dev.frosthaven.ranchercompanion.life.Vitals;
+import dev.frosthaven.ranchercompanion.ranch.ColonyRules;
 import dev.frosthaven.ranchercompanion.ranch.Mentors;
 import dev.frosthaven.ranchercompanion.ranch.Ranch;
 import dev.frosthaven.ranchercompanion.ranch.Roster;
+import dev.frosthaven.ranchercompanion.ranch.Seats;
 import java.util.List;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.GlobalPos;
@@ -78,6 +80,41 @@ public final class MentorTests {
         /* Cancel ends it */
         Mentors.clear(p, here);
         t.assertTrue(Mentors.of(server, here) == null && tick(mentor, 100) == 0 && tick(pup, 100) == 0, "cancelled: no mentor, no time passing, home or at work");
+        Ranch.roster(server).remove(pe.id);
+        Ranch.roster(server).remove(entry(t, mentor).id);
+        t.succeed();
+    }
+
+    /** the mentor settings (Shane, 2026-11-29): each group only while ticked; kept with no mentor, raising nobody */
+    @GameTest(template = "floor", timeoutTicks = 100)
+    public static void theMentorRaisesOnlyTheTickedGroups(GameTestHelper t) {
+        BlockPos h = LifeTests.stable(t);
+        ServerPlayer p = LifeTests.player(t);
+        List<DrekkiEntity> ds = two(t, p, h);
+        DrekkiEntity mentor = ds.get(0), pup = ds.get(1);
+        var server = t.getLevel().getServer();
+        GlobalPos here = Roster.at(t.getLevel(), h);
+        t.assertTrue(Mentors.raises(server, here) == Mentors.ALL, "all three at first");
+        t.assertTrue(Mentors.set(p, here, entry(t, mentor).id), "mentoring");
+        Mentors.setRaise(p, here, Mentors.CREATE | Mentors.COLONY);
+        t.assertTrue(tick(pup, 100) == 0 && tick(mentor, 100) == 0, "at the hatchery unticked: neither the pup nor the mentor grows");
+        Roster.Entry pe = entry(t, pup);
+        Ranch.roster(server).move(pe, Roster.Where.WORK, null);
+        pup.bind(p.getUUID(), pe.id, null);
+        pe.role = Seats.CONDUCTOR;
+        t.assertTrue(tick(pup, 100) > 0, "at a Create seat, Create ticked: it grows");
+        Mentors.setRaise(p, here, Mentors.HOME | Mentors.COLONY);
+        t.assertTrue(tick(pup, 100) == 0 && tick(mentor, 100) > 0, "Create unticked: the conductor stops, the mentor at home grows");
+        pe.role = ColonyRules.GUARD;
+        t.assertTrue(tick(pup, 100) > 0, "a colony guard, MineColonies ticked: it grows");
+        Mentors.setRaise(p, here, Mentors.HOME);
+        t.assertTrue(tick(pup, 100) == 0, "MineColonies unticked: the guard stops");
+        /* no mentor: the settings stay, nobody grows; a new mentor brings them back */
+        Mentors.clear(p, here);
+        Mentors.setRaise(p, here, Mentors.HOME | Mentors.COLONY);
+        t.assertTrue(Mentors.raises(server, here) == (Mentors.HOME | Mentors.COLONY) && tick(pup, 100) == 0, "no mentor: kept, and the guard does not grow");
+        t.assertTrue(Mentors.set(p, here, entry(t, mentor).id) && tick(pup, 100) > 0 && tick(mentor, 100) > 0, "a mentor again: the kept settings apply");
+        pe.role = 0;
         Ranch.roster(server).remove(pe.id);
         Ranch.roster(server).remove(entry(t, mentor).id);
         t.succeed();

@@ -197,7 +197,7 @@ public final class Sites {
         boolean ready = !egg.isEmpty() && Incubation.ready(inc == null ? 0 : inc);
         int count = at != null ? r.at(at).size() : rows.size();
         return new HatcheryView(be.getBlockPos(), L.title(at), at != null && L.names.containsKey(at), egg, ready, problems, count, rows, block,
-            ba, bb, bs, r.coats(p.getUUID()), twin);
+            ba, bb, bs, r.coats(p.getUUID()), twin, Mentors.raises(s, here));
     }
 
     /** the picker's list, after each view, to a game that has the packet */
@@ -232,6 +232,7 @@ public final class Sites {
             case HatcheryEdit.NAME_HATCHERY -> { if (a.site() != null) nameHatchery(p, a.site(), a.text()); }
             case HatcheryEdit.MENTOR -> Mentors.set(p, here, a.id());  /* the mentor panel: only at the hatchery itself */
             case HatcheryEdit.UNMENTOR -> Mentors.clear(p, here);
+            case HatcheryEdit.RAISE -> { try { Mentors.setRaise(p, here, Integer.parseInt(a.text())); } catch (NumberFormatException ignored) { return; } }
             default -> { return; }
         }
         Ranch.send(p, be);
