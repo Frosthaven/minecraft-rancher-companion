@@ -194,6 +194,26 @@ Integrations with other mods are optional and stay that way, as in arachnowhat's
 - To test with the other mod in the dev runs, add it as `localRuntime` (on the dev classpath, not published).
 - Test both with the other mod and without it. The run without it is the one that finds the crash.
 
+## MineColonies jobs (`compat/minecolonies/`, 0.9.2; spec "MineColonies jobs")
+
+- API only, no mixins: our module joins `ModBuildings` guard tower, barracks tower and warehouse producers in common
+  setup (`ColonyCompat`, a LinkageError turns the jobs off with one log line; both sides log `[colony jobs] ... module id
+  N`, which must match or MineColonies' building views misread). Couriers are two `IRequestResolver`s per warehouse
+  (`couriers/`), made by `DrekkiModule.createResolvers` and saved by MineColonies through `CourierFactories` (ids 27710,
+  27711: never change them; a colony cannot load its requests without them, so removing this mod needs
+  `/minecolonies colony requestsystem-reset` first). Guards read `IGuardBuilding` getters; manual patrol goes through
+  `getNextPatrolTarget` seeded once per building object.
+- Our code that must not depend on MineColonies lives in `ranch/ColonyRules` (eligibility, limits, hooks) and
+  `ranch/Notices` (chat lines and item parcels for owners who are away). Every way off a colony job goes through
+  `Roster.leaveColony` (from `move` and `remove`).
+- Tests: `test/ColonyJobTests` is its own GameTest namespace (`rancher_colonies`): put MineColonies, Structurize, BlockUI,
+  Domum Ornamentum and MultiPiston in `run/mods` (the jars of the pack's join test instance) and run
+  `./gradlew runGameTestServer -PcolonyTests`; take them out again for the normal run (MineColonies sends the mock test
+  players a login packet they refuse). Colony tests use fake players with a fresh UUID each run (the test world's
+  roster is kept between runs) and keep MineColonies types out of lambdas (NeoForge reads every test method's
+  parameters, a lambda's too). In-game: `./gradlew runSelfTestColonies` (client/SelfTestColonies) with the same jars.
+- After a MineColonies update: compile, both test runs, and the in-game scene; check the `[colony jobs]` lines.
+
 ## Testing, fastest loop first
 
 1. **Unit tests** (`./gradlew test`): put decisions in pure classes without Minecraft types and test those. Tests that
