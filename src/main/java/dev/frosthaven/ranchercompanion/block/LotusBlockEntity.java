@@ -33,9 +33,14 @@ public final class LotusBlockEntity extends BlockEntity {
         if (last == 0) last = now;
         long dt = Math.max(0, now - last);
         last = now;
+        BlockState st = getBlockState();
+        /* a stage that something else set (RightClickHarvest's replant puts a grown crop back to stage 0 in place, a found
+           tombstone plants one at any stage) is where it grows on from; before, the clock put a harvested crop back to
+           grown within a second: a blossom for every click (2026-11-30) */
+        if (st.getBlock() instanceof LotusCropBlock crop && st.getValue(LotusCropBlock.AGE) != Math.min(crop.getMaxAge(), grown / STAGE))
+            grown = st.getValue(LotusCropBlock.AGE) * STAGE;
         if (dt > 0 && LotusCropBlock.byTomb(level, worldPosition)) grown += dt;
         setChanged();
-        BlockState st = getBlockState();
         if (st.getBlock() instanceof LotusCropBlock crop) {
             int age = (int) Math.min(crop.getMaxAge(), grown / STAGE);
             if (age != st.getValue(LotusCropBlock.AGE)) level.setBlock(worldPosition, crop.getStateForAge(age), 2);

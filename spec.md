@@ -1756,6 +1756,8 @@ Drekki Lotus:
 - Seeds' tooltip: "A strange, familiar scent." The blossom's: "I could decorate the tombstone with this..."
 - A grown crop is a small 3D lotus (pads, a stem, a cup of pointed purple petals). A harvest always gives one seed back,
   and a purple Drekki Lotus Blossom too when it was grown.
+  A right-click harvest (RightClickHarvest replants it in place) starts its day again: the clock follows the stage the
+  crop shows, so a stage set from outside (a replant, a found tombstone's lotus) is where it grows on from (2026-11-30).
 - JEI has an information page for the tombstone, the seeds and the blossom (no recipes); Ponder has a collection of
   three scenes on the tombstone: the ghost and the candle, growing the lotus, and the reclaim.
 

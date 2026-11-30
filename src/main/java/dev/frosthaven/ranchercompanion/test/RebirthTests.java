@@ -407,6 +407,19 @@ public final class RebirthTests {
         var drops = Block.getDrops(level.getBlockState(t.absolutePos(front)), level, t.absolutePos(front), null);
         t.assertTrue(drops.size() == 2 && drops.stream().anyMatch(d -> d.is(DrekkiItems.LOTUS_SEEDS.get()) && d.getCount() == 1)
             && drops.stream().anyMatch(d -> d.is(DrekkiItems.LOTUS_BLOSSOM.get()) && d.getCount() == 1), "grown: a seed back and the blossom: " + drops);
+        /* a replant in place (RightClickHarvest: stage 0, the block entity kept) starts its day again */
+        var grownOne = (dev.frosthaven.ranchercompanion.block.LotusBlockEntity) level.getBlockEntity(t.absolutePos(front));
+        level.setBlock(t.absolutePos(front), lotus, 3);
+        t.assertTrue(level.getBlockEntity(t.absolutePos(front)) == grownOne, "the replant keeps its block entity");
+        grownOne.count(level);
+        t.assertTrue(age.apply(front) == 0 && grownOne.grown() == 0, "harvested by a replant: young again, not grown at once");
+        grownOne.countedAgo(dev.frosthaven.ranchercompanion.block.LotusBlockEntity.STAGE * 2);
+        grownOne.count(level);
+        t.assertTrue(age.apply(front) == 2, "and it grows on from there: " + age.apply(front));
+        /* a stage set from outside with no time on its clock (a found tombstone's lotus) stays as planted */
+        level.setBlock(t.absolutePos(alone), lotus.setValue(LotusCropBlock.AGE, 3), 3);
+        ((dev.frosthaven.ranchercompanion.block.LotusBlockEntity) level.getBlockEntity(t.absolutePos(alone))).count(level);
+        t.assertTrue(age.apply(alone) == 3, "planted grown: it stays grown");
         t.succeed();
     }
 
