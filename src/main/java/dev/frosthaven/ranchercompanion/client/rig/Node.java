@@ -20,6 +20,8 @@ public final class Node {
     public ModelPart part;
     /** its part in the barding-only copy of the model, which draws the enchantment glint; null without barding */
     public ModelPart glint;
+    /** its part in the copies that hold only the cubes the eye layer and the sheen layer draw; null without such cubes */
+    public ModelPart glow, sheen;
 
     Node(Node parent, double x, double y, double z, double rx) {
         this.parent = parent;

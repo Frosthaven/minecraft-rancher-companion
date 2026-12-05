@@ -35,7 +35,7 @@ public final class DrekkiRenderer extends MobRenderer<DrekkiEntity, DrekkiModel>
         DrekkiDebug.drawn(e);
         shadowRadius = Dims.of(e.stage()).shadow * Dims.of(e.stage()).scale;
         super.render(e, yaw, partial, ps, buf, light);  /* a ghost walks on the ground as any drekki (Shane, 2026-11-26) */
-        if (e.live() && !e.isInvisible() && !e.ghost()) moodIcon(e, partial, ps, buf, light);
+        if (e.live() && !e.isInvisible() && !e.ghost() && !ShadowPass.now()) moodIcon(e, partial, ps, buf, light);
     }
 
     /** the stage's model scale (Dims.scale), the vanilla hook baby mobs and slimes use: the model and its layers only */
@@ -85,8 +85,9 @@ public final class DrekkiRenderer extends MobRenderer<DrekkiEntity, DrekkiModel>
         public void render(PoseStack ps, MultiBufferSource buf, int light, DrekkiEntity e, float limbSwing, float limbSwingAmount, float partial, float age, float yaw, float pitch) {
             if (!Astral.glows(e.astral()) && e.hat() != MINER_HELMET && e.hat() != SATELLITE_HAT) return;  /* the layer also carries the miner helmet's lamp and the satellite hat's LED */
             DrekkiModel m = getParentModel();
+            if (m.baked.glowPart == null || ShadowPass.now()) return;  /* only the cubes that glow; nothing in a shadow map */
             VertexConsumer vc = buf.getBuffer(RenderType.entityTranslucentEmissive(m.baked.eyes));
-            m.renderToBuffer(ps, vc, LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY, -1);
+            m.renderPart(m.baked.glowPart, ps, vc, LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY);
         }
     }
 
@@ -98,8 +99,8 @@ public final class DrekkiRenderer extends MobRenderer<DrekkiEntity, DrekkiModel>
         @Override
         public void render(PoseStack ps, MultiBufferSource buf, int light, DrekkiEntity e, float limbSwing, float limbSwingAmount, float partial, float age, float yaw, float pitch) {
             DrekkiModel m = getParentModel();
-            if (m.baked.sheen == null || e.isInvisible()) return;
-            m.renderToBuffer(ps, buf.getBuffer(RenderType.eyes(m.baked.sheen)), LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY, -1);
+            if (m.baked.sheen == null || m.baked.sheenPart == null || e.isInvisible() || ShadowPass.now()) return;
+            m.renderPart(m.baked.sheenPart, ps, buf.getBuffer(RenderType.eyes(m.baked.sheen)), LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY);
         }
     }
 
@@ -110,7 +111,7 @@ public final class DrekkiRenderer extends MobRenderer<DrekkiEntity, DrekkiModel>
         @Override
         public void render(PoseStack ps, MultiBufferSource buf, int light, DrekkiEntity e, float limbSwing, float limbSwingAmount, float partial, float age, float yaw, float pitch) {
             DrekkiModel m = getParentModel();
-            if (m.baked.glint == null || !e.bardingGlint() || e.isInvisible() || e.ghost()) return;
+            if (m.baked.glint == null || !e.bardingGlint() || e.isInvisible() || e.ghost() || ShadowPass.now()) return;
             m.baked.glint.render(ps, buf.getBuffer(RenderType.entityGlintDirect()), light, OverlayTexture.NO_OVERLAY);
         }
     }

@@ -14,6 +14,10 @@ public final class Baked {
     public final ResourceLocation sheen;
     /** the barding plates alone, posed with the rest, for the enchantment glint; null without barding */
     public ModelPart glint;
+    /** the cubes the eye layer draws (glowing eyes, a hat's lamp) and the cubes with a sheen, each as a model of its own,
+     *  posed with the rest: a layer then sends a few cubes down the vertex path, not the whole model again (2026-12-05:
+     *  16 drekki took 18% of the render thread, a third of it in the eye layer); null when the look has none */
+    public ModelPart glowPart, sheenPart;
     /** the mouth in the built pose, entity space blocks */
     public final Vector3f mouthRest;
     /** the textures as registered: another mod may release or replace them (see {@link #alive}) */
@@ -53,9 +57,12 @@ public final class Baked {
             quat(n, q);
             eulerZYX(q.x, -q.y, -q.z, q.w, e);
             p.xRot = e.x; p.yRot = e.y; p.zRot = e.z;
-            ModelPart g = n.glint;
-            if (g != null) { g.visible = p.visible; g.x = p.x; g.y = p.y; g.z = p.z; g.xRot = p.xRot; g.yRot = p.yRot; g.zRot = p.zRot; }
+            copy(p, n.glint); copy(p, n.glow); copy(p, n.sheen);
         }
+    }
+
+    private static void copy(ModelPart p, ModelPart g) {
+        if (g != null) { g.visible = p.visible; g.x = p.x; g.y = p.y; g.z = p.z; g.xRot = p.xRot; g.yRot = p.yRot; g.zRot = p.zRot; }
     }
 
     /** Euler angles for vanilla's rotationZYX(z, y, x), which applies x first. */

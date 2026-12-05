@@ -26,6 +26,11 @@ public final class DrekkiModel extends EntityModel<DrekkiEntity> {
     static final int GHOST = 0x59FFFFFF;
     private int tint = -1;
 
+    /** one of the baked copies (the eye layer's cubes, the sheen's), in this drekki's tint */
+    void renderPart(net.minecraft.client.model.geom.ModelPart part, PoseStack ps, VertexConsumer vc, int light, int overlay) {
+        part.render(ps, vc, light, overlay, tint);
+    }
+
     @Override
     public void renderToBuffer(PoseStack ps, VertexConsumer vc, int light, int overlay, int color) {
         baked.root.render(ps, vc, light, overlay, color == -1 ? tint : color);

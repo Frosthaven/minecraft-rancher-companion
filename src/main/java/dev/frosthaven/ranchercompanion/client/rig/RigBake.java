@@ -81,22 +81,24 @@ public final class RigBake {
         Map<Node, String> names = new HashMap<>();
         int[] count = {0};
         Map<Node.Box, Integer> grow = Coplanar.grow(rig);  /* one set of growths for both models: the glint draws only where depths are equal */
-        build(rig.root, vroot, defs, names, cellOf, grow, count, true, false);
+        build(rig.root, vroot, defs, names, cellOf, grow, count, true, null);
         ModelPart baked = LayerDefinition.create(mesh, texW, texH).bakeRoot();
         ModelPart root = baked.getChild("root");
-        link(rig.root, root, names, false);
+        link(rig.root, root, names, MAIN);
         /* the barding plates again as a model of their own, same parts and poses: the enchantment glint draws on it alone */
         ModelPart glint = null;
-        if (rig.look.barding() > 0 && rig.all.stream().anyMatch(n -> n.boxes.stream().anyMatch(RigBake::plate))) {
-            MeshDefinition plates = new MeshDefinition();
-            PartDefinition proot = plates.getRoot().addOrReplaceChild("root", CubeListBuilder.create(), PartPose.offset(0, 24, 0));
-            Map<Node, String> pnames = new HashMap<>();
-            build(rig.root, proot, new HashMap<>(), pnames, cellOf, grow, new int[]{0}, true, true);
+        if (rig.look.barding() > 0 && any(rig, RigBake::plate)) {
             /* a 64 by 64 sheet for its texture coordinates, as the game's armor has: on the model's own large sheet each
                plate would cover a speck of the glint pattern and show one flat color that comes and goes */
-            glint = LayerDefinition.create(plates, 64, 64).bakeRoot();
-            link(rig.root, glint.getChild("root"), pnames, true);
+            glint = subset(rig, cellOf, grow, RigBake::plate, 64, 64, GLINT);
         }
+        /* the eye layer's cubes and the sheen's cubes again as models of their own, on the model's sheet: each layer drew
+           the whole model with a texture that is clear everywhere else */
+        boolean eyesGlow = Astral.glows(rig.look.astral() & 15);
+        java.util.function.Predicate<Node.Box> glows = b -> b.kind() == 3 || b.kind() == 1 && eyesGlow;
+        ModelPart glowPart = any(rig, glows) ? subset(rig, cellOf, grow, glows, texW, texH, GLOW) : null;
+        java.util.function.Predicate<Node.Box> sheens = b -> b.kind() == 0 && rig.sheenColors.contains(b.color());
+        ModelPart sheenPart = sheen != null && any(rig, sheens) ? subset(rig, cellOf, grow, sheens, texW, texH, SHEEN) : null;
 
         ResourceLocation tex = ResourceLocation.fromNamespaceAndPath(RancherCompanion.ID, "dynamic/" + key);
         ResourceLocation eyes = ResourceLocation.fromNamespaceAndPath(RancherCompanion.ID, "dynamic/" + key + "_eyes");
@@ -104,40 +106,55 @@ public final class RigBake {
         DynamicTexture furT = new DynamicTexture(fur), glowT = new DynamicTexture(glow);
         Minecraft.getInstance().getTextureManager().register(tex, furT);
         Minecraft.getInstance().getTextureManager().register(eyes, glowT);
-        if (sheen == null) { Baked b = new Baked(rig, baked, tex, eyes, null, furT, glowT); b.glint = glint; return b; }
+        if (sheen == null) { Baked b = new Baked(rig, baked, tex, eyes, null, furT, glowT); b.glint = glint; b.glowPart = glowPart; return b; }
         ResourceLocation sheenTex = ResourceLocation.fromNamespaceAndPath(RancherCompanion.ID, "dynamic/" + key + "_sheen");
         DynamicTexture sheenT = new DynamicTexture(sheen);
         Minecraft.getInstance().getTextureManager().register(sheenTex, sheenT);
         Baked b = new Baked(rig, baked, tex, eyes, sheenTex, furT, glowT, sheenT);
-        b.glint = glint;
+        b.glint = glint; b.glowPart = glowPart; b.sheenPart = sheenPart;
         return b;
+    }
+
+    private static final int MAIN = 0, GLINT = 1, GLOW = 2, SHEEN = 3;
+
+    private static boolean any(Rig rig, java.util.function.Predicate<Node.Box> only) { return rig.all.stream().anyMatch(n -> n.boxes.stream().anyMatch(only)); }
+
+    /** the same tree of parts with only the cubes that pass, linked to the nodes' slot so it is posed with the model */
+    private static ModelPart subset(Rig rig, Map<Node.Box, Cell> cellOf, Map<Node.Box, Integer> grow, java.util.function.Predicate<Node.Box> only, int texW, int texH, int slot) {
+        MeshDefinition mesh = new MeshDefinition();
+        PartDefinition root = mesh.getRoot().addOrReplaceChild("root", CubeListBuilder.create(), PartPose.offset(0, 24, 0));
+        Map<Node, String> names = new HashMap<>();
+        build(rig.root, root, new HashMap<>(), names, cellOf, grow, new int[]{0}, true, only);
+        ModelPart baked = LayerDefinition.create(mesh, texW, texH).bakeRoot();
+        link(rig.root, baked.getChild("root"), names, slot);
+        return baked;
     }
 
     /** a barding plate (BardingRig's box kinds) */
     private static boolean plate(Node.Box b) { return b.kind() > BardingRig.KIND && b.kind() <= BardingRig.KIND + 7; }
 
-    /** platesOnly: the same tree of parts with the barding plates' cubes alone */
-    private static void build(Node n, PartDefinition pd, Map<Node, PartDefinition> defs, Map<Node, String> names, Map<Node.Box, Cell> cellOf, Map<Node.Box, Integer> grow, int[] count, boolean isRoot, boolean platesOnly) {
+    /** only: the same tree of parts with the cubes that pass alone (null: every cube) */
+    private static void build(Node n, PartDefinition pd, Map<Node, PartDefinition> defs, Map<Node, String> names, Map<Node.Box, Cell> cellOf, Map<Node.Box, Integer> grow, int[] count, boolean isRoot, java.util.function.Predicate<Node.Box> only) {
         PartDefinition mine = pd;
         if (!isRoot) {
             String name = "n" + count[0]++;
             names.put(n, name);
             CubeListBuilder cb = CubeListBuilder.create();
-            for (Node.Box b : n.boxes) if (!b.rotated() && (!platesOnly || plate(b))) addBox(cb, b, cellOf.get(b), 0, 0, 0, grow.get(b));
+            for (Node.Box b : n.boxes) if (!b.rotated() && (only == null || only.test(b))) addBox(cb, b, cellOf.get(b), 0, 0, 0, grow.get(b));
             Vector3f e = rot(n);
             mine = pd.addOrReplaceChild(name, cb, PartPose.offsetAndRotation(n.x, -n.y, -n.z, e.x, e.y, e.z));
         } else {
             mine = pd;
         }
         int bi = 0;
-        for (Node.Box b : n.boxes) if (b.rotated() && (!platesOnly || plate(b))) {
+        for (Node.Box b : n.boxes) if (b.rotated() && (only == null || only.test(b))) {
             Quaternionf q = new Quaternionf().rotationX(b.rx()).rotateY(b.ry()).rotateZ(b.rz());
             Vector3f e = new Vector3f(); Baked.eulerZYX(q.x, -q.y, -q.z, q.w, e);
             CubeListBuilder cb = CubeListBuilder.create(); addBox(cb, b, cellOf.get(b), -b.x(), -b.y(), -b.z(), grow.get(b));
             mine.addOrReplaceChild("b" + bi++, cb, PartPose.offsetAndRotation(b.x(), -b.y(), -b.z(), e.x, e.y, e.z));
         }
         defs.put(n, mine);
-        for (Node c : n.children) build(c, mine, defs, names, cellOf, grow, count, false, platesOnly);
+        for (Node c : n.children) build(c, mine, defs, names, cellOf, grow, count, false, only);
     }
 
     /** a box centered at (x, y, z) in the page's space becomes a vanilla cube from its min corner, y and z flipped. It grows by
@@ -148,9 +165,9 @@ public final class RigBake {
         cb.texOffs(c.u + 1, c.v + 1).addBox(x - b.w() / 2, -y - b.h() / 2, -z - b.d() / 2, b.w(), b.h(), b.d(), new CubeDeformation(Coplanar.STEP * step));
     }
 
-    private static void link(Node n, ModelPart part, Map<Node, String> names, boolean glint) {
-        if (glint) n.glint = part; else n.part = part;
-        for (Node c : n.children) link(c, part.getChild(names.get(c)), names, glint);
+    private static void link(Node n, ModelPart part, Map<Node, String> names, int slot) {
+        switch (slot) { case GLINT -> n.glint = part; case GLOW -> n.glow = part; case SHEEN -> n.sheen = part; default -> n.part = part; }
+        for (Node c : n.children) link(c, part.getChild(names.get(c)), names, slot);
     }
 
     private static Vector3f rot(Node n) {
