@@ -70,16 +70,7 @@ public final class DrekkiInteract {
                 : Component.translatable("message.rancher_companion.wrong_diet", Diet.of(d.diet()).label), true);
             return InteractionResult.sidedSuccess(d.level().isClientSide);
         }
-        if (mine && hand == InteractionHand.MAIN_HAND && !d.ghost() && handFeeds(d, stack)) {
-            if (!d.level().isClientSide) {
-                dev.frosthaven.ranchercompanion.life.Vitals.eat(d, stack.copyWithCount(1), true);
-                dev.frosthaven.ranchercompanion.life.Vitals.ownHeal(d, dev.frosthaven.ranchercompanion.life.Life.HAND_HEAL);
-                d.act(dev.frosthaven.ranchercompanion.look.Anim.FEED, 30);
-                stack.consume(1, player);
-                Ranch.touch(d);
-            }
-            return InteractionResult.sidedSuccess(d.level().isClientSide);
-        }
+        if (mine && hand == InteractionHand.MAIN_HAND && !d.ghost() && handFeeds(d, stack)) return feed(d, player, stack);
         /* a saddled Mature takes its owner on its back at a click, whatever the hand holds, but for an item with a use of
            its own on a drekki (above, and opensScreen). Its screen: the inventory key while riding, or a sneak click
            with an item in hand (spec, Stage 3) */
@@ -93,6 +84,18 @@ public final class DrekkiInteract {
             return InteractionResult.sidedSuccess(d.level().isClientSide);
         }
         return null;
+    }
+
+    /** one item from its owner's hand: a meal and a little health */
+    private static InteractionResult feed(DrekkiEntity d, Player player, ItemStack stack) {
+        if (!d.level().isClientSide) {
+            dev.frosthaven.ranchercompanion.life.Vitals.eat(d, stack.copyWithCount(1), true);
+            dev.frosthaven.ranchercompanion.life.Vitals.ownHeal(d, dev.frosthaven.ranchercompanion.life.Life.HAND_HEAL);
+            d.act(dev.frosthaven.ranchercompanion.look.Anim.FEED, 30);
+            stack.consume(1, player);
+            Ranch.touch(d);
+        }
+        return InteractionResult.sidedSuccess(d.level().isClientSide);
     }
 
     /** the drekki screen for its owner; traits: open on the Traits tab (the chat offer) */
@@ -112,13 +115,22 @@ public final class DrekkiInteract {
     private static final net.minecraft.resources.ResourceLocation SCHEDULE = net.minecraft.resources.ResourceLocation.parse("create:schedule");
 
     /**
-     * Employed, its owner's sneak click opens its screen (Recall from job); no petting at work. Before Create's own
+     * Employed, its owner's sneak click opens its screen (Recall from job) and a plain click with its food feeds it; no
+     * petting at work. Before Create's own
      * handler (this one runs at HIGH): on a seat beside a Stock Ticker Create takes every click on the sitter for its
      * order screen, sneaking or not, and that plain click stays Create's for everyone.
      */
     public static void onEntityInteractSpecific(net.neoforged.neoforge.event.entity.player.PlayerInteractEvent.EntityInteractSpecific ev) {
         Player p = ev.getEntity();
-        if (!(ev.getTarget() instanceof DrekkiEntity d) || d.job() == 0 || !p.isSecondaryUseActive() || !p.getUUID().equals(d.owner())) return;
+        if (!(ev.getTarget() instanceof DrekkiEntity d) || d.job() == 0 || !p.getUUID().equals(d.owner())) return;
+        /* at work its owner still feeds it by hand (Shane, 2026-12-04: guards starved, and food in hand did nothing): a
+           plain click with food it eats now; any other plain click stays its job's */
+        if (!p.isSecondaryUseActive()) {
+            if (ev.getHand() != InteractionHand.MAIN_HAND || d.ghost() || !handFeeds(d, ev.getItemStack())) return;
+            ev.setCancellationResult(feed(d, p, ev.getItemStack()));
+            ev.setCanceled(true);
+            return;
+        }
         if (ev.getHand() == InteractionHand.MAIN_HAND && p instanceof net.minecraft.server.level.ServerPlayer sp) openScreen(sp, d, false);
         ev.setCancellationResult(ev.getHand() == InteractionHand.MAIN_HAND ? InteractionResult.sidedSuccess(ev.getLevel().isClientSide) : InteractionResult.PASS);
         ev.setCanceled(true);

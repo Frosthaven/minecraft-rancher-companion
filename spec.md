@@ -453,8 +453,10 @@ with one log line if a MineColonies update breaks the hook.
   finished in 5 minutes goes back to the queue. At night it finishes the task in hand, empties its load and sleeps on
   the nearest free Straw Bedding within 50 blocks of the warehouse, inside the colony and outside any hatchery's pen,
   else by the warehouse.
-- **Meals:** a drekki at a colony job eats only from its colony's warehouses (its diet), never from its bag or its
-  hatchery's troughs, and never food the warehouse holds for its own needs or that a queued drekki delivery will fetch.
+- **Meals:** a drekki at a colony job eats from its colony's warehouses first (its diet), never food the warehouse
+  holds for its own needs or that a queued drekki delivery will fetch. With none there it eats as at any job: from its
+  bag (a feeding upgrade), then from its hatchery's troughs while that hatchery is loaded (revised 2026-12-04, was
+  warehouses only from 2026-11-28: guards starved). A courier never eats from its bag: the bag is its load.
 - **Mentoring:** a colony drekki whose base hatchery has a mentor grows as that hatchery's other drekki do.
 - **Town hall:** the Citizens page has a People / Drekki toggle above the left page's title. Drekki: the colony's counts
   on the left; on the right the selected drekki's health, mood and food, its job, Dismiss, and the list of hired drekki.
@@ -2167,6 +2169,7 @@ Pups grow, eat, feel and learn; growth stops at stage 2 (Fledgling) until a late
   top is 220 wide so trait names fit Minecraft's font on one line; the pack and the inventory keep vanilla's 176, centered, and the pack row (9) over the inventory.
   A ghost's stage reads "Fledgling, ghost".
 - Hand feeding: its owner right-clicks it with food it eats while it has room for it or is hurt; otherwise the screen opens.
+  At a job too (2026-12-04): a plain click with food it eats now feeds it; any other plain click stays its job's.
   Petting with sneak + empty hand also starts Recently pet.
 - Undertow reaches 10 blocks across at any depth (fixed 2026-11-18): a drekki stays at the surface while its owner
   dives, so a 10-block reach in all directions missed a dive deeper than about 10 blocks below it. It starts at the

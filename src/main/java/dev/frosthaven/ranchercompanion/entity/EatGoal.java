@@ -48,7 +48,7 @@ final class EatGoal extends Goal {
         boolean still = !d.isOut() || ownerStill();
         if (--nextLook > 0) return false;
         nextLook = adjustedTickDelay(LOOK_EVERY);
-        if (still && !colony() && (spot = Feeding.claim(d)) != null) return true;  /* a colony drekki eats from colony storage only */
+        if (still && !colony() && (spot = Feeding.claim(d)) != null) return true;  /* a colony drekki does not walk to a trough: packMeal */
         packMeal();  /* no usable trough, or on the move with its owner: its pack (spec, Hunger) */
         return false;
     }
@@ -56,9 +56,11 @@ final class EatGoal extends Goal {
     private boolean colony() { return d.atColonyWork() && dev.frosthaven.ranchercompanion.ranch.ColonyRules.colonyRole(d.job()); }
 
     private void packMeal() {
-        /* at a colony job: its colony's warehouses only (Shane, 2026-11-28), never its bag or its hatchery's troughs */
-        ItemStack food = colony() ? dev.frosthaven.ranchercompanion.ranch.ColonyRules.colonyFood.apply(d) : Feeding.fromPack(d);
-        if (food.isEmpty() && Ranch.employed(d) && !colony()) food = Feeding.fromHome(d);  /* at work: its bag, then its hatchery's troughs */
+        /* at a colony job: its colony's warehouses first (Shane, 2026-11-28). Then, as at any job, its bag and its
+           hatchery's troughs (Shane, 2026-12-04: guards starved beside a full bag). A courier's bag is its load, never a meal */
+        ItemStack food = colony() ? dev.frosthaven.ranchercompanion.ranch.ColonyRules.colonyFood.apply(d) : ItemStack.EMPTY;
+        if (food.isEmpty() && !(colony() && d.job() == dev.frosthaven.ranchercompanion.ranch.ColonyRules.COURIER)) food = Feeding.fromPack(d);
+        if (food.isEmpty() && Ranch.employed(d)) food = Feeding.fromHome(d);
         if (food.isEmpty()) return;
         Vitals.eat(d, food, true);
         d.act(dev.frosthaven.ranchercompanion.look.Anim.FEED, SNACK);

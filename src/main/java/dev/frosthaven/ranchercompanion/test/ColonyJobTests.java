@@ -340,6 +340,57 @@ public final class ColonyJobTests {
         });
     }
 
+    /** a guard whose colony's warehouses hold none of its food eats from its hatchery's troughs (Shane, 2026-12-04: guards
+     *  starved), and its owner feeds it by hand at work with a plain click */
+    @GameTest(template = "floor", timeoutTicks = 600, batch = "colony_food_home")
+    public static void aHungryGuardEatsFromHomeAndFromItsOwnersHand(GameTestHelper t) {
+        if (skip(t)) return;
+        t.getLevel().setDayTime(1000);
+        Colony k = colony(t, "Starved", Astral.LUNAR, 3, false, 5);
+        ColonyTestKit.hire(k.p(), k.hutPos(), k.d());
+        t.assertTrue(entry(t, k.d()).where == Roster.Where.WORK, "hired");
+        k.d().life.food = 0;
+        k.d().syncLife();
+        var beef = new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.BEEF, 4);
+        k.p().setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, beef.copy());
+        var ev = new net.neoforged.neoforge.event.entity.player.PlayerInteractEvent.EntityInteractSpecific(k.p(), net.minecraft.world.InteractionHand.MAIN_HAND, k.d(), net.minecraft.world.phys.Vec3.ZERO);
+        dev.frosthaven.ranchercompanion.entity.DrekkiInteract.onEntityInteractSpecific(ev);
+        t.assertTrue(ev.isCanceled() && k.p().getMainHandItem().getCount() == 3 && k.d().life.food > 0, "a plain click with beef fed it: hand "
+            + k.p().getMainHandItem().getCount() + ", food " + k.d().life.food);
+        k.p().setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.STICK));
+        var plain = new net.neoforged.neoforge.event.entity.player.PlayerInteractEvent.EntityInteractSpecific(k.p(), net.minecraft.world.InteractionHand.MAIN_HAND, k.d(), net.minecraft.world.phys.Vec3.ZERO);
+        dev.frosthaven.ranchercompanion.entity.DrekkiInteract.onEntityInteractSpecific(plain);
+        t.assertFalse(plain.isCanceled(), "a plain click with no food stays its job's");
+        k.d().life.food = 0;
+        k.d().syncLife();
+        BlockPos tr = LifeTests.trough(t, k.p(), beef.copy());
+        t.succeedWhen(() -> {
+            t.assertTrue(LifeTests.food(t, tr) < 4 && k.d().life.food > 0, "it ate beef from its hatchery's trough (" + LifeTests.food(t, tr) + " left, food " + k.d().life.food + ")");
+            t.assertTrue(entry(t, k.d()).where == Roster.Where.WORK, "still at work");
+            done(t, k);
+        });
+    }
+
+    /** a guard eats from its colony's warehouse before its hatchery's trough */
+    @GameTest(template = "floor", timeoutTicks = 600, batch = "colony_food_guard")
+    public static void aHungryGuardEatsFromTheWarehouseFirst(GameTestHelper t) {
+        if (skip(t)) return;
+        t.getLevel().setDayTime(1000);
+        Colony k = colony(t, "Fed", Astral.LUNAR, 3, false, 5);
+        Object store = ColonyTestKit.warehouse(t.getLevel(), k.c(), t.absolutePos(new BlockPos(1, 1, 2)), 1);
+        ColonyTestKit.hire(k.p(), k.hutPos(), k.d());
+        var beef = new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.BEEF, 4);
+        net.neoforged.neoforge.items.ItemHandlerHelper.insertItemStacked(ColonyTestKit.items(store), beef.copy(), false);
+        BlockPos tr = LifeTests.trough(t, k.p(), beef.copy());
+        k.d().life.food = 0;
+        k.d().syncLife();
+        t.succeedWhen(() -> {
+            t.assertTrue(ColonyTestKit.count(store, net.minecraft.world.item.Items.BEEF) < 4, "the guard ate beef from the warehouse (" + ColonyTestKit.count(store, net.minecraft.world.item.Items.BEEF) + " left)");
+            t.assertTrue(LifeTests.food(t, tr) == 4, "the trough at home is untouched: " + LifeTests.food(t, tr));
+            done(t, k);
+        });
+    }
+
     @GameTest(template = "floor", timeoutTicks = 600, batch = "colony_night")
     public static void aCourierSleepsOnBeddingByTheWarehouseAtNight(GameTestHelper t) {
         if (skip(t)) return;
