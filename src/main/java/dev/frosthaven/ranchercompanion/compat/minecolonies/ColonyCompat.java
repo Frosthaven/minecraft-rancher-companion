@@ -42,7 +42,6 @@ public final class ColonyCompat {
             ColonyRules.onWork = ColonyJobs::work;
             ColonyRules.onRelease = ColonyJobs::release;
             ColonyRules.guardPick = ColonyGuards::pick;
-            ColonyRules.colonyFood = ColonyJobs::food;
             ColonyRules.guardFair = ColonyGuards::fair;
             NeoForge.EVENT_BUS.addListener(ColonyGuards::onCitizenHurt);
             dev.frosthaven.ranchercompanion.compat.minecolonies.couriers.CourierWork.status = ColonyJobs.STATUS::put;

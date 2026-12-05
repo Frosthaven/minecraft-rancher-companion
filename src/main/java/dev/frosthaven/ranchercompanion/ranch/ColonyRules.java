@@ -54,9 +54,6 @@ public final class ColonyRules {
     /** at a colony guard job now (both sides read the synced job and move state) */
     public static boolean guarding(dev.frosthaven.ranchercompanion.entity.DrekkiEntity d) { return d.atColonyWork() && d.job() == GUARD; }
 
-    /** set by the compat: a colony drekki's meal, one item of its diet from its colony's warehouses (none: EMPTY) */
-    public static java.util.function.Function<dev.frosthaven.ranchercompanion.entity.DrekkiEntity, net.minecraft.world.item.ItemStack> colonyFood = d -> net.minecraft.world.item.ItemStack.EMPTY;
-
     /** set by the compat: the hut it works at changed its hired list (the tab's view) */
     public static java.util.function.Consumer<Roster.Entry> onChanged = e -> {};
 

@@ -453,10 +453,9 @@ with one log line if a MineColonies update breaks the hook.
   finished in 5 minutes goes back to the queue. At night it finishes the task in hand, empties its load and sleeps on
   the nearest free Straw Bedding within 50 blocks of the warehouse, inside the colony and outside any hatchery's pen,
   else by the warehouse.
-- **Meals:** a drekki at a colony job eats from its colony's warehouses first (its diet), never food the warehouse
-  holds for its own needs or that a queued drekki delivery will fetch. With none there it eats as at any job: from its
-  bag (a feeding upgrade), then from its hatchery's troughs while that hatchery is loaded (revised 2026-12-04, was
-  warehouses only from 2026-11-28: guards starved). A courier never eats from its bag: the bag is its load.
+- **Meals:** a drekki at a colony job eats as at any job: from its bag (a feeding upgrade), then from its hatchery's
+  troughs while that hatchery is loaded. It takes nothing from the colony's warehouses (decided 2026-12-04; from
+  2026-11-28 it ate only from the warehouses, and guards starved). A courier never eats from its bag: the bag is its load.
 - **Mentoring:** a colony drekki whose base hatchery has a mentor grows as that hatchery's other drekki do.
 - **Town hall:** the Citizens page has a People / Drekki toggle above the left page's title. Drekki: the colony's counts
   on the left; on the right the selected drekki's health, mood and food, its job, Dismiss, and the list of hired drekki.

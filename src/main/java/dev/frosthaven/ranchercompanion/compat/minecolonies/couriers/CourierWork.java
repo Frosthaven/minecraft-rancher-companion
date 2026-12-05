@@ -140,16 +140,6 @@ public final class CourierWork {
         }
     }
 
-    /** how many of each item the warehouse's queued drekki deliveries will fetch (a colony drekki's meal leaves those) */
-    public static Map<net.minecraft.world.item.Item, Integer> promised(IColony c, IBuilding warehouse) {
-        Map<net.minecraft.world.item.Item, Integer> m = new HashMap<>();
-        for (var r : resolvers(warehouse)) for (IToken<?> tok : r.queue) {
-            IRequest<?> q = request(c.getRequestManager(), tok);
-            if (q != null && q.getRequest() instanceof Delivery dl) m.merge(dl.getStack().getItem(), dl.getStack().getCount(), Integer::sum);
-        }
-        return m;
-    }
-
     /** the server stopped: nothing of this game stays for the next */
     public static void clear() { TASKS.clear(); BEDS.clear(); BED_TRIES.clear(); SEEN.clear(); STUCK.clear(); NIGHT_FOR_TESTS.clear(); }
 

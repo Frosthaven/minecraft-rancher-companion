@@ -325,23 +325,8 @@ public final class ColonyJobTests {
         } finally { done(t, k); }
     }
 
-    @GameTest(template = "floor", timeoutTicks = 600, batch = "colony_food")
-    public static void aColonyDrekkiEatsFromTheWarehouse(GameTestHelper t) {
-        if (skip(t)) return;
-        t.getLevel().setDayTime(1000);
-        Colony k = colony(t, "Hungry", Astral.SOLAR, 3, true, 5);
-        ColonyTestKit.hire(k.p(), k.hutPos(), k.d());
-        net.neoforged.neoforge.items.ItemHandlerHelper.insertItemStacked(ColonyTestKit.items(k.hut()), new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.BEEF, 4), false);
-        k.d().life.food = 0;
-        k.d().syncLife();
-        t.succeedWhen(() -> {
-            t.assertTrue(ColonyTestKit.count(k.hut(), net.minecraft.world.item.Items.BEEF) < 4, "it ate beef from the warehouse (" + ColonyTestKit.count(k.hut(), net.minecraft.world.item.Items.BEEF) + " left)");
-            done(t, k);
-        });
-    }
-
-    /** a guard whose colony's warehouses hold none of its food eats from its hatchery's troughs (Shane, 2026-12-04: guards
-     *  starved), and its owner feeds it by hand at work with a plain click */
+    /** a hungry guard eats from its hatchery's troughs (Shane, 2026-12-04: guards starved), and its owner feeds it by hand
+     *  at work with a plain click */
     @GameTest(template = "floor", timeoutTicks = 600, batch = "colony_food_home")
     public static void aHungryGuardEatsFromHomeAndFromItsOwnersHand(GameTestHelper t) {
         if (skip(t)) return;
@@ -371,22 +356,21 @@ public final class ColonyJobTests {
         });
     }
 
-    /** a guard eats from its colony's warehouse before its hatchery's trough */
-    @GameTest(template = "floor", timeoutTicks = 600, batch = "colony_food_guard")
-    public static void aHungryGuardEatsFromTheWarehouseFirst(GameTestHelper t) {
+    /** a colony drekki takes nothing from its colony's warehouse: a hungry courier eats from its hatchery's trough */
+    @GameTest(template = "floor", timeoutTicks = 600, batch = "colony_food")
+    public static void aHungryCourierEatsFromHomeNotTheWarehouse(GameTestHelper t) {
         if (skip(t)) return;
         t.getLevel().setDayTime(1000);
-        Colony k = colony(t, "Fed", Astral.LUNAR, 3, false, 5);
-        Object store = ColonyTestKit.warehouse(t.getLevel(), k.c(), t.absolutePos(new BlockPos(1, 1, 2)), 1);
+        Colony k = colony(t, "Hungry", Astral.SOLAR, 3, true, 5);
         ColonyTestKit.hire(k.p(), k.hutPos(), k.d());
         var beef = new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.BEEF, 4);
-        net.neoforged.neoforge.items.ItemHandlerHelper.insertItemStacked(ColonyTestKit.items(store), beef.copy(), false);
+        net.neoforged.neoforge.items.ItemHandlerHelper.insertItemStacked(ColonyTestKit.items(k.hut()), beef.copy(), false);
         BlockPos tr = LifeTests.trough(t, k.p(), beef.copy());
         k.d().life.food = 0;
         k.d().syncLife();
         t.succeedWhen(() -> {
-            t.assertTrue(ColonyTestKit.count(store, net.minecraft.world.item.Items.BEEF) < 4, "the guard ate beef from the warehouse (" + ColonyTestKit.count(store, net.minecraft.world.item.Items.BEEF) + " left)");
-            t.assertTrue(LifeTests.food(t, tr) == 4, "the trough at home is untouched: " + LifeTests.food(t, tr));
+            t.assertTrue(LifeTests.food(t, tr) < 4 && k.d().life.food > 0, "it ate beef from its hatchery's trough (" + LifeTests.food(t, tr) + " left)");
+            t.assertTrue(ColonyTestKit.count(k.hut(), net.minecraft.world.item.Items.BEEF) == 4, "the warehouse's beef is untouched: " + ColonyTestKit.count(k.hut(), net.minecraft.world.item.Items.BEEF));
             done(t, k);
         });
     }

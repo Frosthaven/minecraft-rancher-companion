@@ -56,10 +56,9 @@ final class EatGoal extends Goal {
     private boolean colony() { return d.atColonyWork() && dev.frosthaven.ranchercompanion.ranch.ColonyRules.colonyRole(d.job()); }
 
     private void packMeal() {
-        /* at a colony job: its colony's warehouses first (Shane, 2026-11-28). Then, as at any job, its bag and its
-           hatchery's troughs (Shane, 2026-12-04: guards starved beside a full bag). A courier's bag is its load, never a meal */
-        ItemStack food = colony() ? dev.frosthaven.ranchercompanion.ranch.ColonyRules.colonyFood.apply(d) : ItemStack.EMPTY;
-        if (food.isEmpty() && !(colony() && d.job() == dev.frosthaven.ranchercompanion.ranch.ColonyRules.COURIER)) food = Feeding.fromPack(d);
+        /* at any job, a colony's too: its bag, then its hatchery's troughs (Shane, 2026-12-04: no meals from the colony's
+           warehouses, where guards starved). A courier's bag is its load, never a meal */
+        ItemStack food = colony() && d.job() == dev.frosthaven.ranchercompanion.ranch.ColonyRules.COURIER ? ItemStack.EMPTY : Feeding.fromPack(d);
         if (food.isEmpty() && Ranch.employed(d)) food = Feeding.fromHome(d);
         if (food.isEmpty()) return;
         Vitals.eat(d, food, true);
