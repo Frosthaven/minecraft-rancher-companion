@@ -264,6 +264,62 @@ public final class ColonyJobs {
         if (d.blockPosition().distSqr(at) > 12 * 12 && d.getNavigation().isDone()) d.getNavigation().moveTo(at.getX() + 0.5, at.getY(), at.getZ() + 0.5, 1.0);
         STATUS.putIfAbsent(e.id, "colony.status.on_duty");
     }
+
+    /** a colony drekki's meal from the hut it works at, as a citizen takes food from its work hut: a courier from its
+     *  warehouse, a guard from its tower, and a barracks tower's guard from the barracks too (Shane, 2026-12-04). One item
+     *  of its diet, never one the hut holds for a request in progress (MineColonies' own reservedStacksExcluding, the
+     *  list its warehouse hands out by) or for a queued delivery */
+    static net.minecraft.world.item.ItemStack food(DrekkiEntity d) {
+        Entry e = d.drekkiId() == null ? null : Ranch.roster(d.getServer()).get(d.drekkiId());
+        IColony c = e == null ? null : colonyOf(d.getServer(), e);
+        IBuilding post = c == null ? null : c.getServerBuildingManager().getBuilding(e.post.pos());
+        if (post == null) return net.minecraft.world.item.ItemStack.EMPTY;
+        java.util.List<IBuilding> huts = new java.util.ArrayList<>(java.util.List.of(post));
+        IBuilding parent = post.hasParent() ? c.getServerBuildingManager().getBuilding(post.getParent()) : null;
+        if (parent != null) huts.add(parent);
+        for (IBuilding b : huts) {
+            if (b.getBuildingLevel() < 1) continue;
+            var h = b.getItemHandlerCap();
+            if (h == null) continue;
+            java.util.Map<com.minecolonies.api.crafting.ItemStorage, Integer> reserved;
+            try { reserved = b.reservedStacksExcluding(null); } catch (RuntimeException ex) { reserved = java.util.Map.of(); }
+            var promised = dev.frosthaven.ranchercompanion.compat.minecolonies.couriers.CourierWork.promised(c, b);
+            citizenPromised(c, b).forEach((item, n) -> promised.merge(item, n, Integer::sum));
+            for (int i = 0; i < h.getSlots(); i++) {
+                var in = h.getStackInSlot(i);
+                if (in.isEmpty() || !dev.frosthaven.ranchercompanion.life.Vitals.eats(d, in)) continue;
+                int held = reserved.getOrDefault(new com.minecolonies.api.crafting.ItemStorage(in), 0) + promised.getOrDefault(in.getItem(), 0);
+                if (held > 0 && total(h, in) <= held) continue;  /* all of it promised: to the building's own needs or a queued delivery */
+                var one = h.extractItem(i, 1, false);
+                if (!one.isEmpty()) { b.markDirty(); return one; }
+            }
+        }
+        return net.minecraft.world.item.ItemStack.EMPTY;
+    }
+
+    /** what the warehouse's citizen couriers' queued deliveries will fetch (MineColonies' warehouse request queue; read
+     *  only, and nothing when a MineColonies update moves it) */
+    static java.util.Map<net.minecraft.world.item.Item, Integer> citizenPromised(IColony c, IBuilding warehouse) {
+        java.util.Map<net.minecraft.world.item.Item, Integer> m = new java.util.HashMap<>();
+        try {
+            var producer = com.minecolonies.api.colony.buildings.registry.BuildingEntry.getProducer("warehouse_request_queue");
+            if (producer == null || !warehouse.hasModule(producer)) return m;
+            if (!(warehouse.getModule(producer) instanceof com.minecolonies.core.colony.buildings.modules.WarehouseRequestQueueModule q)) return m;
+            for (var tok : q.getMutableRequestList()) {
+                var r = c.getRequestManager().getRequestForToken(tok);
+                if (r != null && r.getRequest() instanceof com.minecolonies.api.colony.requestsystem.requestable.deliveryman.Delivery dl)
+                    m.merge(dl.getStack().getItem(), dl.getStack().getCount(), Integer::sum);
+            }
+        } catch (RuntimeException | LinkageError ex) { /* moved in an update: our own queue still counts */ }
+        return m;
+    }
+
+    private static int total(net.neoforged.neoforge.items.IItemHandler h, net.minecraft.world.item.ItemStack like) {
+        int n = 0;
+        for (int i = 0; i < h.getSlots(); i++) if (net.minecraft.world.item.ItemStack.isSameItemSameComponents(h.getStackInSlot(i), like)) n += h.getStackInSlot(i).getCount();
+        return n;
+    }
+
     // ---- the sweep: every hired drekki's job still holds --------------------------------------------------------------
 
     /** the server stopped: nothing of this game stays for the next (a single-player world opened again) */

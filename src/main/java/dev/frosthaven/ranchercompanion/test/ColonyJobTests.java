@@ -356,9 +356,9 @@ public final class ColonyJobTests {
         });
     }
 
-    /** a colony drekki takes nothing from its colony's warehouse: a hungry courier eats from its hatchery's trough */
+    /** a hungry courier eats from the warehouse it works at before its hatchery's trough */
     @GameTest(template = "floor", timeoutTicks = 600, batch = "colony_food")
-    public static void aHungryCourierEatsFromHomeNotTheWarehouse(GameTestHelper t) {
+    public static void aHungryCourierEatsFromItsWarehouse(GameTestHelper t) {
         if (skip(t)) return;
         t.getLevel().setDayTime(1000);
         Colony k = colony(t, "Hungry", Astral.SOLAR, 3, true, 5);
@@ -369,8 +369,28 @@ public final class ColonyJobTests {
         k.d().life.food = 0;
         k.d().syncLife();
         t.succeedWhen(() -> {
-            t.assertTrue(LifeTests.food(t, tr) < 4 && k.d().life.food > 0, "it ate beef from its hatchery's trough (" + LifeTests.food(t, tr) + " left)");
-            t.assertTrue(ColonyTestKit.count(k.hut(), net.minecraft.world.item.Items.BEEF) == 4, "the warehouse's beef is untouched: " + ColonyTestKit.count(k.hut(), net.minecraft.world.item.Items.BEEF));
+            t.assertTrue(ColonyTestKit.count(k.hut(), net.minecraft.world.item.Items.BEEF) < 4 && k.d().life.food > 0, "it ate beef from its warehouse (" + ColonyTestKit.count(k.hut(), net.minecraft.world.item.Items.BEEF) + " left)");
+            t.assertTrue(LifeTests.food(t, tr) == 4, "the trough at home is untouched: " + LifeTests.food(t, tr));
+            done(t, k);
+        });
+    }
+
+    /** a hungry guard eats from its own tower, not from a warehouse of the colony */
+    @GameTest(template = "floor", timeoutTicks = 600, batch = "colony_food_tower")
+    public static void aHungryGuardEatsFromItsTowerNotTheWarehouse(GameTestHelper t) {
+        if (skip(t)) return;
+        t.getLevel().setDayTime(1000);
+        Colony k = colony(t, "Tower", Astral.LUNAR, 3, false, 5);
+        Object store = ColonyTestKit.warehouse(t.getLevel(), k.c(), t.absolutePos(new BlockPos(1, 1, 2)), 1);
+        ColonyTestKit.hire(k.p(), k.hutPos(), k.d());
+        var beef = new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.BEEF, 4);
+        net.neoforged.neoforge.items.ItemHandlerHelper.insertItemStacked(ColonyTestKit.items(store), beef.copy(), false);
+        net.neoforged.neoforge.items.ItemHandlerHelper.insertItemStacked(ColonyTestKit.items(k.hut()), beef.copy(), false);
+        k.d().life.food = 0;
+        k.d().syncLife();
+        t.succeedWhen(() -> {
+            t.assertTrue(ColonyTestKit.count(k.hut(), net.minecraft.world.item.Items.BEEF) < 4 && k.d().life.food > 0, "it ate beef from its tower (" + ColonyTestKit.count(k.hut(), net.minecraft.world.item.Items.BEEF) + " left)");
+            t.assertTrue(ColonyTestKit.count(store, net.minecraft.world.item.Items.BEEF) == 4, "the warehouse's beef is untouched: " + ColonyTestKit.count(store, net.minecraft.world.item.Items.BEEF));
             done(t, k);
         });
     }
