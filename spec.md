@@ -2202,3 +2202,82 @@ Pups grow, eat, feel and learn; growth stops at stage 2 (Fledgling) until a late
   changes); kin are counted per hatchery as records change; the learner is found by its roster id.
 - Tests: a smoke test of every learnable trait (its learning trigger and, where it works now, its effect), and
   screenshots of each changed screen, tooltip and Ponder scene.
+
+## Permissions, trough links and the Drekki Stable (Shane, decided 2026-12-06)
+
+Three parts, built in this order. Nothing here may make MineColonies a requirement: the plain hatchery stays complete.
+
+### Part 1: hatchery permissions (no MineColonies needed)
+
+- One question everywhere: "may this player do this action on this hatchery / this drekki?". A drekki follows the rules
+  of its home hatchery. A drekki's owner always has every right over it.
+- Grants are per player, no roles. The owner adds a player, picks a scope and ticks action groups. Grants are stored
+  per owner (not on one block); a hatchery reads the grants that apply to it.
+- Scopes: **All my hatcheries**, **This hatchery**, **No hatchery** (the owner's drekki with no home; example: "my
+  partner, No hatchery, Manage" lets them check those drekki in to a hatchery of mine).
+- Action groups, all grantable:
+  - Care: open the trough and add food, hand feed, pet, heal.
+  - Handle: command (sit, follow, stay), ride, change gear (bag, barding, hat), rename.
+  - Manage: check in, transfer between hatcheries, set or cancel the mentor, hatch an egg, take eggs.
+  - Breed: pick and start a breeding pair.
+- Owner only, never granted, in every mode: check out, call a checked-out drekki back to its hatchery, release, edit
+  permissions. (Theft rule: nothing a grant allows may move a drekki out of its owner's hatcheries.)
+- Window (in the hatchery UI, existing design tokens and components): a list of players with a scope each and a tick
+  per action group; an All and a None control per player row and per action column.
+- At a Drekki Stable (part 2) the colony's ranks answer the same question in place of our grants (one list per
+  building, never two). If MineColonies' action list cannot take new actions: Owner and Officer get all four groups,
+  Friend gets Care, others nothing; the hut window shows that mapping.
+
+### Part 1b: trough links
+
+- Each trough links to one hatchery of its owner. A linked trough feeds that hatchery's drekki and follows that
+  hatchery's grants (Care lets a player open and fill it).
+- Default: the owner's nearest hatchery when the trough is placed.
+- Override, as Create's stock links: with a trough item in hand, right-click a hatchery to tune the item to it. A tuned
+  trough item glows (glint) in hand and inventory and links to that hatchery where it is placed. Crafting the trough
+  alone clears the tuning. This is the only linking gesture: no other item, no click on a placed trough. To change a
+  placed trough's link: break it, tune it, place it again.
+- On placement the placing player gets a chat line "Trough linked to <hatchery name>"; the trough window shows the
+  hatchery's name (or "Not linked").
+- Existing troughs link to their owner's nearest hatchery when their chunk first loads after the update. No patch note
+  warning needed (no player has more than one hatchery).
+- A trough with no hatchery of its owner to link to stays unlinked, feeds its owner's drekki as before, and links when
+  a hatchery exists. A checked-out drekki may eat at any trough of its owner.
+- A broken trough's food drops as normal items, no special rule.
+- Ponder: the trough scenes show the nearest-hatchery rule and the tuning gesture.
+
+### Part 2: the Drekki Stable (MineColonies building, levels 1 to 5)
+
+- A MineColonies hut with a rancher job. It gives the colony a hatchery and trough inside the building, handled by
+  the colony. Players use that hatchery as any other (check in drekki from other hatcheries and so on).
+- Code lives in this mod, isolated in `compat/minecolonies`, loaded only with MineColonies present.
+- Unlock: no research. The hut block's recipe needs a drekki item (a hatchery), so the player already ranches drekki.
+- Blueprints: one Haven style of our own, 5 levels, built from this mod's building blocks (reference: Shane's own
+  hatchery on Haven). The hatchery and the trough stand at the same position in all 5 levels, and the stable's state
+  (drekki list, eggs, stock) is also stored on the colony building, so an upgrade can never lose it.
+- The rancher does chores only: fills the trough, collects eggs, tends hatchlings, heals. The player picks every
+  breeding pair.
+- The rancher fills the mentor role for the stable's hatchery (no drekki is locked as mentor). The mentor settings
+  (who is raised) stay as they are.
+- Food: the rancher requests food through the colony's request system (warehouse, couriers). It asks first for the
+  foods in the trough now (or the last foods the trough held when it is empty). When the colony does not have those it
+  takes any other food of the matching diet. A trough that never held food has no filter: any food of each needed
+  diet. The request stays open for the player only when the colony has no food of that diet at all.
+- Capacity: the same limit as a hatchery, at every level.
+- Space: the stable's drekki wander as at any hatchery (50 blocks, footprints and anchors unchanged) but never leave
+  the colony's border. An employed drekki follows its job's own travel rules (guard patrol points, courier routes).
+- Guard and courier jobs stay, but only for drekki that live at a Drekki Stable of that colony. Job slots per stable:
+  2 at level 1, plus 1 per level (2, 3, 4, 5, 6). Drekki employed before the update keep their jobs until the player
+  moves them.
+- Raids: only guard drekki fight. All other stable drekki go home to the stable when a raid starts; raiders ignore
+  them.
+- Removal (deconstruct, move, colony deleted, block destroyed): the drekki go to No hatchery (as Carry On), their
+  colony jobs end, eggs and food drop as items.
+
+### Part 3: extras
+
+- From level 3 the rancher repairs worn barding and requests the repair material (the barding tier's own) from the
+  colony.
+- Colonists pet drekki from time to time: a citizen near a drekki stops and pets it, visibly (the drekki's pet
+  animation). The drekki gets its "Recently pet" buff and the citizen gets a happiness bonus.
+- Follow-on: the hut's window (BlockUI, MineColonies' own look), key hints (minecraft-create-ui-remix), a Codex entry.
