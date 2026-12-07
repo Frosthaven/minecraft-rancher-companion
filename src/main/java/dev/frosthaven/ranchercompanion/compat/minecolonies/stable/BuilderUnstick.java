@@ -14,8 +14,8 @@ import net.minecraft.world.entity.Entity;
  * end node was often the top of the level 1 plank wall or a roof edge that the walk itself then never got onto, and the
  * builder jumped under it for good (levels 2 and up, measured 2026-12-07: the east wall top and the west eave, the
  * builder bouncing right under the spot). Once a second: a stable's builder placing blocks (BUILDING_STEP, no open
- * requests) that has neither moved 1.5 blocks nor advanced its work order's progress for 10 s of game time (no block
- * placed, however near its spot) is moved onto the spot when its hitbox fits there with ground under it, else onto the
+ * requests the whole time) that has neither moved 1.5 blocks nor advanced its work order's progress for 10 s of game
+ * time (no block placed, however near its spot) is moved onto the spot when its hitbox fits there with ground under it, else onto the
  * nearest such spot within 2 (one log line with the level, the distances and where it went).
  * Reaches MineColonies' worker AI field "workFrom" by reflection; any change there turns this off with one log line.
  */
@@ -55,12 +55,13 @@ final class BuilderUnstick {
                     Entity e = cd.getEntity().orElse(null);
                     if (e == null || cd.getJob() == null || cd.getJob().getWorkerAI() == null) continue;
                     BlockPos workFrom = workFrom(cd.getJob().getWorkerAI());
-                    Seen s = seen(SEEN.get(e.getUUID()), e.blockPosition(), progress, now);
+                    if (!stateKnown()) return;
+                    /* the whole 10 s in BUILDING_STEP with nothing asked of the colony: any other state (fetching a tool,
+                       dumping at its hut, eating, sleeping, waiting) starts the count again */
+                    boolean step = BUILDING_STEP.equals(String.valueOf(cd.getJob().getWorkerAI().getState())) && hut.getOpenRequests(cd.getId()).isEmpty();
+                    Seen s = step ? seen(SEEN.get(e.getUUID()), e.blockPosition(), progress, now) : new Seen(e.blockPosition(), progress, now);
                     SEEN.put(e.getUUID(), s);
                     if (workFrom == null || !stalled(s, now) || e.blockPosition().equals(workFrom)) continue;
-                    /* only while it places blocks with nothing asked of the colony (not eating, sleeping, fetching or waiting) */
-                    if (!stateKnown()) return;
-                    if (!BUILDING_STEP.equals(String.valueOf(cd.getJob().getWorkerAI().getState())) || !hut.getOpenRequests(cd.getId()).isEmpty()) continue;
                     BlockPos to = clear(e, workFrom);
                     BlockPos at = e.blockPosition();
                     int dx = at.getX() - workFrom.getX(), dz = at.getZ() - workFrom.getZ();
@@ -70,8 +71,8 @@ final class BuilderUnstick {
                         SEEN.put(e.getUUID(), new Seen(at, progress, now));
                         continue;
                     }
-                    StableCompat.LOG.info("[drekki stable] {}'s builder stalled at {} for {} s, no block placed (stable level {} to {}, progress {}), its work spot {} ({} across, {} up): moved to {}",
-                        c.getName(), at.toShortString(), (now - s.since) / 20, b.getBuildingLevel(), b.getBuildingLevel() + 1, progress == null ? "-" : progress.toShortString(),
+                    StableCompat.LOG.info("[drekki stable] {}'s builder stalled at {} for {} s, no block placed (stable {}, progress {}), its work spot {} ({} across, {} up): moved to {}",
+                        c.getName(), at.toShortString(), (now - s.since) / 20, order(b, hut.getWorkOrder().getTargetLevel()), progress == null ? "-" : progress.toShortString(),
                         workFrom.toShortString(), String.format("%.1f", Math.sqrt(dx * dx + dz * dz)), workFrom.getY() - at.getY(), to.toShortString());
                     e.teleportTo(to.getX() + 0.5, to.getY(), to.getZ() + 0.5);
                     SEEN.put(e.getUUID(), new Seen(to, progress, now));
@@ -81,6 +82,11 @@ final class BuilderUnstick {
             broken = true;
             StableCompat.LOG.warn("[drekki stable] builder unstick off: {}", ex.toString());
         }
+    }
+
+    /** "level 1 to 2", or "removal" for a deconstruction (target level 0) */
+    static String order(StableBuilding b, int target) {
+        return target == 0 ? "removal" : "level " + b.getBuildingLevel() + " to " + target;
     }
 
     static final String BUILDING_STEP = "BUILDING_STEP";

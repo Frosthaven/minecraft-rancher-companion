@@ -110,7 +110,9 @@ public final class StableBuilderKit {
             at = ", progress " + lp.toShortString() + " " + sb.getProgress().getB();  /* the placer's spot in the blueprint and its stage */
             /* the same spot in the world (the test builds unrotated: hut + local - anchor) and what stands there */
             var lvl = (net.minecraft.server.level.ServerLevel) s.getColony().getWorld();
-            Blueprint bp = StructurePacks.getBlueprint(StableCompat.PACK, StableCompat.PATH + (s.getBuildingLevel() + 1) + ".blueprint", lvl.registryAccess());
+            /* the level being built (none past the top level: a removal at level 5) */
+            Blueprint bp = s.getBuildingLevel() >= s.getMaxBuildingLevel() ? null
+                : StructurePacks.getBlueprint(StableCompat.PACK, StableCompat.PATH + (s.getBuildingLevel() + 1) + ".blueprint", lvl.registryAccess());
             if (bp != null) {
                 BlockPos wp = s.getPosition().offset(lp.subtract(bp.getPrimaryBlockOffset()));
                 var want = bp.getBlockState(lp);
