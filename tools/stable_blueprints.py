@@ -22,8 +22,13 @@ import json
 import shutil
 from pathlib import Path
 
+import sys
+
 import nbtlib
 from nbtlib.tag import Byte, Compound, Int, IntArray, List, Short, String
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))  # python -I leaves the script's folder out
+import stable_checks  # noqa: E402
 
 ROOT = Path(__file__).resolve().parent.parent
 PACK = ROOT / "src/main/resources/blueprints/rancher_companion/haven_drekki_ranch"
@@ -64,6 +69,8 @@ class Plan:
         self.level = level
         self.blocks = {}
         self.tags = {}
+        self.targets = []  # (name, position): a block the rancher must walk up to (the hut, racks, troughs)
+        self.spots = []  # (name, position): a spot a citizen must walk to (the loft)
 
     def set(self, p, s):
         self.blocks[p] = s
@@ -94,6 +101,7 @@ class Plan:
         for p in TROUGHS:
             self.set(p, st("trough", facing="south", left=False, right=False, diet=0, color=0))
             self.tag(p, "trough")
+            self.targets.append(("trough", p))
         for x in (-3, 3):  # a beam between each pair: four lines of one trough
             self.box((x, 0, 0), (x, 3, 0), BEAM_Y)
         for x in (-1, 1):
@@ -148,6 +156,7 @@ class Plan:
     def racks(self, spots):
         for p, facing in spots:
             self.set(p, st("minecolonies:blockminecoloniesrack", facing=facing, variant="blockrackemptysingle"))
+            self.targets.append(("rack", p))
 
     def wing(self, x0, x1, z0, z1, door_z, side, inside, outer=None):
         """a side room: plank and leather walls, a shingle roof at y 4, a 3-wide way in from the stall (no door block:
@@ -191,7 +200,7 @@ def level_plan(level):
         p.racks([((x, 0, 0), "south") for x in range(-half, -4)])
     if level >= 3:  # the tack room on the west side, more racks
         x1 = -half - 1
-        p.wing(x1 - 5, x1, -1, depth + 1, depth - 1, -1, PLANKS)
+        p.wing(x1 - 5, x1, -1, depth + 1, depth - 1, -1, AIR)  # a plank floor (the ground row)
         p.racks([((x1 - 4, 0, 0), "east"), ((x1 - 4, 0, 1), "east"), ((x1 - 4, 0, 3), "east")])
         p.prints(range(-half + 1, -1), depth + 4)
     if level >= 4:  # the bedding barn on the east side
@@ -207,6 +216,7 @@ def level_plan(level):
         p.lantern((0, 3, gate_z))
         p.prints(range(-half + 1, half), depth + 7)
     p.set(HUT_AT, st(HUT, facing="south"))
+    p.targets.append(("hut", HUT_AT))
     p.tag((0, -1, 0), "groundlevel")
     return p
 
@@ -227,7 +237,6 @@ def fence_joins(p):
 
 
 def write(p):
-    fence_joins(p)
     xs = [q[0] for q in p.blocks]; ys = [q[1] for q in p.blocks]; zs = [q[2] for q in p.blocks]
     lo = (min(xs), min(ys), min(zs))
     size = (max(xs) - lo[0] + 1, max(ys) - lo[1] + 1 + 1, max(zs) - lo[2] + 1)  # one layer of air over the roof
@@ -282,7 +291,21 @@ def write(p):
     print(f"{out.relative_to(ROOT)}: {size[0]}x{size[1]}x{size[2]}, {len(palette)} states, anchor {anchor}")
 
 
+def check(plans):
+    """the palette, the ground row and the walks of every level; exits with the list of failures"""
+    bad = []
+    for p in plans:
+        bad += stable_checks.palette(p.level, p.blocks) + stable_checks.ground(p.level, p.blocks)
+        bad += stable_checks.reach(p.level, p.blocks, p.targets, p.spots)
+    if bad:
+        sys.exit("stable blueprints refused:\n  " + "\n  ".join(bad))
+
+
 def main():
+    plans = [level_plan(level) for level in range(1, 6)]
+    for p in plans:
+        fence_joins(p)
+    check(plans)
     PACK.mkdir(parents=True, exist_ok=True)
     (PACK / "pack.json").write_text(json.dumps({
         "name": PACK_NAME,
@@ -295,8 +318,8 @@ def main():
         "pack-format": "1",
     }, indent=2) + "\n")
     shutil.copyfile(ROOT / "src/main/resources/assets/rancher_companion/textures/item/intriguing_egg.png", PACK / "icon.png")
-    for level in range(1, 6):
-        write(level_plan(level))
+    for p in plans:
+        write(p)
 
 
 if __name__ == "__main__":
