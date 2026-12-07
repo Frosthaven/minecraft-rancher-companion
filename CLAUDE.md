@@ -251,7 +251,10 @@ Integrations with other mods are optional and stay that way, as in arachnowhat's
   (job slots, replaces the old colony limit), `StableRemoval`, `StableModule`/`StableModuleView`/`client/StableWindow`
   (`gui/layoutdrekkistable.xml`). Blueprints: `uv run --with nbtlib python -I tools/stable_blueprints.py` writes
   `blueprints/rancher_companion/haven_drekki_ranch/stable/drekkistable1..5.blueprint` (pack "Haven Drekki Ranch"; each
-  name one trailing digit, no other digits). GameTests `test/StableTests` (colony run; builds levels 1 to 5 through
+  name one trailing digit, no other digits). The run fails (`tools/stable_checks.py`) on a block that is not vanilla, ours,
+  the rack or Structurize's placeholder, on air in the ground row, and when a walk from outside does not reach the hut, a
+  rack, a trough or the loft. Levels 3 to 5 stay 22 wide; a change to a level's depth or yard moves the way in, so
+  update `StableSelfKit.depth`/`gate` (the path test and probe read them). GameTests `test/StableTests` (colony run; builds levels 1 to 5 through
   Structurize's placer with `StableTestKit.build`) and `test/StableBuilderTests` (the rancher's real AI after levels 1 to 5; and,
   opt-in with `-PrealBuilder`, a real builder citizen with work orders and racks of the blueprint's materials: it does
   not pass yet, the builder's job AI stays in INIT in the GameTest world (2026-12-06), and its colony beside the border

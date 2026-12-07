@@ -2411,9 +2411,19 @@ Where the decision above was silent, the build chose the simplest rule:
   mod_loaded condition). In our creative tab.
 - **Blueprints:** pack "Haven Drekki Ranch" (`tools/stable_blueprints.py`): level 1 an open stall (hatchery, four troughs,
   straw floor, tufted leather back wall, shingle roof, lanterns) and a fenced yard with a 3-wide gate; level 2 closed
-  tufted leather sides, racks; level 3 a tack room to the west, footprints; level 4 a bedding barn to the east, a bigger
-  yard; level 5 a gate arch and a second footprint row. 15x12 at level 1 to 32x20 at level 5. Every opening is 3 wide
-  with no door or gate to close (a closed yard gate kept the rancher out in the real game).
+  tufted leather sides, racks; level 3 a tack room to the west, footprints; level 4 a barn roof over the stall (pitched,
+  ridge east to west) with a hay loft over its back half (stairs up the east wall, a fence rail on the loft's edge), a
+  bedding barn west of the yard behind the tack room, a bigger yard; level 5 a deeper stall and loft, a cupola on the
+  ridge, a gate arch and a second footprint row. Sizes (width x depth x height): 15x12x7, 17x14x7, 22x15x7, 22x18x14,
+  22x22x17 (Shane, 2026-12-07: level 5 was 32x20x7, too wide; levels 4 and 5 keep level 3's width and grow in depth and
+  height). Vanilla barn decor, more each level: hay by the troughs and a water cauldron in the yard (1); a barrel and a
+  composter (2); a fence tack rail and barrels in the tack room, hay by the gate (3); hay in the loft, a barrel and hay
+  under the loft stairs, hay, a barrel and a composter in the bedding barn (4); more loft hay, hay inside the gate and
+  barrels outside it (5). Only vanilla blocks, ours, MineColonies' rack and Structurize's placeholder (Shane,
+  2026-12-07). Every opening is 3 wide with no door or gate to close (a closed yard gate kept the rancher out in the
+  real game). The generator refuses a level (`tools/stable_checks.py`) with any other block, air in the ground row, a
+  hut, rack, trough or the loft that a walk from outside cannot reach (2-high room, steps of one block), or a closed
+  floor pocket.
 - **Four troughs, not one:** a trough line holds one diet, so a stable whose drekki eat different diets needs one per
   diet: four single troughs at fixed spots, a beam between each pair (no line), each its own filter. A trough serves
   the diet its line holds; an empty one takes a diet the stable needs that no trough serves; a stable of pups alone
@@ -2475,7 +2485,7 @@ An adversarial review of Part 2 found 16 problems; all are fixed (commits "Revie
   to its owner (now, or at their next login). Loose eggs are left alone. Food, gear and repair materials stay in the hut
   (MineColonies' keep list), so couriers do not carry them back to the warehouse. A full hut blocks no chore.
 - **Reaching the hut (finding 7) and the real game's trench:** each level has a 3-wide way in on the stall's east side
-  by the back (from level 4 into the bedding barn, which has its own way in from outside). Blueprint cells the design
+  by the back, straight from outside (the bedding barn moved west of the yard on 2026-12-07). Blueprint cells the design
   leaves empty in the ground row are Structurize's placeholder, so the builder keeps the world's ground: air there dug a
   trench under the eaves, a hole into the void on the self test's platform, which kept the real game's rancher out. The
   rancher uses a trough or a drekki only standing within 2.5 blocks of it; a target it cannot reach in 30 seconds is
