@@ -21,7 +21,8 @@ import net.minecraft.server.level.ServerLevel;
 public final class StableTestKit {
     private StableTestKit() {}
 
-    /** a stable hut registered at this level with a hatchery and troughs placed by hand (no blueprint) */
+    /** a stable hut registered at this level with a hatchery and troughs placed by hand (no blueprint; its corners 3
+     *  blocks round them) */
     public static Object stable(ServerLevel l, Object colony, BlockPos hut, int level, BlockPos hatchery, List<BlockPos> troughs) {
         IColony c = (IColony) colony;
         IBuilding b = ColonyTestKit.hut(l, c, hut, StableCompat.HUT.get(), level);
@@ -30,6 +31,10 @@ public final class StableTestKit {
         for (BlockPos p : troughs)
             if (!(l.getBlockState(p).getBlock() instanceof dev.frosthaven.ranchercompanion.block.TroughBlock))
                 l.setBlockAndUpdate(p, dev.frosthaven.ranchercompanion.block.DrekkiBlocks.TROUGH.get().defaultBlockState());
+        /* a footprint as a blueprint gives one (MineColonies' corners): the hut, hatchery and troughs and 3 blocks round */
+        BlockPos lo = hut, hi = hut;
+        for (BlockPos p : java.util.stream.Stream.concat(java.util.stream.Stream.of(hatchery), troughs.stream()).toList()) { lo = BlockPos.min(lo, p); hi = BlockPos.max(hi, p); }
+        b.setCorners(lo.offset(-3, -1, -3), hi.offset(3, 5, 3));
         StableSite.place((StableBuilding) b, hatchery, troughs);
         StableTick.colonyTick((StableBuilding) b);
         return b;
@@ -78,6 +83,9 @@ public final class StableTestKit {
 
     /** the rows one viewer's own packet carries */
     public static int rows(Object b, java.util.UUID player) { return StableModule.rows(((StableBuilding) b).getColony().getWorld().getServer(), (StableBuilding) b, player).size(); }
+
+    /** the corners of the stable whose hatchery stands here (a footprint of the test's own size) */
+    public static void corners(ServerLevel l, BlockPos hatchery, BlockPos a, BlockPos b) { StableTick.at(GlobalPos.of(l.dimension(), hatchery)).setCorners(a, b); }
 
     /** the stable is known by its hatchery (its border, raid hold and rancher apply there) */
     public static boolean registered(Object b) { return StableTick.at(at(b)) == b; }

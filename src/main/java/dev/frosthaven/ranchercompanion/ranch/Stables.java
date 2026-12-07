@@ -34,6 +34,10 @@ public final class Stables {
      *  chunk and only for loaded spots (the colony's claim lookup loads chunks; claims are whole chunks) */
     public static BiPredicate<GlobalPos, GlobalPos> mayRoam = (hatchery, spot) -> true;
 
+    /** the building's own area a stable's pen keeps to (bedding and wandering; x and z only), or null for none (a plain
+     *  hatchery). A stable's open yard would otherwise take bedding far outside it (Phase 3 review, finding 4) */
+    public static java.util.function.Function<GlobalPos, net.minecraft.world.level.levelgen.structure.BoundingBox> penBox = at -> null;
+
     /** the stable's drekki stays home now (its colony is raided): no strolls, no fights, back to the hatchery */
     public static Predicate<DrekkiEntity> holdHome = d -> false;
 

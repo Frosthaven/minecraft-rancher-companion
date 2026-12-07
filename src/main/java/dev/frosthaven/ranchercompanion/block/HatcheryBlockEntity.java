@@ -128,6 +128,9 @@ public class HatcheryBlockEntity extends BlockEntity {
         return s;
     }
 
+    /** the pens are walked again on the next ask (tests that just placed bedding) */
+    public void forgetPens() { pensFresh = false; }
+
     /** the pen a drekki of this stage may use, refreshed every few seconds (spec, Wandering) */
     public Set<Long> pen(int stage) {
         if (level == null) return Set.of();
@@ -135,16 +138,18 @@ public class HatcheryBlockEntity extends BlockEntity {
         return pens.computeIfAbsent(stage, s -> roam(new Ground(level).pen(worldPosition, s)));
     }
 
-    /** a Drekki Stable's pen stops at its colony's border (Part 2; Stables.mayRoam asks only loaded spots) */
+    /** a Drekki Stable's pen stops at its building's corners and its colony's border (Part 2; Stables.mayRoam asks only
+     *  loaded spots) */
     private Set<Long> roam(Set<Long> pen) {
         if (!(level instanceof ServerLevel) || !dev.frosthaven.ranchercompanion.ranch.Stables.shared(level, worldPosition)) return pen;
         Set<Long> in = new java.util.HashSet<>();
         var here = net.minecraft.core.GlobalPos.of(level.dimension(), worldPosition);
+        var box = dev.frosthaven.ranchercompanion.ranch.Stables.penBox.apply(here);
         Map<Long, Boolean> chunks = new HashMap<>();
         var m = new BlockPos.MutableBlockPos();
         for (long p : pen) {
             m.set(dev.frosthaven.ranchercompanion.ranch.Flood.x(p), dev.frosthaven.ranchercompanion.ranch.Flood.y(p), dev.frosthaven.ranchercompanion.ranch.Flood.z(p));
-            if (!level.isLoaded(m)) continue;
+            if (!level.isLoaded(m) || box != null && (m.getX() < box.minX() || m.getX() > box.maxX() || m.getZ() < box.minZ() || m.getZ() > box.maxZ())) continue;
             BlockPos at = m.immutable();
             if (chunks.computeIfAbsent(net.minecraft.world.level.ChunkPos.asLong(at), k -> dev.frosthaven.ranchercompanion.ranch.Stables.mayRoam.test(here,
                 net.minecraft.core.GlobalPos.of(level.dimension(), at)))) in.add(p);

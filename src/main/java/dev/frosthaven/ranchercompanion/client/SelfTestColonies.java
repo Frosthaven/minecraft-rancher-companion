@@ -89,10 +89,6 @@ final class SelfTestColonies {
                 dev.frosthaven.ranchercompanion.compat.minecolonies.ColonyTestKit.home(l, col, home2, 1);
                 dev.frosthaven.ranchercompanion.compat.minecolonies.stable.StableTestKit.stable(l, col, stableHut, 1, stableHatch, java.util.List.of());
                 l.setBlockAndUpdate(stableHatch.above(4), net.minecraft.world.level.block.Blocks.OAK_PLANKS.defaultBlockState());
-                /* the stable's pen walled in: on the open pad its pen took the courier's bed by the warehouse (no bed in a pen) */
-                for (int dx = -3; dx <= 3; dx++) for (int dz = -3; dz <= 3; dz++) for (int dy = 0; dy <= 3; dy++)
-                    if ((Math.abs(dx) == 3 || Math.abs(dz) == 3) && !(dx == 0 && dz == 3 && dy == 0))  /* the hut block stays */
-                        l.setBlockAndUpdate(stableHatch.offset(dx, dy, dz), net.minecraft.world.level.block.Blocks.STONE.defaultBlockState());
                 return null;
             });
         });
