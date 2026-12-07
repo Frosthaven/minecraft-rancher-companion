@@ -2452,6 +2452,19 @@ Where the decision above was silent, the build chose the simplest rule:
   real game). The generator refuses a level (`tools/stable_checks.py`) with any other block, air in the ground row, a
   hut, rack, trough or the loft that a walk from outside cannot reach (2-high room, steps of one block), or a closed
   floor pocket.
+- **Lighting (Shane, 2026-12-07):** no walkable cell under a roof (any block above it up to the building's top) and none
+  in the fenced yard has block light 0, at every level (a monster spawns there at night; a real game's scan found 9 to
+  32 per level, mostly in the row behind the back wall under the eave, on the tack room's roof under the barn eave and
+  under the barn's front east eave). Lights are vanilla lanterns where a barn has them, hung from an eave's slab or stair
+  above any head: two in the stall and the wing rooms' own as before; under the back eave (two behind the stall, one
+  behind the tack room from level 3) and under the front eave either side of the way in (these light the yard too);
+  from level 4 one under the barn's west eave over the tack room's roof, one under the bedding barn's south eave and two
+  more over the loft; the yard's gate posts each carry a standing lantern until level 5's arch hangs its own (the yard
+  choice: two lanterns per level cover it, where the front eave's alone left one cell dark at level 4). Lowest block
+  light on those cells in the game, levels 1 to 5: 6, 4, 2, 3, 3. The generator fails on a dark cell
+  (`tools/stable_checks.dark`, a flood of block light through the blueprint: 15 at a lantern, 1 less per step, full
+  blocks stop it, slabs and stairs by their faces; it matched the game on all 1126 cells); the colony GameTest
+  `StableLightTests.everyRoofedCellIsLit` reads the game's own light on each level built by the placer.
 - **Four troughs, not one:** a trough line holds one diet, so a stable whose drekki eat different diets needs one per
   diet: four single troughs at fixed spots, a beam between each pair (no line), each its own filter. A trough serves
   the diet its line holds; an empty one takes a diet the stable needs that no trough serves. A pup on Random makes every

@@ -273,8 +273,10 @@ Integrations with other mods are optional and stay that way, as in arachnowhat's
   `blueprints/rancher_companion/haven_drekki_ranch/stable/drekkistable1..5.blueprint` (pack "Haven Drekki Ranch"; each
   name one trailing digit, no other digits). The run fails (`tools/stable_checks.py`) on a block that is not vanilla, ours,
   the rack or Structurize's placeholder, on air in the ground row, on hay or barrels stacked two high with room on top (a
-  builder picks such a top to work from and never climbs it: the level 4 upgrade stuck), and when a walk from outside does not reach the hut, a
-  rack, a trough or the loft. Levels 3 to 5 stay 22 wide; a change to a level's depth or yard moves the way in, so
+  builder picks such a top to work from and never climbs it: the level 4 upgrade stuck), when a walk from outside does not reach the hut, a
+  rack, a trough or the loft, and on a walkable cell under a roof or in the yard at block light 0 (`dark`: lanterns
+  where a barn has them, spec "Lighting"; the colony GameTest `test/StableLightTests` reads the game's light per level
+  and logs every cell as `stable light`, to compare with the model after a change). Levels 3 to 5 stay 22 wide; a change to a level's depth or yard moves the way in, so
   update `StableSelfKit.depth`/`gate` (the path test and probe read them). GameTests `test/StableTests` (colony run; builds levels 1 to 5 through
   Structurize's placer with `StableTestKit.build`; a hand-made test stable gets corners 3 blocks round its hut, hatchery
   and troughs) and `test/StableBuilderTests` (the rancher's real AI after levels 1 to 5; and,

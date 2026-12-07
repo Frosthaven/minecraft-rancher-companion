@@ -6,6 +6,8 @@ any failure stops the run).
 - ground: no air in the ground row y -1 (air there dug a trench under the eaves: spec, Part 2 review fixes, finding 7)
 - stacks: no hay bale or barrel on another one with room to stand on top (a builder takes such a top for its place to
   work from and never climbs up: the level 4 upgrade stuck for good, 2026-12-07)
+- dark: no walkable cell under a roof, nor in the fenced yard, at block light 0 (a monster spawns there at night;
+  Shane, 2026-12-07); the game's own reading is the colony GameTest StableTests.everyRoofedCellIsLit
 - reach: a walk from outside the footprint (flat ground all round) to a spot beside the hut, each rack and each trough,
   and to each marked spot (the loft); every floor spot at y 0 inside the footprint reachable (no closed pocket)
 
@@ -100,3 +102,117 @@ def reach(level, blocks, targets, spots):
         more = f" and {len(pockets) - 8} more" if len(pockets) > 8 else ""
         out.append(f"level {level}: closed floor spots (a pit or pocket) at {pockets[:8]}{more}")
     return out
+
+
+# ---- block light (the game's rule: 15 at a lantern, 1 less per step; a full opaque block stops it; slabs and stairs
+# stop it where the two faces between the cells together cover the whole face) ----
+
+EMITS = {"minecraft:lantern": 15}
+CLEAR = THROUGH | NO_FLOOR | {f"{NS}:hatchery", f"{NS}:trough", "minecraft:water_cauldron", "minecraft:composter",
+                              "minecolonies:blockminecoloniesrack", f"{NS}:blockhutdrekkistable"}  # not full: light passes
+SIDES = {"north": (0, 0, -1), "south": (0, 0, 1), "east": (1, 0, 0), "west": (-1, 0, 0)}
+DIRS = list(SIDES.values()) + [(0, 1, 0), (0, -1, 0)]
+
+
+def _face(st, d):
+    """the quarters (a 2x2 grid in world axes) a slab's or stair's face covers toward direction d; None: not shaped"""
+    name, props = st[0], dict(st[1])
+    full = {(0, 0), (0, 1), (1, 0), (1, 1)}
+    if name.endswith("_slab"):
+        t = props.get("type", "bottom")
+        if t == "double":
+            return full
+        if d[1] != 0:
+            return full if (d[1] < 0) == (t == "bottom") else set()
+        return {(0, 0), (1, 0)} if t == "bottom" else {(0, 1), (1, 1)}  # (along, height): the lower or upper half
+    if name.endswith("_stairs"):
+        bottom = props.get("half", "bottom") == "bottom"
+        f = SIDES[props["facing"]]
+        low = 0 if bottom else 1  # the slab half's height row
+        if d[1] != 0:  # up or down: the slab side is full, the other the step's half on the facing side
+            if (d[1] < 0) == bottom:
+                return full
+            return {(a, b) for a in (0, 1) for b in (0, 1) if (f[0] and a == (f[0] > 0)) or (f[2] and b == (f[2] > 0))}
+        if d == f:
+            return full
+        if d == tuple(-c for c in f):
+            return {(0, low), (1, low)}
+        # a side face: the slab half and the step's quarter on the facing side (along the face: x for north/south faces,
+        # z for east/west faces)
+        along = (f[0] > 0) if d[2] != 0 else (f[2] > 0)
+        return {(0, low), (1, low), (int(along), 1 - low)}
+    return None
+
+
+def block_light(blocks, name):
+    """the block light of every cell in the blueprint's box (with a ring of air round it); name(x, y, z) is the block
+    there as stable_checks.reach sees the world"""
+    xs = [q[0] for q in blocks]; ys = [q[1] for q in blocks]; zs = [q[2] for q in blocks]
+    lo, hi = (min(xs) - 1, min(ys), min(zs) - 1), (max(xs) + 1, max(ys) + 2, max(zs) + 1)
+    light = {}
+    todo = deque()
+    for q, s in blocks.items():
+        if s[0] in EMITS:
+            light[q] = EMITS[s[0]]
+            todo.append(q)
+
+    def state(q):
+        return blocks.get(q) or (name(*q),)
+
+    while todo:
+        q = todo.popleft()
+        here = light[q]
+        if here <= 1:
+            continue
+        a = state(q)
+        for d in DIRS:
+            n = (q[0] + d[0], q[1] + d[1], q[2] + d[2])
+            if not all(lo[i] <= n[i] <= hi[i] for i in range(3)) or light.get(n, 0) >= here - 1:
+                continue
+            b = state(n)
+            if b[0] not in CLEAR and not b[0].endswith(("_slab", "_stairs")):
+                continue  # a full opaque block
+            fa = _face(a, d) if len(a) > 1 else None
+            fb = _face(b, tuple(-c for c in d)) if len(b) > 1 else None
+            if (fa or set()) | (fb or set()) >= {(0, 0), (0, 1), (1, 0), (1, 1)}:
+                continue
+            light[n] = here - 1
+            todo.append(n)
+    return light
+
+
+def dark(level, blocks, yard=None):
+    """walkable cells under a roof (any block above, up to the blueprint's top) and the yard's floor ((x0, z0), (x1, z1)
+    at y 0) with block light 0: a monster spawns there at night. Returns (failures, lowest roofed light, cells)"""
+    def name(x, y, z):
+        s = blocks.get((x, y, z))
+        return s[0] if s else (KEEP if y < 0 else AIR)
+
+    light = block_light(blocks, name)
+    cells = roofed(blocks)
+    if yard:
+        (x0, z0), (x1, z1) = yard
+        cells += [q for q in walkable(blocks) if q[1] == 0 and x0 <= q[0] <= x1 and z0 <= q[2] <= z1 and q not in cells]
+    bad = sorted(q for q in cells if light.get(q, 0) == 0)
+    out = [f"level {level}: {len(bad)} dark walkable cells (block light 0, roofed or in the yard) at {bad[:10]}{' ...' if len(bad) > 10 else ''}"] if bad else []
+    return out, min((light.get(q, 0) for q in cells), default=15), len(cells)
+
+
+def walkable(blocks):
+    """cells inside the blueprint's box an entity can stand in (its block and the one above let it through; the block
+    below holds it)"""
+    xs = [q[0] for q in blocks]; ys = [q[1] for q in blocks]; zs = [q[2] for q in blocks]
+    lo, hi = (min(xs), min(ys), min(zs)), (max(xs), max(ys), max(zs))
+
+    def name(x, y, z):
+        s = blocks.get((x, y, z))
+        return s[0] if s else (KEEP if y < 0 else AIR)
+
+    return [(x, y, z) for x in range(lo[0], hi[0] + 1) for y in range(0, hi[1] + 1) for z in range(lo[2], hi[2] + 1)
+            if name(x, y, z) in THROUGH and name(x, y + 1, z) in THROUGH and name(x, y - 1, z) not in THROUGH | NO_FLOOR]
+
+
+def roofed(blocks):
+    """the walkable cells with a block above them (the roof's rule: any block up to the blueprint's top)"""
+    hi = max(q[1] for q in blocks)
+    return [q for q in walkable(blocks) if any(blocks.get((q[0], y, q[2]), (AIR,))[0] != AIR for y in range(q[1] + 1, hi + 1))]

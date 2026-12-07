@@ -79,6 +79,7 @@ class Plan:
         self.tags = {}
         self.targets = []  # (name, position): a block the rancher must walk up to (the hut, racks, troughs)
         self.spots = []  # (name, position): a spot a citizen must walk to (the loft)
+        self.yard_box = None  # the fenced yard's floor, ((x0, z0), (x1, z1)): no dark cell there either
 
     def set(self, p, s):
         self.blocks[p] = s
@@ -100,8 +101,8 @@ class Plan:
     def fence_line(self, a, b):
         self.box(a, b, st("rancher_fence"))
 
-    def lantern(self, p):
-        self.set(p, st("minecraft:lantern", hanging=True, waterlogged=False))
+    def lantern(self, p, hanging=True):
+        self.set(p, st("minecraft:lantern", hanging=hanging, waterlogged=False))
 
     def troughs_and_hatchery(self):
         self.set((0, 0, 0), st("hatchery", facing="south", color=0))
@@ -290,10 +291,36 @@ def level_plan(level):
         p.set((-half + 1, 0, gate_z - 1), HAY)
         for x in (-3, 3):
             p.set((x, 0, gate_z + 1), BARREL)
+    eave_lights(p, level, half, depth, gate_z, top)
+    p.yard_box = ((-half, depth + 2), (half, gate_z - 1))
     p.set(HUT_AT, st(HUT, facing="south"))
     p.targets.append(("hut", HUT_AT))
     p.tag((0, -1, 0), "groundlevel")
     return p
+
+
+def eave_lights(p, level, half, depth, gate_z, top):
+    """lanterns outside the walls, where a barn hangs them (spec, "The stable's lighting"): under the back eave (two
+    behind the stall, one behind the tack room), under the front eave either side of the way in (they light the yard
+    too), from level 4 one under the barn's west eave over the tack room's roof, one under the bedding barn's south eave and
+    two more over the loft; one standing
+    on each gate post of the yard until level 5's arch hangs its own. Each hangs from the eave's slab or stair, above any
+    head (stable_checks.dark fails a level with a dark roofed or yard cell)"""
+    back = 3 if top is None else top(-2) - 1
+    front = 3 if top is None else top(depth + 2) - 1
+    for x in (-4, 4):
+        p.lantern((x, back, -2))
+        p.lantern((x, front, depth + 2))
+    if level >= 3:
+        p.lantern((-half - 4, 3, -2))
+    if level >= 4:
+        p.lantern((-half - 2, top(1) - 1, 1))
+        p.lantern((-half - 4, 3, depth + 8))  # under the bedding barn's south eave
+        for x in (-4, 4):
+            p.lantern((x, top(2) - 1, 2))
+    if level <= 4:
+        for x in (-2, 2):
+            p.lantern((x, 1, gate_z), hanging=False)
 
 
 def fence_joins(p):
@@ -372,6 +399,9 @@ def check(plans):
     for p in plans:
         bad += stable_checks.palette(p.level, p.blocks) + stable_checks.ground(p.level, p.blocks) + stable_checks.stacks(p.level, p.blocks)
         bad += stable_checks.reach(p.level, p.blocks, p.targets, p.spots)
+        dark, low, n = stable_checks.dark(p.level, p.blocks, p.yard_box)
+        bad += dark
+        print(f"level {p.level}: {n} roofed or yard cells, lowest block light {low}")
     if bad:
         sys.exit("stable blueprints refused:\n  " + "\n  ".join(bad))
 

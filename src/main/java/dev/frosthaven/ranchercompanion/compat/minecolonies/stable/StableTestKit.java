@@ -67,6 +67,9 @@ public final class StableTestKit {
     }
 
     public static BlockPos hatchery(Object b) { return ((StableBuilding) b).hatchery(); }
+    public static BlockPos hut(Object b) { return ((StableBuilding) b).getPosition(); }
+    /** the building's corners, low then high */
+    public static BlockPos[] corners(Object b) { var c = ((StableBuilding) b).getCorners(); return new BlockPos[] {BlockPos.min(c.getA(), c.getB()), BlockPos.max(c.getA(), c.getB())}; }
     public static List<BlockPos> troughs(Object b) { return ((StableBuilding) b).troughs(); }
     public static GlobalPos at(Object b) { return ((StableBuilding) b).hatcheryAt(); }
     public static int level(Object b) { return ((StableBuilding) b).getBuildingLevel(); }
