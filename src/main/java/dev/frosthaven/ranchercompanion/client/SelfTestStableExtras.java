@@ -56,6 +56,28 @@ final class SelfTestStableExtras {
         }
     }
 
+    /**
+     * The camera beside two things (a petter and its drekki, the rancher and its trough), both in frame: off to one side
+     * of the line between them and a little up, the first side with a clear view of both.
+     */
+    static void pairLook(net.minecraft.world.phys.Vec3 a, net.minecraft.world.phys.Vec3 b) {
+        var mid = a.add(b).scale(0.5);
+        double dx = b.x - a.x, dz = b.z - a.z, len = Math.sqrt(dx * dx + dz * dz);
+        double px = len < 0.3 ? 0 : -dz / len, pz = len < 0.3 ? 1 : dx / len, back = 3.5 + len / 2;
+        double[][] sides = {{px, pz}, {-px, -pz}, {0, 1}, {1, 0}, {-1, 0}, {0, -1}};
+        for (double[] d : sides) for (double k : new double[]{back, back * 0.7}) {
+            var cam = mid.add(d[0] * k, 1.8, d[1] * k);
+            if (!mc().level.getBlockState(net.minecraft.core.BlockPos.containing(cam)).isAir()) continue;
+            boolean clear = true;
+            for (var t : new net.minecraft.world.phys.Vec3[]{a, b})
+                if (mc().level.clip(new net.minecraft.world.level.ClipContext(cam, t, net.minecraft.world.level.ClipContext.Block.COLLIDER, net.minecraft.world.level.ClipContext.Fluid.NONE,
+                    net.minecraft.world.phys.shapes.CollisionContext.empty())).getType() != net.minecraft.world.phys.HitResult.Type.MISS) clear = false;
+            if (!clear) continue;
+            cmd("tp @s " + cam.x + " " + (cam.y - 1.62) + " " + cam.z + " facing " + mid.x + " " + mid.y + " " + mid.z);
+            return;
+        }
+    }
+
     /** the camera 5 blocks off and 3 up from this drekki, facing it, then a shot */
     private static void show(String name, int i) {
         /* held still for the shot, the camera placed by the server's copy (the client may not have a far guard loaded) */
@@ -108,7 +130,9 @@ final class SelfTestStableExtras {
                 on(() -> { var d = Ranch.liveOf(e.id); if (d != null) dev.frosthaven.ranchercompanion.compat.minecolonies.ColonyTestKit.petDue(d); return null; });
             return on(StableLiveKit::petterHappiness) > 1; });
         quiet("extra_pet_camera", 1, () -> { var d = mc().level.getEntity(dev.frosthaven.ranchercompanion.compat.minecolonies.CitizenPets.lastPetDrekki);
-            if (d != null) clearLook(d); });
+            Integer pid = on(StableLiveKit::petterEntityId);
+            var p = pid == null || pid < 0 ? null : mc().level.getEntity(pid);
+            if (d != null && p != null) pairLook(p.position().add(0, 1.2, 0), d.position().add(0, d.getBbHeight() * 0.5, 0)); else if (d != null) clearLook(d); });
         step("extra_colonist_pets_close", 8, () -> {}, () -> true);
         quiet("extra_happiness_sync", 60, () -> {});  /* the citizen's view is sent a moment later */
         step("extra_happiness_window", 40, () -> StableSelfKit.openHappiness(on(StableLiveKit::colonyId), on(StableLiveKit::petterId)), StableSelfKit::happinessShown);

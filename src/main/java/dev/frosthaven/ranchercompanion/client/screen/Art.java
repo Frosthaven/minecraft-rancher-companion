@@ -130,6 +130,14 @@ public final class Art {
         g.pose().popPose();
     }
 
+    /** small text that shows it is cut: "..." at its end when it does not fit the width */
+    public static void smallCut(GuiGraphics g, Font font, Component t, int x, int y, int w, int color) {
+        String s = t.getString();
+        int full = (int) (w / 0.75f);
+        if (font.width(s) > full) s = font.plainSubstrByWidth(s, full - font.width("...")) + "...";
+        small(g, font, Component.literal(s), x, y, w, color);
+    }
+
     public static int smallWidth(Font font, Component t) { return Math.round(font.width(t) * 0.75f); }
 
     /** a check box, 9 x 9: a sunk square, its tick in green when on (gray when it does nothing now) */

@@ -48,6 +48,22 @@ final class SelfTestStable {
         cmd("tp @s " + (from.getX() + 0.5) + " " + (from.getY() + dy) + " " + (from.getZ() + 0.5) + " facing " + (to.getX() + 0.5) + " " + (to.getY() + ty) + " " + (to.getZ() + 0.5));
     }
 
+    /**
+     * The whole stable with its roof and yard, a raised front three-quarter view from the east: the same spot for every
+     * level, far enough for level 5 (from the hatchery x -12..8, z -2..19, 14 high). Spectator: the camera holds in the air.
+     */
+    static void wideShot(BlockPos h) {
+        cmd("gamemode spectator");
+        look(h.offset(19, 12, 32), 0, h.offset(-2, 4, 8), 0);
+    }
+
+    /** inside the stall from its front east corner, toward the back west: the troughs, the hatchery and the level's room */
+    private static void insideShot(BlockPos h, int level) {
+        int half = level == 1 ? 5 : 6, depth = StableSelfKit.depth(level);
+        cmd("gamemode spectator");
+        look(h.offset(half - 1, 0, depth), 0.6, h.offset(-half + 1, 0, 0), 0.8);
+    }
+
     private static Roster.Entry mine() { return on(() -> Ranch.roster(sp().server).out(sp().getUUID())); }
 
     static void steps(BlockPos o, BlockPos hatch) {
@@ -56,7 +72,7 @@ final class SelfTestStable {
         quiet("stable_intro", 60, () -> Caption.show("The Drekki Stable", "A MineColonies hut: a hatchery and four troughs inside, run by a rancher. Levels 1 to 5."));
         quiet("stable_ground", 60, () -> {
             close();
-            cmd("time set 1000");
+            cmd("time set 1000"); cmd("weather clear"); cmd("gamerule doWeatherCycle false");  /* daylight and a clear sky for the pictures */
             cmd("fill " + at(c.offset(-12, -1, -10)) + " " + at(c.offset(40, -1, 40)) + " grass_block");
             for (int z = -10; z <= 40; z += 10)  /* in slices: one fill takes at most 32768 blocks */
                 cmd("fill " + at(c.offset(-12, 0, z)) + " " + at(c.offset(40, 16, Math.min(40, z + 9))) + " air");  /* level 5's cupola tops out at 15 */
@@ -69,11 +85,12 @@ final class SelfTestStable {
                 if (err != null) dev.frosthaven.ranchercompanion.RancherCompanion.LOG.warn("[selftest] level {}: {}", lv, err);
                 Caption.show("Level " + lv, lv == 1 ? "The stall: hatchery, four troughs, straw, hay, a fenced yard with a water cauldron." : lv == 2 ? "Closed sides of tufted leather, racks, a barrel, a composter."
                     : lv == 3 ? "A tack room to the west with a tack rail, footprints in the yard." : lv == 4 ? "A barn roof with a hay loft, a bedding barn beside the yard." : "A cupola, a gate arch, more hay."); });
-            step("stable_level" + lv + "_exterior", 40, () -> { Caption.hide(); look(h.offset(6 + lv, 5 + lv / 2, 12 + lv * 2), 0, h.offset(0, 1, 4), 0); },
+            step("stable_level" + lv + "_exterior", 40, () -> { Caption.hide(); wideShot(h); },
                 () -> Integer.valueOf(lv).equals(on(() -> StableSelfKit.level(stable))) && mc().level.getBlockEntity(h) instanceof dev.frosthaven.ranchercompanion.block.HatcheryBlockEntity);
             hold("stable_level" + lv + "_exterior");
-            step("stable_level" + lv + "_interior", 30, () -> { Caption.hide(); look(h.offset(2, 0, 3), 1.6, h, 0.5); }, () -> true);
+            step("stable_level" + lv + "_interior", 30, () -> { Caption.hide(); insideShot(h, lv); }, () -> true);
         }
+        quiet("stable_creative", 10, () -> cmd("gamemode creative"));
         /* the hut's window: MineColonies' main page, our Stable tab, the Settings tab with the color */
         quiet("cap_stable_window", 1, () -> Caption.show("The hut's window", "MineColonies' own window: the rancher's slot, our Stable tab and the Settings tab with the color."));
         quiet("stable_walk_hut", 30, () -> look(hut.offset(2, 0, 2), 1.6, hut, 0.5));
@@ -92,10 +109,11 @@ final class SelfTestStable {
         for (int[] color : new int[][]{{15, 0}, {12, 1}}) {  /* red, blue (0 undyed, then the dyes in the game's order) */
             String name = color[1] == 0 ? "red" : "blue";
             quiet("stable_color_" + name + "_set", 40, () -> { close(); on(() -> { StableTestKit.color(stable, color[0]); StableTestKit.tick(stable); return null; }); });
-            step("stable_color_" + name, 30, () -> { Caption.hide(); look(h.offset(-4, 7, 30), 0, h.offset(0, 2, 2), 0); },  /* the front, past level 5's yard and gate */
+            step("stable_color_" + name, 30, () -> { Caption.hide(); wideShot(h); },
                 () -> mc().level.getBlockState(h).getValue(dev.frosthaven.ranchercompanion.block.TroughBlock.COLOR) == color[0]);
             hold("stable_color_" + name);
         }
+        quiet("stable_colors_creative", 10, () -> cmd("gamemode creative"));
         /* a hire refused: the player's drekki lives at a plain hatchery, not at a stable of this colony */
         quiet("cap_stable_refused", 1, () -> Caption.show("Hiring", "Only a drekki whose home is a Drekki Stable of the colony takes a colony job."));
         quiet("stable_guard_ready", 30, () -> on(() -> { var e = Ranch.roster(sp().server).out(sp().getUUID()); var d = Ranch.liveOf(e.id);

@@ -40,6 +40,9 @@ final class SelfTestPerms {
     /** two players who never joined: offline UUIDs, names kept on the grants */
     private static final UUID ALEX = UUID.nameUUIDFromBytes("OfflinePlayer:Alex".getBytes(StandardCharsets.UTF_8)),
         SAM = UUID.nameUUIDFromBytes("OfflinePlayer:Sam".getBytes(StandardCharsets.UTF_8));
+    /** a 16-character name (the longest a player name gets) at No hatchery: the name and every scope label whole */
+    static final String LONG = "Shadow_Hunter_99";
+    private static final UUID LONG_ID = UUID.nameUUIDFromBytes(("OfflinePlayer:" + LONG).getBytes(StandardCharsets.UTF_8));
 
     private static HatcheryScreen hs() { return mc().screen instanceof HatcheryScreen s ? s : null; }
 
@@ -124,7 +127,8 @@ final class SelfTestPerms {
         step("perms_empty", 20, () -> { HatcheryScreen.testMouse = new int[]{2, 2}; hs().press("perms"); },
             () -> hs() != null && hs().permissionsOpen());
         hold("perms_empty");
-        /* two players, mixed ticks: Alex at All my hatcheries with Care and Handle, Sam at This hatchery with Care, Manage, Breed */
+        /* three players, mixed ticks: Alex at All my hatcheries with Care and Handle, Sam at This hatchery with Care, Manage,
+           Breed, a 16-character name at No hatchery with Care */
         quiet("perms_grant", 30, () -> server((p, here) -> {
             Grants g = Grants.get(p.server);
             g.add(p.getUUID(), ALEX, "Alex", here);
@@ -132,10 +136,13 @@ final class SelfTestPerms {
             g.groups(p.getUUID(), ALEX, Access.Group.CARE.bit | Access.Group.HANDLE.bit);
             g.add(p.getUUID(), SAM, "Sam", here);
             g.groups(p.getUUID(), SAM, Access.Group.CARE.bit | Access.Group.MANAGE.bit | Access.Group.BREED.bit);
+            g.add(p.getUUID(), LONG_ID, LONG, here);
+            g.scope(p.getUUID(), LONG_ID, Grant.NONE, here);
+            g.groups(p.getUUID(), LONG_ID, Access.Group.CARE.bit);
             GrantEdits.sync(p.server, p.getUUID());
         }, hatch));
-        step("perms_two_players", 20, () -> {}, () -> hs() != null && hs().permissionsOpen() && hs().permissionRows() == 2);
-        hold("perms_two_players");
+        step("perms_three_players", 20, () -> {}, () -> hs() != null && hs().permissionsOpen() && hs().permissionRows() == 3);
+        hold("perms_three_players");
         /* a tick clicked in the window: Sam's Handle, sent to the server and back */
         stepUntil("perms_tick_handle", 20, 5, () -> hs().press("perm_tick1_1"), () -> {
             Grant sam = grant(SAM);

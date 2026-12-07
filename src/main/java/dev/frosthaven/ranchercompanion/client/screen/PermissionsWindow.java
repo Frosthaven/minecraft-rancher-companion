@@ -40,7 +40,7 @@ final class PermissionsWindow {
 
     PermissionsWindow(HatcheryScreen s) {
         this.s = s;
-        x = s.getGuiLeft() + (dev.frosthaven.ranchercompanion.block.HatcheryMenu.W - W) / 2;
+        x = Math.max(2, s.getGuiLeft() + (dev.frosthaven.ranchercompanion.block.HatcheryMenu.W - W) / 2);  /* wider than the hatchery screen */
         y = s.getGuiTop() + 8;
         h = GRID_Y + TickGrid.height(ROWS) + 26;
     }
@@ -91,7 +91,7 @@ final class PermissionsWindow {
     int[] tickSpot(int i, int g) { return TickGrid.tickSpot(x, y + GRID_Y, i - scroll, g); }
     int[] scopeSpot(int i) { return TickGrid.scopeSpot(x, y + GRID_Y, i - scroll); }
     int[] modeSpot() { return new int[]{x + MODE_X + 10, y + MODE_Y + 5}; }
-    int[] headSpot(int g) { return new int[]{x + TickGrid.TICK_X + g * TickGrid.COL + TickGrid.COL / 2, y + GRID_Y + 3}; }
+    int[] headSpot(int g) { return TickGrid.headSpot(x, y + GRID_Y, g); }
     int[] infoSpot() { return new int[]{infoX() + 4, y + MODE_Y + 5}; }
     int[] columnSpot(int g, boolean all) { return TickGrid.columnSpot(x, y + GRID_Y, ROWS, g, all); }
     int[] buttonSpot(boolean add) { return add ? new int[]{addX() + 5, btnY() + 5} : new int[]{doneX() + 5, btnY() + 5}; }

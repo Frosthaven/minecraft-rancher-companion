@@ -63,13 +63,13 @@ final class SelfTestDeals {
     private static Roster.Entry out(ServerPlayer p) { return Ranch.roster(p.server).out(p.getUUID()); }
 
     static void steps(BlockPos hatch) {
-        /* the six columns: Alex a full partner (all six), Sam mixed */
+        /* the six columns: Alex a full partner (all six), Sam mixed, the long name at No hatchery (SelfTestPerms) */
         quiet("deals_full_partner", 20, () -> server(p -> {
             Grants.get(p.server).groups(p.getUUID(), ALEX, Access.Group.ALL_BITS);
             GrantEdits.sync(p.server, p.getUUID());
         }));
         step("perms_six_full_partner_and_mixed", 30, () -> { useOn(hatch, Direction.NORTH); }, () -> hs() != null && hs().sites() != null);
-        step("perms_six_window", 20, () -> { HatcheryScreen.testMouse = new int[]{2, 2}; hs().press("perms"); }, () -> hs() != null && hs().permissionsOpen() && hs().permissionRows() == 2);
+        step("perms_six_window", 20, () -> { HatcheryScreen.testMouse = new int[]{2, 2}; hs().press("perms"); }, () -> hs() != null && hs().permissionsOpen() && hs().permissionRows() == 3);
         hold("perms_six_window");
         step("perms_head_take_out_tip", 10, () -> HatcheryScreen.testMouse = hs().spot("perm_head4"), () -> hs().shownTip() != null);
         hold("perms_head_take_out_tip");

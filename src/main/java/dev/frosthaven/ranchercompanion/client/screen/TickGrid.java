@@ -22,8 +22,11 @@ public final class TickGrid {
     record Hit(int row, int kind, int group) {}
     static final int TICK = 0, ROW_ALL = 1, ROW_NONE = 2, SCOPE = 3, COL_ALL = 4, COL_NONE = 5;
 
-    static final int ROW = 13, NAME_X = 6, SCOPE_X = 54, SCOPE_W = 64, TICK_X = 122, COL = 28;
-    static final int ALL_X = TICK_X + 6 * COL + 3, NONE_X = ALL_X + 16, W = NONE_X + 28;  /* None, then the scroll bar, then the edge */
+    /* the name column holds a 16-character player name at full size (16 x 6 px); the scope box holds "All my hatcheries"
+       at three quarters size; the six columns share SPAN with even gaps between their heads; W fits a 1280-wide game at
+       GUI scale 3 (426) */
+    static final int ROW = 13, NAME_X = 6, NAME_W = 96, SCOPE_X = NAME_X + NAME_W + 4, SCOPE_W = 72, TICK_X = SCOPE_X + SCOPE_W + 4, SPAN = 192;
+    static final int ALL_X = TICK_X + SPAN + 3, NONE_X = ALL_X + 16, W = NONE_X + 28;  /* None, then the scroll bar, then the edge */
     /** the grid's height for this many rows: heads, rows, the column All and None */
     static int height(int rows) { return 12 + rows * ROW + 24; }
 
@@ -40,8 +43,25 @@ public final class TickGrid {
             Component.translatable("screen.rancher_companion.access." + key(g) + ".tip").withStyle(ChatFormatting.GRAY));
     }
 
-    private static int colX(int x, int g) { return x + TICK_X + g * COL; }
-    private static int tickX(int x, int g) { return colX(x, g) + (COL - 9) / 2; }
+    /**
+     * The columns' left edges from TICK_X (seven: the last is the right edge): each column is its head's width plus one
+     * gap, the gap the same for all, so the heads stand evenly apart and each tick sits under its head's middle.
+     */
+    private static int[] edges() {
+        Font font = net.minecraft.client.Minecraft.getInstance().font;
+        Access.Group[] gs = Access.Group.values();
+        int sum = 0;
+        int[] w = new int[gs.length];
+        for (Access.Group g : gs) { w[g.ordinal()] = Art.smallWidth(font, head(g)); sum += w[g.ordinal()]; }
+        float gap = Math.max(4, (SPAN - sum) / (float) gs.length), at = 0;
+        int[] e = new int[gs.length + 1];
+        for (int i = 0; i < gs.length; i++) { e[i] = Math.round(at); at += w[i] + gap; }
+        e[gs.length] = Math.round(at);
+        return e;
+    }
+    private static int colX(int x, int g) { return x + TICK_X + edges()[g]; }
+    private static int colW(int g) { int[] e = edges(); return e[g + 1] - e[g]; }
+    private static int tickX(int x, int g) { return colX(x, g) + (colW(g) - 9) / 2; }
     private static int rowY(int y, int i) { return y + 12 + i * ROW; }
     private static int footY(int y, int shown, int k) { return y + 12 + shown * ROW + 2 + k * 11; }
 
@@ -51,9 +71,9 @@ public final class TickGrid {
         if (scopeHead != null) g.drawString(font, scopeHead, x + SCOPE_X + 2, y, Art.DIM, false);
         for (Access.Group gr : Access.Group.values()) {
             Component l = head(gr);
-            int cx = colX(x, gr.ordinal()), lw = Art.smallWidth(font, l);
-            boolean hover = Art.in(mx, my, cx, y - 1, COL, 9);
-            Art.small(g, font, l, cx + (COL - lw) / 2, y + 1, COL, hover ? Art.THREAD : Art.DIM);
+            int cx = colX(x, gr.ordinal()), cw = colW(gr.ordinal()), lw = Art.smallWidth(font, l);
+            boolean hover = Art.in(mx, my, cx, y - 1, cw, 9);
+            Art.small(g, font, l, cx + (cw - lw) / 2, y + 1, cw, hover ? Art.THREAD : Art.DIM);
             if (hover) tip.accept(groupTip(gr));
         }
         for (int i = 0; i < shown && i + first < rows.size(); i++) row(g, font, x, rowY(y, i), rows.get(i + first), mx, my, tip);
@@ -61,21 +81,21 @@ public final class TickGrid {
         for (Access.Group a : Access.Group.values()) for (int k = 0; k < 2; k++) {
             String w = k == 0 ? "all" : "none";
             int ww = Art.smallWidth(font, Component.translatable("screen.rancher_companion.perms." + w));
-            word(g, font, w, colX(x, a.ordinal()) + (COL - ww) / 2, footY(y, shown, k) + 2, mx, my, tip,
+            word(g, font, w, colX(x, a.ordinal()) + (colW(a.ordinal()) - ww) / 2, footY(y, shown, k) + 2, mx, my, tip,
                 Component.translatable("screen.rancher_companion.perms." + w + "_col." + colKey, Component.translatable("screen.rancher_companion.access." + key(a))));
         }
     }
 
     private void row(GuiGraphics g, Font font, int x, int ry, Row r, int mx, int my, Consumer<List<Component>> tip) {
         if (editable && Art.in(mx, my, x + 4, ry - 1, W - 8, ROW)) g.fill(x + 4, ry - 1, x + W - 4, ry + ROW - 1, Art.HOVER);
-        int nameW = (r.scope() != null ? SCOPE_X : TICK_X) - NAME_X - 4;
+        int nameW = (r.scope() != null ? SCOPE_X : TICK_X) - NAME_X - 4;  /* NAME_W with a scope: a 16-character name whole */
         g.drawString(font, font.plainSubstrByWidth(r.label().getString(), nameW), x + NAME_X + 2, ry + 2, Art.THREAD, false);
         if (font.width(r.label()) > nameW && Art.in(mx, my, x + NAME_X, ry, nameW, ROW - 2)) tip.accept(List.of(r.label()));
         if (r.scope() != null) {
             boolean hs = editable && Art.in(mx, my, x + SCOPE_X, ry, SCOPE_W, ROW - 2);
             g.fill(x + SCOPE_X, ry, x + SCOPE_X + SCOPE_W, ry + ROW - 2, Art.SUNK);
             g.renderOutline(x + SCOPE_X, ry, SCOPE_W, ROW - 2, hs ? Art.THREAD : Art.EDGE);
-            Art.small(g, font, r.scope(), x + SCOPE_X + 3, ry + 3, SCOPE_W - 6, Art.GLOW);
+            Art.smallCut(g, font, r.scope(), x + SCOPE_X + 3, ry + 3, SCOPE_W - 6, Art.GLOW);  /* only "Only <a long hatchery name>" is cut: "..." and the whole on hover */
             if (hs) tip.accept(List.of(r.scope(), Component.translatable("screen.rancher_companion.perms.scope.tip").withStyle(ChatFormatting.GRAY)));
         }
         for (Access.Group a : Access.Group.values()) {
@@ -107,8 +127,8 @@ public final class TickGrid {
             if (Art.in(mx, my, x + NONE_X - 1, ry, W - 4 - NONE_X, ROW - 2)) return new Hit(i + first, ROW_NONE, -1);
         }
         for (Access.Group a : Access.Group.values()) {
-            if (Art.in(mx, my, colX(x, a.ordinal()), footY(y, shown, 0), COL, 10)) return new Hit(-1, COL_ALL, a.ordinal());
-            if (Art.in(mx, my, colX(x, a.ordinal()), footY(y, shown, 1), COL, 10)) return new Hit(-1, COL_NONE, a.ordinal());
+            if (Art.in(mx, my, colX(x, a.ordinal()), footY(y, shown, 0), colW(a.ordinal()), 10)) return new Hit(-1, COL_ALL, a.ordinal());
+            if (Art.in(mx, my, colX(x, a.ordinal()), footY(y, shown, 1), colW(a.ordinal()), 10)) return new Hit(-1, COL_NONE, a.ordinal());
         }
         return null;
     }
@@ -157,5 +177,7 @@ public final class TickGrid {
     /** the self test's spot of row i's tick for group g, and a column's All or None */
     static int[] tickSpot(int x, int y, int i, int g) { return new int[]{tickX(x, g) + 4, rowY(y, i) + 5}; }
     static int[] scopeSpot(int x, int y, int i) { return new int[]{x + SCOPE_X + 10, rowY(y, i) + 5}; }
-    static int[] columnSpot(int x, int y, int shown, int g, boolean all) { return new int[]{colX(x, g) + COL / 2, footY(y, shown, all ? 0 : 1) + 3}; }
+    static int[] columnSpot(int x, int y, int shown, int g, boolean all) { return new int[]{colX(x, g) + colW(g) / 2, footY(y, shown, all ? 0 : 1) + 3}; }
+    /** the self test's spot of group g's head */
+    static int[] headSpot(int x, int y, int g) { return new int[]{colX(x, g) + colW(g) / 2, y + 3}; }
 }
