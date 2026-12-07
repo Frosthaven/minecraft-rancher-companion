@@ -2321,3 +2321,29 @@ Where the decision above was silent, the build chose the simplest rule:
 - Colonists pet drekki from time to time: a citizen near a drekki stops and pets it, visibly (the drekki's pet
   animation). The drekki gets its "Recently pet" buff and the citizen gets a happiness bonus.
 - Follow-on: the hut's window (BlockUI, MineColonies' own look), key hints (minecraft-create-ui-remix), a Codex entry.
+
+### Additions and resolved details (2026-12-06, after the first decisions)
+
+Shane's later requests:
+- **Colour:** the player picks a colour for a built stable (the hut's Settings tab). It recolours the building's tufted
+  leather, hatchery and trough, and survives upgrades.
+- **Crafters:** the Blacksmith hut can make drekki barding; the Fletcher hut can make satchels and saddlebags.
+  (MineColonies' Blacksmith refuses recipes with leather: leather barding goes to the Fletcher.)
+- **Rancher equips:** as the colony arms its guards, the rancher requests barding for the stable's guard drekki and a
+  bag for its courier drekki and puts them on. It fills only an EMPTY gear slot, never removes or replaces gear a
+  player put on, and equips only drekki that hold a colony job.
+- **Combat balance:** investigation only (guard drekki per stage and barding tier against colony guards per tower
+  level). No combat number changes and no colony-only modifier in this work; a report for a later polish round.
+
+Details decided by Claude while Shane was away (for Shane to confirm):
+- Hiring stays at the tower or warehouse hut as today. The drekki's home hatchery must be a Drekki Stable of that
+  colony; the stable's job slots (2 to 6 by level) replace the old colony limit (1 per 5 buildings). The per-hut limit
+  stays. Drekki employed before the update keep their jobs.
+- A stable's trough feeds every drekki checked in at that stable, whatever its owner.
+- Colony ranks: Owner and Officer (any manager rank) get all four groups, Friend gets Care, every other rank nothing.
+  Owner-only actions stay with the drekki's own owner.
+- In a raid, employed drekki (guards, couriers) follow their job; only unemployed stable drekki go home.
+- "Command" in the Handle group means the real commands, Stay and Follow.
+- The colonist happiness bonus is kept across restarts and shown in the citizen window (a small mixin on
+  MineColonies' happiness read), since Shane asked for it to be visible.
+- A moved or picked-up hut leaves no working hatchery behind: its hatchery and trough go to the Removal rule.
