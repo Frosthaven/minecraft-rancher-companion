@@ -708,7 +708,7 @@
   "screen.rancher_companion.access.handle": "Handle",
   "screen.rancher_companion.access.manage": "Manage",
   "screen.rancher_companion.access.breed": "Breed",
-  "screen.rancher_companion.access.care.tip": "Open the trough and add food, feed by hand, pet, heal",
+  "screen.rancher_companion.access.care.tip": "Open the trough and add food, feed by hand, heal (anyone may pet)",
   "screen.rancher_companion.access.handle.tip": "Stay, follow and stance, ride, change gear (hat, barding, bag, saddle), rename",
   "screen.rancher_companion.access.manage.tip": "Check in (Transfer here), move between your hatcheries, set or cancel the mentor, hatch an egg, take eggs",
   "screen.rancher_companion.access.breed.tip": "Pick and start a breeding pair, or cancel one; pick a pup's diet",

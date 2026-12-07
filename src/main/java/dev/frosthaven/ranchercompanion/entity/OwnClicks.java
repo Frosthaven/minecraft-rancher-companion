@@ -44,11 +44,17 @@ public final class OwnClicks {
         /* a lead keeps its own rule (DrekkiInteract.mayLead), which our own refusal there also cancels by */
         if (ev.getItemStack().is(net.minecraft.world.item.Items.LEAD) && ev.getTarget() instanceof DrekkiEntity d && !DrekkiInteract.mayLead(ev.getEntity(), d)) return;
         if (ev.getItemStack().is(net.minecraft.world.item.Items.NAME_TAG) && ev.getTarget() instanceof DrekkiEntity d && !Access.may(ev.getEntity(), d, Access.Group.HANDLE)) return;
-        if (ev.isCanceled() && through(ev.getEntity(), ev.getTarget())) ev.setCanceled(false);
+        if (ev.isCanceled() && (through(ev.getEntity(), ev.getTarget()) || pet(ev.getEntity(), ev.getTarget(), ev.getHand()))) ev.setCanceled(false);
     }
 
     public static void onEntitySpecific(PlayerInteractEvent.EntityInteractSpecific ev) {
-        if (ev.isCanceled() && through(ev.getEntity(), ev.getTarget())) ev.setCanceled(false);
+        if (ev.isCanceled() && (through(ev.getEntity(), ev.getTarget()) || pet(ev.getEntity(), ev.getTarget(), ev.getHand()))) ev.setCanceled(false);
+    }
+
+    /** anyone's pet gesture on an owned drekki (Shane, 2026-12-07: anyone may pet): that exact click only, an empty
+     *  main hand while sneaking, so no item use, feeding, riding, name tag or lead goes through with it */
+    static boolean pet(Player p, Entity target, net.minecraft.world.InteractionHand hand) {
+        return target instanceof DrekkiEntity d && d.owner() != null && DrekkiInteract.petGesture(p, d, hand);
     }
 
     /** the whistle with a block in reach: the click goes on to the whistle, and never to the block */

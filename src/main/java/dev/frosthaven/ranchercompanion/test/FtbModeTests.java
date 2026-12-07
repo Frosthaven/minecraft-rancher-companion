@@ -71,4 +71,31 @@ public final class FtbModeTests {
         SiteTests.cleanUp(t, p);
         t.succeed();
     }
+
+    /** anyone may pet (Shane, 2026-12-07): on a chunk the owner's team claimed, a stranger's pet gesture goes through FTB
+     *  Chunks' cancel (the real event); a click with an item in hand stays cancelled */
+    @GameTest(template = "field", timeoutTicks = 200)
+    public static void aStrangerPetsOnAClaimedChunk(GameTestHelper t) {
+        if (!ModList.get().isLoaded("ftbchunks") || !FtbTestKit.on()) { t.succeed(); return; }
+        ServerPlayer p = player(t, "PetClaimOwner"), stranger = player(t, "PetClaimStranger");
+        BlockPos a = SiteTests.stable(t, new BlockPos(16, 1, 16));
+        Roster.Entry e = SiteTests.hatch(t, p, a);
+        String claim = FtbTestKit.claim(p, a);
+        t.assertTrue(claim == null, "the owner's team claims the chunk: " + claim);
+        var d = Ranch.liveOf(e.id);
+        stranger.moveTo(d.getX() + 1, d.getY(), d.getZ() + 1);
+        stranger.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, net.minecraft.world.item.ItemStack.EMPTY);
+        stranger.setShiftKeyDown(true);
+        boolean pet = !net.neoforged.neoforge.common.NeoForge.EVENT_BUS.post(new net.neoforged.neoforge.event.entity.player.PlayerInteractEvent.EntityInteract(stranger, net.minecraft.world.InteractionHand.MAIN_HAND, d)).isCanceled();
+        t.assertTrue(pet, "the pet gesture goes through the claim");
+        d.interact(stranger, net.minecraft.world.InteractionHand.MAIN_HAND);
+        t.assertTrue(d.life.petUntil > System.currentTimeMillis(), "and pets it");
+        stranger.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.WHEAT_SEEDS));
+        boolean food = !net.neoforged.neoforge.common.NeoForge.EVENT_BUS.post(new net.neoforged.neoforge.event.entity.player.PlayerInteractEvent.EntityInteract(stranger, net.minecraft.world.InteractionHand.MAIN_HAND, d)).isCanceled();
+        t.assertFalse(food, "a click with food in hand stays cancelled by the claim");
+        stranger.setShiftKeyDown(false);
+        FtbTestKit.unclaim(p, a);
+        SiteTests.cleanUp(t, p);
+        t.succeed();
+    }
 }

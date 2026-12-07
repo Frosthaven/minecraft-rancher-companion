@@ -19,7 +19,8 @@ import net.minecraft.world.item.Items;
 /**
  * A player's right-click on a live drekki (spec, Pup release): sneak with an empty hand pets it; a hat in hand puts it
  * on; an empty hand opens the drekki screen (its hat slot). Name tags and carriers are the items' own interactions.
- * Each asks the permission question (ranch/Access; spec, Permissions): petting and feeding are Care, hats, riding, the
+ * Each asks the permission question (ranch/Access; spec, Permissions): petting needs none (anyone may pet, Shane
+ * 2026-12-07), feeding is Care, hats, riding, the
  * screen and names Handle; carriers and the Potion of Horizons stay its owner's. Null passes to the vanilla mob
  * interactions. The client asks its held grants, so only the arm swing can differ from the server's answer.
  */
@@ -40,7 +41,7 @@ public final class DrekkiInteract {
         ItemStack stack = player.getItemInHand(hand);
         boolean mine = Access.owner(player, d.owner());
         boolean care = Access.may(player, d, Access.Group.CARE), handle = Access.may(player, d, Access.Group.HANDLE);
-        if (stack.isEmpty() && player.isSecondaryUseActive() && !d.ghost() && care) {
+        if (petGesture(player, d, hand)) {  /* anyone may pet any drekki (Shane, 2026-12-07): no permission asked */
             if (hand != InteractionHand.MAIN_HAND) return InteractionResult.PASS;
             if (!d.level().isClientSide) pet(d);
             return InteractionResult.sidedSuccess(d.level().isClientSide);
@@ -148,6 +149,12 @@ public final class DrekkiInteract {
         if (ev.getHand() == InteractionHand.MAIN_HAND && p instanceof net.minecraft.server.level.ServerPlayer sp) openScreen(sp, d, false);
         ev.setCancellationResult(ev.getHand() == InteractionHand.MAIN_HAND ? InteractionResult.sidedSuccess(ev.getLevel().isClientSide) : InteractionResult.PASS);
         ev.setCanceled(true);
+    }
+
+    /** the pet gesture: a sneak click with an empty main hand on a live drekki that is not a ghost (Recently pet only
+     *  starts over, so many players petting add nothing). The one click OwnClicks lets through for anyone on claimed land */
+    public static boolean petGesture(Player p, DrekkiEntity d, InteractionHand hand) {
+        return hand == InteractionHand.MAIN_HAND && p.getItemInHand(InteractionHand.MAIN_HAND).isEmpty() && p.isSecondaryUseActive() && d.live() && !d.ghost();
     }
 
     /** who may put a lead on it: its owner, or Handle on one that is out */

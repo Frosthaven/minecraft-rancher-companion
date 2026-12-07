@@ -2234,7 +2234,8 @@ Three parts, built in this order. Nothing here may make MineColonies a requireme
 - Scopes: **All my hatcheries**, **This hatchery**, **No hatchery** (the owner's drekki with no home; example: "my
   partner, No hatchery, Manage" lets them check those drekki in to a hatchery of mine).
 - Action groups, all grantable:
-  - Care: open the trough and add food, hand feed, pet, heal.
+  - Care: open the trough and add food, hand feed, heal. Petting needs no group: anyone may pet any drekki (Shane,
+    2026-12-07; see "Anyone may pet").
   - Handle: command (sit, follow, stay), ride, change gear (bag, barding, hat), rename.
   - Manage: check in, transfer between hatcheries, set or cancel the mentor, hatch an egg, take eggs.
   - Breed: pick and start a breeding pair.
@@ -2277,8 +2278,8 @@ Where the decision above was silent, the build chose the simplest rule:
   "This hatchery belongs to <owner>" as before. The picker lists only the places their grants cover.
 - Group details: Breed also covers Cancel; Manage covers putting an egg in the nest, Hatch, the nest slot, the mentor
   and its settings, Transfer here (check in from No hatchery or another hatchery of the owner); Handle covers the drekki
-  screen (gear slots, bag, stance, Stay and Follow), hats, riding and names (row pencil, name tag); Care covers petting
-  and hand feeding (which also heals). Stay and Follow from a granted player act on the owner's state (it stays where it
+  screen (gear slots, bag, stance, Stay and Follow), hats, riding and names (row pencil, name tag); Care covers hand
+  feeding (which also heals); petting needs no group (2026-12-07). Stay and Follow from a granted player act on the owner's state (it stays where it
   is, or follows its owner), and the line goes to the owner.
 - Owner only, beyond the four never-granted actions, as before: renaming a hatchery, carriers, the Potion of Horizons,
   answering a trait offer, hiring for a colony job, the whistle, tombstones. Return home on the drekki screen is a call
@@ -2831,4 +2832,17 @@ built (`ranch/ColonyRules.courierBag`, asked by the hire, `ColonyJobs.whyNot`, a
 - Other jobs: guards have no bag rule; Create's seat jobs (conductor, stock keeper's seat: `compat/create`) have none.
   Unchanged.
 - Tests: `test/CourierBagTests` (colony run, through the hut window's hire path).
+
+### Anyone may pet (Shane, 2026-12-07)
+
+"Also anyone can pet a drekki without permissions." As built: the pet gesture (a sneak click with an empty main hand
+on a live drekki that is not a ghost; `DrekkiInteract.petGesture`) asks no permission, for any drekki anywhere (home,
+out, lent, at a plain hatchery or a Drekki Stable, in every permission mode). An employed drekki is petted by the same
+sneak click, except by a player with Handle on it, whose sneak click opens its screen at work as before. Everything
+else in Care still needs Care: hand feeding (which heals), opening and filling a trough. On claimed land (FTB Chunks,
+MineColonies) `OwnClicks` lets that exact click through the claim's cancel for anyone, and nothing else: a click with
+anything in hand, a plain click, a name tag or a lead stays cancelled. Recently pet only starts over (an hour from the
+last pet), so many players petting add no more mood than one. Tests: `test/PetTests` (a stranger pets and does not
+feed; a stand-in claim lets only the pet through), `test/PetColonyTests` (a neutral player at a stable),
+`FtbModeTests.aStrangerPetsOnAClaimedChunk` (FTB run: the real claim's cancel).
 
