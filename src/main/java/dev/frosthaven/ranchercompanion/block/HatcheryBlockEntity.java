@@ -103,7 +103,16 @@ public class HatcheryBlockEntity extends BlockEntity {
         return s;
     }
 
+    /** whose egg is in the nest: at a Drekki Stable (shared) the player who put it in, or the breeding pair's owner who
+     *  laid it; null: the hatchery's owner (Part 2 review, finding 6) */
+    private java.util.UUID eggOwner;
+
+    public java.util.UUID eggOwner() { return eggOwner != null ? eggOwner : owner; }
+
+    public void putEgg(ItemStack one, java.util.UUID by) { putEgg(one); eggOwner = by; changed(); }
+
     public void putEgg(ItemStack one) {
+        eggOwner = null;
         egg = one.copyWithCount(1);
         Long t = egg.get(DrekkiData.INCUBATION.get());
         eggBase = t == null ? 0 : t;
@@ -114,7 +123,7 @@ public class HatcheryBlockEntity extends BlockEntity {
 
     public ItemStack takeEgg() {
         ItemStack s = eggWithProgress();
-        egg = ItemStack.EMPTY; eggBase = 0;
+        egg = ItemStack.EMPTY; eggBase = 0; eggOwner = null;
         changed();
         return s;
     }
@@ -205,7 +214,7 @@ public class HatcheryBlockEntity extends BlockEntity {
         if (breedA != null) { tag.putUUID("BreedA", breedA); tag.putUUID("BreedB", breedB); tag.putLong("BreedStart", breedStart);
             if (!breedTonic.isEmpty()) tag.put("BreedTonic", breedTonic.save(reg));
             if (!breedKeep.isEmpty()) tag.putString("BreedKeep", breedKeep); }
-        if (!egg.isEmpty()) { tag.put("Egg", egg.save(reg)); tag.putLong("EggBase", eggBase); tag.putLong("EggSince", eggSince); tag.putLong("EggSinceDay", eggSinceDay); }
+        if (!egg.isEmpty()) { tag.put("Egg", egg.save(reg)); tag.putLong("EggBase", eggBase); tag.putLong("EggSince", eggSince); tag.putLong("EggSinceDay", eggSinceDay); if (eggOwner != null) tag.putUUID("EggOwner", eggOwner); }
     }
 
     @Override
@@ -214,6 +223,7 @@ public class HatcheryBlockEntity extends BlockEntity {
         owner = tag.hasUUID("Owner") ? tag.getUUID("Owner") : null;
         name = tag.contains("CustomName") ? Component.Serializer.fromJson(tag.getString("CustomName"), reg) : null;
         egg = tag.contains("Egg") ? ItemStack.parseOptional(reg, tag.getCompound("Egg")) : ItemStack.EMPTY;
+        eggOwner = tag.hasUUID("EggOwner") ? tag.getUUID("EggOwner") : null;
         breedA = tag.hasUUID("BreedA") ? tag.getUUID("BreedA") : null;
         breedB = tag.hasUUID("BreedB") ? tag.getUUID("BreedB") : null;
         if (breedB == null) breedA = null;

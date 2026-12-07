@@ -413,7 +413,10 @@ public final class ColonyJobTests {
         Colony k = colony(t, "Night", Astral.SOLAR, 3, true, 5);
         ColonyTestKit.night(k.d());  /* its night (the tests share one clock) */
         ColonyTestKit.hire(k.p(), k.hutPos(), k.d());  /* hired from the stable first: its hatchery goes next */
-        t.setBlock(LifeTests.H, net.minecraft.world.level.block.Blocks.AIR);  /* the test stable's pen is beside the warehouse: its bedding is never a courier's */
+        /* the test stable's pen is beside the warehouse, and its bedding is never a courier's: the hatchery is walled in
+           (breaking it would end the job: Part 2 review, finding 2) so the new bed lies outside its pen */
+        for (int dx = -2; dx <= 2; dx++) for (int dz = -2; dz <= 2; dz++) for (int dy = 0; dy <= 3; dy++)
+            if (Math.abs(dx) == 2 || Math.abs(dz) == 2 || dy == 3) t.setBlock(LifeTests.H.offset(dx, dy, dz), net.minecraft.world.level.block.Blocks.STONE);
         BlockPos bedRel = HUT.offset(3, 0, -2), bed = t.absolutePos(bedRel);
         t.setBlock(bedRel, dev.frosthaven.ranchercompanion.block.DrekkiBlocks.STRAW_BEDDING.get());
         dev.frosthaven.ranchercompanion.trail.Trails.get(t.getLevel()).putBed(bed);

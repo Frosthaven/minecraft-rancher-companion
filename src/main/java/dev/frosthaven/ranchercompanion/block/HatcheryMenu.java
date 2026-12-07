@@ -80,10 +80,17 @@ public final class HatcheryMenu extends AbstractContainerMenu {
         Player pl = inv.player;
         addSlot(new Slot(pl.level().isClientSide ? new SimpleContainer(1) : new Nest(pl), 0, NEST_X, NEST_Y) {
             @Override public boolean mayPlace(ItemStack s) { return s.is(dev.frosthaven.ranchercompanion.item.DrekkiItems.INTRIGUING_EGG.get()) && !hasItem() && !pairing(pl) && !remote(pl) && may(pl, MANAGE); }
-            @Override public boolean mayPickup(Player p) { return !ready(p) && !remote(p) && may(p, MANAGE); }
+            @Override public boolean mayPickup(Player p) { return !ready(p) && !remote(p) && may(p, MANAGE) && mayEgg(p); }
             @Override public int getMaxStackSize() { return 1; }
             @Override public boolean isActive() { return !breeding && !remote(pl); }
         });
+    }
+
+    /** the nest's egg is the viewer's to take (its owner's: Part 2 review, finding 6); the client asks the server's view */
+    private boolean mayEgg(Player p) {
+        if (p.level().isClientSide) return true;
+        return p.level().getBlockEntity(pos) instanceof HatcheryBlockEntity be && (be.owner() == null
+            || dev.frosthaven.ranchercompanion.ranch.Access.mayEgg(p, be.eggOwner(), dev.frosthaven.ranchercompanion.ranch.Roster.at(p.level(), pos)));
     }
 
     private static final dev.frosthaven.ranchercompanion.ranch.Access.Group MANAGE = dev.frosthaven.ranchercompanion.ranch.Access.Group.MANAGE;
@@ -116,7 +123,9 @@ public final class HatcheryMenu extends AbstractContainerMenu {
             HatcheryBlockEntity be = be();
             if (be == null) return;
             if (s.isEmpty()) { if (be.hasEgg()) be.takeEgg(); }
-            else if (!be.hasEgg() && !be.breeding()) be.putEgg(s);
+            else if (!be.hasEgg() && !be.breeding()) {
+                if (dev.frosthaven.ranchercompanion.ranch.Stables.shared(be.getLevel(), be.getBlockPos())) be.putEgg(s, p.getUUID()); else be.putEgg(s);
+            }
             changed();
         }
         @Override public int getMaxStackSize() { return 1; }

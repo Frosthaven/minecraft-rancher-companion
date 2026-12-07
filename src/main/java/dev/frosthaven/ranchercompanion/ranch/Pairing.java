@@ -218,7 +218,7 @@ public final class Pairing {
         egg.set(DrekkiData.BRED.get(), bred);
         egg.set(DrekkiData.INCUBATION.get(), Math.max(0, since));
         stop(r, be, false);
-        be.putEgg(egg);
+        be.putEgg(egg, ea.owner);  /* the pair's owner's egg (Part 2 review, finding 6) */
         level.playSound(null, pos, SoundEvents.CHICKEN_EGG, SoundSource.BLOCKS, 0.8f, 0.9f);
         ServerPlayer owner = level.getServer().getPlayerList().getPlayer(ea.owner);
         if (owner != null) {

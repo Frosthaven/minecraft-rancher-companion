@@ -174,6 +174,13 @@ public final class ColonyTestKit {
     public static void sweepNow(net.minecraft.server.MinecraftServer s) { ColonyJobs.sweep(s, 0); }
     public static boolean on() { return ColonyCompat.DREKKI != null; }
 
+    /** the colony whose claim covers this spot, for a failure message */
+    public static String colonyAt(ServerLevel l, BlockPos pos) {
+        IColony c = IColonyManager.getInstance().getColonyByPosFromWorld(l, pos);
+        return c == null ? "none" : c.getID() + " " + c.getName() + " centre " + c.getCenter().toShortString() + " buildings " + c.getServerBuildingManager().getBuildings().size()
+            + " " + c.getServerBuildingManager().getBuildings().values().stream().map(b -> b.getSchematicName() + b.getBuildingLevel() + "@" + b.getPosition().toShortString()).toList();
+    }
+
     public static void delete(IColony c) { IColonyManager.getInstance().deleteColonyByDimension(c.getID(), false, c.getDimension()); }
 
     public static void rank(IColony c, ServerPlayer p, String rank) {

@@ -46,8 +46,10 @@ public final class FtbModeTests {
         t.assertTrue(claim == null, "the owner's team claims the chunk: " + claim);
         t.assertTrue((AccessModes.offered(l, a, p.getUUID()) & 1 << AccessModes.CHUNK) != 0, "claimed by the owner's team: offered");
         t.assertTrue(AccessModes.set(l, a, p.getUUID(), AccessModes.CHUNK), "the owner sets it");
+        t.assertTrue(Access.may(l.getServer(), member.getUUID(), p.getUUID(), Roster.at(l, a), Access.Group.MANAGE), "a member: Manage of the hatchery");
         for (Access.Group g : Access.Group.values()) {
-            t.assertTrue(Access.may(member, e, g), "a member: " + g);
+            /* Part 2 review, finding 6: on the owner's drekki a member gets Care only */
+            t.assertTrue(Access.may(member, e, g) == (g == CARE), "a member on the owner's drekki: Care only, " + g);
             t.assertTrue(Access.may(ally, e, g) == (g == CARE), "an ally: Care only, " + g);
             t.assertFalse(Access.may(stranger, e, g), "a stranger: nothing, " + g);
         }

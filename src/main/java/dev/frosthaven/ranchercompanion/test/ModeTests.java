@@ -56,6 +56,15 @@ public final class ModeTests {
         return p;
     }
 
+    /** without MineColonies the server start sends colony drekki home; with it never (Part 2 review: an FTB check between
+     *  the two branches made it run whenever FTB Chunks was absent). The colony run checks the other side. */
+    @GameTest(template = "field", timeoutTicks = 20)
+    public static void colonyDrekkiGoHomeAtStartOnlyWithoutMineColonies(GameTestHelper t) {
+        boolean colonies = net.neoforged.fml.ModList.get().isLoaded("minecolonies");
+        t.assertTrue(RancherCompanion.COLONY_GONE_CLEANUP == !colonies, "start cleanup " + RancherCompanion.COLONY_GONE_CLEANUP + " with MineColonies " + colonies);
+        t.succeed();
+    }
+
     @GameTest(template = "field", timeoutTicks = 200)
     public static void aFollowModeAnswersByItsMappingAndFallsBackToManual(GameTestHelper t) {
         if (AccessModes.available(AccessModes.CHUNK)) { t.succeed(); return; }  /* FTB Chunks loaded: its own suite */
@@ -80,8 +89,9 @@ public final class ModeTests {
             g.add(p.getUUID(), granted.getUUID(), "g", here);
             g.groups(p.getUUID(), granted.getUUID(), Access.Group.ALL_BITS);  /* This hatchery, everything */
             t.assertTrue(AccessModes.set(t.getLevel(), a, p.getUUID(), AccessModes.CHUNK), "the owner chooses it");
-            t.assertTrue(Access.may(member, e, MANAGE) && Access.may(ally, e, CARE) && !Access.may(ally, e, MANAGE) && !Access.may(stranger, e, CARE),
-                "the mapping answers: members all, allies Care, others nothing");
+            t.assertTrue(Access.may(s, member.getUUID(), p.getUUID(), here, MANAGE) && Access.may(member, e, CARE) && !Access.may(member, e, MANAGE)
+                && !Access.may(member, e, Access.Group.HANDLE) && Access.may(ally, e, CARE) && !Access.may(ally, e, MANAGE) && !Access.may(stranger, e, CARE),
+                "the mapping answers: members Care on the drekki and Manage of the hatchery (the drekki's Manage, Handle, Breed stay its owner's), allies Care, others nothing");
             t.assertFalse(Access.may(granted, e, CARE), "a This hatchery grant does not count in a follow mode");
             g.scope(p.getUUID(), granted.getUUID(), Grant.ALL, here);
             t.assertTrue(Access.may(granted, e, MANAGE), "an All my hatcheries grant still counts there");

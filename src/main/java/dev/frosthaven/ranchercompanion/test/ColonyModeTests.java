@@ -34,7 +34,7 @@ public final class ColonyModeTests {
             friend = ColonyJobTests.player(t, "ModeFriend"), neutral = ColonyJobTests.player(t, "ModeNeutral");
         BlockPos a = SiteTests.stable(t, new BlockPos(16, 1, 16));
         Roster.Entry e = SiteTests.hatch(t, p, a);
-        t.assertTrue((AccessModes.offered(l, a, p.getUUID()) & 1 << AccessModes.COLONY) == 0, "no colony here: Follow colony is not offered");
+        t.assertTrue((AccessModes.offered(l, a, p.getUUID()) & 1 << AccessModes.COLONY) == 0, "no colony here: Follow colony is not offered (" + ColonyTestKit.colonyAt(l, a) + ")");
         t.assertFalse(AccessModes.set(l, a, p.getUUID(), AccessModes.COLONY), "and cannot be set");
         var c = ColonyTestKit.colony(l, t.absolutePos(new BlockPos(2, 1, 30)), p);
         try {
@@ -42,8 +42,10 @@ public final class ColonyModeTests {
             ColonyTestKit.rank(c, friend, "friend");
             t.assertTrue((AccessModes.offered(l, a, p.getUUID()) & 1 << AccessModes.COLONY) != 0, "inside the colony: offered");
             t.assertTrue(AccessModes.set(l, a, p.getUUID(), AccessModes.COLONY), "the owner sets it");
+            t.assertTrue(Access.may(l.getServer(), officer.getUUID(), p.getUUID(), Roster.at(l, a), MANAGE), "an officer: Manage of the hatchery");
             for (Access.Group g : Access.Group.values()) {
-                t.assertTrue(Access.may(officer, e, g), "an officer: " + g);
+                /* Part 2 review, finding 6: on another player's drekki the ranks give Care only */
+                t.assertTrue(Access.may(officer, e, g) == (g == CARE), "an officer on the owner's drekki: Care only, " + g);
                 t.assertTrue(Access.may(friend, e, g) == (g == CARE), "a friend: Care only, " + g);
                 t.assertFalse(Access.may(neutral, e, g), "a neutral player: nothing, " + g);
             }

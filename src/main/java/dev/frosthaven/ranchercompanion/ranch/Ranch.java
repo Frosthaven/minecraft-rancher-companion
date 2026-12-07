@@ -163,6 +163,21 @@ public final class Ranch {
         return false;
     }
 
+    /** a stable's breeding pair is its owner's to cancel */
+    static boolean pairAllowed(ServerPlayer p, HatcheryBlockEntity be) {
+        Entry a = be.breedA() == null ? null : roster(p.server).get(be.breedA());
+        if (a != null && Access.may(p, a, Access.Group.BREED)) return true;
+        if (a != null) denied(p, a.owner, Access.Group.BREED);
+        return false;
+    }
+
+    /** taking or hatching the nest's egg: its owner's (a drekki-level Manage; Part 2 review, finding 6) */
+    static boolean eggAllowed(ServerPlayer p, HatcheryBlockEntity be) {
+        if (Access.mayEgg(p, be.eggOwner(), Roster.at(p.level(), be.getBlockPos()))) return true;
+        denied(p, be.eggOwner(), Access.Group.MANAGE);
+        return false;
+    }
+
     /** "Ask <owner> for <group> here" on the action bar */
     public static void denied(ServerPlayer p, UUID owner, Access.Group g) {
         msg(p, "access.denied", GrantEdits.name(p.server, owner), Component.translatable("screen.rancher_companion.access." + g.name().toLowerCase(java.util.Locale.ROOT)));
@@ -180,7 +195,7 @@ public final class Ranch {
         if (be == null || !allowed(p, be, Access.Group.MANAGE)) return;
         if (be.hasEgg()) { msg(p, "hatchery.has_egg"); return; }
         if (be.breeding()) { msg(p, "hatchery.breeding"); return; }  /* the nest is kept for the breeding egg */
-        be.putEgg(stack);
+        if (shared(be)) be.putEgg(stack, p.getUUID()); else be.putEgg(stack);  /* at a stable the egg is the putter's */
         stack.consume(1, p);
         p.level().playSound(null, pos, SoundEvents.CHICKEN_EGG, SoundSource.BLOCKS, 0.7f, 0.8f);
         msg(p, "hatchery.egg_in");
@@ -189,7 +204,7 @@ public final class Ranch {
     /** an egg not Ready yet back into its owner's hand, its incubation and parents kept (a Ready egg hatches instead) */
     public static void takeEgg(ServerPlayer p, BlockPos pos) {
         HatcheryBlockEntity be = hatchery(p, pos);
-        if (be == null || !be.hasEgg() || Incubation.ready(be.incubation()) || !allowed(p, be, Access.Group.MANAGE)) return;
+        if (be == null || !be.hasEgg() || Incubation.ready(be.incubation()) || !eggAllowed(p, be)) return;
         p.getInventory().placeItemBackInInventory(be.takeEgg());
         p.level().playSound(null, pos, SoundEvents.CHICKEN_EGG, SoundSource.BLOCKS, 0.7f, 1.1f);
         msg(p, "hatchery.egg_out");
@@ -208,9 +223,9 @@ public final class Ranch {
 
     public static void hatch(ServerPlayer p, BlockPos pos) {
         HatcheryBlockEntity be = hatchery(p, pos);
-        if (be == null || !be.hasEgg() || !Incubation.ready(be.incubation()) || !allowed(p, be, Access.Group.MANAGE)) return;
+        if (be == null || !be.hasEgg() || !Incubation.ready(be.incubation()) || !eggAllowed(p, be)) return;
         ServerLevel level = p.serverLevel();
-        UUID owner = shared(be) ? p.getUUID() : be.owner();  /* a granted player hatches it for the hatchery's owner; at a stable it is the hatcher's */
+        UUID owner = be.eggOwner();  /* the egg's owner: the hatchery's, or at a stable the one who put it in or whose pair laid it */
         List<String> bad = hatchProblems(level, pos);
         if (!bad.isEmpty()) {
             Component why = Component.translatable("message.rancher_companion.hatch." + bad.get(0));
@@ -299,6 +314,11 @@ public final class Ranch {
             DrekkiEntity d = live(e.id);
             if (d != null) { r.snapshot(e, save(d)); poof(level, d.getX(), d.getY(), d.getZ()); d.discard(); }
         }
+        /* a Drekki Stable's hatchery: the colony jobs of drekki based there end now (orphan clears their base, and a job
+           with no base reads as one from before the stables, kept forever: Part 2 review, findings 2 and 3) */
+        if (Stables.shared.test(home))
+            for (Entry e : java.util.List.copyOf(r.inColonies())) if (home.equals(e.base))
+                dismissFromColony(level.getServer(), e, Component.translatable("message.rancher_companion.colony.stable_gone.ended", label(e.save)));
         r.orphan(home);
         Hatcheries.get(level.getServer()).remove(home);
     }
@@ -350,8 +370,9 @@ public final class Ranch {
         HatcheryBlockEntity be = hatchery(p, pos);
         if (be == null) return;
         switch (a) {
-            case PAIR -> { if (allowed(p, be, Access.Group.BREED)) Pairing.pair(p, pos, be, id, other, trait); }
-            case CANCEL_PAIR -> { if (allowed(p, be, Access.Group.BREED)) Pairing.cancel(p, pos, be); }
+            /* at a Drekki Stable Breed is asked of the pair's two drekki only: their owner's (Part 2 review, finding 6) */
+            case PAIR -> { if (shared(be) || allowed(p, be, Access.Group.BREED)) Pairing.pair(p, pos, be, id, other, trait); }
+            case CANCEL_PAIR -> { if (shared(be) ? pairAllowed(p, be) : allowed(p, be, Access.Group.BREED)) Pairing.cancel(p, pos, be); }
             /* owner only, never granted (the theft rule): check out, call back (check in), release */
             /* at a Drekki Stable each player's own drekki: check out and release ask the drekki's owner (checkOut, release);
                checking one in there is Manage by the colony's rank (Part 2) */

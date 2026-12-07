@@ -67,6 +67,7 @@ final class StableSite {
         for (UUID id : List.copyOf(b.drekki)) {
             Roster.Entry e = r.get(id);
             if (e == null || e.where != Roster.Where.NONE) continue;
+            if (r.at(at).size() >= dev.frosthaven.ranchercompanion.block.HatcheryBlockEntity.CAP) break;  /* never past the hatchery's cap */
             r.move(e, Roster.Where.HOME, at);
             StableCompat.LOG.info("[drekki stable] {} is back at its stable at {} after a rebuild", id, b.hatchery.toShortString());
         }

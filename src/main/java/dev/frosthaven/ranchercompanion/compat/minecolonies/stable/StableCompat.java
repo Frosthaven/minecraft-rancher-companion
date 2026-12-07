@@ -87,6 +87,12 @@ public final class StableCompat {
     public static void setup() {
         StablePlacement.register();
         StableHooks.register();
+        /* a builder's deconstruction mines our blocks in survival (Structurize's BREAK_BLOCK, no removal handler): when its
+           work order ends, the stable's state goes with its blocks (Part 2 review, finding 3) */
+        com.minecolonies.api.IMinecoloniesAPI.getInstance().getEventBus().subscribe(com.minecolonies.api.eventbus.events.colony.buildings.BuildingConstructionModEvent.class, e -> {
+            if (e.getBuilding() instanceof StableBuilding b && e.getWorkOrder().getWorkOrderType() == com.minecolonies.api.colony.workorders.WorkOrderType.REMOVE)
+                StableRemoval.remove(b, "deconstructed");
+        });
         LOG.info("[drekki stable] registered (modules {}, {}, {})", WORK.getRuntimeID(), STABLE.getRuntimeID(), SETTINGS.getRuntimeID());
     }
 }

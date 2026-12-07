@@ -69,8 +69,17 @@ public final class Access {
      *  it, so only its owner acts on it (Part 1 review: No hatchery's grants reached the owner's checked-out drekki) */
     public static final GlobalPos NOWHERE = GlobalPos.of(net.minecraft.world.level.Level.OVERWORLD, new net.minecraft.core.BlockPos(0, Integer.MIN_VALUE / 2, 0));
 
-    /** the question on the server */
-    public static boolean may(MinecraftServer s, UUID player, UUID owner, GlobalPos place, Group g) {
+    /** the question on the server, about the place (hatchery-level: its owner, its settings, its nest) */
+    public static boolean may(MinecraftServer s, UUID player, UUID owner, GlobalPos place, Group g) { return may(s, player, owner, place, g, false); }
+
+    /**
+     * The question on the server; drekki: about one drekki or one egg of that owner's (Handle, Breed, a transfer, taking
+     * or hatching an egg). In a follow mode (a Drekki Stable, Follow colony, Follow chunk) ranks and teams give Care on
+     * any drekki there and the hatchery-level Manage only; Handle and Breed, and Manage on a given drekki or egg, stay
+     * with its owner (Part 2 review, finding 6, decided for Shane). Manual grants keep their full meaning: an owner gives
+     * them for the owner's own drekki.
+     */
+    public static boolean may(MinecraftServer s, UUID player, UUID owner, GlobalPos place, Group g, boolean drekki) {
         if (player == null || owner == null) return false;
         if (player.equals(owner)) return true;
         if (NOWHERE.equals(place)) return false;
@@ -83,9 +92,12 @@ public final class Access {
            hatcheries grant, which belongs to no one hatchery, still counts there, but not at a fixed one (a Drekki
            Stable: one list per building); This hatchery grants do not */
         Boolean follow = AccessModes.answer(s, player, place, g);
-        if (follow != null) return follow || !AccessModes.fixed(s, place) && gr != null && gr.scope == Grant.ALL && gr.allows(place, g);
+        if (follow != null) return follow && followGives(g, drekki) || !AccessModes.fixed(s, place) && gr != null && gr.scope == Grant.ALL && gr.allows(place, g);
         return gr != null && gr.allows(place, g);
     }
+
+    /** what a follow mode's ranks or team may give at all: Care, and Manage at the hatchery itself */
+    public static boolean followGives(Group g, boolean drekki) { return g == Group.CARE || g == Group.MANAGE && !drekki; }
 
     /** the question for a player on either side: the server's grants, or the client's held copy */
     public static boolean may(Player p, UUID owner, GlobalPos place, Group g) {
@@ -98,7 +110,20 @@ public final class Access {
     }
 
     /** on a drekki record (server) */
-    public static boolean may(Player p, Roster.Entry e, Group g) { return e != null && may(p, e.owner, place(e), g); }
+    public static boolean may(Player p, Roster.Entry e, Group g) {
+        if (e == null || p == null) return false;
+        if (p.getUUID().equals(e.owner)) return true;
+        if (p.level().isClientSide) return may(p, e.owner, place(e), g);
+        return p.getServer() != null && !NOWHERE.equals(place(e)) && may(p.getServer(), p.getUUID(), e.owner, place(e), g, true);
+    }
+
+    /** an egg in a nest, owned by this player (the hatchery's owner, or at a Drekki Stable the egg's own): drekki-level */
+    public static boolean mayEgg(Player p, UUID eggOwner, GlobalPos place) {
+        if (p == null || eggOwner == null) return false;
+        if (p.getUUID().equals(eggOwner)) return true;
+        if (p.level().isClientSide) return may(p, eggOwner, place, Group.MANAGE);
+        return p.getServer() != null && may(p.getServer(), p.getUUID(), eggOwner, place, Group.MANAGE, true);
+    }
 
     /** on a live drekki: its record on the server; on the client its synced home, or any grant of its owner's for one away */
     public static boolean may(Player p, DrekkiEntity d, Group g) {
