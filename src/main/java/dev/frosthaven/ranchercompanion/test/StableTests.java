@@ -47,7 +47,7 @@ public final class StableTests {
     /** a colony with its town hall in a corner of the field (away from a built stable's footprint) */
     static Object colony(GameTestHelper t, ServerPlayer p) { return ColonyTestKit.colony(t.getLevel(), t.absolutePos(new BlockPos(2, 1, 30)), p); }
 
-    /** where a built stable's hut goes: its level 5 (32 x 20) fits in the field */
+    /** where a built stable's hut goes: its level 5 (22 wide, 22 deep) fits in the field */
     static final BlockPos BUILT_HUT = new BlockPos(10, 1, 6);
 
     static GlobalPos at(GameTestHelper t, BlockPos abs) { return GlobalPos.of(t.getLevel().dimension(), abs); }

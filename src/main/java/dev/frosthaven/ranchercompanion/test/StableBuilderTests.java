@@ -93,7 +93,7 @@ public final class StableBuilderTests {
             if (lv != 1 && lv != 5) continue;
             org.slf4j.LoggerFactory.getLogger("stable paths").info("level {} probe {}", lv, dev.frosthaven.ranchercompanion.compat.minecolonies.stable.StableSelfKit.probe(stable));
             BlockPos h = StableTestKit.hatchery(stable);
-            int depth = lv == 1 ? 3 : 5, gate = depth + 2 + (lv == 1 ? 4 : 9);
+            int depth = dev.frosthaven.ranchercompanion.compat.minecolonies.stable.StableSelfKit.depth(lv), gate = dev.frosthaven.ranchercompanion.compat.minecolonies.stable.StableSelfKit.gate(lv);
             BlockPos[][] legs = {{h.offset(0, 0, gate + 2), h.offset(0, 0, gate - 1)}, {h.offset(0, 0, gate - 1), h.offset(0, 0, depth + 2)},
                 {h.offset(0, 0, depth + 2), h.offset(0, 0, depth)}, {h.offset(0, 0, depth), h.offset(-4, 0, 3)}, {h.offset(0, 0, gate + 2), h.offset(-4, 0, 3)}};  /* from the north: the rancher tests below (this hut has no ground north of it) */
             for (BlockPos[] leg : legs) {

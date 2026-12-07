@@ -90,12 +90,17 @@ public final class StableSelfKit {
         return end.distManhattan(to) <= 1 ? "ok" : "ends at " + end.toShortString() + " (" + end.subtract(b.hatchery()).toShortString() + " from the hatchery)";
     }
 
+    /** the stall's depth (its front row is depth + 1) and the yard's way-in row at a level, from the hatchery
+     *  (tools/stable_blueprints.py: depth, and depth + 2 + yard) */
+    public static int depth(int level) { return new int[]{3, 3, 4, 4, 6, 7}[level]; }
+    public static int gate(int level) { return depth(level) + 2 + new int[]{4, 4, 5, 6, 7, 9}[level]; }
+
     /** the probe of legs from the yard's way in to the hut (as the GameTest's), for the real-game log */
     public static String probe(Object stable) {
         StableBuilding b = (StableBuilding) stable;
         BlockPos h = b.hatchery();
         int lv = b.getBuildingLevel();
-        int depth = new int[]{3, 3, 4, 4, 5, 5}[lv], gate = depth + 2 + new int[]{4, 4, 5, 6, 7, 9}[lv];
+        int depth = depth(lv), gate = gate(lv);
         StringBuilder out = new StringBuilder();
         for (BlockPos[] leg : new BlockPos[][]{{h.offset(0, 0, gate + 2), h.offset(0, 0, gate - 1)}, {h.offset(0, 0, gate - 1), h.offset(0, 0, depth + 2)},
                 {h.offset(0, 0, depth + 2), h.offset(0, 0, depth)}, {h.offset(0, 0, depth), h.offset(-4, 0, 3)}, {h.offset(0, 0, gate + 2), h.offset(-4, 0, 3)}, {h.offset(0, 0, -6), h.offset(-4, 0, 3)}})

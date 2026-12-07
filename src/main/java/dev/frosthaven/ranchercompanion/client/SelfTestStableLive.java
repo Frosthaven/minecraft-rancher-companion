@@ -91,7 +91,7 @@ final class SelfTestStableLive {
             for (int y = -4; y <= -2; y++) cmd("fill " + at(c.offset(-50, y, -20)) + " " + at(c.offset(60, y, 30)) + " stone");
             for (int y = -4; y <= -2; y++) cmd("fill " + at(c.offset(-50, y, 31)) + " " + at(c.offset(60, y, 70)) + " stone");
             cmd("fill " + at(c.offset(-50, -1, -20)) + " " + at(c.offset(60, -1, 70)) + " grass_block");
-            for (int y = 0; y <= 14; y++) cmd("fill " + at(c.offset(-50, y, -20)) + " " + at(c.offset(60, y, 70)) + " air");
+            for (int y = 0; y <= 16; y++) cmd("fill " + at(c.offset(-50, y, -20)) + " " + at(c.offset(60, y, 70)) + " air");
         });
         quiet("live_colony", 60, () -> on(() -> { StableLiveKit.setup(sp().serverLevel(), sp(), c); return null; }));
         if (Boolean.getBoolean("rancher_companion.selftest.extras")) {  /* Part 3 only: the stable built at once (Structurize's placer), a rancher hired */

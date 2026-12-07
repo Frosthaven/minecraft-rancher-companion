@@ -59,7 +59,7 @@ final class SelfTestStable {
             cmd("time set 1000");
             cmd("fill " + at(c.offset(-12, -1, -10)) + " " + at(c.offset(40, -1, 40)) + " grass_block");
             for (int z = -10; z <= 40; z += 10)  /* in slices: one fill takes at most 32768 blocks */
-                cmd("fill " + at(c.offset(-12, 0, z)) + " " + at(c.offset(40, 12, Math.min(40, z + 9))) + " air");
+                cmd("fill " + at(c.offset(-12, 0, z)) + " " + at(c.offset(40, 16, Math.min(40, z + 9))) + " air");  /* level 5's cupola tops out at 15 */
             on(() -> { colony = StableSelfKit.colony(sp().serverLevel(), hall, sp()); StableSelfKit.tower(sp().serverLevel(), colony, tower);
                 stable = StableTestKit.hut(sp().serverLevel(), colony, hut); return null; });
         });
@@ -67,8 +67,8 @@ final class SelfTestStable {
             int lv = level;
             quiet("stable_build" + lv, 40, () -> { close(); String err = on(() -> StableTestKit.build(stable, lv));
                 if (err != null) dev.frosthaven.ranchercompanion.RancherCompanion.LOG.warn("[selftest] level {}: {}", lv, err);
-                Caption.show("Level " + lv, lv == 1 ? "The stall: hatchery, four troughs, straw, a fenced yard." : lv == 2 ? "Closed sides of tufted leather, racks for stock."
-                    : lv == 3 ? "A tack room to the west, footprints in the yard." : lv == 4 ? "A bedding barn to the east, a bigger yard." : "A gate arch and a footprint loop."); });
+                Caption.show("Level " + lv, lv == 1 ? "The stall: hatchery, four troughs, straw, hay, a fenced yard with a water cauldron." : lv == 2 ? "Closed sides of tufted leather, racks, a barrel, a composter."
+                    : lv == 3 ? "A tack room to the west with a tack rail, footprints in the yard." : lv == 4 ? "A barn roof with a hay loft, a bedding barn beside the yard." : "A cupola, a gate arch, more hay."); });
             step("stable_level" + lv + "_exterior", 40, () -> { Caption.hide(); look(h.offset(6 + lv, 5 + lv / 2, 12 + lv * 2), 0, h.offset(0, 1, 4), 0); },
                 () -> Integer.valueOf(lv).equals(on(() -> StableSelfKit.level(stable))) && mc().level.getBlockEntity(h) instanceof dev.frosthaven.ranchercompanion.block.HatcheryBlockEntity);
             hold("stable_level" + lv + "_exterior");
