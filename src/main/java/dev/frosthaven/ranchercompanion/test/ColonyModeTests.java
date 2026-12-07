@@ -44,8 +44,8 @@ public final class ColonyModeTests {
             t.assertTrue(AccessModes.set(l, a, p.getUUID(), AccessModes.COLONY), "the owner sets it");
             t.assertTrue(Access.may(l.getServer(), officer.getUUID(), p.getUUID(), Roster.at(l, a), MANAGE), "an officer: Manage of the hatchery");
             for (Access.Group g : Access.Group.values()) {
-                /* Part 2 review, finding 6: on another player's drekki the ranks give Care only */
-                t.assertTrue(Access.may(officer, e, g) == (g == CARE), "an officer on the owner's drekki: Care only, " + g);
+                /* the default tiers (spec, Owner decides how far access goes): managers Care and Manage on the hatchery owner's drekki */
+                t.assertTrue(Access.may(officer, e, g) == (g == CARE || g == MANAGE), "an officer on the owner's drekki: the first tier's defaults, " + g);
                 t.assertTrue(Access.may(friend, e, g) == (g == CARE), "a friend: Care only, " + g);
                 t.assertFalse(Access.may(neutral, e, g), "a neutral player: nothing, " + g);
             }

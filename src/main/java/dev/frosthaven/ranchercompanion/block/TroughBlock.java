@@ -122,6 +122,9 @@ public class TroughBlock extends BaseEntityBlock {
      *  a tie); server thread only */
     private static BlockPos against;
 
+    /** tests: the block a placement was made against */
+    public static void placedAgainst(BlockPos at) { against = at; }
+
     @Override
     public void setPlacedBy(Level level, BlockPos pos, BlockState state, net.minecraft.world.entity.LivingEntity placer, ItemStack stack) {
         if (!level.isClientSide && placer instanceof Player p && level.getBlockEntity(pos) instanceof TroughBlockEntity be) {

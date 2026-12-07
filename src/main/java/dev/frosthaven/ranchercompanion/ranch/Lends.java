@@ -31,10 +31,15 @@ public final class Lends {
 
     /** starts a loan; false (with the reason on the action bar) when it cannot */
     public static boolean lend(ServerPlayer p, Entry e, String name) {
-        if (!Access.owner(p, e.owner)) { Ranch.msg(p, "lend.owner_only", GrantEdits.name(p.server, e.owner)); return false; }
-        Component label = Ranch.label(e.save);
         ServerPlayer to = name.isEmpty() ? null : p.server.getPlayerList().getPlayerByName(name);
         if (to == null) { Ranch.msg(p, "lend.offline", name); return false; }
+        return lend(p, e, to);
+    }
+
+    /** the same, to a player found */
+    public static boolean lend(ServerPlayer p, Entry e, ServerPlayer to) {
+        if (!Access.owner(p, e.owner)) { Ranch.msg(p, "lend.owner_only", GrantEdits.name(p.server, e.owner)); return false; }
+        Component label = Ranch.label(e.save);
         if (to == p) { Ranch.msg(p, "grants.self"); return false; }
         Roster r = Ranch.roster(p.server);
         boolean out = e.where == Where.OUT && e.holder == null;

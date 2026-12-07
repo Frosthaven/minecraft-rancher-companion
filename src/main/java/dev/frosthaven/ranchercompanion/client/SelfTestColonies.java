@@ -239,7 +239,7 @@ final class SelfTestColonies {
         stepUntil("col_courier_near", 10, 150, () -> {}, () -> { DrekkiEntity d = mine(); return d != null && d.position().distanceTo(net.minecraft.world.phys.Vec3.atCenterOf(warehouse)) < 5; });
         quiet("cap_col_courier", 1, () -> Caption.show("A courier", "At the warehouse: a daytime drekki (Solar, Aero, End or Dormant eyes) carries for the colony through MineColonies' own requests."));
         step("col_courier_hired", 40, () -> { useOn(warehouse, Direction.UP); }, () -> ColonyClientKit.anyWindow());
-        step("col_courier_needs_bag", 30, () -> ColonyClientKit.openTab(warehouse), () -> ColonyClientKit.tab() != null && ColonyClientKit.why().contains("satchel"));
+        step("col_courier_needs_bag", 30, () -> ColonyClientKit.openTab(warehouse), () -> ColonyClientKit.tab() != null && ColonyClientKit.why().contains("bag"));
         hold("col_courier_needs_bag");
         quiet("cap_col_bag", 1, () -> Caption.show("A courier carries in its bag", "A satchel or saddlebag, empty at the hire: its load is the bag's contents, open to its owner."));
         quiet("col_satchel", 20, () -> { close(); on(() -> { var d = Ranch.liveOf(hired);

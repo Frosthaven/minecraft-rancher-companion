@@ -98,22 +98,24 @@ public final class PermissionTests {
     }
 
     @GameTest(template = "field", timeoutTicks = 200)
-    public static void aGrantNeverMovesADrekkiOut(GameTestHelper t) {
+    public static void theFourGroupsNeverMoveADrekkiOut(GameTestHelper t) {
         BlockPos a = SiteTests.stable(t, A);
         ServerPlayer p = player(t), q = player(t);
         Roster r = Ranch.roster(t.getLevel().getServer());
         Roster.Entry home = SiteTests.hatch(t, p, a), out = SiteTests.hatch(t, p, a);
         Ranch.act(p, a, Ranch.Action.CHECK_OUT, out.id);
         t.assertTrue(out.where == Roster.Where.OUT, "setup: one out with its owner");
-        grant(t, p, q, Grant.ALL, at(t, a), Access.Group.ALL_BITS);
+        int four = CARE.bit | HANDLE.bit | MANAGE.bit | BREED.bit;  /* everything but Take out and Owner rights (KeepTests has those) */
+        grant(t, p, q, Grant.ALL, at(t, a), four);
         Ranch.act(q, a, Ranch.Action.CHECK_OUT, home.id);
         Ranch.act(q, a, Ranch.Action.RELEASE, home.id);
         Ranch.act(q, a, Ranch.Action.CHECK_IN, out.id);  /* calling the owner's checked-out drekki back: owner only */
         DrekkiEntity live = Ranch.liveOf(out.id), atHome = Ranch.liveOf(home.id);
         t.assertTrue(live != null && atHome != null, "setup: both live");
-        t.assertFalse(dev.frosthaven.ranchercompanion.ranch.Checkout.returnHome(q, live), "Return home (a call back) is its owner's");
-        t.assertFalse(new DrekkiMenu(2, q.getInventory(), atHome).clickMenuButton(q, DrekkiMenu.CHECK_OUT), "the drekki screen's Check out is its owner's");
-        t.assertFalse(new DrekkiMenu(3, q.getInventory(), live).clickMenuButton(q, DrekkiMenu.RECALL), "the drekki screen's Return home is its owner's");
+        t.assertFalse(dev.frosthaven.ranchercompanion.ranch.Checkout.returnHome(q, live), "Return home (a call back) needs Take out");
+        new DrekkiMenu(2, q.getInventory(), atHome).clickMenuButton(q, DrekkiMenu.CHECK_OUT);
+        new DrekkiMenu(3, q.getInventory(), live).clickMenuButton(q, DrekkiMenu.RECALL);
+        t.assertTrue(home.livesAt(at(t, a)) && out.where == Roster.Where.OUT, "the drekki screen's Check out and Return home need Take out");
         screen(q, a);
         Sites.edit(q, new HatcheryEdit(a, HatcheryEdit.TRANSFER, null, out.id, ""));
         t.assertTrue(r.get(home.id) != null && home.livesAt(at(t, a)), "still at its hatchery, never checked out or released");
@@ -123,7 +125,7 @@ public final class PermissionTests {
         GrantEdits.apply(q, new GrantEdit(a, GrantEdit.SCOPE, q.getUUID(), "", Grant.NONE));
         GrantEdits.apply(q, new GrantEdit(a, GrantEdit.ADD, null, p.getGameProfile().getName(), 0));
         Grant still = Grants.get(t.getLevel().getServer()).of(p.getUUID(), q.getUUID());
-        t.assertTrue(still.groups == Access.Group.ALL_BITS && still.scope == Grant.ALL && Grants.get(t.getLevel().getServer()).given(q.getUUID()).isEmpty(),
+        t.assertTrue(still.groups == four && still.scope == Grant.ALL && Grants.get(t.getLevel().getServer()).given(q.getUUID()).isEmpty(),
             "only the owner edits permissions");
         /* controls: the same calls work for the owner, so the refusals above are the owner-only rule */
         screen(p, a);

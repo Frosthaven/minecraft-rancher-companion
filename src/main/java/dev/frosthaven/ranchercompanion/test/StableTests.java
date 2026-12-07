@@ -174,7 +174,7 @@ public final class StableTests {
             t.assertTrue(Access.may(srv, officer.getUUID(), p.getUUID(), at(t, h), Access.Group.MANAGE), "an officer manages the hatchery (check in, mentor settings)");
             for (Access.Group g : Access.Group.values()) {
                 /* Part 2 review, finding 6: ranks give Care on any drekki; Handle, Breed, Manage of a given drekki stay its owner's */
-                t.assertTrue(Access.may(officer, e, g) == (g == CARE), "an officer (a manager) on a member's drekki: Care only, not " + g);
+                t.assertTrue(Access.may(officer, e, g) == (g == CARE || g == MANAGE), "an officer on the stable owner's drekki: the first tier's defaults (Care, Manage), " + g);
                 t.assertTrue(Access.may(friend, e, g) == (g == CARE), "a friend may Care only: " + g);
                 t.assertFalse(Access.may(stranger, e, g), "a neutral player may nothing: " + g);
             }

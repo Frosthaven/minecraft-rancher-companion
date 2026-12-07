@@ -668,7 +668,7 @@
   "screen.rancher_companion.colony.hall_job": "%s, %s",
   "screen.rancher_companion.colony.hall_hired": "Hired: %s of %s",
   "screen.rancher_companion.colony.hall_built": "Drekki Stables: %s",
-  "screen.rancher_companion.colony.hall_per": "Job slots: 2 per stable at level 1, one more per level",
+  "screen.rancher_companion.colony.hall_per": "Job slots: 2 a stable, +1 a level",
   "screen.rancher_companion.colony.hall_more": "Only drekki living at a stable are hired",
   "message.rancher_companion.colony.courier_bag": "Couriers carry in a satchel or saddlebag: put one on it first",
   "message.rancher_companion.colony.courier_bag_empty": "Empty its bag first: a courier empties its bag into the warehouse",
@@ -925,5 +925,15 @@
   "rancher_companion.ponder.trough_links.text_5": "A trough that joins a line of yours takes that line's link, tuned or not. Another player's trough never joins",
   "rancher_companion.ponder.trough_links.text_6": "To change a placed trough's link, break it, tune it and place it again. Crafting a trough alone clears its tuning",
   "rancher_companion.ponder.trough_links.text_7": "A drekki out with you eats at any of your troughs. Other players need Care at the hatchery to open and fill it",
-  "message.rancher_companion.pair.one_owner": "A pair is one owner's two drekki"
+  "message.rancher_companion.pair.one_owner": "A pair is one owner's two drekki",
+  "screen.rancher_companion.colony.why.no_permission": "Your rank cannot hire",
+  "screen.rancher_companion.colony.why.ghost": "A ghost: no job",
+  "screen.rancher_companion.colony.why.guard_mature": "Guards: Mature only",
+  "screen.rancher_companion.colony.why.guard_night": "Guards: a night eye",
+  "screen.rancher_companion.colony.why.courier_stage": "Couriers: Fledgling or older",
+  "screen.rancher_companion.colony.why.courier_day": "Couriers: a day eye",
+  "screen.rancher_companion.colony.why.no_job": "No job here",
+  "screen.rancher_companion.colony.why.courier_bag": "Put a bag on it first",
+  "screen.rancher_companion.colony.why.limit": "No free stable job slot",
+  "screen.rancher_companion.colony.why.hut_full": "This hut is full"
 }

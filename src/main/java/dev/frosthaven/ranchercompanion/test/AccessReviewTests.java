@@ -115,8 +115,9 @@ public final class AccessReviewTests {
         ItemStack tuned = new ItemStack(DrekkiBlocks.TROUGH.get());
         TroughLinks.tune(p, (HatcheryBlockEntity) t.getLevel().getBlockEntity(b), tuned);
         TroughBlockEntity other = place(t, p, r0.offset(2, 0, 0), tuned);
-        t.assertTrue(at(t, b).equals(other.link()) && TroughBlock.line(t.getLevel(), other.getBlockPos()).size() == 1
-            && TroughBlock.line(t.getLevel(), same.getBlockPos()).size() == 2, "a trough linked to another hatchery stays out of the line");
+        /* a tuned trough that joins the owner's line takes the line's link (Shane, 2026-12-07; was: stays out) */
+        t.assertTrue(at(t, a).equals(other.link()) && TroughBlock.line(t.getLevel(), other.getBlockPos()).size() == 3,
+            "a tuned trough joining the owner's line takes the line's link");
         SiteTests.cleanUp(t, p);
         t.succeed();
     }

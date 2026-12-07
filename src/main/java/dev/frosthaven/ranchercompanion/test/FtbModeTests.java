@@ -48,14 +48,23 @@ public final class FtbModeTests {
         t.assertTrue(AccessModes.set(l, a, p.getUUID(), AccessModes.CHUNK), "the owner sets it");
         t.assertTrue(Access.may(l.getServer(), member.getUUID(), p.getUUID(), Roster.at(l, a), Access.Group.MANAGE), "a member: Manage of the hatchery");
         for (Access.Group g : Access.Group.values()) {
-            /* Part 2 review, finding 6: on the owner's drekki a member gets Care only */
-            t.assertTrue(Access.may(member, e, g) == (g == CARE), "a member on the owner's drekki: Care only, " + g);
+            /* the default tiers: team members Care and Manage on the owner's drekki, allies Care */
+            t.assertTrue(Access.may(member, e, g) == (g == CARE || g == Access.Group.MANAGE), "a member on the owner's drekki: the first tier's defaults, " + g);
             t.assertTrue(Access.may(ally, e, g) == (g == CARE), "an ally: Care only, " + g);
             t.assertFalse(Access.may(stranger, e, g), "a stranger: nothing, " + g);
         }
         Ranch.act(member, a, Ranch.Action.RELEASE, e.id);
         Ranch.act(member, a, Ranch.Action.CHECK_OUT, e.id);
-        t.assertTrue(Ranch.roster(l.getServer()).get(e.id) != null && e.where == Roster.Where.HOME, "owner-only stays the owner's in this mode");
+        t.assertTrue(Ranch.roster(l.getServer()).get(e.id) != null && e.where == Roster.Where.HOME, "the default tiers: no release, no check out");
+        /* the owner's tier editor in chunk mode: allies get Take out, members lose Manage */
+        p.containerMenu = new dev.frosthaven.ranchercompanion.block.HatcheryMenu(1, p.getInventory(), a, null);
+        dev.frosthaven.ranchercompanion.ranch.GrantEdits.apply(p, new dev.frosthaven.ranchercompanion.net.GrantEdit(a, dev.frosthaven.ranchercompanion.net.GrantEdit.TIER, null, "", 1 << 8 | CARE.bit | Access.Group.TAKE_OUT.bit));
+        dev.frosthaven.ranchercompanion.ranch.GrantEdits.apply(p, new dev.frosthaven.ranchercompanion.net.GrantEdit(a, dev.frosthaven.ranchercompanion.net.GrantEdit.TIER, null, "", 0 << 8 | CARE.bit));
+        t.assertTrue(Access.may(ally, e, Access.Group.TAKE_OUT) && !Access.may(member, e, Access.Group.MANAGE) && !Access.may(stranger, e, CARE), "the edited tiers answer in chunk mode");
+        Ranch.act(ally, a, Ranch.Action.CHECK_OUT, e.id);
+        t.assertTrue(ally.getUUID().equals(e.holder), "an ally with Take out checks the owner's drekki out");
+        Ranch.act(ally, a, Ranch.Action.CHECK_IN, null);
+        t.assertTrue(e.where == Roster.Where.HOME, "and back in at the owner's hatchery");
         FtbTestKit.unclaim(p, a);
         t.assertTrue(AccessModes.mode(l.getServer(), Roster.at(l, a)) == AccessModes.MANUAL && !Access.may(member, e, CARE), "unclaimed: back to Manual");
         SiteTests.cleanUp(t, p);

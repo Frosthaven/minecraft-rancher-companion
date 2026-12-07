@@ -90,10 +90,11 @@ public class DrekkiWindow extends AbstractModuleWindow<DrekkiModuleView> {
         cand.setText(mine.hasCustomName() ? mine.getCustomName() : Component.literal(dev.frosthaven.ranchercompanion.look.Lineage.of(mine.line()).name()));
         String reason = ColonyRules.why(moduleView.role, mine.stage(), mine.astral(), mine.astral2(), mine.ghost());
         if (reason == null && moduleView.role == ColonyRules.COURIER && mine.bag() == 0) reason = "colony.courier_bag";  /* its bag carries the load */
-        Component whyText = !manage ? Component.translatable("message.rancher_companion.colony.no_permission")
-            : reason != null ? Component.translatable("message.rancher_companion." + reason)
-            : moduleView.used >= moduleView.limit ? Component.translatable("message.rancher_companion.colony.limit")
-            : moduleView.hired.size() >= moduleView.cap ? Component.translatable("message.rancher_companion.colony.hut_full") : Component.empty();
+        /* a label each (no sentences in a window); the server's refusal on a click says the whole reason in chat */
+        Component whyText = !manage ? Component.translatable("screen.rancher_companion.colony.why.no_permission")
+            : reason != null ? Component.translatable("screen.rancher_companion.colony.why." + reason.substring("colony.".length()))
+            : moduleView.used >= moduleView.limit ? Component.translatable("screen.rancher_companion.colony.why.limit")
+            : moduleView.hired.size() >= moduleView.cap ? Component.translatable("screen.rancher_companion.colony.why.hut_full") : Component.empty();
         why.setText(whyText);
         lastWhy = whyText.getString();
         hire.setEnabled(whyText.getString().isEmpty());
