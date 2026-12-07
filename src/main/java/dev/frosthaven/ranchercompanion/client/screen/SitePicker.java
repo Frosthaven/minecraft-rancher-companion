@@ -55,7 +55,7 @@ final class SitePicker {
         Place p = s.sites.shownPlace();
         Component name = p == null ? s.getTitle() : p.name();
         int room = W - 8 - 10;
-        Art.name(g, font, name, bx + 5, by + 2, room, Art.THREAD);
+        Art.nameCut(g, font, name, bx + 5, by + 2, room, Art.THREAD);  /* "Drekki Hatch..." when cut; the full name on hover */
         Component kind = Component.translatable("block.rancher_companion.hatchery");
         if (p != null && p.named() && font.width(name) + 5 + font.width(kind) <= room)
             g.drawString(font, kind, bx + 5 + font.width(name) + 5, by + 2, Art.DIM, false);
@@ -84,7 +84,8 @@ final class SitePicker {
             Component tag = Component.translatable("screen.rancher_companion.picker.here");
             int tx = cx - 6 - font.width(tag);
             if (p.here()) g.drawString(font, tag, tx, y + 3, Art.GLOW, false);
-            Art.name(g, font, p.name(), x + 3, y + 3, (p.here() ? tx : cx) - x - 8, p.none() ? Art.DIM : Art.THREAD);
+            boolean cut = Art.nameCut(g, font, p.name(), x + 3, y + 3, (p.here() ? tx : cx) - x - 8, p.none() ? Art.DIM : Art.THREAD);
+            if (cut && hover && !Art.in(mx, my, x + w - PEN, y + 2, 10, 10)) s.tip = List.of(p.name());  /* the full name of a cut one */
             if (p.mine()) {
                 boolean ph = Art.in(mx, my, x + w - PEN, y + 2, 10, 10);
                 Art.pencil(g, x + w - PEN + 1, y + 3, ph ? Art.GLOW : p.named() ? Art.DIM : Art.THREAD);

@@ -102,6 +102,18 @@ final class SelfTestDiet {
         step("grown_drekki_screen_diet_fixed", 30, () -> { DrekkiScreen.testMouse = new int[]{2, 2}; SelfTest.interact("open its screen"); },
             () -> ds() != null && ds().getMenu().drekki.stage() == 2 && ds().getMenu().drekki.diet() == Diet.SEED.ordinal() && ds().spot("diet_pick0") == null);
         hold("grown_drekki_screen_diet_fixed");
+        /* the hatchery picker's name (its default, 16 characters, a long one): it fits or ends in "...", the full name on hover */
+        for (String[] n : new String[][]{{"default", ""}, {"sixteen", "Sunny Meadow Pen"}, {"long", "The Great Northern Drekki Ranch"}}) {
+            quiet("picker_name_" + n[0], 10, () -> { SelfTest.close(); server(p -> {
+                if (p.level().getBlockEntity(hatch) instanceof dev.frosthaven.ranchercompanion.block.HatcheryBlockEntity be)
+                    be.setName(n[1].isEmpty() ? null : net.minecraft.network.chat.Component.literal(n[1]));
+                p.teleportTo(hatch.getX() - 2.5, hatch.getY(), hatch.getZ() + 0.5); }); });
+            step("hatchery_picker_" + n[0], 30, () -> { HatcheryScreen.testMouse = new int[]{2, 2}; useOn(hatch, Direction.NORTH); }, () -> hs() != null && hs().spot("picker") != null);
+            step("hatchery_picker_" + n[0] + "_hover", 10, () -> HatcheryScreen.testMouse = hs().spot("picker"), () -> hs() != null && hs().shownTip() != null);
+            hold("hatchery_picker_" + n[0]);
+        }
+        quiet("picker_name_reset", 10, () -> { HatcheryScreen.testMouse = null; SelfTest.close(); server(p -> {
+            if (p.level().getBlockEntity(hatch) instanceof dev.frosthaven.ranchercompanion.block.HatcheryBlockEntity be) be.setName(null); }); });
         quiet("diet_end", 10, () -> { DrekkiScreen.testMouse = null; SelfTest.close(); SelfTest.cmd("gamerule sendCommandFeedback true"); server(p -> {
             DrekkiEntity d = Ranch.liveOf(second); if (d != null) d.discard(); Ranch.roster(p.server).remove(second); }); });
     }

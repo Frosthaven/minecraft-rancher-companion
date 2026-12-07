@@ -83,6 +83,14 @@ public final class Art {
         g.drawString(font, net.minecraft.locale.Language.getInstance().getVisualOrder(font.substrByWidth(name, Math.max(0, w))), x, y, color, false);
     }
 
+    /** a name cut to a width with "..." when it does not fit (its styles kept); true when it was cut */
+    static boolean nameCut(GuiGraphics g, Font font, Component name, int x, int y, int w, int color) {
+        if (font.width(name) <= w) { name(g, font, name, x, y, w, color); return false; }
+        var cut = net.minecraft.network.chat.FormattedText.composite(font.substrByWidth(name, Math.max(0, w - font.width("..."))), net.minecraft.network.chat.FormattedText.of("..."));
+        g.drawString(font, net.minecraft.locale.Language.getInstance().getVisualOrder(cut), x, y, color, false);
+        return true;
+    }
+
     /** a pencil glyph, 8 x 8, drawn down to the left (name a drekki or a hatchery): X its body, T its tip */
     private static final String[] PENCIL = {"......XX", ".....XXX", "....XXX.", "...XXX..", "..XXX...", ".XXX....", "TT......", "T......."};
 
