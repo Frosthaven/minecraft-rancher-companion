@@ -2347,3 +2347,19 @@ Details decided by Claude while Shane was away (for Shane to confirm):
 - The colonist happiness bonus is kept across restarts and shown in the citizen window (a small mixin on
   MineColonies' happiness read), since Shane asked for it to be visible.
 - A moved or picked-up hut leaves no working hatchery behind: its hatchery and trough go to the Removal rule.
+
+### Permission modes per hatchery (Shane, 2026-12-06)
+
+Each hatchery has a permission mode, chosen by its owner at the top of the Permissions window. A mode is offered
+only where it makes sense:
+- **Manual permissions** (default, always offered): the per-player grants of Part 1.
+- **Follow colony permissions** (offered only while the hatchery stands inside a MineColonies colony): the colony's
+  ranks answer, with the stable's mapping (managers: all four groups; Friend: Care; others nothing). A Drekki Stable is
+  always in this mode and shows it fixed.
+- **Follow chunk permissions** (offered only while the hatchery's chunk is claimed in FTB Chunks by its owner's team):
+  the claim's team answers (Claude's mapping, for Shane to confirm): members of the owning FTB team get all four
+  groups, the team's allies get Care, others nothing.
+In every mode the owner-only actions stay with the drekki's own owner, and the "All my hatcheries" and "No hatchery"
+grants (which belong to no one hatchery) keep working as manual grants. When a mode's condition ends (the colony is
+deleted, the chunk is unclaimed) the hatchery falls back to Manual. In a follow mode the window shows the mapping in
+place of the player list. FTB Chunks / FTB Teams and MineColonies stay optional: no hard dependency.
