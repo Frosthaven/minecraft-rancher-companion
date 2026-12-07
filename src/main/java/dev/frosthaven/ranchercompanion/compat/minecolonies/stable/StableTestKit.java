@@ -185,4 +185,7 @@ public final class StableTestKit {
     }
 
     public static String rank(Object colony, java.util.UUID player) { return ((IColony) colony).getPermissions().getRank(player).getName(); }
+
+    /** BuilderUnstick's landing spot for this entity near this spot (the spot itself when its hitbox fits with ground) */
+    public static BlockPos unstickSpot(net.minecraft.world.entity.Entity e, BlockPos spot) { return BuilderUnstick.clear(e, spot); }
 }

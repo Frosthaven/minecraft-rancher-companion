@@ -68,7 +68,7 @@ public final class WalkTestKit {
         var sent = new dev.frosthaven.ranchercompanion.net.ColonyAct(hut, dev.frosthaven.ranchercompanion.net.ColonyAct.RECALL, 0, id);
         dev.frosthaven.ranchercompanion.net.ColonyAct.CODEC.encode(buf, sent);
         var got = dev.frosthaven.ranchercompanion.net.ColonyAct.CODEC.decode(buf);
-        if (p.blockPosition().closerThan(got.hut(), 12)) dev.frosthaven.ranchercompanion.net.DrekkiNet.onColonyAct.accept(p, got);
+        dev.frosthaven.ranchercompanion.net.DrekkiNet.handleColonyAct(p, got);  /* the registered handler's own check and call */
     }
 
     /** dozing on duty for this many ticks (its guard state, as its doze sets it) */
@@ -101,4 +101,29 @@ public final class WalkTestKit {
             + " end " + (path.getEndNode() == null ? "?" : path.getEndNode().asBlockPos().toShortString()) + " node " + path.getNextNodeIndex() + "/" + path.getNodeCount();
         return "at " + d.blockPosition().toShortString() + ", " + p + ", status " + ColonyJobs.STATUS.get(d.drekkiId());
     }
+
+    // ---- review 4: the walk's own answers, for tests ----
+
+    /** one step of the job walk toward a spot (THERE, WALKING, NEAREST, NO_PATH) */
+    public static String go(DrekkiEntity d, BlockPos to, int reach, int slack) { return ColonyWalk.go(d, to, reach, 1.0, slack).name(); }
+
+    /** as if it had stood on its spot, asked to walk, for longer than the net waits */
+    public static void stuckLong(DrekkiEntity d) {
+        var t = ColonyWalk.track(d);
+        long now = d.level().getGameTime();
+        t.asked = true; t.anchor = d.position(); t.since = now - ColonyWalk.NET_SECONDS * 20L - 1; t.last = now - 1;
+    }
+
+    /** the stuck net's check for this drekki at its hut, as its job's second runs it */
+    public static void net(DrekkiEntity d, Object hut) {
+        IBuilding b = (IBuilding) hut;
+        var e = dev.frosthaven.ranchercompanion.ranch.Ranch.roster(d.getServer()).get(d.drekkiId());
+        ColonyWalk.check(d, e, b.getColony(), b);
+    }
+
+    /** the net gave up on this far target just now */
+    public static void gaveUp(DrekkiEntity d, BlockPos to) { var t = ColonyWalk.track(d); t.gaveUp = to; t.gaveUpUntil = d.level().getGameTime() + ColonyWalk.GIVE_UP_TICKS; }
+
+    /** the courier's current task's target, or null */
+    public static BlockPos courierTarget(DrekkiEntity d) { return dev.frosthaven.ranchercompanion.compat.minecolonies.couriers.CourierWork.target(d.drekkiId()); }
 }

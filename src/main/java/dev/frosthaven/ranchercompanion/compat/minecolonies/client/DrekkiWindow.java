@@ -111,6 +111,7 @@ public class DrekkiWindow extends AbstractModuleWindow<DrekkiModuleView> {
     public static void tip(Text pane, Component label) {
         if (label.getContents() instanceof net.minecraft.network.chat.contents.TranslatableContents tc && net.minecraft.client.resources.language.I18n.exists(tc.getKey() + ".tip"))
             PaneBuilders.tooltipBuilder().hoverPane(pane).append(Component.translatable(tc.getKey() + ".tip")).build();
+        else pane.setHoverPane(null);  /* a reused pane keeps no old hover (review 4, finding 7) */
     }
 
     public int hiredCount() { return moduleView.hired.size(); }

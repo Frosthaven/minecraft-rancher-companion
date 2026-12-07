@@ -75,9 +75,11 @@ public final class JobWalkTests {
     /** its colony deleted just before the timeout, so a failing test leaves no claim for the next batch */
     static void cleanup(GameTestHelper t, ColonyJobTests.Colony k, int timeout) { t.runAtTickTime(timeout - 3, () -> ColonyJobTests.done(t, k)); }
 
-    static Block block(String id, Block fallback) {
+    /** a block of another mod; missing (that mod not loaded) the test fails, it never runs on a stand-in */
+    static Block block(String id) {
         var b = BuiltInRegistries.BLOCK.get(ResourceLocation.parse(id));
-        return b == Blocks.AIR ? fallback : b;
+        if (b == Blocks.AIR) throw new net.minecraft.gametest.framework.GameTestAssertException(id + " is not loaded: this test needs Domum Ornamentum (run/mods-colony)");
+        return b;
     }
 
     // ---- guards and gates ---------------------------------------------------------------------------------------------
@@ -112,7 +114,7 @@ public final class JobWalkTests {
 
     @GameTest(template = "field", timeoutTicks = 1200, batch = "walk_gate_do")
     public static void aGuardPassesADomumOrnamentumGate(GameTestHelper t) {
-        guardBehindAGate(t, new BlockPos(LO, 1, MID), Blocks.SPRUCE_FENCE, block("domum_ornamentum:vanilla_fence_gate_compat", Blocks.SPRUCE_FENCE_GATE));
+        guardBehindAGate(t, new BlockPos(LO, 1, MID), Blocks.SPRUCE_FENCE, block("domum_ornamentum:vanilla_fence_gate_compat"));
     }
 
     /** manual patrol between a point outside the ring and one inside it: both visited */
@@ -167,7 +169,7 @@ public final class JobWalkTests {
 
     @GameTest(template = "field", timeoutTicks = 1600, batch = "walk_door_do")
     public static void aCourierPassesADomumOrnamentumDoor(GameTestHelper t) {
-        courierThroughADoor(t, 3, block("domum_ornamentum:vanilla_doors_compat", Blocks.SPRUCE_DOOR));
+        courierThroughADoor(t, 3, block("domum_ornamentum:vanilla_doors_compat"));
     }
 
     /** a courier inside MineColonies' own warehouse (Medieval Oak, level 1): its racks, counters and doors, out to a home
@@ -299,7 +301,7 @@ public final class JobWalkTests {
 
     static boolean reaches(DrekkiEntity d, BlockPos to) {
         d.getNavigation().stop();
-        var path = d.getNavigation().createPath(to, 0);
+        var path = dev.frosthaven.ranchercompanion.entity.JobWalker.jobPath(() -> d.getNavigation().createPath(to, 0));  /* a job walk's search */
         return path != null && path.canReach();
     }
 }

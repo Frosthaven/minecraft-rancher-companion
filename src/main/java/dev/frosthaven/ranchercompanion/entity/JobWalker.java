@@ -34,10 +34,25 @@ public final class JobWalker {
 
     public static boolean walker(Mob m) { return m instanceof DrekkiEntity d && d.atColonyWork() && !d.guardian(); }
 
-    /** a wooden door (any door a hand opens) or a fence gate */
-    public static boolean openable(BlockState s) {
-        return s.getBlock() instanceof DoorBlock door && door.type().canOpenByHand() || s.getBlock() instanceof FenceGateBlock;
+    /** a job walk's path search is running (the colony walk's own, not a fight's replan): the wide search applies */
+    private static final ThreadLocal<Boolean> JOB = ThreadLocal.withInitial(() -> false);
+
+    static boolean jobSearch() { return JOB.get(); }
+
+    /** runs a job walk's path search: 4 times the nodes and the 48 block range (review 4, finding 10: a fight's replans
+     *  keep the normal search) */
+    public static <T> T jobPath(java.util.function.Supplier<T> search) {
+        JOB.set(true);
+        try { return search.get(); } finally { JOB.set(false); }
     }
+
+    /** a wooden door (any door a hand opens), a fence gate, or a wooden trapdoor (one over a ladder shaft; MineColonies'
+     *  citizens open those too) */
+    public static boolean openable(BlockState s) {
+        return s.getBlock() instanceof DoorBlock door && door.type().canOpenByHand() || s.getBlock() instanceof FenceGateBlock || trapdoor(s);
+    }
+
+    public static boolean trapdoor(BlockState s) { return s.is(net.minecraft.tags.BlockTags.WOODEN_TRAPDOORS) && s.getBlock() instanceof net.minecraft.world.level.block.TrapDoorBlock; }
 
     public static boolean ladder(BlockState s) { return s.getBlock() instanceof LadderBlock; }
 
@@ -46,6 +61,7 @@ public final class JobWalker {
         double w = m.getBbWidth() / 2;
         AABB box = new AABB(x + 0.5 - w, y + 0.001, z + 0.5 - w, x + 0.5 + w, y + m.getBbHeight(), z + 0.5 + w);
         for (BlockPos p : BlockPos.betweenClosed(BlockPos.containing(box.minX, box.minY, box.minZ), BlockPos.containing(box.maxX, box.maxY, box.maxZ))) {
+            if (trapdoor(level.getBlockState(p))) continue;  /* a wooden trapdoor in a ladder shaft: opened on the way */
             var shape = level.getBlockState(p).getCollisionShape(level, p);
             if (!shape.isEmpty() && shape.move(p.getX(), p.getY(), p.getZ()).toAabbs().stream().anyMatch(box::intersects)) return false;
         }
@@ -78,8 +94,8 @@ public final class JobWalker {
             opened.removeIf(p -> {
                 if (d.isAlive() && walker(d) && (ahead(path, p) || d.getBoundingBox().inflate(0.3).intersects(new AABB(p).expandTowards(0, 1, 0)))) return false;
                 if (!l.isLoaded(p) || !openable(l.getBlockState(p))) return true;
-                if (!l.getEntities((net.minecraft.world.entity.Entity) null, new AABB(p).expandTowards(0, 1, 0), e -> e instanceof net.minecraft.world.entity.LivingEntity).isEmpty())
-                    return false;  /* someone stands in it: closed when they are out */
+                if (!l.getEntities(d, new AABB(p).expandTowards(0, 1, 0), e -> e instanceof net.minecraft.world.entity.LivingEntity).isEmpty())
+                    return false;  /* someone else stands in it: closed when they are out (itself: the walker check above) */
                 set(d, p, false);
                 return true;
             });
@@ -95,10 +111,23 @@ public final class JobWalker {
             return false;
         }
 
-        /** every one it opened, shut now (the job ended, it was moved) */
+        /** opens this one as its walk does, on its list */
+        void open(DrekkiEntity d, BlockPos p) {
+            BlockPos at = lower(d.level().getBlockState(p), p);
+            set(d, at, true);
+            if (!opened.contains(at)) opened.add(at);
+        }
+
+        /** every one it opened, shut now (the job ended, it was moved, it unloads); one someone stands in stays open and
+         *  on the list, closed by the next tick that finds it empty (review 4, finding 4) */
         void closeAll(DrekkiEntity d) {
-            for (BlockPos p : opened) if (d.level().isLoaded(p) && openable(d.level().getBlockState(p))) set(d, p, false);
-            opened.clear();
+            opened.removeIf(p -> {
+                Level l = d.level();
+                if (!l.isLoaded(p) || !openable(l.getBlockState(p))) return true;
+                if (!l.getEntities(d, new AABB(p).expandTowards(0, 1, 0), e -> e instanceof net.minecraft.world.entity.LivingEntity).isEmpty()) return false;
+                set(d, p, false);
+                return true;
+            });
         }
 
         private static BlockPos lower(BlockState s, BlockPos p) {
@@ -109,6 +138,13 @@ public final class JobWalker {
             Level l = d.level();
             BlockState s = l.getBlockState(p);
             if (s.getBlock() instanceof DoorBlock door) { door.setOpen(d, l, s, p, open); return; }  /* both halves, its sound and event */
+            if (trapdoor(s)) {
+                if (s.getValue(net.minecraft.world.level.block.TrapDoorBlock.OPEN) == open) return;
+                l.setBlock(p, s.setValue(net.minecraft.world.level.block.TrapDoorBlock.OPEN, open), 10);
+                l.playSound(null, p, open ? SoundEvents.WOODEN_TRAPDOOR_OPEN : SoundEvents.WOODEN_TRAPDOOR_CLOSE, SoundSource.BLOCKS, 1f, l.getRandom().nextFloat() * 0.1f + 0.9f);
+                l.gameEvent(d, open ? GameEvent.BLOCK_OPEN : GameEvent.BLOCK_CLOSE, p);
+                return;
+            }
             if (!(s.getBlock() instanceof FenceGateBlock) || s.getValue(FenceGateBlock.OPEN) == open) return;
             l.setBlock(p, s.setValue(FenceGateBlock.OPEN, open), 10);
             l.playSound(null, p, open ? SoundEvents.FENCE_GATE_OPEN : SoundEvents.FENCE_GATE_CLOSE, SoundSource.BLOCKS, 1f, l.getRandom().nextFloat() * 0.1f + 0.9f);

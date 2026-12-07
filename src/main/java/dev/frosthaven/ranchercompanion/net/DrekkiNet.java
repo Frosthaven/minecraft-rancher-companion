@@ -40,9 +40,7 @@ public final class DrekkiNet {
         opt.playToClient(HatcherySites.TYPE, HatcherySites.CODEC, (v, ctx) -> ctx.enqueueWork(() -> onSites.accept(v)));
         opt.playToServer(HatcheryEdit.TYPE, HatcheryEdit.CODEC, (a, ctx) -> ctx.enqueueWork(() -> { if (ctx.player() instanceof ServerPlayer p) onEdit(p, a); }));
         /* a MineColonies hut's Drekki tab (0.9.2): optional, the compat answers it when MineColonies is loaded */
-        opt.playToServer(ColonyAct.TYPE, ColonyAct.CODEC, (a, ctx) -> ctx.enqueueWork(() -> {
-            if (ctx.player() instanceof ServerPlayer p && p.blockPosition().closerThan(a.hut(), 12)) onColonyAct.accept(p, a);
-        }));
+        opt.playToServer(ColonyAct.TYPE, ColonyAct.CODEC, (a, ctx) -> ctx.enqueueWork(() -> { if (ctx.player() instanceof ServerPlayer p) handleColonyAct(p, a); }));
         opt.playToServer(ColonyRoster.Ask.TYPE, ColonyRoster.Ask.CODEC, (a, ctx) -> ctx.enqueueWork(() -> {
             if (ctx.player() instanceof ServerPlayer p) onColonyRosterAsk.accept(p, a);
         }));
@@ -75,4 +73,6 @@ public final class DrekkiNet {
     public static void onGrantEdit(ServerPlayer p, GrantEdit a) { if (p.blockPosition().closerThan(a.pos(), 8)) dev.frosthaven.ranchercompanion.ranch.GrantEdits.apply(p, a); }
 
     public static void onLend(ServerPlayer p, LendAct a) { dev.frosthaven.ranchercompanion.ranch.Lends.apply(p, a); }
+
+    public static void handleColonyAct(ServerPlayer p, ColonyAct a) { if (p.blockPosition().closerThan(a.hut(), 12)) onColonyAct.accept(p, a); }
 }

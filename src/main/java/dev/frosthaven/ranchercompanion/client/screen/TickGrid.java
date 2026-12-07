@@ -174,8 +174,11 @@ public final class TickGrid {
             Art.small(g, font, rows.get(i).label(), x, ry + 2, label - 2, text);
             for (Access.Group a : Access.Group.values()) {
                 int cx = x + label + a.ordinal() * col + (col - 9) / 2;
-                Art.checkbox(g, cx, ry, (rows.get(i).bits() & a.bit) != 0, false, true);
-                if (Art.in(mx, my, cx, ry, 10, 10)) tip.accept(groupTip(a));
+                boolean locked = (rows.get(i).locked() & a.bit) != 0;
+                Art.checkbox(g, cx, ry, (rows.get(i).bits() & a.bit) != 0, false, !locked);
+                if (locked) g.fill(cx + 1, ry + 1, cx + 8, ry + 8, 0xFF5A5048);  /* never for this row, as in the window */
+                if (Art.in(mx, my, cx, ry, 10, 10)) tip.accept(locked ? List.of(Component.translatable("screen.rancher_companion.access." + key(a)).withStyle(ChatFormatting.WHITE),
+                    Component.translatable("screen.rancher_companion.perms.open_locked").withStyle(ChatFormatting.GRAY)) : groupTip(a));
             }
         }
     }

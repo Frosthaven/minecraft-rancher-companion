@@ -73,6 +73,10 @@ public final class TierTests {
             dev.frosthaven.ranchercompanion.net.DrekkiNet.onGrantEdit(p, new GrantEdit(a, GrantEdit.TIER, null, "", AccessModes.OPEN_TIER << 8 | Access.Group.ALL_BITS));
             Ranch.TEST_SCREENS.remove(p.getUUID());
             int open = AccessModes.tiers(Hatcheries.get(s).get(here), AccessModes.CHUNK)[AccessModes.OPEN_TIER];
+            /* a tier saved before this rule with Take out and Owner rights for everyone else: read without them */
+            Hatcheries.get(s).get(here).tiers[AccessModes.CHUNK] = new int[]{CARE.bit, CARE.bit, Access.Group.ALL_BITS};
+            int old = AccessModes.tiers(Hatcheries.get(s).get(here), AccessModes.CHUNK)[AccessModes.OPEN_TIER];
+            t.assertTrue((old & (TAKE_OUT.bit | Access.Group.OWNER.bit)) == 0, "an old saved open tier never answers Take out or Owner rights (" + old + ")");
             t.assertTrue((open & (TAKE_OUT.bit | Access.Group.OWNER.bit)) == 0 && (open & CARE.bit) != 0 && (open & MANAGE.bit) != 0,
                 "everyone else: the rest ticked, never Take out or Owner rights (" + open + ")");
             Keep.recheck(s);

@@ -41,7 +41,19 @@ public final class ColonyWalk {
         long since, last = Long.MIN_VALUE;
         boolean asked, noPath;
         BlockPos to;
+        /** the far target the net gave up on, and until when the walk does not take the long way to it again */
+        BlockPos gaveUp;
+        long gaveUpUntil;
+        /** while No path: the next search, and how long it waits after that one (5, 10, 20 s) */
+        long retryAt;
+        int backOff;
+        /** the last time the tab was told, and a change still to tell */
+        long flipped = Long.MIN_VALUE / 2;
+        boolean pending;
     }
+
+    /** after the net gave up on a far target, three minutes of No path for it (no 40 s loop of walk, net, walk) */
+    static final long GIVE_UP_TICKS = 3 * 60 * 20;
     static final Map<UUID, Track> TRACKS = new HashMap<>();
     /** the last move of the net, for tests: the drekki and where it was moved ("hut" or "target") */
     public static String lastNet = "";
@@ -61,7 +73,7 @@ public final class ColonyWalk {
      *  blocks (a guard sees and fights from there; a courier's slack is its reach) */
     static Go go(DrekkiEntity d, BlockPos to, int reach, double speed, int slack) {
         Track t = track(d);
-        if (to == null || d.blockPosition().distSqr(to) <= (double) reach * reach) { t.noPath = false; t.to = null; return Go.THERE; }
+        if (to == null || d.blockPosition().distSqr(to) <= (double) reach * reach) { clearNoPath(d, t); t.to = null; return Go.THERE; }
         ServerLevel l = (ServerLevel) d.level();
         if (!l.isPositionEntityTicking(to)) return Go.THERE;  /* nothing to do there now */
         t.asked = true;
@@ -70,27 +82,45 @@ public final class ColonyWalk {
         double sp = d.blockPosition().distSqr(to) > 24 * 24 ? speed * 1.3 : speed;
         BlockPos had = nav.getTargetPos();
         if (!nav.isDone() && had != null && had.distSqr(to) <= 4 && d.tickCount % 100 >= 20) return Go.WALKING;  /* on its way: planned anew every 5 s */
-        var path = nav.createPath(to, Math.max(0, reach - 1));
-        if (path != null && path.canReach()) { t.noPath = false; nav.moveTo(path, sp); return Go.WALKING; }
+        long now = l.getGameTime();
+        if (t.noPath && to.equals(t.to) && now < t.retryAt) return Go.NO_PATH;  /* No path: searched again after a back-off */
+        boolean gaveUp = to.equals(t.gaveUp) && now < t.gaveUpUntil;
+        var path = dev.frosthaven.ranchercompanion.entity.JobWalker.jobPath(() -> nav.createPath(to, Math.max(0, reach - 1)));
+        if (path != null && path.canReach()) { clearNoPath(d, t); t.backOff = 0; nav.moveTo(path, sp); return Go.WALKING; }
         if (path != null) offLadder(d, path);  /* a dead end never hangs on a ladder: it waits at the ladder's foot */
         BlockPos end = path == null || path.getEndNode() == null ? null : path.getEndNode().asBlockPos();
         double far = Math.hypot(to.getX() - d.getX(), to.getZ() - d.getZ());
-        if (end != null && far > dev.frosthaven.ranchercompanion.entity.JobWalker.RANGE - 8 && end.distSqr(d.blockPosition()) > 4) {
-            t.noPath = false;  /* beyond one search: its way there starts with this stretch */
+        if (!gaveUp && end != null && far > dev.frosthaven.ranchercompanion.entity.JobWalker.RANGE - 8 && end.distSqr(d.blockPosition()) > 4) {
+            clearNoPath(d, t);  /* beyond one search: its way there starts with this stretch */
             nav.moveTo(path, sp);
             return Go.WALKING;
         }
         if (end != null && end.distSqr(to) <= (double) slack * slack) {
-            t.noPath = false;
-            if (end.distSqr(d.blockPosition()) <= 2) { nav.stop(); t.asked = false; return Go.NEAREST; }  /* as near as it gets: it does its job from here */
+            clearNoPath(d, t);
+            /* as near as it gets: it does its job from here, only when IT stands within the slack (a walk that stopped
+               short of the path's end keeps walking, and the net sees it; review 4, finding 1) */
+            if (d.blockPosition().distSqr(to) <= (double) slack * slack && end.distSqr(d.blockPosition()) <= 2) { nav.stop(); t.asked = false; return Go.NEAREST; }
             nav.moveTo(path, sp);
             return Go.WALKING;
         }
         /* no way: it does not walk into the dead end (a corner, a fence, the foot of a ladder it does not fit) */
         nav.stop();
-        if (!t.noPath) ColonyJobs.changed(Ranch.roster(d.getServer()).get(d.drekkiId()));  /* the tab shows it */
+        if (!t.noPath) flip(d, t, true);  /* the tab shows it */
         t.noPath = true;
+        t.backOff = Math.min(400, t.backOff == 0 ? 100 : t.backOff * 2);
+        t.retryAt = now + t.backOff;
         return Go.NO_PATH;
+    }
+
+    /** No path ends: the tab told (finding 7: it cleared only on a reopen) */
+    static void clearNoPath(DrekkiEntity d, Track t) { if (t.noPath) flip(d, t, false); t.noPath = false; }
+
+    /** the tab's row changes, at most once every 2 s per drekki (each change resends the building's view) */
+    static void flip(DrekkiEntity d, Track t, boolean on) {
+        long now = d.level().getGameTime();
+        if (now - t.flipped < 40) { t.pending = true; return; }
+        t.flipped = now; t.pending = false;
+        ColonyJobs.changed(Ranch.roster(d.getServer()).get(d.drekkiId()));
     }
 
     /** a path that cannot reach its target and ends on a ladder (a drekki too large for the way off its top): cut back
@@ -111,6 +141,7 @@ public final class ColonyWalk {
     static void check(DrekkiEntity d, Entry e, IColony c, IBuilding hut) {
         Track t = track(d);
         long now = d.level().getGameTime();
+        if (t.pending && now - t.flipped >= 40) flip(d, t, t.noPath);  /* a change held back by the rate limit */
         boolean gap = now - t.last > 40;
         t.last = now;
         boolean still = !t.asked || d.isSleepingLoop() || d.eating() || d.getTarget() != null || d.isVehicle() || d.isPassenger();
@@ -121,18 +152,20 @@ public final class ColonyWalk {
         BlockPos was = d.blockPosition();
         boolean noPath = t.noPath;
         BlockPos to = t.to;
-        boolean handed = e.role == ColonyRules.COURIER && dev.frosthaven.ranchercompanion.compat.minecolonies.couriers.CourierWork.giveUp(e, c, hut, noPath);
+        /* a courier that had a way: onto its target, where it can finish the task (read before the task is given up) */
+        BlockPos target = noPath || e.role != ColonyRules.COURIER ? null : dev.frosthaven.ranchercompanion.compat.minecolonies.couriers.CourierWork.target(e.id);
+        boolean handed = target == null && e.role == ColonyRules.COURIER && dev.frosthaven.ranchercompanion.compat.minecolonies.couriers.CourierWork.giveUp(e, c, hut, noPath);
         if (handed) ColonyCompat.LOG.info("[drekki job] {} has no path to {}: its request goes to the colony's other couriers", Ranch.label(e.save).getString(), to == null ? "?" : to.toShortString());
         if (e.role != ColonyRules.COURIER) { var s = ColonyGuards.STATES.get(e.id); if (s != null) s.goal = null; }
-        /* a courier that had a way: onto its target, where it can finish the task; else its hut */
-        BlockPos target = noPath || e.role != ColonyRules.COURIER ? null : dev.frosthaven.ranchercompanion.compat.minecolonies.couriers.CourierWork.target(e.id);
         BlockPos spot = target != null ? spot(d, target) : null;
+        if (target != null && spot == null && e.role == ColonyRules.COURIER) dev.frosthaven.ranchercompanion.compat.minecolonies.couriers.CourierWork.giveUp(e, c, hut, noPath);
         String where = spot != null ? "target" : "hut";
         if (spot == null) {
             if (noPath && d.blockPosition().distSqr(hut.getPosition()) <= 8 * 8) return;  /* by its hut already: it waits there, "No path" */
             spot = spot(d, hut.getPosition());
         }
         if (spot == null) return;  /* no room by its hut either: it stays, "No path" */
+        if (where.equals("hut") && to != null) { t.gaveUp = to; t.gaveUpUntil = now + GIVE_UP_TICKS; }  /* not again at once (finding 5) */
         moveTo(d, spot);
         lastNet = e.id + " " + where;
         ColonyCompat.LOG.info("[drekki job] {} was stuck at {},{},{} for {} s: moved to its {}", Ranch.label(e.save).getString(), was.getX(), was.getY(), was.getZ(), secs, where);

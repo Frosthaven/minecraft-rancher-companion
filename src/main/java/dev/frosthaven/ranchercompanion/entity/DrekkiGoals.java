@@ -203,10 +203,13 @@ public final class DrekkiGoals {
             return new PathFinder(nodeEvaluator, maxVisitedNodes);
         }
 
-        /** a colony job's walks cross a colony: a wider search than the pen's 16 blocks (4 times the nodes) */
+        /** a colony job's walks cross a colony: a wider search than the pen's 16 blocks (4 times the nodes), for the job
+         *  walk's own searches only (JobWalker.jobPath) */
         @Override
         protected net.minecraft.world.level.pathfinder.Path createPath(Set<BlockPos> targets, int regionOffset, boolean offsetUpward, int accuracy) {
-            if (!JobWalker.walker(mob)) return super.createPath(targets, regionOffset, offsetUpward, accuracy);
+            /* a fight's chase keeps the normal search (review 4, finding 10); a job walk's own search and its recomputes
+               (a door or gate that opened on the way) take the wide one */
+            if (!JobWalker.walker(mob) || !JobWalker.jobSearch() && mob.getTarget() != null) return super.createPath(targets, regionOffset, offsetUpward, accuracy);
             setMaxVisitedNodesMultiplier(4f);
             try { return createPath(targets, regionOffset, offsetUpward, accuracy, JobWalker.RANGE); }
             finally { resetMaxVisitedNodesMultiplier(); }
@@ -224,6 +227,9 @@ public final class DrekkiGoals {
 
         /** the doors and gates it opened, shut (moved by the stuck net or Recall, or off the job) */
         void closeDoors() { if (mob instanceof DrekkiEntity d) doors.closeAll(d); }
+
+        /** tests: this door or gate opened by its walk */
+        void openForTest(BlockPos p) { if (mob instanceof DrekkiEntity d) doors.open(d, p); }
     }
 
     static final class PenNodes extends WalkNodeEvaluator {
@@ -267,7 +273,8 @@ public final class DrekkiGoals {
             if (!JobWalker.walker(mob)) return n;
             var level = currentContext.level();
             boolean on = JobWalker.ladder(level.getBlockState(new BlockPos(node.x, node.y, node.z)));
-            if (on && JobWalker.ladder(level.getBlockState(new BlockPos(node.x, node.y + 1, node.z)))) n = climbTo(out, n, node.x, node.y + 1, node.z);
+            if (on && (JobWalker.ladder(level.getBlockState(new BlockPos(node.x, node.y + 1, node.z)))
+                || JobWalker.trapdoor(level.getBlockState(new BlockPos(node.x, node.y + 1, node.z))))) n = climbTo(out, n, node.x, node.y + 1, node.z);  /* a trapdoor over the shaft: opened on the way */
             if (JobWalker.ladder(level.getBlockState(new BlockPos(node.x, node.y - 1, node.z)))) n = climbTo(out, n, node.x, node.y - 1, node.z);
             for (var dir : net.minecraft.core.Direction.Plane.HORIZONTAL) {
                 int x = node.x + dir.getStepX(), z = node.z + dir.getStepZ();

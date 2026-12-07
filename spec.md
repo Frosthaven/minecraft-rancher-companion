@@ -2691,12 +2691,14 @@ fixed (commits "Review fix:"). The rules that change:
   eggs); everyone else gets nothing. A hatchery whose owner edited its tiers keeps its edit.
 - **Everyone else never gets Take out or Owner rights:** those two boxes are grayed on that row (the reason on hover), its
   All ticks only the rest, and the server drops them from a TIER edit and from any saved open tier.
-- **A builder that cannot reach its spot:** MineColonies picks a builder's work spot by "solid below, air above" with no
-  path check; on a stable that is often the top of the level 1 plank wall or a roof edge, and the builder jumped under it
-  for good (the level 2 upgrade, 2026-12-07). `stable/BuilderUnstick`: a stable's builder placing blocks (BUILDING_STEP, no
-  open requests) that stood within 1.5 blocks of one place for 10 s of game time, not on its spot, is moved onto it (one
-  log line with the level). It reads MineColonies' worker AI field `workFrom` by reflection and turns itself off with one
-  log line if that changes.
+- **A builder that cannot reach its spot:** MineColonies 1.1.1368 sets a builder's work spot (`workFrom`) to the end node
+  of its move-close path search; on a stable that end node was often the top of the level 1 plank wall or a roof edge
+  that the walk then never got onto, and the builder jumped under it for good (the level 2 upgrade, 2026-12-07).
+  `stable/BuilderUnstick`: a stable's builder placing blocks (BUILDING_STEP, no open requests) that stood within 1.5
+  blocks of one place for 10 s of game time, more than 4 blocks from its spot (MineColonies counts it arrived within 4),
+  is moved onto the spot when its hitbox fits there with ground under it, else onto the nearest such spot within 2 (one
+  log line with the level). It reads the worker AI field `workFrom` by reflection and turns itself off with one log
+  line if that or the BUILDING_STEP state changes. Measured in three full live runs: 2 to 6 moves per five-level build.
 
 ### Employed drekki walking, the stuck net and Recall (2026-12-07)
 
@@ -2749,7 +2751,11 @@ across an unloaded spell (a gap of more than 2 s starts it over).
 **Recall.** Each drekki on a hut's Drekki tab has Recall above Dismiss (hover: what it does). Who: whoever may Dismiss there
 (a colony rank that manages huts) and the drekki's owner. It brings the drekki to a free spot by the hut at once and starts
 its job over (a courier's task back in the queue, a guard's patrol and doze reset, "No path" cleared). The server checks
-everything again; it is a new action of the optional `ColonyAct` packet (an older server ignores it). Not loaded, in
+everything again; it is a new action of the optional `ColonyAct` packet. Against an older server the button is shown but
+does not recall: that server reads it as a hire-or-dismiss check (an owner without a hut rank gets "Your colony rank
+cannot manage huts", a manager gets no reply); a newer server sends "No path" as a status key an older game shows raw.
+The permissions window falls back to the default tiers when a server sends none (an older server), which that server
+does not apply. Not loaded, in
 another dimension, or no room by the hut: a chat line says it cannot be recalled now.
 
 **Tests.** `test/JobWalkTests` (the reproductions above, a guard up a ladder to its post, a Mature that does not fit the
