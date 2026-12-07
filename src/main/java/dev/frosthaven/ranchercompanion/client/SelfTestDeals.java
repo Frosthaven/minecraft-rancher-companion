@@ -1,5 +1,6 @@
 package dev.frosthaven.ranchercompanion.client;
 
+import static dev.frosthaven.ranchercompanion.client.SelfTest.cmd;
 import static dev.frosthaven.ranchercompanion.client.SelfTest.ds;
 import static dev.frosthaven.ranchercompanion.client.SelfTest.mc;
 import static dev.frosthaven.ranchercompanion.client.SelfTest.quiet;
@@ -116,7 +117,8 @@ final class SelfTestDeals {
         }), () -> ds() != null && ds().getMenu().drekki != null && ds().getMenu().drekki.lent());
         hold("lend_drekki_owner");
         /* the owner calls it home from the roster: the lent row's house icon (review 3b, finding 2) */
-        quiet("lend_roster_reopen_close", 10, SelfTest::close);
+        quiet("lend_roster_reopen_close", 10, () -> { SelfTest.close();  /* back by the hatchery: the owner's screen step went to the drekki */
+            cmd("tp @s " + (hatch.getX() - 2.5) + " " + hatch.getY() + " " + (hatch.getZ() + 0.5) + " -90 30"); });
         step("lend_roster_again", 30, () -> useOn(hatch, Direction.NORTH), () -> hs() != null && lentRow() >= 0 && hs().spot("rowcall" + lentRow()) != null);
         step("lend_roster_call_back_hover", 10, () -> HatcheryScreen.testMouse = hs().spot("rowcall" + lentRow()), () -> hs() != null && hs().shownTip() != null);
         hold("lend_roster_call_back_hover");

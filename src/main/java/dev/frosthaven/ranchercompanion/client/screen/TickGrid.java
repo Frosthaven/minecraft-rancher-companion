@@ -105,6 +105,7 @@ public final class TickGrid {
             int cx = tickX(x, a.ordinal());
             boolean hover = Art.in(mx, my, cx, ry, 10, 10), locked = (r.locked() & a.bit) != 0;
             Art.checkbox(g, cx, ry + 1, (r.bits() & a.bit) != 0, hover && editable && !locked, editable && !locked);
+            if (locked) g.fill(cx + 1, ry + 2, cx + 8, ry + 9, 0xFF5A5048);  /* filled gray: never for this row */
             if (hover) tip.accept(locked ? List.of(Component.translatable("screen.rancher_companion.access." + key(a)).withStyle(ChatFormatting.WHITE),
                 Component.translatable("screen.rancher_companion.perms.open_locked").withStyle(ChatFormatting.GRAY)) : groupTip(a));
         }
