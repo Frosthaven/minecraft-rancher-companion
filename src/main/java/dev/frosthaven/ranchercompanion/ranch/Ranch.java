@@ -146,8 +146,15 @@ public final class Ranch {
     /** the opening rule of a hatchery's screen, without a message: its owner, or a group here or at No hatchery */
     public static boolean mayView(Player p, HatcheryBlockEntity be) {
         if (be.owner() == null || Access.owner(p, be.owner()) || p.getServer() == null) return true;
-        return Access.any(p.getServer(), p.getUUID(), be.owner(), Roster.at(p.level(), be.getBlockPos())) || Access.any(p.getServer(), p.getUUID(), be.owner(), null);
+        GlobalPos here = Roster.at(p.level(), be.getBlockPos());
+        /* a Drekki Stable's: a player with any group by rank, or with drekki of their own filed there (Part 2) */
+        if (Stables.shared.test(here)) return Access.any(p.getServer(), p.getUUID(), be.owner(), here)
+            || roster(p.getServer()).of(p.getUUID()).stream().anyMatch(e -> here.equals(e.home) || here.equals(e.base));
+        return Access.any(p.getServer(), p.getUUID(), be.owner(), here) || Access.any(p.getServer(), p.getUUID(), be.owner(), null);
     }
+
+    /** a Drekki Stable's hatchery (shared by its colony: each player's own drekki, rank for the rest) */
+    static boolean shared(HatcheryBlockEntity be) { return Stables.shared(be.getLevel(), be.getBlockPos()); }
 
     /** a group at this hatchery, else the action bar says whose it is and what is missing */
     static boolean allowed(ServerPlayer p, HatcheryBlockEntity be, Access.Group g) {
@@ -203,7 +210,7 @@ public final class Ranch {
         HatcheryBlockEntity be = hatchery(p, pos);
         if (be == null || !be.hasEgg() || !Incubation.ready(be.incubation()) || !allowed(p, be, Access.Group.MANAGE)) return;
         ServerLevel level = p.serverLevel();
-        UUID owner = be.owner();  /* a granted player hatches it for the hatchery's owner */
+        UUID owner = shared(be) ? p.getUUID() : be.owner();  /* a granted player hatches it for the hatchery's owner; at a stable it is the hatcher's */
         List<String> bad = hatchProblems(level, pos);
         if (!bad.isEmpty()) {
             Component why = Component.translatable("message.rancher_companion.hatch." + bad.get(0));
@@ -346,9 +353,11 @@ public final class Ranch {
             case PAIR -> { if (allowed(p, be, Access.Group.BREED)) Pairing.pair(p, pos, be, id, other, trait); }
             case CANCEL_PAIR -> { if (allowed(p, be, Access.Group.BREED)) Pairing.cancel(p, pos, be); }
             /* owner only, never granted (the theft rule): check out, call back (check in), release */
-            case CHECK_OUT -> { if (ownerOnly(p, be.owner())) checkOut(p, pos, id); }
-            case CHECK_IN -> { if (!ownerOnly(p, be.owner())) break; if (id != null && recall(p, pos, id)) break; checkIn(p, pos); }
-            case RELEASE -> { if (ownerOnly(p, be.owner())) release(p, id); }
+            /* at a Drekki Stable each player's own drekki: check out and release ask the drekki's owner (checkOut, release);
+               checking one in there is Manage by the colony's rank (Part 2) */
+            case CHECK_OUT -> { if (shared(be) || ownerOnly(p, be.owner())) checkOut(p, pos, id); }
+            case CHECK_IN -> { if (shared(be) ? !allowed(p, be, Access.Group.MANAGE) : !ownerOnly(p, be.owner())) break; if (id != null && recall(p, pos, id)) break; checkIn(p, pos); }
+            case RELEASE -> { if (shared(be) || ownerOnly(p, be.owner())) release(p, id); }
             case HATCH -> { hatch(p, pos); return; }
         }
         send(p, be);

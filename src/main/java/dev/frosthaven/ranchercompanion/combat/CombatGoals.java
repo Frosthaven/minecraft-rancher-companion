@@ -76,7 +76,7 @@ public final class CombatGoals {
 
         @Override
         public boolean canUse() {
-            if (--next > 0 || !fights(d)) return false;
+            if (--next > 0 || !fights(d) || dev.frosthaven.ranchercompanion.ranch.Stables.holdHome.test(d)) return false;  /* a raided stable's drekki keeps out of it */
             next = 10;
             LivingEntity t = choose();
             if (t == null || t == d.getTarget()) return false;

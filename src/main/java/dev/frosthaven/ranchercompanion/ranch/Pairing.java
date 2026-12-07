@@ -97,7 +97,9 @@ public final class Pairing {
         Entry ea = a == null ? null : r.get(a), eb = b == null ? null : r.get(b);
         long now = Roster.now(p.server);
         /* the hatchery owner's own pair, picked by its owner or a player granted Breed there (Ranch.act asked) */
-        if (ea == null || eb == null || ea == eb || !ea.owner.equals(be.owner()) || !eb.owner.equals(be.owner())
+        /* at a Drekki Stable: one owner's pair, any owner (rank decides Breed there; Part 2) */
+        java.util.UUID pairOwner = Stables.shared.test(home) && ea != null ? ea.owner : be.owner();
+        if (ea == null || eb == null || ea == eb || !ea.owner.equals(pairOwner) || !eb.owner.equals(pairOwner)
             || !Access.may(p, ea, Access.Group.BREED) || !Access.may(p, eb, Access.Group.BREED)) return;
         String why = blocked(r, home, be);
         if (why == null && !(fit(ea, home, now) && fit(eb, home, now))) why = "pair.unfit";
@@ -116,8 +118,10 @@ public final class Pairing {
     /** the owner ends a breeding before its day is out: no egg, no rest */
     public static void cancel(ServerPlayer p, BlockPos pos, HatcheryBlockEntity be) {
         if (!be.breeding()) return;
+        Entry first = be.breedA() == null ? null : Ranch.roster(p.server).get(be.breedA());  /* read before the stop clears it */
         ItemStack tonic = stop(Ranch.roster(p.server), be, true);
-        if (!tonic.isEmpty()) giveBack(p.server, be.owner() != null ? be.owner() : p.getUUID(), tonic);  /* to the hatchery's owner, never to a granted canceller */
+        java.util.UUID to = Stables.shared.test(Roster.at(p.level(), pos)) && first != null ? first.owner : be.owner() != null ? be.owner() : p.getUUID();
+        if (!tonic.isEmpty()) giveBack(p.server, to, tonic);  /* to the hatchery's owner, never to a granted canceller */
         Ranch.say(p, "breed.cancelled");
     }
 

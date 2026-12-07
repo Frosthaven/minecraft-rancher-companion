@@ -83,6 +83,7 @@ public final class DrekkiGoals {
         @Override
         public boolean canUse() {
             if (d.isOut() || dev.frosthaven.ranchercompanion.trail.TrailWalks.walking(d)) return false;
+            if (dev.frosthaven.ranchercompanion.ranch.Stables.holdHome.test(d)) return false;  /* its colony is raided: it stays home */
             Set<Long> pen = d.pen();
             if (pen == null || pen.isEmpty()) return false;
             boolean outside = !d.inPen(d.blockPosition());

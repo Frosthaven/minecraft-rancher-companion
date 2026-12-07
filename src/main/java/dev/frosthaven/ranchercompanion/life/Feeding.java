@@ -70,12 +70,17 @@ public final class Feeding {
 
     /** the owner's trough with food this drekki eats: linked to its hatchery or unlinked; any of them when it is out (TroughLinks) */
     private static boolean feeds(DrekkiEntity d, BlockPos p) {
-        if (!(d.level().getBlockEntity(p) instanceof TroughBlockEntity be) || !java.util.Objects.equals(be.owner(), d.owner()) || !dev.frosthaven.ranchercompanion.block.TroughLinks.feeds(be, d)) return false;
+        if (!(d.level().getBlockEntity(p) instanceof TroughBlockEntity be) || !ownerFeeds(be, d) || !dev.frosthaven.ranchercompanion.block.TroughLinks.feeds(be, d)) return false;
         int diet = d.level().getBlockState(p).getValue(TroughBlock.DIET);
         if (diet == 0 || d.stage() > 1 && diet - 1 != d.diet()) return false;
         for (BlockPos q : TroughBlock.line(d.level(), p))
             if (d.level().getBlockEntity(q) instanceof TroughBlockEntity t) for (ItemStack s : t.items()) if (Vitals.eats(d, s)) return true;
         return false;
+    }
+
+    /** its owner's trough, or a Drekki Stable's trough linked to its hatchery, whatever its owner (Part 2) */
+    static boolean ownerFeeds(TroughBlockEntity be, DrekkiEntity d) {
+        return java.util.Objects.equals(be.owner(), d.owner()) || !d.isOut() && be.link() != null && dev.frosthaven.ranchercompanion.ranch.Stables.shared.test(be.link());
     }
 
     private static boolean inArea(DrekkiEntity d, BlockPos spot) {
@@ -160,8 +165,9 @@ public final class Feeding {
         java.util.Set<BlockPos> seen = new java.util.HashSet<>();
         for (BlockPos p : byDistance) {
             if (seen.contains(p)) continue;  /* a trough of a line already looked at */
-            if (!(level.getBlockEntity(p) instanceof TroughBlockEntity tb) || !java.util.Objects.equals(tb.owner(), d.owner())
-                || !dev.frosthaven.ranchercompanion.block.TroughLinks.feedsBase(tb, e.base)) continue;  /* linked to its base or unlinked */
+            if (!(level.getBlockEntity(p) instanceof TroughBlockEntity tb)
+                || !java.util.Objects.equals(tb.owner(), d.owner()) && !(tb.link() != null && dev.frosthaven.ranchercompanion.ranch.Stables.shared.test(tb.link()))
+                || !dev.frosthaven.ranchercompanion.block.TroughLinks.feedsBase(tb, e.base)) continue;  /* linked to its base or unlinked; any owner's at a stable */  /* linked to its base or unlinked */
             int diet = level.getBlockState(p).getValue(TroughBlock.DIET);
             if (diet == 0 || d.stage() > 1 && diet - 1 != d.diet()) continue;
             java.util.List<BlockPos> line = TroughBlock.line(level, p);

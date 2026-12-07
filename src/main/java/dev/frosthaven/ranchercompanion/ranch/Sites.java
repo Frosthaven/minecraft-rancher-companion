@@ -81,7 +81,10 @@ public final class Sites {
     }
 
     /** whose drekki a hatchery's screen lists: its owner's (a granted player sees the owner's; spec, Permissions) */
-    static UUID subject(ServerPlayer p, HatcheryBlockEntity be) { return be.owner() != null ? be.owner() : p.getUUID(); }
+    static UUID subject(ServerPlayer p, HatcheryBlockEntity be) {
+        if (Stables.shared(be.getLevel(), be.getBlockPos())) return p.getUUID();  /* a Drekki Stable: each player's own drekki there (Part 2) */
+        return be.owner() != null ? be.owner() : p.getUUID();
+    }
 
     static Listing list(ServerPlayer p, GlobalPos here) { return list(p, p.getUUID(), here); }
 
@@ -262,6 +265,8 @@ public final class Sites {
         /* only the hatchery owner's drekki come here (the theft rule), by its rules where it is now: Manage */
         if (e == null || !(level.getBlockEntity(pos) instanceof HatcheryBlockEntity be) || !e.owner.equals(subject(p, be)) || e.livesAt(here)) return;
         if (!Access.may(p, e, Access.Group.MANAGE)) { Ranch.denied(p, e.owner, Access.Group.MANAGE); return; }
+        /* into a Drekki Stable: Manage there by the colony's rank (Part 2) */
+        if (Stables.shared.test(here) && !e.livesAt(here) && !Ranch.allowed(p, be, Access.Group.MANAGE)) return;
         if (e.breeding(Roster.now(p.server))) { Ranch.say(p, "transfer.breeding", Ranch.label(e.save)); return; }
         if (Mentors.mentoring(p.server, e)) { Ranch.say(p, "transfer.mentoring", Ranch.label(e.save)); return; }
         switch (e.where) {

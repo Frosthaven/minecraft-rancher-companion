@@ -51,6 +51,7 @@ public final class TrailWalk extends Goal {
         TrailWalks.Walk w = walk();
         if (w != null) return true;  /* a walk under way: this entity carries it on (it came back into ticking ground) */
         if (d.stage() < 2) return false;  /* Fledglings and Matures walk trails; a pup keeps to its pen (Shane, 2026-11-27) */
+        if (dev.frosthaven.ranchercompanion.ranch.Stables.holdHome.test(d)) return false;  /* its colony is raided: no new walk */
         if (d.restTime() || d.isSleepingLoop() || d.life.food < Life.FOOD_MAX / 2 || d.getTarget() != null) return false;
         if (d.getRandom().nextInt(adjustedTickDelay(START)) != 0) return false;
         BlockPos head = trailhead();

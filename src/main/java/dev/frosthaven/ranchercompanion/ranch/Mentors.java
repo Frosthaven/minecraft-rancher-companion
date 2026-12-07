@@ -67,7 +67,8 @@ public final class Mentors {
     public static boolean timePasses(MinecraftServer server, Entry e) {
         if (e == null) return false;
         GlobalPos at = e.where == Where.HOME ? e.home : e.where == Where.WORK ? e.base : null;
-        return at != null && of(server, at) != null && (raises(server, at) & group(e)) != 0;
+        /* a Drekki Stable's rancher at work mentors it (Part 2): no drekki is locked as mentor there */
+        return at != null && (of(server, at) != null || Stables.rancherMentors.test(server, at)) && (raises(server, at) & group(e)) != 0;
     }
 
     /** the mentor panel's settings: whom the hatchery's mentor raises. Manage at the hatchery (its owner, or a player
@@ -96,7 +97,7 @@ public final class Mentors {
         Entry e = id == null ? null : Ranch.roster(p.server).get(id);
         if (e == null) return false;
         if (!Access.may(p, e, Access.Group.MANAGE)) { Ranch.denied(p, e.owner, Access.Group.MANAGE); return false; }
-        String why = why(p.server, e, hatchery);
+        String why = Stables.shared.test(hatchery) ? "mentor.stable" : why(p.server, e, hatchery);  /* at a stable the rancher mentors */
         if (why != null) { Ranch.say(p, why, Ranch.label(e.save)); return false; }
         Hatcheries h = Hatcheries.get(p.server);
         h.site(hatchery).mentor = e.id;

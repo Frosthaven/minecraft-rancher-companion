@@ -93,13 +93,19 @@ public final class DrekkiInteract {
     /** one item from the hand of a player who may Care: a meal and a little health */
     private static InteractionResult feed(DrekkiEntity d, Player player, ItemStack stack) {
         if (!d.level().isClientSide) {
-            dev.frosthaven.ranchercompanion.life.Vitals.eat(d, stack.copyWithCount(1), true);
-            dev.frosthaven.ranchercompanion.life.Vitals.ownHeal(d, dev.frosthaven.ranchercompanion.life.Life.HAND_HEAL);
-            d.act(dev.frosthaven.ranchercompanion.look.Anim.FEED, 30);
+            handFeed(d, stack);
             stack.consume(1, player);
-            Ranch.touch(d);
         }
         return InteractionResult.sidedSuccess(d.level().isClientSide);
+    }
+
+    /** a meal from a hand (a player's, or a Drekki Stable's rancher): one of this food, a little health, the feed loop.
+     *  The food is not used up here */
+    public static void handFeed(DrekkiEntity d, ItemStack food) {
+        dev.frosthaven.ranchercompanion.life.Vitals.eat(d, food.copyWithCount(1), true);
+        dev.frosthaven.ranchercompanion.life.Vitals.ownHeal(d, dev.frosthaven.ranchercompanion.life.Life.HAND_HEAL);
+        d.act(dev.frosthaven.ranchercompanion.look.Anim.FEED, 30);
+        Ranch.touch(d);
     }
 
     /** the drekki screen for its owner; traits: open on the Traits tab (the chat offer) */

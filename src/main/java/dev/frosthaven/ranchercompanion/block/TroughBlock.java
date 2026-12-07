@@ -211,6 +211,16 @@ public class TroughBlock extends BaseEntityBlock {
         return stack.getCount() - left.getCount();
     }
 
+    /** food put in by a hand that is not a player's (a Drekki Stable's rancher): as a click with food, the line takes the
+     *  food's diet when it held none; returns how many went in */
+    public static int fill(Level level, BlockPos pos, ItemStack stack) {
+        if (!accepts(level, pos, stack)) return 0;
+        int put = lineInsert(level, pos, stack, false);
+        Diet d = FoodDiets.of(stack);
+        if (put > 0 && d != null && level.getBlockState(pos).getValue(DIET) == 0) setLineDiet(level, pos, d.ordinal() + 1);
+        return put;
+    }
+
     @Override
     public <T extends BlockEntity> net.minecraft.world.level.block.entity.BlockEntityTicker<T> getTicker(Level level, BlockState state,
             net.minecraft.world.level.block.entity.BlockEntityType<T> type) {

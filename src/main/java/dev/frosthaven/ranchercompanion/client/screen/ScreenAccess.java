@@ -40,13 +40,21 @@ final class ScreenAccess {
 
     /** why the viewer may not do this group at the shown place ("Ask <owner> for <group>"), or null */
     Component need(Access.Group g) {
+        /* a Drekki Stable lists the viewer's own drekki: Care and Handle on them are theirs; Manage and Breed at the
+           stable go by the colony's rank (the server's groups) */
+        if (stable() && (g == Access.Group.CARE || g == Access.Group.HANDLE)) return null;
         if (isOwner() || followHere() && (s.modesHere().groups() & g.bit) != 0
             || !followHere() && Access.may(Minecraft.getInstance().player, owner(), shownPlace(), g)) return null;
-        return Component.translatable("screen.rancher_companion.need", ownerName(), Component.translatable("screen.rancher_companion.access." + g.name().toLowerCase(java.util.Locale.ROOT)));
+        Component group = Component.translatable("screen.rancher_companion.access." + g.name().toLowerCase(java.util.Locale.ROOT));
+        if (followHere()) return Component.translatable("screen.rancher_companion.need_mode." + s.modesHere().mode(), group);  /* the colony's rank or the claim's team decides */
+        return Component.translatable("screen.rancher_companion.need", ownerName(), group);
     }
 
     /** an owner-only action (check out, call back, release): why not, or null */
-    Component ownerOnly() { return isOwner() ? null : Component.translatable("screen.rancher_companion.owner_only", ownerName()); }
+    Component ownerOnly() { return isOwner() || stable() ? null : Component.translatable("screen.rancher_companion.owner_only", ownerName()); }
+
+    /** a Drekki Stable's hatchery (its mode fixed to the colony): the screen lists the viewer's own drekki */
+    boolean stable() { var m = s.modesHere(); return m != null && m.fixed(); }
 
     /** the permissions button shows: the owner's screen, against a server that takes the window's edits */
     boolean permsShown() {

@@ -27,7 +27,7 @@ public interface Seats {
     int NO_ROLE = 0, EMPLOYED = 1, CONDUCTOR = 2, STOCK_KEEPER = 3;
 
     /** the job's title: "Conductor", "Stock keeper", or "Employed" */
-    static net.minecraft.network.chat.Component title(int role) {
+    public static net.minecraft.network.chat.Component title(int role) {
         return net.minecraft.network.chat.Component.translatable(switch (role) {
             case CONDUCTOR -> "role.rancher_companion.conductor";
             case STOCK_KEEPER -> "role.rancher_companion.stock_keeper";

@@ -39,6 +39,9 @@ public class TroughBlockEntity extends BlockEntity {
     public java.util.UUID owner() { return owner; }
     public void claim(java.util.UUID player) { if (owner == null) { owner = player; changed(); } }
 
+    /** a new owner (a Drekki Stable's trough follows its colony's owner) */
+    public void reown(java.util.UUID player) { if (!java.util.Objects.equals(owner, player)) { owner = player; changed(); } }
+
     public net.minecraft.core.GlobalPos link() { return link; }
     public void setLink(net.minecraft.core.GlobalPos at) { link = at; changed(); }
 
