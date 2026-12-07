@@ -73,6 +73,7 @@ final class SelfTestWalk {
         BlockPos gateMid = c.offset(16, 0, 17), gate = gateMid.offset(-4, 0, 0), towerMid = c.offset(18, 0, 5), post = towerMid.offset(1, 4, 0), closed = c.offset(16, 0, 10);
         quiet("cap_walk_gate", 1, () -> Caption.show("Gates, doors and ladders", "A hired drekki opens wooden doors and fence gates on its way and closes them behind it; it climbs ladders it fits."));
         quiet("walk_gate_setup", 20, () -> { close(); on(() -> { ColonyTestKit.noRandomDoze(); ring(gateMid, 4, true);  /* a random doze stalled these steps */  /* 9 by 9: room for a Mature inside */
+            DrekkiEntity g = guard.get(); if (g != null && g.drekkiId() != null) WalkTestKit.wake(dev.frosthaven.ranchercompanion.ranch.Ranch.liveOf(g.drekkiId()));  /* a doze begun earlier in the scene ends */
             WalkTestKit.guardAt(WalkTestKit.hut(colony.get(), tower), gateMid); return null; });
             above(gateMid, 12, 10); });
         stepUntil("walk_guard_passes_gate", 20, 60, () -> {}, () -> { DrekkiEntity d = guard.get();  /* at most 60 s */
