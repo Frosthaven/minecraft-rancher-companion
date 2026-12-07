@@ -256,7 +256,7 @@ def trough():
     for x in range(3, W - 3):
         s.put(x, 17, STEEL[0]); s.put(x, 18, STEEL[2])
     s.well(36, 22, 5 * 18 + 14, 46)      # the food slots' trough: the screen draws a slot per trough of the line
-    s.well(6, TROUGH_LINK_Y, W - 12, 12)  # the link strip
+    # the link strip (TROUGH_LINK_Y, 12 high): the wood itself, no well; the screen centers its label there (Shane, 2026-12-07)
     # the player's inventory: a steel panel with slot wells (vanilla layout, 3 rows + hotbar)
     top = 85
     s.rect(3, top, W - 6, 90, STEEL[1])

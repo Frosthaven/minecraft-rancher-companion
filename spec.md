@@ -2885,3 +2885,12 @@ feed; a stand-in claim lets only the pet through), `test/PetColonyTests` (a neut
   the top a straw nest holding an egg (cubes), a grooming brush, a closed ledger and a small feed trough with an iron
   scoop. Only this mod's textures, all opaque (solid render: the old flat egg sprite drew a black square). It turns
   with the block's facing as before; the item uses MineColonies' hut item transforms.
+- **G, mounting a sitting drekki (2026-12-07):** a drekki told to Stay kept its sit pose under a rider and slid along on
+  folded legs (the pose rule was "told to stay or on a seat"; also in 0.9.7). Now it sits only with no player riding it
+  (`DrekkiEntity.sitsDown`): mounted it stands and walks; the Stay order is not changed by riding, so off its back it
+  sits again where it is left, and one on Follow follows. A sleeping drekki is woken by the mounting click (as before:
+  the click ends its sleep loop) and is ridden standing. Riding speed and steering are the rider's game's and were not
+  affected.
+- **H, traits at jobs:** see `stable-shots/reports/traits-at-jobs.md` (no change in behavior): nothing is learned at a
+  job; the drekki's own and area traits work there; owner-help traits only with the owner within 10 blocks; rider traits
+  and the whistle-order traits (Provoke, Marked) do not. `test/GuardTraitTests` documents the fight traits.

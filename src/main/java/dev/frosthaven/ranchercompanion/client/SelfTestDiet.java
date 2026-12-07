@@ -95,7 +95,8 @@ final class SelfTestDiet {
         step("roster_pup_diet_marks", 30, () -> { HatcheryScreen.testMouse = new int[]{2, 2}; useOn(hatch, Direction.NORTH); },
             () -> hs() != null && hs().view().rows().stream().filter(r -> r.stage() == 1).count() >= 2);
         hold("roster_pup_diet_marks");
-        quiet("diet_roster_close", 10, () -> { HatcheryScreen.testMouse = null; SelfTest.close(); });
+        quiet("diet_roster_close", 10, () -> { HatcheryScreen.testMouse = null; SelfTest.close(); server(p -> {  /* the Random pup at home goes: the grown shot is the picked one's */
+            DrekkiEntity d = Ranch.liveOf(second); if (d != null) d.discard(); Ranch.roster(p.server).remove(second); }); });
         /* grown: travel just short of the Fledgling stage; its diet is the pick, the selector gone */
         quiet("diet_grow", 60, () -> { SelfTest.life(d -> d.life.travel = Life.stageTicks(7) - 20); });
         quiet("diet_grow_near", 20, () -> { SelfTest.near(SelfTest.pup()); SelfTest.look(); mc().gui.getChat().clearMessages(false); });
@@ -114,7 +115,39 @@ final class SelfTestDiet {
         }
         quiet("picker_name_reset", 10, () -> { HatcheryScreen.testMouse = null; SelfTest.close(); server(p -> {
             if (p.level().getBlockEntity(hatch) instanceof dev.frosthaven.ranchercompanion.block.HatcheryBlockEntity be) be.setName(null); }); });
-        quiet("diet_end", 10, () -> { DrekkiScreen.testMouse = null; SelfTest.close(); SelfTest.cmd("gamerule sendCommandFeedback true"); server(p -> {
-            DrekkiEntity d = Ranch.liveOf(second); if (d != null) d.discard(); Ranch.roster(p.server).remove(second); }); });
+        /* the trough window's link label: centered on the strip's wood, no box (Shane, 2026-12-07); linked, a long name cut
+           with its full name on hover, and not linked (a trough far from any hatchery) */
+        BlockPos tr = hatch.offset(-3, 0, 2), far = hatch.offset(-3, 0, 300);
+        quiet("trough_label_setup", 20, () -> { SelfTest.close(); server(p -> {
+            var l = p.serverLevel();
+            for (BlockPos at : new BlockPos[]{tr, far}) {
+                l.setBlockAndUpdate(at.below(), net.minecraft.world.level.block.Blocks.STONE.defaultBlockState());
+                l.setBlockAndUpdate(at, dev.frosthaven.ranchercompanion.block.DrekkiBlocks.TROUGH.get().defaultBlockState());
+                if (l.getBlockEntity(at) instanceof dev.frosthaven.ranchercompanion.block.TroughBlockEntity be) {
+                    be.claim(p.getUUID()); be.setLink(at == tr ? net.minecraft.core.GlobalPos.of(l.dimension(), hatch) : null); }
+            }
+            p.teleportTo(tr.getX() + 0.5, tr.getY(), tr.getZ() + 2.5); }); });
+        step("trough_window_link_label_centered", 20, () -> useOn(tr, Direction.UP),
+            () -> mc().screen instanceof dev.frosthaven.ranchercompanion.client.screen.TroughScreen ts && ts.getMenu().link != null && ts.getMenu().link.getString().startsWith("Linked"));
+        hold("trough_window_link_label_centered");
+        quiet("trough_label_long", 10, () -> { SelfTest.close(); server(p -> { if (p.level().getBlockEntity(hatch) instanceof dev.frosthaven.ranchercompanion.block.HatcheryBlockEntity be)
+            be.setName(net.minecraft.network.chat.Component.literal("The Great Northern Drekki Hatchery of the Silver Hills")); }); });
+        step("trough_window_link_label_long_name", 20, () -> useOn(tr, Direction.UP),
+            () -> mc().screen instanceof dev.frosthaven.ranchercompanion.client.screen.TroughScreen ts && ts.getMenu().link != null && ts.getMenu().link.getString().contains("Silver"));
+        step("trough_window_link_label_long_name_hover", 10, () -> dev.frosthaven.ranchercompanion.client.screen.TroughScreen.testMouse = ((dev.frosthaven.ranchercompanion.client.screen.TroughScreen) mc().screen).linkSpot(),
+            () -> mc().screen instanceof dev.frosthaven.ranchercompanion.client.screen.TroughScreen);
+        hold("trough_window_link_label_long_name");
+        quiet("trough_label_far", 20, () -> { dev.frosthaven.ranchercompanion.client.screen.TroughScreen.testMouse = null; SelfTest.close(); server(p -> {
+            if (p.level().getBlockEntity(hatch) instanceof dev.frosthaven.ranchercompanion.block.HatcheryBlockEntity be) {
+                be.setName(null); be.claim(ALEX); dev.frosthaven.ranchercompanion.ranch.Hatcheries.get(p.server).note(be); }  /* the player has no hatchery for a while: nothing to link to */
+            if (p.serverLevel().getBlockEntity(far) instanceof dev.frosthaven.ranchercompanion.block.TroughBlockEntity t) t.setLink(null);
+            p.teleportTo(far.getX() + 0.5, far.getY(), far.getZ() + 2.5); }); });
+        step("trough_window_not_linked_label", 30, () -> useOn(far, Direction.UP),
+            () -> mc().screen instanceof dev.frosthaven.ranchercompanion.client.screen.TroughScreen ts && ts.getMenu().link != null && ts.getMenu().link.getString().startsWith("Not"));
+        hold("trough_window_not_linked_label");
+        quiet("trough_label_end", 10, () -> { SelfTest.close(); server(p -> { p.serverLevel().removeBlock(tr, false); p.serverLevel().removeBlock(far, false);
+            if (p.level().getBlockEntity(hatch) instanceof dev.frosthaven.ranchercompanion.block.HatcheryBlockEntity be) { be.claim(p.getUUID()); dev.frosthaven.ranchercompanion.ranch.Hatcheries.get(p.server).note(be); }
+            p.teleportTo(hatch.getX() - 2.5, hatch.getY(), hatch.getZ() + 0.5); }); });
+        quiet("diet_end", 10, () -> { DrekkiScreen.testMouse = null; SelfTest.close(); SelfTest.cmd("gamerule sendCommandFeedback true"); });
     }
 }

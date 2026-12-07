@@ -35,11 +35,14 @@ public final class TroughScreen extends AbstractContainerScreen<TroughMenu> {
         Component holds = d == null ? Component.translatable("screen.rancher_companion.trough.any")
             : Component.translatable("screen.rancher_companion.trough.holds", d.label);
         g.drawString(font, holds, imageWidth - 8 - font.width(holds), 6, d == null ? Art.DIM : Art.THREAD, false);
-        /* the hatchery it links to, in its own strip (trough links): cut with an ellipsis, the full name on hover */
+        /* the hatchery it links to, a label centered on the wood of its own strip (trough links; Shane, 2026-12-07: no box,
+           it is not a field): cut with an ellipsis, still centered, the full name on hover */
         if (menu.link != null) {
             int w = imageWidth - 20;
             boolean cut = font.width(menu.link) > w;
-            Art.name(g, font, cut ? Component.literal(font.plainSubstrByWidth(menu.link.getString(), w - font.width("..."))+ "...") : menu.link, 10, TroughMenu.LINK_Y + 2, w, Art.THREAD);
+            var line = cut ? net.minecraft.network.chat.FormattedText.composite(font.substrByWidth(menu.link, w - font.width("...")), net.minecraft.network.chat.FormattedText.of("...")) : menu.link;
+            var seq = net.minecraft.locale.Language.getInstance().getVisualOrder(line);
+            g.drawString(font, seq, (imageWidth - font.width(seq)) / 2, TroughMenu.LINK_Y + 2, Art.THREAD, false);
             linkTip = cut && Art.in(mx - leftPos, my - topPos, 6, TroughMenu.LINK_Y, imageWidth - 12, 12) ? menu.link : null;
         }
     }
