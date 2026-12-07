@@ -522,7 +522,7 @@ public final class ColonyJobTests {
         });
     }
 
-    /** automatic patrol spots are dry ground inside the colony (Pom Pom was sent swimming and into a neighbour's base) */
+    /** automatic patrol spots are dry ground inside the colony (Pom Pom was sent swimming and into a neighbor's base) */
     @GameTest(template = "floor", timeoutTicks = 200, batch = "colony_patrol")
     public static void patrolSpotsAreDryGroundInTheColony(GameTestHelper t) {
         if (skip(t)) return;

@@ -96,8 +96,15 @@ public class DrekkiWindow extends AbstractModuleWindow<DrekkiModuleView> {
             : moduleView.used >= moduleView.limit ? Component.translatable("screen.rancher_companion.colony.why.limit")
             : moduleView.hired.size() >= moduleView.cap ? Component.translatable("screen.rancher_companion.colony.why.hut_full") : Component.empty();
         why.setText(whyText);
+        tip(why, whyText);
         lastWhy = whyText.getString();
         hire.setEnabled(whyText.getString().isEmpty());
+    }
+
+    /** a label's explanation on hover: its key's ".tip", when there is one */
+    public static void tip(Text pane, Component label) {
+        if (label.getContents() instanceof net.minecraft.network.chat.contents.TranslatableContents tc && net.minecraft.client.resources.language.I18n.exists(tc.getKey() + ".tip"))
+            PaneBuilders.tooltipBuilder().hoverPane(pane).append(Component.translatable(tc.getKey() + ".tip")).build();
     }
 
     public int hiredCount() { return moduleView.hired.size(); }

@@ -87,7 +87,17 @@ public final class HatcheryScreen extends AbstractContainerScreen<HatcheryMenu> 
     /** the last permission mode the server sent (HatcheryModes), for the hatchery at its pos */
     static dev.frosthaven.ranchercompanion.net.HatcheryModes modes;
 
-    public static void showModes(dev.frosthaven.ranchercompanion.net.HatcheryModes m) { modes = m; }
+    public static void showModes(dev.frosthaven.ranchercompanion.net.HatcheryModes m) {
+        modes = m;
+        /* the rows' notes and owner flags come here, after the view: put them on the open screen's rows */
+        if (Minecraft.getInstance().screen instanceof HatcheryScreen s && s.view.pos().equals(m.pos())) {
+            try { s.view.rows().replaceAll(m::merge); } catch (UnsupportedOperationException ignored) {}
+        }
+    }
+
+    /** the viewer's groups on this row's drekki as the server sent them (HatcheryModes), 0 when not sent */
+    int groupsOn(java.util.UUID id) { var m = modesHere(); return m == null ? 0 : m.groupsOn(id); }
+    int flagsOn(java.util.UUID id) { var m = modesHere(); return m == null ? 0 : m.flagsOn(id); }
 
     /** the server's mode for this screen's hatchery, or null (a server before modes) */
     dev.frosthaven.ranchercompanion.net.HatcheryModes modesHere() { return modes != null && modes.pos().equals(view.pos()) ? modes : null; }

@@ -31,6 +31,8 @@ public final class StablePerms {
         if (c == null || !(c.getServerBuildingManager().getBuilding(hut) instanceof StableBuilding b)) return null;
         GlobalPos at = b.hatcheryAt();
         if (at == null || !at.dimension().equals(p.level().dimension())) { Ranch.say(p, "colony.no_job"); return null; }
+        /* the hatchery screen closes beyond 8 blocks (HatcheryMenu): say so instead of a window that shuts at once */
+        if (!p.blockPosition().closerThan(at.pos(), 8)) { Ranch.say(p, "stable.perms_far"); return null; }
         Ranch.openHatchery(p, at.pos());
         return at.pos();
     }

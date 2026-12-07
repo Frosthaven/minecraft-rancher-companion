@@ -30,6 +30,7 @@ final class StableHooks {
             return inColony(b.getColony(), spot);
         };
         Stables.penBox = at -> { StableBuilding b = StableTick.at(at); return b == null ? null : area(b); };
+        Stables.inStable = StableHooks::hatcherySpot;
         Stables.holdHome = d -> !d.isOut() && d.home() != null && d.job() == 0 && StableTick.RAIDED.contains(GlobalPos.of(d.level().dimension(), d.home()));
         dev.frosthaven.ranchercompanion.net.DrekkiNet.onStableRowsAsk = StableModule::ask;
         IssuedGear.register();
@@ -44,6 +45,16 @@ final class StableHooks {
         var c = b.getCorners();
         if (c.getA().equals(c.getB())) return null;
         return net.minecraft.world.level.levelgen.structure.BoundingBox.fromCorners(c.getA(), c.getB());
+    }
+
+    /** this spot is a Drekki Stable's hatchery spot (its blueprint's "hatchery" tag), settled or not */
+    static boolean hatcherySpot(net.minecraft.world.level.Level world, net.minecraft.core.BlockPos pos) {
+        if (world.isClientSide || !world.isLoaded(pos)) return false;
+        var c = com.minecolonies.api.colony.IColonyManager.getInstance().getColonyByPosFromWorld(world, pos);
+        if (c == null) return false;
+        for (var b : c.getServerBuildingManager().getBuildings().values())
+            if (b instanceof StableBuilding sb && (pos.equals(sb.hatchery) || sb.getLocationsFromTag("hatchery").contains(pos))) return true;
+        return false;
     }
 
     /** inside the colony's border, asked only for a loaded spot (the claim lookup loads chunks) */

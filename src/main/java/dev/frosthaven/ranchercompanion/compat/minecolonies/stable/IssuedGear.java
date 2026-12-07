@@ -42,6 +42,7 @@ public final class IssuedGear {
         NeoForge.EVENT_BUS.addListener(IssuedGear::onPlayerTick);
         NeoForge.EVENT_BUS.addListener(IssuedGear::onJoin);
         NeoForge.EVENT_BUS.addListener(IssuedGear::onPickup);
+        dev.frosthaven.ranchercompanion.ranch.Stables.issuedBack = (srv, g) -> back(srv, g, true);
     }
 
     static boolean issued(ItemStack s) { return !s.isEmpty() && s.has(DrekkiData.COLONY_ISSUED.get()); }
@@ -176,6 +177,18 @@ public final class IssuedGear {
         for (int i = 0; i < inv.getContainerSize(); i++) {
             ItemStack s = inv.getItem(i);
             if (issued(s) && back(p.server, s, true)) { inv.setItem(i, ItemStack.EMPTY); any = true; }
+        }
+        /* inside a container item in the inventory (a backpack): moved there in the same tick it was taken */
+        for (int i = 0; i < inv.getContainerSize(); i++) {
+            var h = inv.getItem(i).getCapability(net.neoforged.neoforge.capabilities.Capabilities.ItemHandler.ITEM);
+            if (h == null) continue;
+            for (int k = 0; k < h.getSlots(); k++) {
+                ItemStack x = h.getStackInSlot(k);
+                if (!issued(x)) continue;
+                ItemStack got = h.extractItem(k, x.getCount(), false);
+                if (got.isEmpty()) continue;
+                if (back(p.server, got, true)) any = true; else h.insertItem(k, got, false);  /* the stable is gone: plain gear, kept */
+            }
         }
         ItemStack c = p.containerMenu.getCarried();
         if (issued(c) && back(p.server, c, true)) { p.containerMenu.setCarried(ItemStack.EMPTY); any = true; }

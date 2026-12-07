@@ -47,9 +47,14 @@ public class StableWindow extends AbstractModuleWindow<StableModuleView> {
         if (asked != moduleView.version) { asked = moduleView.version; moduleView.ask(); }  /* the viewer's own rows, by their own packet */
         findPaneOfTypeByID("title", Text.class).setText(t("title"));
         findPaneOfTypeByID("slots", Text.class).setText(t("slots", moduleView.used, moduleView.slots));
-        findPaneOfTypeByID("rancher", Text.class).setText(t(moduleView.rancher ? "rancher_yes" : "rancher_no"));
+        Text rancher = findPaneOfTypeByID("rancher", Text.class), count = findPaneOfTypeByID("count", Text.class);
+        Component rl = t(moduleView.rancher ? "rancher_yes" : "rancher_no");
+        rancher.setText(rl);
+        dev.frosthaven.ranchercompanion.compat.minecolonies.client.DrekkiWindow.tip(rancher, rl);
         var mine = moduleView.mine();
-        findPaneOfTypeByID("count", Text.class).setText(moduleView.hasHatchery ? t("count_mine", moduleView.total, mine.size()) : t("no_hatchery"));
+        Component cl = moduleView.hasHatchery ? t("count_mine", moduleView.total, mine.size()) : t("no_hatchery");
+        count.setText(cl);
+        dev.frosthaven.ranchercompanion.compat.minecolonies.client.DrekkiWindow.tip(count, cl);
         ScrollingList list = findPaneOfTypeByID("drekki", ScrollingList.class);
         list.setDataProvider(new ScrollingList.DataProvider() {
             @Override public int getElementCount() { return mine.size(); }

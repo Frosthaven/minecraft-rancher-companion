@@ -36,7 +36,7 @@ public record HatcheryView(BlockPos pos, Component title, boolean named, ItemSta
 
     /** rest: days of rest left after a pairing (0 none); breeding: pairing now; fit: it may be picked to pair here now; traits: what it can pass on;
      *  note: the roster column's words in place of where it is ("Lent to Sam", "With Sam", another owner's), empty for none;
-     *  mine: the viewer owns it */
+     *  mine: the viewer owns it; both sent in HatcheryModes (HatcheryModes.Extra), not with the row */
     public record Row(UUID id, Component name, int line, int horn, int hat, int stage, int where, Component place, int rest, boolean breeding, boolean fit, List<String> traits, int astral, int astral2, int band, boolean ghost, boolean horizons, int diet, boolean mentoring, Component note, boolean mine) {
         static final StreamCodec<RegistryFriendlyByteBuf, Row> CODEC = StreamCodec.of((b, r) -> {
             UUIDUtil.STREAM_CODEC.encode(b, r.id); ComponentSerialization.STREAM_CODEC.encode(b, r.name);
@@ -44,10 +44,10 @@ public record HatcheryView(BlockPos pos, Component title, boolean named, ItemSta
             ComponentSerialization.STREAM_CODEC.encode(b, r.place);
             b.writeVarInt(r.rest); b.writeBoolean(r.breeding); b.writeBoolean(r.fit); ByteBufCodecs.STRING_UTF8.apply(ByteBufCodecs.list()).encode(b, r.traits);
             b.writeVarInt(r.astral); b.writeVarInt(r.astral2); b.writeVarInt(r.band); b.writeBoolean(r.ghost); b.writeBoolean(r.horizons); b.writeVarInt(r.diet); b.writeBoolean(r.mentoring);
-            ComponentSerialization.STREAM_CODEC.encode(b, r.note); b.writeBoolean(r.mine);
+            /* note and mine go in HatcheryModes (optional): this packet stays as 0.9.7 reads it, so games a release apart join */
         }, b -> new Row(UUIDUtil.STREAM_CODEC.decode(b), ComponentSerialization.STREAM_CODEC.decode(b), b.readVarInt(), b.readVarInt(),
             b.readVarInt(), b.readVarInt(), b.readVarInt(), ComponentSerialization.STREAM_CODEC.decode(b),
-            b.readVarInt(), b.readBoolean(), b.readBoolean(), ByteBufCodecs.STRING_UTF8.apply(ByteBufCodecs.list()).decode(b), b.readVarInt(), b.readVarInt(), b.readVarInt(), b.readBoolean(), b.readBoolean(), b.readVarInt(), b.readBoolean(), ComponentSerialization.STREAM_CODEC.decode(b), b.readBoolean()));
+            b.readVarInt(), b.readBoolean(), b.readBoolean(), ByteBufCodecs.STRING_UTF8.apply(ByteBufCodecs.list()).decode(b), b.readVarInt(), b.readVarInt(), b.readVarInt(), b.readBoolean(), b.readBoolean(), b.readVarInt(), b.readBoolean(), Component.empty(), true));
     }
 
     public static final Type<HatcheryView> TYPE = new Type<>(ResourceLocation.fromNamespaceAndPath(RancherCompanion.ID, "hatchery_view"));

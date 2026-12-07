@@ -2645,3 +2645,44 @@ finding 5, the tonic slot at a stable, under the six-group rules). The ones that
   test's `hatch_refused_without_roof` passes only on the server's "needs a ceiling" refusal with the egg still in the nest.
 - **Combat report:** corrected (the Knight's double count confirmed from source, the Ranger's flat +0.4, the damage that
   skips barding, Live Wire's surge) and its measured section rerun 8 times with the logs kept beside it.
+
+### Partner pass review fixes (2026-12-07)
+
+An adversarial review of the partner pass (Owner decides how far access goes) found 4 major and 8 minor problems; all are
+fixed (commits "Review fix:"). The rules that change:
+
+- **A base is home only when it is the owner's (finding 1):** a holder without Owner rights files a drekki at its base only
+  when the base is its owner's hatchery or a shared stable; coming home (`Keep.goHome`) goes to such a base, else to its
+  owner (online, nothing out), else to one of its owner's hatcheries with room, else No hatchery. A base at a grantee's own
+  hatchery (filed there once with Owner rights) is not its home.
+- **Return home on the roster (finding 2):** a row of a drekki out with someone else shows a house icon to its owner (and to
+  Take out when it is not lent): it is called home as at its holder's logout. Transfer here on such a row does the same.
+- **Take ownership on the roster (findings 3 and 10, Shane's decision on 10):** a key icon on another owner's row for a
+  viewer with Owner rights (a grant or a tier; the viewer's groups per row come with `HatcheryModes`); the drekki screen
+  opens with Owner rights alone, its gear locked without Handle. Taking ownership brings the drekki OUT to the taker (it
+  leaves the old hatchery and frees its room); refused while the taker has another drekki out.
+- **A borrower keeps the gear on (finding 5, Shane's decision):** barding, saddle, hat and bag stay on a lent drekki; the
+  borrower rides, feeds, pets and commands it.
+- **Colony gear never comes off by hand (finding 4):** the barding and bag slots refuse issued gear; a shift-click sends it
+  straight back to its hut. The tick sweep also looks inside container items in the inventory (a backpack, a shulker box).
+  Limit: a container worn in a Curios slot is not swept, and the hut's own MineColonies screen still lets a player take
+  issued gear out (the sweep returns it on the same tick).
+- **Holds after a crash (finding 6):** with no logout event, the once-a-second recheck ends a loan, or a hold without Owner
+  rights, whose holder is not online.
+- **Privacy (finding 7):** another owner's drekki at a hatchery are listed only to a player on that owner's own list with
+  more than Care, and to the player it is out with; a tier (a Friend with Care) sees the count only.
+- **The Stable tab's Permissions button (finding 8)** says "Too far from the stable's hatchery" beyond 8 blocks instead of
+  a window that shuts at once; an unowned hatchery on a stable's hatchery spot (the builder's, before the stable settled)
+  is not claimed by a player's click.
+- **Trough bridges (finding 9):** a trough placed between two lines takes its diet from the line it joins, not from the
+  line it let go of.
+- **Labels (finding 12):** "Needs a bag", "Rank: no hiring", "Rancher: none", "Hatchery: not built", "Drekki: N (yours M)",
+  each with its explanation on hover.
+- **Tests (finding 11):** `test/PartnerReviewTests` goes through the server's packet handlers (`DrekkiNet.onAction`,
+  `onEdit`, `onLend`, with their reach) and opens screens by the real click (`Ranch.openHatchery`, the drekki's
+  interaction; `Ranch.TEST_SCREENS` puts the menu on a mock player without a packet), checking `stillValid` as the game's
+  tick does; `IssuedGearTests` opens the screen by the sneak click; `StableShareTests.farPermissionsAndAnUnsettledHatchery`.
+- **Network:** the roster row's note and owner flag (new in this release) travel in the optional `HatcheryModes` packet, not
+  in `HatcheryView`, so a 0.10.0 game still reads a 0.9.7 server's hatchery screen.
+- **Limit (no fix):** the blueprint checker cannot predict where MineColonies' builder stands for the cupola (y 12 to 14);
+  the live builder scene is the proof for each blueprint change.

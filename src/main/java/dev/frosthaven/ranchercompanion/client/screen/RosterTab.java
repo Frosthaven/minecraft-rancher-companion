@@ -235,19 +235,46 @@ final class RosterTab {
             int x = L + LIST_X, y = T + LIST_Y + i * ROW_H;
             s.rowBox(g, x, y, LIST_W, r.id().equals(s.selected), Art.in(mx, my, x, y, LIST_W, ROW_H - 1));
             s.portrait(g, r, x + 1, y);
-            Art.name(g, font, r.name(), x + 22, y + 2, LIST_W - 22 - 26, Art.THREAD);
+            Art.name(g, font, r.name(), x + 22, y + 2, LIST_W - 22 - 26 - 12 * icons(r), Art.THREAD);
             g.drawString(font, where(r), x + 22, y + 11, r.breeding() ? HatcheryScreen.BREEDING : r.rest() > 0 ? HatcheryScreen.REST : r.where() == HatcheryView.HERE ? Art.GLOW : Art.DIM, false);
             /* one that cannot be checked out (at a job, breeding, resting, mentoring): dimmed, its selection too, so it does not
                read as a valid pick (Shane, 2026-11-28); its pencil and i stay bright and work */
             if (held(r)) g.fill(x, y, x + LIST_W, y + ROW_H - 1, 0x99170e1b);
             if (s.sites != null && s.access.need(HANDLE) == null) pen(g, r, x + LIST_W - 24, y + 2, mx, my);  /* renaming: Handle */
             infoButton(g, x + LIST_W - 12, y + 2, mx, my);
+            int ix = x + LIST_W - 36;
+            if (callShown(r)) { rowIcon(g, true, ix, y + 2, mx, my); ix -= 12; }
+            if (takeShown(r)) rowIcon(g, false, ix, y + 2, mx, my);
         }
         s.knob(g, L + 217, T + LIST_Y, rows.size(), scroll);
     }
 
+    /** a row's Return home: one out with someone else, called home by its owner (or Take out when it is not lent) */
+    boolean callShown(Row r) {
+        int f = s.flagsOn(r.id());
+        if ((f & dev.frosthaven.ranchercompanion.net.HatcheryModes.Extra.AWAY) == 0) return false;
+        return r.mine() || (f & dev.frosthaven.ranchercompanion.net.HatcheryModes.Extra.LENT) == 0 && (s.groupsOn(r.id()) & TAKE_OUT.bit) != 0;
+    }
+
+    /** a row's Take ownership: another owner's drekki the viewer has Owner rights on (a grant or a tier) */
+    boolean takeShown(Row r) {
+        return !r.mine() && (s.groupsOn(r.id()) & OWNER.bit) != 0 && !r.ghost() && r.where() != HatcheryView.EMPLOYED && r.where() != HatcheryView.TOMB;
+    }
+
+    /** the row's extra icons, right to left before the pencil: Return home, Take ownership */
+    private int icons(Row r) { return (callShown(r) ? 1 : 0) + (takeShown(r) ? 1 : 0); }
+
     /** a drekki that cannot be checked out from here now */
     static boolean held(Row r) { return r.where() == HatcheryView.EMPLOYED || r.breeding() || r.rest() > 0 || r.mentoring(); }
+
+    /** a row's Return home (a house) or Take ownership (a key), its label on hover */
+    private void rowIcon(GuiGraphics g, boolean call, int x, int y, int mx, int my) {
+        boolean hover = Art.in(mx, my, x - 1, y - 1, 11, 10);
+        int c = hover ? Art.GLOW : Art.THREAD;
+        if (call) Art.house(g, x, y, c); else Art.key(g, x, y + 2, c);
+        if (hover) s.tip = List.of(Component.translatable(call ? "screen.rancher_companion.row.call_back" : "screen.rancher_companion.drekki.take"),
+            Component.translatable(call ? "screen.rancher_companion.row.call_back.tip" : "screen.rancher_companion.row.take.tip").withStyle(net.minecraft.ChatFormatting.GRAY));
+    }
 
     /** a row's pencil: bright on an unnamed drekki, so naming one needs no name tag (Shane, 2026-11-28) */
     private void pen(GuiGraphics g, Row r, int x, int y, int mx, int my) {
@@ -291,6 +318,9 @@ final class RosterTab {
             Row r = rows.get(i + scroll);
             if (Art.in(mx, my, x + LIST_W - 13, y, 13, 12)) { s.info = new DrekkiInfo(s, r); HatcheryScreen.click(); return true; }
             if (s.sites != null && s.access.need(HANDLE) == null && Art.in(mx, my, x + LIST_W - 25, y, 12, 12)) { name(r, x, y); return true; }
+            int ix = x + LIST_W - 37;
+            if (callShown(r)) { if (Art.in(mx, my, ix, y, 12, 12)) { s.selected = r.id(); s.edit(HatcheryEdit.CALL_BACK, null, r.id(), ""); return true; } ix -= 12; }
+            if (takeShown(r) && Art.in(mx, my, ix, y, 12, 12)) { s.selected = r.id(); s.edit(HatcheryEdit.TAKE_OWNERSHIP, null, r.id(), ""); return true; }
             s.selected = r.id();
             return true;
         }

@@ -35,7 +35,7 @@ public final class RanchTests {
 
     /** a hatchery at H with a 3x3 roof 4 blocks up and a torch beside it; returns its absolute position */
     /** a 33 x 33 stone field with the stable at H: room to put the owner out of following range on the test's own
-     *  ground (off it, a teleported drekki lands in a neighbouring test's area, which is cleared when that test ends) */
+     *  ground (off it, a teleported drekki lands in a neighboring test's area, which is cleared when that test ends) */
     private static BlockPos field(GameTestHelper t) {
         for (int x = 0; x < 33; x++) for (int z = 0; z < 33; z++) t.setBlock(new BlockPos(x, 0, z), Blocks.STONE);
         return stable(t);
@@ -315,7 +315,7 @@ public final class RanchTests {
         t.runAfterDelay(1, () -> {
             t.assertTrue(drekki(t, p).isEmpty() && e.where == Roster.Where.OUT, "logged out: kept as data");
             /* on the floor: at z 14 it stood off the 13 x 13 floor, in the air, where a login holds the drekki as data (the
-               test passed only when a neighbouring test's blocks lay under that spot) */
+               test passed only when a neighboring test's blocks lay under that spot) */
             p.moveTo(net.minecraft.world.phys.Vec3.atBottomCenterOf(t.absolutePos(H.offset(-6, 0, 6))));
             dev.frosthaven.ranchercompanion.ranch.Follow.onLogin(new net.neoforged.neoforge.event.entity.player.PlayerEvent.PlayerLoggedInEvent(p));
             besideOwner(t, p, h, e, "back on login");

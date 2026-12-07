@@ -161,6 +161,13 @@ public final class Sites {
         .comparing((HatcheryView.Row r) -> r.name().getString().toLowerCase(java.util.Locale.ROOT))
         .thenComparing(HatcheryView.Row::id);
 
+    /** another owner's drekki is listed to a viewer that owner put on their own list with more than Care (a tier, a
+     *  Friend with Care, sees the count only: review 3b, finding 7) */
+    static boolean fromOwnList(ServerPlayer p, Entry o) {
+        Grant g = Grants.get(p.server).of(o.owner, p.getUUID());
+        return g != null && (g.groups & ~Access.Group.CARE.bit) != 0 && Access.anyOn(p, o);
+    }
+
     /** the screen's view of the place it shows (HatcheryView.of) */
     public static HatcheryView view(ServerPlayer p, HatcheryBlockEntity be) {
         MinecraftServer s = p.server;
@@ -176,7 +183,7 @@ public final class Sites {
            shared stable's members with each other's grants, a drekki moved here by Owner rights; spec, Owner decides
            how far access goes, rule 6) */
         if (here.equals(at)) for (Entry o : r.all()) if (!o.owner.equals(subject) && (here.equals(o.home) && o.where == Where.HOME || here.equals(o.base) && o.where != Where.HOME)
-            && (p.getUUID().equals(o.owner) || p.getUUID().equals(o.holder) || Access.anyOn(p, o))) { listed.add(o); L.placeOf.put(o.id, here); }
+            && (p.getUUID().equals(o.owner) || p.getUUID().equals(o.holder) || fromOwnList(p, o))) { listed.add(o); L.placeOf.put(o.id, here); }
         for (Entry e : listed) {
             if (!Objects.equals(L.placeOf.get(e.id), at)) continue;
             int where = switch (e.where) {
@@ -267,6 +274,8 @@ public final class Sites {
             case HatcheryEdit.MENTOR -> Mentors.set(p, here, a.id());  /* the mentor panel: only at the hatchery itself */
             case HatcheryEdit.UNMENTOR -> Mentors.clear(p, here);
             case HatcheryEdit.RAISE -> { try { Mentors.setRaise(p, here, Integer.parseInt(a.text())); } catch (NumberFormatException ignored) { return; } }
+            case HatcheryEdit.CALL_BACK -> { if (!Keep.callBack(p, a.id() == null ? null : Ranch.roster(p.server).get(a.id()))) return; }
+            case HatcheryEdit.TAKE_OWNERSHIP -> Keep.takeOwnership(p, a.id() == null ? null : Ranch.roster(p.server).get(a.id()));
             default -> { return; }
         }
         Ranch.send(p, be);
@@ -281,6 +290,11 @@ public final class Sites {
         ServerLevel level = p.serverLevel();
         GlobalPos here = Roster.at(level, pos);
         if (e == null || !(level.getBlockEntity(pos) instanceof HatcheryBlockEntity be) || e.livesAt(here)) return;
+        /* out with someone else: its owner calls it home (or Take out on one not lent), wherever it goes (Keep.goHome) */
+        if ((e.where == Where.OUT || e.where == Where.CARRIED) && e.holder != null && !p.getUUID().equals(e.holder)) {
+            if (!Keep.callBack(p, e)) Ranch.say(p, "own.out", Ranch.label(e.save), GrantEdits.name(p.server, e.keeper()));
+            return;
+        }
         /* by its rules where it is now: Manage (or Owner rights); where it may be filed is Keep.mayFile (the theft limit) */
         if (!Access.may(p, e, Access.Group.MANAGE) && !Keep.ownerRights(p, e)) { Ranch.denied(p, e.owner, Access.Group.MANAGE); return; }
         if (!Keep.mayFile(p, e, here, be.owner())) { Keep.refuse(p, e); return; }

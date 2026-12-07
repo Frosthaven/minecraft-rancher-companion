@@ -23,9 +23,13 @@ public final class DrekkiMenus {
         }));
 
     public static final DeferredHolder<MenuType<?>, MenuType<dev.frosthaven.ranchercompanion.entity.DrekkiMenu>> DREKKI = MENUS.register("drekki",
-        () -> IMenuTypeExtension.create((id, inv, buf) -> new dev.frosthaven.ranchercompanion.entity.DrekkiMenu(id, inv,
-            inv.player.level().getEntity(buf.readVarInt()) instanceof dev.frosthaven.ranchercompanion.entity.DrekkiEntity d ? d : null,
-            buf.isReadable() && buf.readBoolean())));
+        () -> IMenuTypeExtension.create((id, inv, buf) -> {
+            var m = new dev.frosthaven.ranchercompanion.entity.DrekkiMenu(id, inv,
+                inv.player.level().getEntity(buf.readVarInt()) instanceof dev.frosthaven.ranchercompanion.entity.DrekkiEntity d ? d : null,
+                buf.isReadable() && buf.readBoolean());
+            m.viewerGroups = buf.isReadable() ? buf.readVarInt() : -1;  /* the viewer's groups on it (a server before: -1, unknown) */
+            return m;
+        }));
 
     /** the bag a drekki wears (spec, Accessory: bags) */
     public static final DeferredHolder<MenuType<?>, MenuType<dev.frosthaven.ranchercompanion.entity.BagMenu>> BAG = MENUS.register("drekki_bag",

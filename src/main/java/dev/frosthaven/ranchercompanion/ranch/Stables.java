@@ -40,6 +40,10 @@ public final class Stables {
 
     /** the stable's drekki stays home now (its colony is raided): no strolls, no fights, back to the hatchery */
     public static Predicate<DrekkiEntity> holdHome = d -> false;
+    /** this spot is a Drekki Stable's hatchery spot (an unowned hatchery there waits for its stable, nobody claims it) */
+    public static java.util.function.BiPredicate<Level, BlockPos> inStable = (l, p) -> false;
+    /** colony-issued gear taken off a drekki's screen goes back to its hut (true: it went; IssuedGear) */
+    public static BiPredicate<MinecraftServer, net.minecraft.world.item.ItemStack> issuedBack = (s, g) -> false;
 
     public static boolean shared(Level level, BlockPos pos) { return shared.test(GlobalPos.of(level.dimension(), pos.immutable())); }
 }

@@ -38,7 +38,7 @@ public final class Layout {
     public static List<Anim> animsAt(int stage) {
         List<Anim> out = new ArrayList<>();
         for (Anim a : Anim.values()) if (a.availableAt(stage) && a != Anim.FEED) out.add(a);
-        if (Anim.FEED.availableAt(stage)) out.add(Anim.FEED);  /* last in the row: its hay feeder sits past the loop, clear of any neighbour */
+        if (Anim.FEED.availableAt(stage)) out.add(Anim.FEED);  /* last in the row: its hay feeder sits past the loop, clear of any neighbor */
         return out;
     }
 

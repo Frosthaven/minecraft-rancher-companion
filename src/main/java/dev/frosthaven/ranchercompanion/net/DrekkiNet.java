@@ -33,16 +33,12 @@ public final class DrekkiNet {
         var r = e.registrar("2");  /* 2: the hatchery action carries a second drekki (pairing), its view the rest and pairing state */
         r.playToClient(HatcheryView.TYPE, HatcheryView.CODEC, (v, ctx) -> ctx.enqueueWork(() -> onView.accept(v)));
         r.playToClient(DeathMark.TYPE, DeathMark.CODEC, (m, ctx) -> ctx.enqueueWork(() -> onDeathMark.accept(m)));
-        r.playToServer(HatcheryAction.TYPE, HatcheryAction.CODEC, (a, ctx) -> ctx.enqueueWork(() -> {
-            if (ctx.player() instanceof ServerPlayer p && p.blockPosition().closerThan(a.pos(), 8)) Ranch.act(p, a.pos(), a.kind(), a.id(), a.other(), a.trait());
-        }));
+        r.playToServer(HatcheryAction.TYPE, HatcheryAction.CODEC, (a, ctx) -> ctx.enqueueWork(() -> { if (ctx.player() instanceof ServerPlayer p) onAction(p, a); }));
         /* the hatchery picker (0.9.0): optional both ways, so a game a release ahead joins an older server and the
            reverse; the server sends the list only to a game that has it, and the game sends edits only to such a server */
         var opt = r.optional();
         opt.playToClient(HatcherySites.TYPE, HatcherySites.CODEC, (v, ctx) -> ctx.enqueueWork(() -> onSites.accept(v)));
-        opt.playToServer(HatcheryEdit.TYPE, HatcheryEdit.CODEC, (a, ctx) -> ctx.enqueueWork(() -> {
-            if (ctx.player() instanceof ServerPlayer p && p.blockPosition().closerThan(a.pos(), 8)) dev.frosthaven.ranchercompanion.ranch.Sites.edit(p, a);
-        }));
+        opt.playToServer(HatcheryEdit.TYPE, HatcheryEdit.CODEC, (a, ctx) -> ctx.enqueueWork(() -> { if (ctx.player() instanceof ServerPlayer p) onEdit(p, a); }));
         /* a MineColonies hut's Drekki tab (0.9.2): optional, the compat answers it when MineColonies is loaded */
         opt.playToServer(ColonyAct.TYPE, ColonyAct.CODEC, (a, ctx) -> ctx.enqueueWork(() -> {
             if (ctx.player() instanceof ServerPlayer p && p.blockPosition().closerThan(a.hut(), 12)) onColonyAct.accept(p, a);
@@ -56,13 +52,9 @@ public final class DrekkiNet {
         /* hatchery permissions (spec, Permissions: Part 1): optional both ways, as the picker */
         opt.playToClient(GrantSync.TYPE, GrantSync.CODEC, (g, ctx) -> ctx.enqueueWork(() -> onGrants.accept(g)));
         opt.playToClient(HatcheryModes.TYPE, HatcheryModes.CODEC, (m, ctx) -> ctx.enqueueWork(() -> onModes.accept(m)));
-        opt.playToServer(GrantEdit.TYPE, GrantEdit.CODEC, (a, ctx) -> ctx.enqueueWork(() -> {
-            if (ctx.player() instanceof ServerPlayer p && p.blockPosition().closerThan(a.pos(), 8)) dev.frosthaven.ranchercompanion.ranch.GrantEdits.apply(p, a);
-        }));
+        opt.playToServer(GrantEdit.TYPE, GrantEdit.CODEC, (a, ctx) -> ctx.enqueueWork(() -> { if (ctx.player() instanceof ServerPlayer p) onGrantEdit(p, a); }));
         /* Lend and Take ownership from a drekki's screen (Owner decides how far access goes): optional, as the grants */
-        opt.playToServer(LendAct.TYPE, LendAct.CODEC, (a, ctx) -> ctx.enqueueWork(() -> {
-            if (ctx.player() instanceof ServerPlayer p) dev.frosthaven.ranchercompanion.ranch.Lends.apply(p, a);
-        }));
+        opt.playToServer(LendAct.TYPE, LendAct.CODEC, (a, ctx) -> ctx.enqueueWork(() -> { if (ctx.player() instanceof ServerPlayer p) onLend(p, a); }));
         /* a decorative tombstone's message, typed in its screen */
         r.playToServer(TombMessage.TYPE, TombMessage.CODEC, (m, ctx) -> ctx.enqueueWork(() -> {
             if (ctx.player() instanceof ServerPlayer p) dev.frosthaven.ranchercompanion.block.TombstoneBlockEntity.editMessage(p, m.pos(), m.text());
@@ -73,4 +65,14 @@ public final class DrekkiNet {
                 && dev.frosthaven.ranchercompanion.ranch.Access.owner(p, d.owner()) && p.distanceToSqr(d) <= 64 && d.bagStorage() != null) dev.frosthaven.ranchercompanion.entity.BagMenu.open(p, d);
         }));
     }
+
+    // ---- the server's handlers (the GameTests call these: the packet path without the network) ----
+
+    public static void onAction(ServerPlayer p, HatcheryAction a) { if (p.blockPosition().closerThan(a.pos(), 8)) Ranch.act(p, a.pos(), a.kind(), a.id(), a.other(), a.trait()); }
+
+    public static void onEdit(ServerPlayer p, HatcheryEdit a) { if (p.blockPosition().closerThan(a.pos(), 8)) dev.frosthaven.ranchercompanion.ranch.Sites.edit(p, a); }
+
+    public static void onGrantEdit(ServerPlayer p, GrantEdit a) { if (p.blockPosition().closerThan(a.pos(), 8)) dev.frosthaven.ranchercompanion.ranch.GrantEdits.apply(p, a); }
+
+    public static void onLend(ServerPlayer p, LendAct a) { dev.frosthaven.ranchercompanion.ranch.Lends.apply(p, a); }
 }

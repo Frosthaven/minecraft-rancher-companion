@@ -81,4 +81,31 @@ public final class StableShareTests {
             t.succeed();
         } finally { ColonyTestKit.delete((com.minecolonies.api.colony.IColony) c); }
     }
+
+    /** review 3b, finding 8: the Stable tab's Permissions button from beyond the hatchery screen's reach says so (no
+     *  window that shuts at once); a hatchery in a stable that has no owner yet (the builder placed it before the stable
+     *  settled) is not claimed by a player's click */
+    @GameTest(template = "field", timeoutTicks = 300, batch = "stable_share")
+    public static void farPermissionsAndAnUnsettledHatchery(GameTestHelper t) {
+        if (ColonyJobTests.skip(t)) return;
+        ServerPlayer p = StableTests.player(t, "FarChief"), f = StableTests.player(t, "FarFriend");
+        Object c = StableTests.colony(t, p);
+        try {
+            Object b = StableTests.handStable(t, c, 1);
+            BlockPos h = StableTestKit.hatchery(b), hut = t.absolutePos(new BlockPos(20, 1, 20));
+            double dx = hut.getX() - h.getX(), dz = hut.getZ() - h.getZ(), d = Math.max(1, Math.sqrt(dx * dx + dz * dz)), k = 9.5 / d;
+            p.moveTo(h.getX() + 0.5 + dx * k, h.getY(), h.getZ() + 0.5 + dz * k);
+            t.assertTrue(p.distanceToSqr(hut.getCenter()) < 144 && !p.blockPosition().closerThan(h, 8), "setup: near the hut, beyond 8 of the hatchery");
+            t.assertTrue(ColonyTestKit.stablePerms(p, hut) == null, "too far: refused with a reason, no screen");
+            p.moveTo(h.getX() + 0.5, h.getY(), h.getZ() + 3.5);
+            t.assertTrue(h.equals(ColonyTestKit.stablePerms(p, hut)), "near: it goes to the stable's hatchery");
+            HatcheryBlockEntity be = (HatcheryBlockEntity) t.getLevel().getBlockEntity(h);
+            be.claim(null);  /* as the builder left it before the stable settled */
+            f.moveTo(h.getX() + 0.5, h.getY(), h.getZ() + 3.5);
+            Ranch.openHatchery(f, h);
+            t.assertTrue(be.owner() == null, "a player's click does not claim the stable's unowned hatchery");
+            SiteTests.cleanUp(t, p);
+            t.succeed();
+        } finally { ColonyTestKit.delete((com.minecolonies.api.colony.IColony) c); }
+    }
 }

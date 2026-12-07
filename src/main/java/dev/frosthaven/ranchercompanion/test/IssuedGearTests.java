@@ -123,12 +123,21 @@ public final class IssuedGearTests {
         Object b = StableTests.handStable(t, c, 1);
         DrekkiEntity d = issuedGuard(t, p, b, c);
         UUID id = d.drekkiId();
-        /* taken off on the drekki screen (a shift-click into the inventory) */
-        DrekkiMenu menu = new DrekkiMenu(0, p.getInventory(), d);
+        /* the drekki screen opened by the owner's click (review 3b, findings 4 and 11): the slot refuses the pickup; a
+           shift-click takes it off straight back into the hut, never through the player's hands */
+        dev.frosthaven.ranchercompanion.ranch.Ranch.TEST_SCREENS.add(p.getUUID());
+        p.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, ItemStack.EMPTY);
+        p.setShiftKeyDown(true);  /* employed: its screen opens on the sneak click */
+        net.neoforged.neoforge.common.NeoForge.EVENT_BUS.post(new net.neoforged.neoforge.event.entity.player.PlayerInteractEvent.EntityInteractSpecific(p, net.minecraft.world.InteractionHand.MAIN_HAND, d, net.minecraft.world.phys.Vec3.ZERO));
+        p.setShiftKeyDown(false);
+        dev.frosthaven.ranchercompanion.ranch.Ranch.TEST_SCREENS.remove(p.getUUID());
+        t.assertTrue(p.containerMenu instanceof DrekkiMenu dm && dm.drekki == d, "the owner's sneak click opens the drekki screen");
+        DrekkiMenu menu = (DrekkiMenu) p.containerMenu;
+        t.assertFalse(menu.getSlot(1).mayPickup(p), "colony barding is never picked up from the slot");
+        menu.clicked(1, 0, ClickType.PICKUP, p);
+        t.assertTrue(!d.bardingItem().isEmpty() && menu.getCarried().isEmpty(), "a click does not take it");
         menu.clicked(1, 0, ClickType.QUICK_MOVE, p);
-        t.assertTrue(d.bardingItem().isEmpty() && holdsIssued(p), "the screen took it off into the inventory");
-        StableReviewKit.sweep(p);
-        t.assertFalse(holdsIssued(p), "it turned back at once");
+        t.assertTrue(d.bardingItem().isEmpty() && !holdsIssued(p), "a shift-click took it off, not into the inventory");
         t.assertTrue(StableReviewKit.inHut(b, leather()) == 1, "into the hut (" + StableReviewKit.inHut(b, leather()) + ")");
         t.assertTrue(StableReviewKit.optedOut(b, id), "taken off by a player: that drekki's opt-out");
         /* any other way into a player's hands: from the hut's own inventory, then thrown away from the hut */
@@ -136,6 +145,15 @@ public final class IssuedGearTests {
         p.getInventory().add(s);
         StableReviewKit.sweep(p);
         t.assertTrue(!holdsIssued(p) && StableReviewKit.inHut(b, leather()) == 1, "taken from the hut: back in the hut");
+        /* taken from the hut and put into a container item (a shulker box) in the same tick: the sweep finds it there */
+        ItemStack boxed = StableReviewKit.takeFromHut(b, leather());
+        ItemStack box = new ItemStack(net.minecraft.world.item.Items.SHULKER_BOX);
+        box.set(net.minecraft.core.component.DataComponents.CONTAINER, net.minecraft.world.item.component.ItemContainerContents.fromItems(java.util.List.of(boxed)));
+        p.getInventory().add(box);
+        StableReviewKit.sweep(p);
+        var inBox = box.get(net.minecraft.core.component.DataComponents.CONTAINER);
+        t.assertTrue(inBox == null || inBox.nonEmptyStream().noneMatch(x -> x.is(leather())), "out of the shulker box");
+        t.assertTrue(StableReviewKit.inHut(b, leather()) == 1, "inside a container item: back in the hut (" + StableReviewKit.inHut(b, leather()) + ")");
         ItemStack thrown = StableReviewKit.takeFromHut(b, leather());
         ItemEntity ie = new ItemEntity(t.getLevel(), p.getX(), p.getY(), p.getZ(), thrown);
         ie.setThrower(p);

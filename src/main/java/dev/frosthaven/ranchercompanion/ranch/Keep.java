@@ -54,6 +54,24 @@ public final class Keep {
         return false;
     }
 
+    /** its base counts as its home for a holder without Owner rights only when the base is its owner's hatchery or a
+     *  shared stable: a base at the grantee's own hatchery (filed there with Owner rights once) is not its owner's home */
+    static boolean ownBase(MinecraftServer s, Entry e) {
+        if (e.base == null) return false;
+        if (Stables.shared.test(e.base)) return true;
+        Hatcheries.Site site = Hatcheries.get(s).get(e.base);
+        return site != null && e.owner.equals(site.owner);
+    }
+
+    /** where a drekki coming home goes: its own base (ownBase) with room, else one of its owner's hatcheries with room */
+    static GlobalPos homeFor(MinecraftServer s, Entry e) {
+        Roster r = Ranch.roster(s);
+        if (ownBase(s, e) && r.at(e.base).size() < HatcheryBlockEntity.CAP) return e.base;
+        for (Hatcheries.Site site : Hatcheries.get(s).all())
+            if (e.owner.equals(site.owner) && !Stables.shared.test(site.pos) && r.at(site.pos).size() < HatcheryBlockEntity.CAP) return site.pos;
+        return null;
+    }
+
     /**
      * May this player file this drekki at this hatchery (check in, recall, transfer)? The drekki's side: its owner or Owner
      * rights anywhere; a borrower only at its base; Take out or Manage at its owner's hatcheries, its base, or a shared
@@ -65,9 +83,9 @@ public final class Keep {
         boolean shared = Stables.shared.test(dest);
         boolean drekkiSide;
         if (ownerRights(p, e)) drekkiSide = true;
-        else if (e.lent && p.getUUID().equals(e.holder)) drekkiSide = dest.equals(e.base);
+        else if (e.lent && p.getUUID().equals(e.holder)) drekkiSide = dest.equals(e.base) && ownBase(s, e);
         else if (takeOut(p, e) || Access.may(p, e, Access.Group.MANAGE))
-            drekkiSide = e.owner.equals(destOwner) || dest.equals(e.base) || shared && uses(s, e.owner, dest);
+            drekkiSide = e.owner.equals(destOwner) || dest.equals(e.base) && ownBase(s, e) || shared && uses(s, e.owner, dest);
         else drekkiSide = false;
         if (!drekkiSide) return false;
         if (destOwner == null || p.getUUID().equals(destOwner) || e.owner.equals(destOwner) && !shared) return true;
@@ -109,12 +127,13 @@ public final class Keep {
         }
         Follow.STAYS.remove(holder);
         Follow.ARRIVALS.remove(holder);
-        GlobalPos to = e.base != null && r.at(e.base).size() < HatcheryBlockEntity.CAP ? e.base : null;
         ServerPlayer op = s.getPlayerList().getPlayer(e.owner);
         Component name = Ranch.label(e.save);
         Component where;
+        GlobalPos to = ownBase(s, e) && r.at(e.base).size() < HatcheryBlockEntity.CAP ? e.base : null;
         if (to != null) { r.move(e, Where.HOME, to); where = Sites.hatcheryName(s, to); }
         else if (op != null && r.out(e.owner) == null) { r.move(e, Where.OUT, null); r.hold(e, null, false); Follow.bringBack(op); where = Component.literal(op.getGameProfile().getName()); }
+        else if ((to = homeFor(s, e)) != null) { r.move(e, Where.HOME, to); where = Sites.hatcheryName(s, to); }
         else { r.move(e, Where.NONE, null); where = Component.translatable("screen.rancher_companion.where.none"); }
         if (hp != null && !hp.hasDisconnected()) hp.sendSystemMessage(Component.translatable("message.rancher_companion.keep." + why, name, where));
         Notices.tell(s, e.owner, Component.translatable("message.rancher_companion.keep.home", name, GrantEdits.name(s, holder), where));
@@ -133,13 +152,30 @@ public final class Keep {
     /** once a second and after each permission edit: a holder whose Take out ended (and who has no Owner rights) loses it */
     public static void recheck(MinecraftServer s) {
         for (Entry e : List.copyOf(Ranch.roster(s).held())) {
+            boolean online = s.getPlayerList().getPlayer(e.holder) != null;
+            /* after a crash no logout came: a loan, or a hold without Owner rights, ends while its holder is away */
+            if (!online && (e.lent || !ownerRights(s, e.holder, e))) { goHome(s, e, "logged_off"); continue; }
             if (e.lent) continue;  /* a loan ends by its owner, its borrower or a logout */
             if (!takeOut(s, e.holder, e) && !ownerRights(s, e.holder, e)) goHome(s, e, "grant_gone");
         }
     }
 
-    /** Take ownership (Owner rights): the drekki becomes the player's in every respect, where it is now. Not while it
-     *  breeds, mentors, works, or is out with someone else (its owner included) */
+    /**
+     * The owner calls home a drekki that is out with someone else (a loan or a Take out), from a hatchery's roster; a
+     * grantee with Take out may too when it is not lent. It goes home as at its holder's logout (goHome). False: not a
+     * drekki out with someone other than this player.
+     */
+    public static boolean callBack(ServerPlayer p, Entry e) {
+        if (e == null || e.holder == null || p.getUUID().equals(e.holder) || e.where != Where.OUT && e.where != Where.CARRIED) return false;
+        if (!Access.owner(p, e.owner) && (e.lent || !takeOut(p, e))) { Ranch.denied(p, e.owner, Access.Group.TAKE_OUT); return true; }
+        goHome(p.server, e, "called_back");
+        if (!Access.owner(p, e.owner)) Ranch.msg(p, "keep.called", Ranch.label(e.save));
+        return true;
+    }
+
+    /** Take ownership (Owner rights): the drekki becomes the player's in every respect and comes OUT with them (it leaves
+     *  the old owner's hatchery and frees its room; review 3b, finding 10). Not while it breeds, mentors, works, is out
+     *  with someone else (its owner included), or while the taker has another drekki out */
     public static boolean takeOwnership(ServerPlayer p, Entry e) {
         if (e == null || Access.owner(p, e.owner)) return false;
         if (!Access.may(p, e, Access.Group.OWNER)) { Ranch.denied(p, e.owner, Access.Group.OWNER); return false; }
@@ -149,8 +185,24 @@ public final class Keep {
         if (Mentors.mentoring(p.server, e)) { Ranch.msg(p, "checkout.mentoring", name); return false; }
         if (e.where == Where.WORK || e.where == Where.TOMB) { Ranch.msg(p, "own.busy", name); return false; }
         if ((e.where == Where.OUT || e.where == Where.CARRIED) && !p.getUUID().equals(e.holder)) { Ranch.msg(p, "own.out", name, GrantEdits.name(p.server, e.keeper())); return false; }
+        Roster r = Ranch.roster(p.server);
+        boolean withTaker = (e.where == Where.OUT || e.where == Where.CARRIED) && p.getUUID().equals(e.holder);
+        Entry other = r.out(p.getUUID());
+        if (!withTaker && other != null && other != e) { Ranch.msg(p, "own.has_out", name, Ranch.label(other.save)); return false; }
         UUID old = e.owner;
-        Ranch.roster(p.server).setOwner(e, p.getUUID());
+        r.setOwner(e, p.getUUID());
+        if (withTaker) r.hold(e, null, false);
+        else {  /* from its hatchery (or No hatchery) out to the taker, as a check out */
+            DrekkiEntity d = Ranch.live(e.id);
+            if (d != null) {
+                r.snapshot(e, Ranch.save(d));
+                Ranch.poof((ServerLevel) d.level(), d.getX(), d.getY(), d.getZ());
+                d.discard();
+            }
+            r.move(e, Where.OUT, null);
+            r.hold(e, null, false);
+            Follow.bringBack(p);
+        }
         DrekkiEntity d = Ranch.live(e.id);
         if (d != null) { d.bind(p.getUUID(), e.id, d.home()); bindDeal(p.server, d, e); Ranch.touch(d); }
         Ranch.msg(p, "own.done", name);

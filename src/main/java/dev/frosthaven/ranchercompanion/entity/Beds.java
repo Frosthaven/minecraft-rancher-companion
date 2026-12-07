@@ -13,7 +13,7 @@ import net.minecraft.world.phys.AABB;
  * Straw Bedding for the night (spec, Wandering): each drekki claims a free bedding block and lies down on that block,
  * not beside it. A drekki going home and a drekki on a trail both slept next to the bedding, a block short where their
  * path ended, and two picked the same block (Shane, 2026-11-27). A claim holds while its drekki is live near it; a
- * block another drekki stands or sleeps on is taken too. They spread out: a block with no taken neighbour first.
+ * block another drekki stands or sleeps on is taken too. They spread out: a block with no taken neighbor first.
  */
 public final class Beds {
     private Beds() {}
@@ -35,7 +35,7 @@ public final class Beds {
         List<BlockPos> free = new ArrayList<>();
         for (BlockPos b : beds) if (!not.contains(b) && !taken(d, b)) free.add(b);
         if (free.isEmpty()) return null;
-        /* spread out (Shane, 2026-11-27): of the free blocks, those with the fewest taken neighbours, one at random */
+        /* spread out (Shane, 2026-11-27): of the free blocks, those with the fewest taken neighbors, one at random */
         int fewest = Integer.MAX_VALUE;
         List<BlockPos> best = new ArrayList<>();
         for (BlockPos f : free) {

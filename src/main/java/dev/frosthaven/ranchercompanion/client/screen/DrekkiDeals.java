@@ -22,8 +22,6 @@ final class DrekkiDeals {
     /** the button's place in the info well's foot (DrekkiScreen.moveX(-2)) and its size */
     static final int X = 149, Y = 106, S = 14;
     private static final ResourceLocation SPR = ResourceLocation.fromNamespaceAndPath(dev.frosthaven.ranchercompanion.RancherCompanion.ID, "textures/gui/drekki_sprites.png");
-    /** a key, 9 x 6 (Take ownership) */
-    private static final String[] KEY = {".XX......", "X..XXXXXX", "X..X..X.X", ".XX......", ".........", "........."};
 
     private final DrekkiScreen screen;
     NameDialog lending;
@@ -36,8 +34,12 @@ final class DrekkiDeals {
 
     /** Lend shows to its owner on one at home or out with them, not a ghost, not at work */
     static boolean lendShown(DrekkiEntity d) { return owns(d) && !held(d) && !d.ghost() && d.job() == 0; }
-    /** Take ownership shows to a player with Owner rights (the client's held grants) */
-    static boolean takeShown(DrekkiEntity d) { return !owns(d) && !d.ghost() && Access.may(me(), d, Access.Group.OWNER); }
+    /** Take ownership shows to a player with Owner rights (the server's answer when the screen opened) */
+    static boolean takeShown(DrekkiEntity d) {
+        if (owns(d) || d.ghost()) return false;
+        int g = me().containerMenu instanceof dev.frosthaven.ranchercompanion.entity.DrekkiMenu m && m.drekki == d ? m.viewerGroups : -1;
+        return g >= 0 ? (g & Access.Group.OWNER.bit) != 0 : Access.may(me(), d, Access.Group.OWNER);  /* the server's answer (a tier too), else the held grants */
+    }
 
     /** the label under the name, or null */
     static Component label(DrekkiEntity d) {
@@ -56,7 +58,7 @@ final class DrekkiDeals {
         boolean over = Art.in(rx, ry, X, Y, S, S);
         g.blit(SPR, X, Y, (over ? 2 : 0) * S, 40, S, S);
         if (lend) Art.people(g, X + 3, Y + 4, over ? Art.GLOW : Art.THREAD);
-        else for (int r = 0; r < KEY.length; r++) for (int c = 0; c < 9; c++) if (KEY[r].charAt(c) == 'X') g.fill(X + 3 + c, Y + 5 + r, X + 4 + c, Y + 6 + r, over ? Art.GLOW : Art.THREAD);
+        else Art.key(g, X + 3, Y + 5, over ? Art.GLOW : Art.THREAD);
         if (over) {
             String k = lend ? "lend" : "take";
             tip = List.of(Component.translatable("screen.rancher_companion.drekki." + k).withStyle(ChatFormatting.WHITE),

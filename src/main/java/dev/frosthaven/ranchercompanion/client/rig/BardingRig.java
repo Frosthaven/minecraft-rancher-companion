@@ -6,7 +6,7 @@ import dev.frosthaven.ranchercompanion.look.Gear;
 /**
  * The design page's barding plates on a stage 2 or 3 rig, one to one: breastplate, neck bands and throat plates, face and
  * brow plates, greaves and sabatons, tail rings. Each plate's box kind is {@link #KIND} plus the tier, so the bake paints
- * it with that material's texture. Every plate has its own whole size and a part-pixel offset from its neighbours, so
+ * it with that material's texture. Every plate has its own whole size and a part-pixel offset from its neighbors, so
  * no two faces share a plane.
  */
 final class BardingRig {

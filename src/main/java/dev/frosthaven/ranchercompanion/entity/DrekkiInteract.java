@@ -83,7 +83,7 @@ public final class DrekkiInteract {
             return InteractionResult.sidedSuccess(d.level().isClientSide);
         }
         /* the drekki screen (its hat slot and your inventory): with an empty hand or any item that does nothing else to a drekki */
-        if (handle && hand == InteractionHand.MAIN_HAND && opensScreen(stack)) {
+        if ((handle || Access.may(player, d, Access.Group.OWNER)) && hand == InteractionHand.MAIN_HAND && opensScreen(stack)) {  /* Owner rights alone: Take ownership */
             if (player instanceof net.minecraft.server.level.ServerPlayer sp) openScreen(sp, d, false);
             return InteractionResult.sidedSuccess(d.level().isClientSide);
         }
@@ -110,8 +110,11 @@ public final class DrekkiInteract {
 
     /** the drekki screen for its owner; traits: open on the Traits tab (the chat offer) */
     public static void openScreen(net.minecraft.server.level.ServerPlayer sp, DrekkiEntity d, boolean traits) {
+        if (Ranch.TEST_SCREENS.contains(sp.getUUID())) { sp.containerMenu = new DrekkiMenu(1, sp.getInventory(), d, traits); return; }
         sp.openMenu(new net.minecraft.world.SimpleMenuProvider((id, inv, p) -> new DrekkiMenu(id, inv, d, traits),
-            d.hasCustomName() ? d.getCustomName() : Component.literal(d.lineage().name())), buf -> { buf.writeVarInt(d.getId()); buf.writeBoolean(traits); });
+            d.hasCustomName() ? d.getCustomName() : Component.literal(d.lineage().name())), buf -> { buf.writeVarInt(d.getId()); buf.writeBoolean(traits);
+                var e = d.drekkiId() == null ? null : Ranch.roster(sp.server).get(d.drekkiId());
+                buf.writeVarInt(e == null ? 0 : dev.frosthaven.ranchercompanion.ranch.GrantEdits.groupsOn(sp, e)); });
     }
 
     /** items with their own use on a drekki keep it: carriers, name tags, leads, spawn eggs, Create's train schedule (handed
@@ -141,7 +144,7 @@ public final class DrekkiInteract {
             ev.setCanceled(true);
             return;
         }
-        if (!Access.may(p, d, Access.Group.HANDLE)) return;  /* its screen at work: Handle */
+        if (!Access.may(p, d, Access.Group.HANDLE) && !Access.may(p, d, Access.Group.OWNER)) return;  /* its screen at work: Handle (Owner rights: Take ownership) */
         if (ev.getHand() == InteractionHand.MAIN_HAND && p instanceof net.minecraft.server.level.ServerPlayer sp) openScreen(sp, d, false);
         ev.setCancellationResult(ev.getHand() == InteractionHand.MAIN_HAND ? InteractionResult.sidedSuccess(ev.getLevel().isClientSide) : InteractionResult.PASS);
         ev.setCanceled(true);

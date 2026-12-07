@@ -35,6 +35,8 @@ public final class DrekkiMenu extends AbstractContainerMenu {
     public final boolean saddled;
     /** opened from the chat offer: the screen starts on its Traits tab */
     public final boolean traitsTab;
+    /** client: the viewer's groups on this drekki as the server sent them when it opened (Access.Group bits; -1 unknown) */
+    public int viewerGroups = -1;
     private final SimpleContainer hat = new SimpleContainer(1), barding = new SimpleContainer(1), accessory = new SimpleContainer(1), saddle = new SimpleContainer(1);
 
     public DrekkiMenu(int id, Inventory inv, DrekkiEntity d) { this(id, inv, d, false); }
@@ -62,25 +64,25 @@ public final class DrekkiMenu extends AbstractContainerMenu {
         }
         addSlot(new Slot(hat, 0, HAT_X, HAT_Y) {
             @Override public boolean mayPlace(ItemStack s) { return !locked() && DrekkiItems.hatIndex(s) > 0; }
-            @Override public boolean mayPickup(Player p) { return !locked(); }
+            @Override public boolean mayPickup(Player p) { return !gearLocked(p); }
             @Override public int getMaxStackSize() { return 1; }
         });
         if (gear) {
             addSlot(new Slot(barding, 0, HAT_X, BARDING_Y) {
                 @Override public boolean mayPlace(ItemStack s) { return !locked() && fitsBarding(d, s); }
-                @Override public boolean mayPickup(Player p) { return !locked() && !dev.frosthaven.ranchercompanion.item.BardingEnchants.bound(getItem(), p); }
+                @Override public boolean mayPickup(Player p) { return !gearLocked(p) && !issued(getItem()) && !dev.frosthaven.ranchercompanion.item.BardingEnchants.bound(getItem(), p); }
                 @Override public int getMaxStackSize() { return 1; }
             });
             addSlot(new Slot(accessory, 0, HAT_X, ACCESSORY_Y) {
                 @Override public boolean mayPlace(ItemStack s) { return !locked() && fitsAccessory(d, s); }
                 /* a guest with Handle puts a bag on, and takes one off only while it is empty: what is in it is the owner's */
-                @Override public boolean mayPickup(Player p) { return !locked() && (Access.owner(p, d.owner()) || bagEmpty(d)); }
+                @Override public boolean mayPickup(Player p) { return !gearLocked(p) && !issued(getItem()) && (Access.owner(p, d.owner()) || bagEmpty(d)); }
                 @Override public int getMaxStackSize() { return 1; }
             });
         }
         if (saddled) addSlot(new Slot(saddle, 0, HAT_X, SADDLE_Y) {
             @Override public boolean mayPlace(ItemStack s) { return !locked() && s.is(net.minecraft.world.item.Items.SADDLE); }
-            @Override public boolean mayPickup(Player p) { return !locked(); }
+            @Override public boolean mayPickup(Player p) { return !gearLocked(p); }
             @Override public int getMaxStackSize() { return 1; }
         });
         for (int r = 0; r < 3; r++) for (int c = 0; c < 9; c++) addSlot(new Slot(inv, c + r * 9 + 9, INV_X + c * 18, INV_Y + r * 18));
@@ -109,6 +111,33 @@ public final class DrekkiMenu extends AbstractContainerMenu {
     /** a ghost's screen is read-only (spec, Ghost drekki): no gear on or off, no stance */
     public boolean locked() { return drekki != null && drekki.ghost(); }
 
+    /**
+     * No gear comes off for this player: a ghost; a viewer with Owner rights but not Handle (the screen opens for Take
+     * ownership); a borrower (a Lend needs no trust: they ride, feed, pet and command it, the gear stays on; review 3b,
+     * finding 5)
+     */
+    public boolean gearLocked(Player p) {
+        if (locked()) return true;
+        if (drekki == null || Access.owner(p, drekki.owner())) return false;
+        if (drekki.lent() && p.getUUID().equals(drekki.keeper())) return true;
+        return !Access.may(p, drekki, Access.Group.HANDLE);
+    }
+
+    /** colony-issued gear (a Drekki Stable's): never picked up from the slot; a shift-click sends it back to its hut */
+    public static boolean issued(ItemStack s) { return !s.isEmpty() && s.has(dev.frosthaven.ranchercompanion.item.DrekkiData.COLONY_ISSUED.get()); }
+
+    @Override
+    public void clicked(int slotId, int button, net.minecraft.world.inventory.ClickType type, Player player) {
+        if (gear && (slotId == 1 || slotId == 2) && type == net.minecraft.world.inventory.ClickType.QUICK_MOVE && issued(slots.get(slotId).getItem())
+            && !gearLocked(player) && player instanceof net.minecraft.server.level.ServerPlayer sp) {
+            ItemStack g = slots.get(slotId).getItem().copy();
+            slots.get(slotId).set(ItemStack.EMPTY);  /* off the drekki first: the hut's opt-out sees it no longer worn */
+            if (!dev.frosthaven.ranchercompanion.ranch.Stables.issuedBack.test(sp.server, g)) sp.getInventory().placeItemBackInInventory(g);  /* its stable is gone: plain gear */
+            return;
+        }
+        super.clicked(slotId, button, type, player);
+    }
+
     @Override
     public ItemStack quickMoveStack(Player player, int index) {
         Slot slot = slots.get(index);
@@ -116,6 +145,8 @@ public final class DrekkiMenu extends AbstractContainerMenu {
         ItemStack s = slot.getItem(), copy = s.copy();
         int inv = invStart();
         if (locked()) return ItemStack.EMPTY;
+        if (index < inv && !slot.mayPickup(player)) return ItemStack.EMPTY;
+        if (index >= inv && gearLocked(player)) return ItemStack.EMPTY;
         if (index < inv) { if (!moveItemStackTo(s, inv, slots.size(), true)) return ItemStack.EMPTY; }
         else if (DrekkiItems.hatIndex(s) > 0 && !slots.get(0).hasItem()) { if (!moveItemStackTo(s, 0, 1, false)) return ItemStack.EMPTY; }
         else if (gear && fitsBarding(drekki, s) && !slots.get(1).hasItem()) { if (!moveItemStackTo(s, 1, 2, false)) return ItemStack.EMPTY; }
@@ -181,6 +212,7 @@ public final class DrekkiMenu extends AbstractContainerMenu {
     /** 12 blocks: the chat offer opens it from as far as the 10 it learns in */
     @Override
     public boolean stillValid(Player player) {
-        return drekki != null && drekki.isAlive() && !drekki.isRemoved() && player.distanceToSqr(drekki) <= 144 && Access.may(player, drekki, Access.Group.HANDLE);
+        return drekki != null && drekki.isAlive() && !drekki.isRemoved() && player.distanceToSqr(drekki) <= 144
+            && (Access.may(player, drekki, Access.Group.HANDLE) || Access.may(player, drekki, Access.Group.OWNER));  /* Owner rights alone: Take ownership */
     }
 }

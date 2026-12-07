@@ -212,7 +212,7 @@ final class ColonyGuards {
             for (BlockPos p : all) if (p.distSqr(hut) <= (double) range * range && l.isPositionEntityTicking(p)) return p;
         }
         /* open ground only inside the colony's claimed land: the patrol range reaches past the border, and a guard out
-           there walked into a neighbour's base (Pom Pom, 2026-11-28) */
+           there walked into a neighbor's base (Pom Pom, 2026-11-28) */
         for (int i = 0; i < 24; i++) {
             int x = hut.getX() + d.getRandom().nextInt(range * 2 + 1) - range, z = hut.getZ() + d.getRandom().nextInt(range * 2 + 1) - range;
             BlockPos p = new BlockPos(x, 0, z);

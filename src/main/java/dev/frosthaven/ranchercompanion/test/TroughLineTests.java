@@ -33,7 +33,7 @@ public final class TroughLineTests {
 
     private static GlobalPos at(GameTestHelper t, BlockPos abs) { return GlobalPos.of(t.getLevel().dimension(), abs); }
 
-    /** a trough facing north placed by p at row + dx, joined toward its neighbours as getStateForPlacement joins, placed
+    /** a trough facing north placed by p at row + dx, joined toward its neighbors as getStateForPlacement joins, placed
      *  against the block at against (null: none) */
     private static TroughBlockEntity place(GameTestHelper t, ServerPlayer p, int dx, ItemStack item, Integer against) {
         BlockPos abs = t.absolutePos(ROW.offset(dx, 0, 0));

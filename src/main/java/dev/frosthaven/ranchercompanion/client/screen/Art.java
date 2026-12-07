@@ -107,6 +107,13 @@ public final class Art {
             }
     }
 
+    /** a key, 9 x 4 (Take ownership) */
+    private static final String[] KEY = {".XX......", "X..XXXXXX", "X..X..X.X", ".XX......"};
+
+    static void key(GuiGraphics g, int x, int y, int color) {
+        for (int r = 0; r < KEY.length; r++) for (int c = 0; c < 9; c++) if (KEY[r].charAt(c) == 'X') g.fill(x + c, y + r, x + c + 1, y + r + 1, color);
+    }
+
     /** an "i" glyph, 8 x 8 (a roster row's info) */
     private static final String[] INFO = {"...XX...", "...XX...", "........", "..XXX...", "...XX...", "...XX...", "...XX...", "..XXXX.."};
 

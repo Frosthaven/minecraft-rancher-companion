@@ -136,7 +136,11 @@ public final class Ranch {
      *  hatchery (spec, Permissions: they see its screen; each action asks for its own group) */
     static HatcheryBlockEntity hatchery(ServerPlayer p, BlockPos pos) {
         if (!(p.level().getBlockEntity(pos) instanceof HatcheryBlockEntity be)) return null;
-        if (be.owner() == null) be.claim(p.getUUID());  /* a hatchery placed before 0.3.0 has no owner: the first user claims it */
+        if (be.owner() == null) {
+            /* a builder's hatchery in a Drekki Stable before the stable settled: the stable claims it, nobody else */
+            if (Stables.inStable.test(p.level(), pos)) { msg(p, "stable.not_settled"); return null; }
+            be.claim(p.getUUID());  /* a hatchery placed before 0.3.0 has no owner: the first user claims it */
+        }
         if (!mayView(p, be)) {
             msg(p, "hatchery.not_yours", GrantEdits.name(p.server, be.owner()));
             return null;
@@ -199,26 +203,33 @@ public final class Ranch {
         if (p.containerMenu instanceof dev.frosthaven.ranchercompanion.block.HatcheryMenu m && m.pos.equals(be.getBlockPos())) PacketDistributor.sendToPlayer(p, v);
         else dev.frosthaven.ranchercompanion.block.HatcheryMenu.open(p, be.getBlockPos(), v);
         Sites.sendList(p, be);
-        GrantEdits.modes(p, be);
+        GrantEdits.modes(p, be, v.rows());
     }
+
+    /** GameTests: mock players whose screens open as the server keeps them (their connection takes no payloads): the
+     *  menu is put on the player after the same checks, with no packet */
+    public static final java.util.Set<UUID> TEST_SCREENS = java.util.concurrent.ConcurrentHashMap.newKeySet();
 
     /** a click on the hatchery (or on a drekki that lives there): the screen opens fresh */
     public static void openHatchery(ServerPlayer p, BlockPos pos) {
         HatcheryBlockEntity be = hatchery(p, pos);
+        if (be != null && TEST_SCREENS.contains(p.getUUID())) { p.containerMenu = new dev.frosthaven.ranchercompanion.block.HatcheryMenu(1, p.getInventory(), pos, null); return; }
         if (be == null || !takes(p, HatcheryView.TYPE)) return;
         if (Access.owner(p, be.owner())) GrantEdits.prune(p);  /* players left with nothing ticked leave the list */
-        dev.frosthaven.ranchercompanion.block.HatcheryMenu.open(p, pos, HatcheryView.of(p, be));
+        HatcheryView v = HatcheryView.of(p, be);
+        dev.frosthaven.ranchercompanion.block.HatcheryMenu.open(p, pos, v);
         Sites.sendList(p, be);
-        GrantEdits.modes(p, be);
+        GrantEdits.modes(p, be, v.rows());
     }
 
     /** a change made without the player's click (a breeding laid its egg): refresh their screen when it shows this hatchery */
     public static void refreshFor(ServerPlayer p, BlockPos pos) {
         if (p.containerMenu instanceof dev.frosthaven.ranchercompanion.block.HatcheryMenu m && m.pos.equals(pos)
             && p.level().getBlockEntity(pos) instanceof HatcheryBlockEntity be && takes(p, HatcheryView.TYPE)) {
-            PacketDistributor.sendToPlayer(p, HatcheryView.of(p, be));
+            HatcheryView v = HatcheryView.of(p, be);
+            PacketDistributor.sendToPlayer(p, v);
             Sites.sendList(p, be);
-            GrantEdits.modes(p, be);
+            GrantEdits.modes(p, be, v.rows());
         }
     }
 

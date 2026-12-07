@@ -34,13 +34,13 @@ public final class GrantEdits {
             case GrantEdit.GROUPS -> { g.groups(owner, e.player(), e.value()); sync(p.server, e.player()); }
             case GrantEdit.MODE -> {
                 if (!AccessModes.set(p.serverLevel(), e.pos(), owner, e.value())) Ranch.say(p, "access.mode_unavailable");
-                modes(p, be);
+                modes(p, be, dev.frosthaven.ranchercompanion.net.HatcheryView.of(p, be).rows());
                 Keep.recheck(p.server);
                 return;
             }
             case GrantEdit.TIER -> {
                 AccessModes.setTier(p.server, here, e.value() >> 8, e.value() & 255);
-                modes(p, be);
+                modes(p, be, dev.frosthaven.ranchercompanion.net.HatcheryView.of(p, be).rows());
                 Keep.recheck(p.server);
                 return;
             }
@@ -93,7 +93,7 @@ public final class GrantEdits {
     }
 
     /** the hatchery's permission mode to a viewer of its screen whose game takes it */
-    public static void modes(ServerPlayer p, HatcheryBlockEntity be) {
+    public static void modes(ServerPlayer p, HatcheryBlockEntity be, java.util.List<dev.frosthaven.ranchercompanion.net.HatcheryView.Row> shown) {
         if (!Ranch.takes(p, dev.frosthaven.ranchercompanion.net.HatcheryModes.TYPE)) return;
         GlobalPos at = Roster.at(p.level(), be.getBlockPos());
         int mode = AccessModes.mode(p.server, at);
@@ -101,7 +101,29 @@ public final class GrantEdits {
         int offered = owner ? AccessModes.offered(p.serverLevel(), be.getBlockPos(), be.owner() != null ? be.owner() : p.getUUID()) | 1 << mode : 1 << mode;
         PacketDistributor.sendToPlayer(p, new dev.frosthaven.ranchercompanion.net.HatcheryModes(be.getBlockPos(), mode, AccessModes.fixed(p.server, at), offered,
             be.owner() == null ? Access.Group.ALL_BITS : Access.groups(p, be.owner(), at), AccessModes.tiers(Hatcheries.get(p.server).get(at), mode),
-            !owner && member(p, at)));
+            !owner && member(p, at), extras(p, shown)));
+    }
+
+    /** each shown row's note, owner flag and the viewer's groups on its drekki */
+    static java.util.List<dev.frosthaven.ranchercompanion.net.HatcheryModes.Extra> extras(ServerPlayer p, java.util.List<dev.frosthaven.ranchercompanion.net.HatcheryView.Row> shown) {
+        java.util.List<dev.frosthaven.ranchercompanion.net.HatcheryModes.Extra> out = new java.util.ArrayList<>();
+        Roster r = Ranch.roster(p.server);
+        for (var row : shown) {
+            Roster.Entry e = r.get(row.id());
+            if (e == null) continue;
+            boolean away = e.holder != null && !p.getUUID().equals(e.holder) && (e.where == Roster.Where.OUT || e.where == Roster.Where.CARRIED);
+            int flags = (away ? dev.frosthaven.ranchercompanion.net.HatcheryModes.Extra.AWAY : 0) | (e.lent ? dev.frosthaven.ranchercompanion.net.HatcheryModes.Extra.LENT : 0);
+            out.add(new dev.frosthaven.ranchercompanion.net.HatcheryModes.Extra(row.id(), row.note(), row.mine(), groupsOn(p, e), flags));
+        }
+        return out;
+    }
+
+    /** the viewer's groups on one drekki (Access.Group bits; its owner all of them) */
+    public static int groupsOn(ServerPlayer p, Roster.Entry e) {
+        if (Access.owner(p, e.owner)) return Access.Group.ALL_BITS;
+        int bits = 0;
+        for (Access.Group g : Access.Group.values()) if (Access.may(p, e, g)) bits |= g.bit;
+        return bits;
     }
 
     /** the owner opens their hatchery: players left with nothing ticked leave the list */

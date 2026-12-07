@@ -133,7 +133,13 @@ public class TroughBlock extends BaseEntityBlock {
             if (p instanceof net.minecraft.server.level.ServerPlayer sp) state = TroughLinks.placedInLine(sp, be, state, stack, against);
             state = unjoinStrangers(level, pos, level.getBlockState(pos));
         }
-        if (!level.isClientSide && state.getValue(DIET) != 0) setLineDiet(level, pos, state.getValue(DIET));  /* a line joined to a fed one shares its diet */
+        if (level.isClientSide) return;
+        /* the diet comes from the line it is in now: a bridge that let go of one side (another link, another owner) must not
+           hand that side's diet to the kept one (review 3b, finding 9) */
+        int diet = 0;
+        for (BlockPos q : line(level, pos)) if (!q.equals(pos) && level.getBlockState(q).getBlock() instanceof TroughBlock && (diet = level.getBlockState(q).getValue(DIET)) != 0) break;
+        if (diet != 0) setLineDiet(level, pos, diet);  /* a line joined to a fed one shares its diet */
+        else if (level.getBlockState(pos).getValue(DIET) != 0) level.setBlock(pos, level.getBlockState(pos).setValue(DIET, 0), Block.UPDATE_CLIENTS);
     }
 
     @Override
@@ -162,7 +168,7 @@ public class TroughBlock extends BaseEntityBlock {
         return (x.owner() == null || y.owner() == null || x.owner().equals(y.owner())) && (x.link() == null || y.link() == null || x.link().equals(y.link()));
     }
 
-    /** a trough just placed and claimed lets go of a neighbour of another owner or link, on both sides */
+    /** a trough just placed and claimed lets go of a neighbor of another owner or link, on both sides */
     static BlockState unjoinStrangers(Level level, BlockPos pos, BlockState s) {
         if (!(s.getBlock() instanceof TroughBlock)) return s;
         for (boolean toLeft : new boolean[]{true, false}) {
