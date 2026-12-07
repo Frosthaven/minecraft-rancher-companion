@@ -119,9 +119,9 @@ public final class StableLiveKit {
         for (int i = 0; i < inv.getSlots(); i++) if (inv.getStackInSlot(i).is(Items.CARROT)) inv.extractItem(i, 64, false);
     }
 
-    /** what an upgrade must keep: the drekki at home there, the nest's egg, the fourth trough's 40 seeds, the colour;
+    /** what an upgrade must keep: the drekki at home there, the nest's egg, the fourth trough's 40 seeds, the color;
      *  null when all is there, else what is missing */
-    public static String kept(ServerLevel l, java.util.UUID drekki, int colour) {
+    public static String kept(ServerLevel l, java.util.UUID drekki, int color) {
         StableBuilding b = (StableBuilding) live.stable();
         var at = b.hatcheryAt();
         var e = dev.frosthaven.ranchercompanion.ranch.Ranch.roster(l.getServer()).get(drekki);
@@ -130,8 +130,8 @@ public final class StableLiveKit {
         BlockPos seeds = b.troughs().get(3);
         if (!(l.getBlockEntity(seeds) instanceof TroughBlockEntity t) || t.items().get(0).getCount() != 40)
             return "the seed trough's food changed (" + (l.getBlockEntity(seeds) instanceof TroughBlockEntity t2 ? t2.items().get(0) : "no trough") + ")";
-        if (l.getBlockState(b.hatchery()).getValue(dev.frosthaven.ranchercompanion.block.TroughBlock.COLOR) != colour) return "the hatchery's colour changed";
-        for (BlockPos q : b.troughs()) if (l.getBlockState(q).getValue(dev.frosthaven.ranchercompanion.block.TroughBlock.COLOR) != colour) return "a trough's colour changed";
+        if (l.getBlockState(b.hatchery()).getValue(dev.frosthaven.ranchercompanion.block.TroughBlock.COLOR) != color) return "the hatchery's color changed";
+        for (BlockPos q : b.troughs()) if (l.getBlockState(q).getValue(dev.frosthaven.ranchercompanion.block.TroughBlock.COLOR) != color) return "a trough's color changed";
         return null;
     }
 

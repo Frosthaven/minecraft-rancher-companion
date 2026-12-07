@@ -24,8 +24,8 @@ import org.slf4j.LoggerFactory;
 /**
  * Combat balance measurements (spec, Drekki Stables: Combat balance; report combat-balance.md). Not a gate: each test
  * logs what it measured to the "combat balance" logger and always succeeds. A Mature, Raw diet (bite 4, Pounce 8),
- * Aggressive, with no barding, iron or diamond barding, fights 1 and then 3 unarmoured zombies. Husks stand in for
- * zombies: the same stats (20 health, 2 armour, 3 damage a hit), and they do not burn if the test world's time slips
+ * Aggressive, with no barding, iron or diamond barding, fights 1 and then 3 unarmored zombies. Husks stand in for
+ * zombies: the same stats (20 health, 2 armor, 3 damage a hit), and they do not burn if the test world's time slips
  * to day. No colony is made (fights only), so no claim overlaps another test; MineColonies is only needed for the
  * test namespace (ColonyJobTests.skip). What it cannot measure: MineColonies' own Knights and Rangers (they need a
  * colony, a tower and a citizen; see the report's "To verify in game").
@@ -91,7 +91,7 @@ public final class CombatBalanceTests {
             z.setTarget(d);
             foes.add(z);
         }
-        LOG.info("[{}] start: health {}/{}, armour {}, barding durability {}, at home terrain {}, traits {}, asleep {}",
+        LOG.info("[{}] start: health {}/{}, armor {}, barding durability {}, at home terrain {}, traits {}, asleep {}",
             label, startHealth, d.getMaxHealth(), d.getArmorValue(), bardingMax, Vitals.atHome(d), d.life.traits, d.isSleepingLoop());
 
         int[] tick = {0}, firstHit = {-1}, foeHits = {0};

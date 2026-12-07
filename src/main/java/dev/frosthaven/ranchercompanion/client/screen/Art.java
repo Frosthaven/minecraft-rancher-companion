@@ -132,7 +132,7 @@ public final class Art {
 
     static int smallWidth(Font font, Component t) { return Math.round(font.width(t) * 0.75f); }
 
-    /** a check box, 9 x 9: a sunk square, its tick in green when on (grey when it does nothing now) */
+    /** a check box, 9 x 9: a sunk square, its tick in green when on (gray when it does nothing now) */
     private static final String[] TICK = {"......X", ".....XX", "X...XX.", "XX.XX..", ".XXX...", "..X...."};
 
     static void checkbox(GuiGraphics g, int x, int y, boolean on, boolean hover, boolean live) {

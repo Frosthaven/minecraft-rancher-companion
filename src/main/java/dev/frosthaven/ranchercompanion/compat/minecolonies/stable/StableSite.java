@@ -14,7 +14,7 @@ import net.minecraft.server.level.ServerLevel;
 /**
  * The stable's hatchery and troughs kept in line with the building (spec, Part 2). After a build or upgrade the tags
  * say where they stand; the hatchery and troughs belong to the colony's owner, the hatchery's permission mode is fixed
- * to its colony, each trough links to it, and the colour is applied. Drekki the building last saw checked in there that
+ * to its colony, each trough links to it, and the color is applied. Drekki the building last saw checked in there that
  * a broken hatchery sent to No hatchery come back (the placement rule keeps the hatchery, so this is only a net).
  */
 final class StableSite {
@@ -43,7 +43,7 @@ final class StableSite {
             b.troughs.sort(java.util.Comparator.comparingInt((BlockPos q) -> q.getX()).thenComparingInt(BlockPos::getZ));
         }
         claim(b, true);
-        StableColour.apply(b);
+        StableColor.apply(b);
         b.markDirty();
         StableCompat.LOG.info("[drekki stable] {} level {}: hatchery {}, {} troughs", b.getColony().getName(), b.getBuildingLevel(),
             b.hatchery == null ? "none" : b.hatchery.toShortString(), b.troughs.size());

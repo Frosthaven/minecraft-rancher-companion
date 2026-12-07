@@ -2338,7 +2338,7 @@ Where the decision above was silent, the build chose the simplest rule:
 ### Additions and resolved details (2026-12-06, after the first decisions)
 
 Shane's later requests:
-- **Colour:** the player picks a colour for a built stable (the hut's Settings tab). It recolours the building's tufted
+- **Color:** the player picks a color for a built stable (the hut's Settings tab). It recolors the building's tufted
   leather, hatchery and trough, and survives upgrades.
 - **Crafters:** the Blacksmith hut can make drekki barding; the Fletcher hut can make satchels and saddlebags.
   (MineColonies' Blacksmith refuses recipes with leather: leather barding goes to the Fletcher.)
@@ -2392,7 +2392,7 @@ place of the player list. FTB Chunks / FTB Teams and MineColonies stay optional:
 - A condition that ends (the colony deleted, the hatchery no longer on its land, the chunk unclaimed or claimed by
   another team, the owner leaving the team) puts the hatchery back to Manual the next time its rules are asked; an
   unloaded colony spot keeps its mode (MineColonies' claim lookup loads chunks).
-- The client greys the hatchery screen by the server's answer in a follow mode (a HatcheryModes packet with the
+- The client grays the hatchery screen by the server's answer in a follow mode (a HatcheryModes packet with the
   viewer's groups there, sent with every hatchery view; optional); the reason reads "Your colony rank does not give
   <group> here" or "Only the claim's FTB team gives <group> here".
 - Claim mods cancel a visitor's clicks: on the server our own answer lets a click on a drekki, hatchery or trough
@@ -2423,7 +2423,7 @@ Where the decision above was silent, the build chose the simplest rule:
   hatched there is the hatcher's; a pairing is one owner's two drekki; a cancelled breeding's tonic goes to the pair's
   owner. Mentor: none is set at a stable ("the rancher raises the drekki"), the mentor settings stay and apply while a
   rancher is hired.
-- **State kept with the building:** the hatchery and trough positions, the colour applied, the drekki checked in, the egg,
+- **State kept with the building:** the hatchery and trough positions, the color applied, the drekki checked in, the egg,
   each trough's food and its last foods (refreshed each colony tick). The placement rule keeps the blocks, so nothing is
   restored in practice; as a net, drekki the building last saw there that a broken hatchery sent to No hatchery come back
   after the next build. The egg and food are not restored (they dropped as items when broken: no duplicates).
@@ -2444,9 +2444,9 @@ Where the decision above was silent, the build chose the simplest rule:
 - **Removal:** broken, picked up, moved or the colony deleted: the hatchery and troughs are broken with drops (the blocks,
   the egg, the food); a builder's deconstruction ends the jobs as it breaks the hatchery. Drekki go to No hatchery;
   colony jobs of drekki based there end the same moment.
-- **Colour:** a Settings tab value (Undyed and the 16 dyes, cycling as MineColonies' settings do); recolours tufted leather
+- **Color:** a Settings tab value (Undyed and the 16 dyes, cycling as MineColonies' settings do); recolors tufted leather
   blocks and slabs, the hatchery and the troughs inside the building's bounds after each build and when changed.
-- **Crafters:** the Blacksmith gets netherite barding only (smithing, as its netherite armour, from level 4): every other
+- **Crafters:** the Blacksmith gets netherite barding only (smithing, as its netherite armor, from level 4): every other
   barding tier's own recipe has leather, which the Blacksmith does not take (MineColonies' rule; a pre-taught recipe
   would bypass it, if Shane wants the metal tiers there). The Fletcher gets leather barding, the satchel and every
   saddlebag (netherite from level 4). A colony-made saddlebag starts empty.
@@ -2481,11 +2481,11 @@ An adversarial review of Part 2 found 16 problems; all are fixed (commits "Revie
   rancher uses a trough or a drekki only standing within 2.5 blocks of it; a target it cannot reach in 30 seconds is
   left for a minute.
 - **Not another player's blocks (findings 5, 14):** a stable claims only an unowned hatchery or trough on its spots, the
-  colony owner's, or one it claimed before; another player's is left alone and the colony owner is told. The colour goes
+  colony owner's, or one it claimed before; another player's is left alone and the colony owner is told. The color goes
   only onto the stable's own hatchery and troughs and the tufted leather its blueprint places.
 - **Smaller fixes:** the server start sends colony drekki home only without MineColonies (1); a click through a claim
   uses our block, never the held item, and dyeing a hatchery or trough is its owner's (8); Follow colony keeps the
-  colony's id and centre (9); trough food changes do not resend the hut's view (10); a stable removed while unloaded
+  colony's id and center (9); trough food changes do not resend the hut's view (10); a stable removed while unloaded
   breaks its blocks when they load (12); an abandoned colony's stable keeps its last real owner (13); the Stable tab lists
   a viewer's own drekki and a count of all, with no owner names (16).
 
@@ -2495,12 +2495,12 @@ An adversarial review of Part 2 found 16 problems; all are fixed (commits "Revie
   pre-taught JSON recipes skip that rule (`AbstractCraftingBuildingModule.checkForWorkerSpecificRecipes` adds them by
   `isValidForBuilding`, level and research only; the view keeps them through `isPreTaughtRecipe`). Blacksmith: stone
   barding (level 1; a recipe template over `minecraft:stone_tool_materials`), iron (2), gold (3), diamond (4), netherite
-  (4, the smithing recipe plus the template's copy recipe, as MineColonies' own netherite armour). Fletcher: wood barding
+  (4, the smithing recipe plus the template's copy recipe, as MineColonies' own netherite armor). Fletcher: wood barding
   (level 1, a template over `minecraft:planks`), leather barding, the satchel and every saddlebag (netherite from 4).
   Stone went to the Blacksmith (no leather worker in the colony makes stone gear; the Blacksmith makes the colony's
-  armour). Every recipe's inputs equal the game's recipe, counted (a GameTest compares them).
+  armor). Every recipe's inputs equal the game's recipe, counted (a GameTest compares them).
 - **Equip (from level 1):** the rancher puts gear only into an EMPTY slot of a drekki at a colony job based at its
-  stable; it never removes or replaces gear (a player's or its own). The ladder follows MineColonies' guard armour by
+  stable; it never removes or replaces gear (a player's or its own). The ladder follows MineColonies' guard armor by
   tower level: guard barding at stable level 1 leather, 2 stone, 3 iron, 4 gold, 5 diamond (never netherite). Couriers:
   a satchel at stage 2; from stage 3 a saddlebag, iron from level 3, gold at 4, diamond at 5. It asks the colony for the
   exact item (warehouse, then the Blacksmith or Fletcher, then the player), fetches it from the hut and walks to the
@@ -2523,5 +2523,5 @@ An adversarial review of Part 2 found 16 problems; all are fixed (commits "Revie
 - **Found in the real game (2026-12-07):** a courier drekki must wear a bag to be hired, so the rancher's bag equip
   only refills a courier whose bag its owner took off. A builder's deconstruction of a stable asks for a hoe (MineColonies
   treats straw bedding as a hoe block). The rancher job had no entry in MineColonies' voice table (its random sound threw
-  on every try): it speaks with the farmer's voices. The colour reads the blueprint of the level built (a builder's
+  on every try): it speaks with the farmer's voices. The color reads the blueprint of the level built (a builder's
   upgrade left the new level's leather undyed before).

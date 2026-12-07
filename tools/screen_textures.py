@@ -141,7 +141,7 @@ def sprites(s):
 
 # ---- the hatchery (spec, Checkout: Roster; Breeding: Pairing): 232 wide; the top part 144 high with two tabs (Roster,
 # Breeding: one sheet each), the player's inventory below it, vanilla's 176 wide, centered (the drekki screen's part, so
-# Dark Mode Everywhere shades its greys alike). HatcheryScreen and HatcheryMenu use the same numbers. ----
+# Dark Mode Everywhere shades its grays alike). HatcheryScreen and HatcheryMenu use the same numbers. ----
 HW, HTOP = 232, 144
 
 

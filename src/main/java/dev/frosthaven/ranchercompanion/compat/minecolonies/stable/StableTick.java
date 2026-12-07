@@ -18,7 +18,7 @@ import net.minecraft.world.item.ItemStack;
 /**
  * Every Drekki Stable the server knows (by its hatchery), and their colony tick (spec, Part 2): the hatchery and troughs
  * kept as the building's, the building's copy of the stable's state refreshed (its drekki, its egg, each trough's food
- * and the foods it last held), a colour changed on the Settings tab applied, and whether its colony is raided.
+ * and the foods it last held), a color changed on the Settings tab applied, and whether its colony is raided.
  */
 public final class StableTick {
     private StableTick() {}
@@ -39,7 +39,7 @@ public final class StableTick {
         if (l == null || b.getBuildingLevel() < 1 || !l.isLoaded(at.pos())) return;
         StableSite.claim(b, false);
         mirror(b, l, at);
-        if (StableColour.chosen(b) != b.appliedColour) StableColour.apply(b);
+        if (StableColor.chosen(b) != b.appliedColor) StableColor.apply(b);
     }
 
     /** the building's copy of the stable's state, for the hut window and as the record an upgrade cannot lose */

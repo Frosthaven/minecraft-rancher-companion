@@ -18,7 +18,7 @@ import net.minecraft.world.entity.player.Player;
  * from the owner's {@link Grants}. Owner-only actions (check out, call back to a hatchery, release, edit permissions)
  * never ask: they use {@link #owner} (the theft rule: no grant moves a drekki out of its owner's hatcheries).
  *
- * <p>The server is the authority. A client asks the same question from its held grants (sent by GrantSync) only to grey
+ * <p>The server is the authority. A client asks the same question from its held grants (sent by GrantSync) only to gray
  * or hide controls.
  */
 public final class Access {
@@ -135,7 +135,7 @@ public final class Access {
         }
         if (!d.isOut() && d.home() != null) return may(p, d.owner(), GlobalPos.of(d.level().dimension(), d.home()), g);
         /* away from home the client does not know its base: only an All my hatcheries grant can be sure to cover it
-           (Part 1 review: any grant with the bit greyed nothing the server then refused) */
+           (Part 1 review: any grant with the bit grayed nothing the server then refused) */
         for (Grant gr : held) if (gr.who.equals(d.owner()) && gr.scope == Grant.ALL && (gr.groups & g.bit) != 0) return true;
         return false;
     }

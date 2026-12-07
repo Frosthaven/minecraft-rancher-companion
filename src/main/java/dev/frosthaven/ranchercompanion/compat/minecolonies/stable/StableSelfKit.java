@@ -150,7 +150,7 @@ public final class StableSelfKit {
         return true;
     }
 
-    /** the Settings tab (the colour) */
+    /** the Settings tab (the color) */
     public static boolean openSettingsTab(BlockPos hut) {
         var v = view(hut);
         var m = v == null ? null : v.getModuleView(StableCompat.SETTINGS);

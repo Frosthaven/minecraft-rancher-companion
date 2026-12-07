@@ -33,7 +33,7 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
 /**
  * The Drekki Stable (spec, Part 2) with MineColonies loaded (namespace rancher_colonies, run with -PcolonyTests): the hut
- * places; levels 1 to 5 built through Structurize's placer keep the hatchery's drekki, egg and trough food; the colour
+ * places; levels 1 to 5 built through Structurize's placer keep the hatchery's drekki, egg and trough food; the color
  * applies and survives an upgrade; the trough filter rules; the colony's ranks at a stable; the raid hold; each removal
  * path; the colony's border.
  */
@@ -106,8 +106,8 @@ public final class StableTests {
         } finally { ColonyTestKit.delete((com.minecolonies.api.colony.IColony) c); }
     }
 
-    @GameTest(template = "field", timeoutTicks = 400, batch = "stable_colour")
-    public static void theColourAppliesAndSurvivesAnUpgrade(GameTestHelper t) {
+    @GameTest(template = "field", timeoutTicks = 400, batch = "stable_color")
+    public static void theColorAppliesAndSurvivesAnUpgrade(GameTestHelper t) {
         if (ColonyJobTests.skip(t)) return;
         ServerLevel l = t.getLevel();
         ServerPlayer p = player(t, "Dyer");
@@ -116,11 +116,11 @@ public final class StableTests {
             Object b = StableTestKit.hut(l, c, t.absolutePos(BUILT_HUT));
             StableTestKit.build(b, 2);  /* level 2: tufted leather on the walls */
             int lime = 6;  /* undyed, white, orange, magenta, light blue, yellow, lime */
-            StableTestKit.colour(b, lime);
+            StableTestKit.color(b, lime);
             StableTestKit.tick(b);
             BlockPos h = StableTestKit.hatchery(b), back = h.offset(0, 2, -1);
             t.assertTrue(l.getBlockState(h).getValue(TroughBlock.COLOR) == lime && l.getBlockState(StableTestKit.troughs(b).get(0)).getValue(TroughBlock.COLOR) == lime,
-                "the hatchery and troughs take the colour");
+                "the hatchery and troughs take the color");
             t.assertTrue(l.getBlockState(back).is(DrekkiBlocks.TUFTED.get(lime).get()), "the tufted leather takes it: " + l.getBlockState(back));
             StableTestKit.build(b, 3);
             t.assertTrue(l.getBlockState(back).is(DrekkiBlocks.TUFTED.get(lime).get()) && l.getBlockState(h).getValue(TroughBlock.COLOR) == lime,

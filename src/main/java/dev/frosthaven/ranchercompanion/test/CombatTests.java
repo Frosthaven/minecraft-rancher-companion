@@ -376,7 +376,7 @@ public final class CombatTests {
     }
 
     /** a drekki shows its effects as swirl particles like a wolf or a player (Shane, 2026-11-26): vanilla's effect particle
-     *  list, which every client draws around the mob, carries the effect's colour once it is applied */
+     *  list, which every client draws around the mob, carries the effect's color once it is applied */
     @GameTest(template = "floor", timeoutTicks = 60)
     public static void effectsShowAsSwirlParticles(GameTestHelper t) {
         ServerPlayer p = LifeTests.player(t);

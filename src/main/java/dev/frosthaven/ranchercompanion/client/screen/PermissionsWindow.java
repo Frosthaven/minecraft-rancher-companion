@@ -105,7 +105,7 @@ final class PermissionsWindow {
         g.pose().popPose();
     }
 
-    /** "Mode" and the mode's box: a click moves to the next offered mode; grey when nothing else is offered or fixed */
+    /** "Mode" and the mode's box: a click moves to the next offered mode; gray when nothing else is offered or fixed */
     private void modeBox(GuiGraphics g, Font font, int mx, int my) {
         g.drawString(font, Component.translatable("screen.rancher_companion.perms.mode"), x + 8, y + MODE_Y + 2, Art.DIM, false);
         boolean live = !fixed() && Integer.bitCount(offered()) > 1;

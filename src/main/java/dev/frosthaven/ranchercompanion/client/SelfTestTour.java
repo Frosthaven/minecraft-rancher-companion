@@ -223,7 +223,7 @@ final class SelfTestTour {
         step("tour_return_home_button", 20, () -> hoverSpot("recall"), () -> SelfTest.ds() != null && SelfTest.ds().spot("recall") != null);
         hold("tour_return_home_button");
         /* the home terrain buff: its astral made the one of where it stands */
-        quiet("cap_tour_home", 1, () -> Caption.show("Home terrain", "On ground that matches its astral, the mood line shows a house in the eye's colour: half cooldowns there."));
+        quiet("cap_tour_home", 1, () -> Caption.show("Home terrain", "On ground that matches its astral, the mood line shows a house in the eye's color: half cooldowns there."));
         step("tour_home_buff", 40, () -> on(() -> {
             DrekkiEntity d = live(child);
             if (d != null) d.setLook(d.stage(), d.line(), d.diet(), dev.frosthaven.ranchercompanion.life.Places.astral(d.level(), d.blockPosition()), d.horn());

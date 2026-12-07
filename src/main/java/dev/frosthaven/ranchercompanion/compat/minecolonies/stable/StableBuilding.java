@@ -22,7 +22,7 @@ import org.jetbrains.annotations.Nullable;
 /**
  * The Drekki Stable (spec, Part 2): a MineColonies building of 5 levels whose blueprint holds a hatchery and four
  * troughs of ours (tags "hatchery" and "trough"). The building keeps the stable's state beside them: where they stand,
- * the colour applied, the drekki checked in there, its egg, each trough's food and the foods each trough last held (the
+ * the color applied, the drekki checked in there, its egg, each trough's food and the foods each trough last held (the
  * rancher's request filter). After every build or upgrade (StableSite.settle) and every colony tick (StableTick) it
  * brings the hatchery and troughs in line; removal (StableRemoval) sends its drekki to No hatchery.
  */
@@ -39,8 +39,8 @@ public class StableBuilding extends AbstractBuilding {
     /** where its hatchery and troughs stand (null and empty before the first build) */
     @Nullable BlockPos hatchery;
     final List<BlockPos> troughs = new ArrayList<>();
-    /** the colour last applied (StableColour index), -1 for none yet */
-    int appliedColour = -1;
+    /** the color last applied (StableColor index), -1 for none yet */
+    int appliedColor = -1;
     /** the real owner the stable's hatchery and troughs were last claimed for (kept when the colony is abandoned) */
     @Nullable UUID claimedFor;
     /** the stable's drekki at colony jobs when last looked (a change sends the Stable tab anew) */
@@ -109,7 +109,7 @@ public class StableBuilding extends AbstractBuilding {
             tr.add(t);
         }
         s.put("Troughs", tr);
-        s.putInt("Colour", appliedColour);
+        s.putInt("Color", appliedColor);
         if (claimedFor != null) s.putUUID("ClaimedFor", claimedFor);
         ListTag ids = new ListTag();
         for (UUID id : drekki) ids.add(NbtUtils.createUUID(id));
@@ -136,7 +136,7 @@ public class StableBuilding extends AbstractBuilding {
                 net.minecraft.core.registries.BuiltInRegistries.ITEM.getOptional(net.minecraft.resources.ResourceLocation.tryParse(i.getAsString())).ifPresent(last::add);
             lastFoods.put(p, last);
         }
-        appliedColour = s.contains("Colour") ? s.getInt("Colour") : -1;
+        appliedColor = s.contains("Color") ? s.getInt("Color") : -1;
         claimedFor = s.hasUUID("ClaimedFor") ? s.getUUID("ClaimedFor") : null;
         for (Tag t : s.getList("Drekki", Tag.TAG_INT_ARRAY)) drekki.add(NbtUtils.loadUUID(t));
         egg = s.contains("Egg") ? ItemStack.parseOptional(reg, s.getCompound("Egg")) : ItemStack.EMPTY;

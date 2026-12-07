@@ -373,7 +373,7 @@ public final class CourierWork {
            minute without getting there, sleep by the warehouse instead */
         if (d.isSleepingLoop()) return;
         double dx = bed.getX() + 0.5 - d.getX(), dz = bed.getZ() + 0.5 - d.getZ();
-        if (dx * dx + dz * dz < 2.5 * 2.5 && Math.abs(bed.getY() - d.getY()) < 1.5) {  /* as Beds.approach: a Mature stops short of a bed centre */
+        if (dx * dx + dz * dz < 2.5 * 2.5 && Math.abs(bed.getY() - d.getY()) < 1.5) {  /* as Beds.approach: a Mature stops short of a bed center */
             d.getNavigation().stop();
             d.moveTo(bed.getX() + 0.5, bed.getY(), bed.getZ() + 0.5, d.getYRot(), d.getXRot());
             d.setSleepingLoop(true);

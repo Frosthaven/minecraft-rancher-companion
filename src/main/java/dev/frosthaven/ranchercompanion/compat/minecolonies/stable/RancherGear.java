@@ -19,7 +19,7 @@ import net.minecraft.world.item.ItemStack;
  * and couriers, and from level 3 worn barding is repaired with its tier's own material.
  *
  * <p>Equip: only a drekki at a colony job based at this stable, only an EMPTY slot (gear a player put on is never taken
- * off or replaced). Guards get barding by the stable's level, as colony guards get armour by their tower's (MineColonies'
+ * off or replaced). Guards get barding by the stable's level, as colony guards get armor by their tower's (MineColonies'
  * GuardConstants: leather at 1, gold and chain at 2 and 3, iron at 3 and 4, diamond at 4 and 5): level 1 leather, 2
  * stone, 3 iron, 4 gold, 5 diamond (never netherite, which costs a template). Couriers get a bag: a satchel at stage 2;
  * from stage 3 a saddlebag, iron from level 3, gold at 4, diamond at 5.

@@ -24,7 +24,7 @@ import net.minecraft.server.level.ServerPlayer;
  * The Drekki Stable in the real game (with -Drancher_companion.selftest.stable=true and MineColonies in run/mods; spec,
  * Part 2): a colony 80 blocks east, the stable built level by level from our blueprint pack (Structurize's placer, the
  * placement rules a builder goes through), each level's outside and inside, the hut window's tabs (ours and Settings),
- * two colours, the rancher filling a trough, a hire refused for a drekki of a plain hatchery, then the same drekki
+ * two colors, the rancher filling a trough, a hire refused for a drekki of a plain hatchery, then the same drekki
  * checked in at the stable and hired as a guard. Screenshots: run/screenshots/selftest_NN_stable_*.png.
  */
 final class SelfTestStable {
@@ -74,8 +74,8 @@ final class SelfTestStable {
             hold("stable_level" + lv + "_exterior");
             step("stable_level" + lv + "_interior", 30, () -> { Caption.hide(); look(h.offset(2, 0, 3), 1.6, h, 0.5); }, () -> true);
         }
-        /* the hut's window: MineColonies' main page, our Stable tab, the Settings tab with the colour */
-        quiet("cap_stable_window", 1, () -> Caption.show("The hut's window", "MineColonies' own window: the rancher's slot, our Stable tab and the Settings tab with the colour."));
+        /* the hut's window: MineColonies' main page, our Stable tab, the Settings tab with the color */
+        quiet("cap_stable_window", 1, () -> Caption.show("The hut's window", "MineColonies' own window: the rancher's slot, our Stable tab and the Settings tab with the color."));
         quiet("stable_walk_hut", 30, () -> look(hut.offset(2, 0, 2), 1.6, hut, 0.5));
         step("stable_window_main", 40, () -> useOn(hut, Direction.UP), StableSelfKit::anyWindow);
         hold("stable_window_main");
@@ -83,13 +83,13 @@ final class SelfTestStable {
         hold("stable_window_tab");
         step("stable_window_settings", 30, () -> StableSelfKit.openSettingsTab(hut), StableSelfKit::settingsShown);
         hold("stable_window_settings");
-        /* two colours, set on the Settings tab's value (the server's copy), shown from outside */
-        for (int[] colour : new int[][]{{15, 0}, {12, 1}}) {  /* red, blue (0 undyed, then the dyes in the game's order) */
-            String name = colour[1] == 0 ? "red" : "blue";
-            quiet("stable_colour_" + name + "_set", 40, () -> { close(); on(() -> { StableTestKit.colour(stable, colour[0]); StableTestKit.tick(stable); return null; }); });
-            step("stable_colour_" + name, 30, () -> { Caption.hide(); look(h.offset(-9, 6, 16), 0, h.offset(0, 1, 3), 0); },
-                () -> mc().level.getBlockState(h).getValue(dev.frosthaven.ranchercompanion.block.TroughBlock.COLOR) == colour[0]);
-            hold("stable_colour_" + name);
+        /* two colors, set on the Settings tab's value (the server's copy), shown from outside */
+        for (int[] color : new int[][]{{15, 0}, {12, 1}}) {  /* red, blue (0 undyed, then the dyes in the game's order) */
+            String name = color[1] == 0 ? "red" : "blue";
+            quiet("stable_color_" + name + "_set", 40, () -> { close(); on(() -> { StableTestKit.color(stable, color[0]); StableTestKit.tick(stable); return null; }); });
+            step("stable_color_" + name, 30, () -> { Caption.hide(); look(h.offset(-9, 6, 16), 0, h.offset(0, 1, 3), 0); },
+                () -> mc().level.getBlockState(h).getValue(dev.frosthaven.ranchercompanion.block.TroughBlock.COLOR) == color[0]);
+            hold("stable_color_" + name);
         }
         /* a hire refused: the player's drekki lives at a plain hatchery, not at a stable of this colony */
         quiet("cap_stable_refused", 1, () -> Caption.show("Hiring", "Only a drekki whose home is a Drekki Stable of the colony takes a colony job."));

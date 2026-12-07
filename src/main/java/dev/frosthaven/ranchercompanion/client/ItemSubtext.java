@@ -8,7 +8,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.ItemStack;
 import net.neoforged.neoforge.event.entity.player.ItemTooltipEvent;
 
-/** The grey kind line under a drekki item's name: "Drekki Hat", "Drekki Barding", "Drekki Carrier", "Drekki Tonic", "Drekki Egg". */
+/** The gray kind line under a drekki item's name: "Drekki Hat", "Drekki Barding", "Drekki Carrier", "Drekki Tonic", "Drekki Egg". */
 public final class ItemSubtext {
     private ItemSubtext() {}
 

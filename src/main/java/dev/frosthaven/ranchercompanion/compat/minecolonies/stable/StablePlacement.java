@@ -20,19 +20,19 @@ import org.jetbrains.annotations.Nullable;
 /**
  * How a builder places our hatchery, troughs and tufted leather (spec, Part 2; Structurize compares full block states,
  * and a different state broke the block and loaded the blueprint's block entity data onto the new one: a hatchery's
- * drekki and egg would be lost on every upgrade, and the colour undone). A hatchery or trough already there is never
- * replaced, whatever its facing, colour, diet or line; tufted leather matches by its family and shape, whatever its
- * colour. Only inside a Drekki Stable's bounds. A new one is placed from the blueprint's state with none of the blueprint's block entity data. Removing one
+ * drekki and egg would be lost on every upgrade, and the color undone). A hatchery or trough already there is never
+ * replaced, whatever its facing, color, diet or line; tufted leather matches by its family and shape, whatever its
+ * color. Only inside a Drekki Stable's bounds. A new one is placed from the blueprint's state with none of the blueprint's block entity data. Removing one
  * (a deconstruction) first ends the colony jobs of the hatchery's drekki (StableRemoval).
  */
 public final class StablePlacement implements IPlacementHandler {
     static void register() { PlacementHandlers.add(new StablePlacement()); }
 
-    static boolean ours(Block b) { return b instanceof HatcheryBlock || b instanceof TroughBlock || StableColour.tufted(b) >= 0; }
+    static boolean ours(Block b) { return b instanceof HatcheryBlock || b instanceof TroughBlock || StableColor.tufted(b) >= 0; }
 
     /** a state as the stable compares it: undyed, and a trough without its diet and line */
     static BlockState plain(BlockState s) {
-        BlockState p = StableColour.recoloured(s, 0);
+        BlockState p = StableColor.recolored(s, 0);
         if (p.getBlock() instanceof TroughBlock) p = p.setValue(TroughBlock.DIET, 0).setValue(TroughBlock.LEFT, false).setValue(TroughBlock.RIGHT, false);
         return p;
     }

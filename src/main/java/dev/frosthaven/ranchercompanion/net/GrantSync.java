@@ -11,7 +11,7 @@ import net.minecraft.resources.ResourceLocation;
 
 /**
  * A player's grants (server to client; spec, Permissions: Part 1): given, the players on their own list (the
- * permissions window); held, what other owners granted them (Access asks these to grey controls). Sent at login and
+ * permissions window); held, what other owners granted them (Access asks these to gray controls). Sent at login and
  * after every change to either side. Optional: only to a game that has it.
  */
 public record GrantSync(List<Grant> given, List<Grant> held) implements CustomPacketPayload {

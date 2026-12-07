@@ -189,7 +189,7 @@ final class SelfTestSites {
             hold("sites_name_codes");
             quiet("sites_name_codes_close", 10, () -> { hs().press("format_help"); away(); });
         }
-        quiet("cap_sites_named", 1, () -> Caption.show("Formatted names", "Colour and style codes show in the roster and the picker."));
+        quiet("cap_sites_named", 1, () -> Caption.show("Formatted names", "Color and style codes show in the roster and the picker."));
         stepUntil("sites_named", 20, 5, () -> hs().enter(), () -> {
             if (hs().naming() || rowOf("Biscuit") < 0) return false;
             Component n = hs().view().rows().get(rowOf("Biscuit")).name();

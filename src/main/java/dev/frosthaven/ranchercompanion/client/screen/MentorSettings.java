@@ -14,7 +14,7 @@ import net.minecraft.network.chat.Component;
  * The mentor panel's settings (its gear; Shane, 2026-11-29), over the hatchery screen: "Automatically raise:" and a check
  * box for each group the hatchery's mentor may raise: drekki at the hatchery, and drekki employed by Create or by
  * MineColonies (each only with that mod loaded). Any, all or none; each click goes to the server at once. The settings
- * stay on the hatchery with no mentor, and raise nobody until one is set again: then the ticks are grey (Shane, 2026-11-29). Done, Escape or a click outside closes it.
+ * stay on the hatchery with no mentor, and raise nobody until one is set again: then the ticks are gray (Shane, 2026-11-29). Done, Escape or a click outside closes it.
  */
 final class MentorSettings {
     static final int W = 204, ROW = 14;

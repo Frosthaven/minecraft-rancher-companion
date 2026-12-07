@@ -15,7 +15,7 @@ import net.minecraft.resources.ResourceLocation;
  * drekki's owner).
  */
 public class StableWindow extends AbstractModuleWindow<StableModuleView> {
-    private static final int GREY = 0x555555;
+    private static final int GRAY = 0x555555;
 
     public StableWindow(StableModuleView view) {
         super(view, ResourceLocation.fromNamespaceAndPath("rancher_companion", "gui/layoutdrekkistable.xml"));
@@ -49,7 +49,7 @@ public class StableWindow extends AbstractModuleWindow<StableModuleView> {
                 row.findPaneOfTypeByID("name", Text.class).setText(r.name());
                 Text d = row.findPaneOfTypeByID("detail", Text.class);
                 d.setText(r.where());
-                d.setColors(GREY);
+                d.setColors(GRAY);
             }
         });
         findPaneOfTypeByID("ranks", Text.class).setText(t("ranks"));

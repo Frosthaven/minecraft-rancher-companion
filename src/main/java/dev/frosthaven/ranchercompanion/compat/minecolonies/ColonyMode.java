@@ -26,7 +26,7 @@ public final class ColonyMode implements AccessModes.Mode {
         return c == null ? null : ref(c);
     }
 
-    /** the reference kept for a colony: its id and its centre, so a deleted colony's id reused by a new colony is not
+    /** the reference kept for a colony: its id and its center, so a deleted colony's id reused by a new colony is not
      *  taken for it while the hatchery is unloaded (Part 2 review, finding 9) */
     public static String ref(IColony c) { return c.getID() + ":" + c.getCenter().asLong(); }
 

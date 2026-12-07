@@ -24,7 +24,7 @@ import net.minecraft.world.item.Items;
  * The Drekki Stable in a real colony (with -Drancher_companion.selftest.stablelive=true and MineColonies in run/mods):
  * a real builder citizen builds the stable's level 1 from its work order and upgrades it to 5, each level's materials
  * on racks by its hut (the colony's own request system is not asked for them); at every level the hatchery's drekki,
- * the egg, a trough's food and the colour must still be there. The rancher, arriving from behind the stall, gets
+ * the egg, a trough's food and the color must still be there. The rancher, arriving from behind the stall, gets
  * carrots only from the warehouse through the request system and a courier citizen, and fills a trough at level 1 and
  * again at level 5. The server runs at 100 ticks a second while it waits (the builder's pace); every citizen is kept
  * fed (no restaurant here). Screenshots: run/screenshots/selftest_NN_live_*.png.
@@ -131,7 +131,7 @@ final class SelfTestStableLive {
                     var l = sp().serverLevel();
                     Ranch.putEgg(sp(), h, dev.frosthaven.ranchercompanion.item.CreativeEggItem.egg(1));
                     dev.frosthaven.ranchercompanion.block.TroughBlock.fill(l, StableTestKit.troughs(StableLiveKit.live().stable()).get(3), new ItemStack(Items.WHEAT_SEEDS, 40));
-                    StableTestKit.colour(StableLiveKit.live().stable(), 15); StableTestKit.tick(StableLiveKit.live().stable());
+                    StableTestKit.color(StableLiveKit.live().stable(), 15); StableTestKit.tick(StableLiveKit.live().stable());
                     return null; }));
             } else {
                 step("live_level" + lv + "_kept", 20, () -> {}, () -> { String why = on(() -> StableLiveKit.kept(sp().serverLevel(), drekki, 15));

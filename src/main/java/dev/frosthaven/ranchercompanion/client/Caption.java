@@ -6,8 +6,8 @@ import net.minecraft.network.chat.Component;
 
 /**
  * The self test's caption for a watched run (Shane, 2026-11-28): what the scene on screen shows, in a dark box over
- * everything, the centre of the screen in the world and its top edge while a screen is open (the screen takes the
- * centre). It stays until the next caption or {@link #hide}. Self tests only: registered when the self test runs.
+ * everything, the center of the screen in the world and its top edge while a screen is open (the screen takes the
+ * center). It stays until the next caption or {@link #hide}. Self tests only: registered when the self test runs.
  */
 public final class Caption {
     private Caption() {}

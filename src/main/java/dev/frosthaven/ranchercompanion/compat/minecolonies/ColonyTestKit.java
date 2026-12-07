@@ -207,7 +207,7 @@ public final class ColonyTestKit {
     /** the colony whose claim covers this spot, for a failure message */
     public static String colonyAt(ServerLevel l, BlockPos pos) {
         IColony c = IColonyManager.getInstance().getColonyByPosFromWorld(l, pos);
-        return c == null ? "none" : c.getID() + " " + c.getName() + " centre " + c.getCenter().toShortString() + " buildings " + c.getServerBuildingManager().getBuildings().size()
+        return c == null ? "none" : c.getID() + " " + c.getName() + " center " + c.getCenter().toShortString() + " buildings " + c.getServerBuildingManager().getBuildings().size()
             + " " + c.getServerBuildingManager().getBuildings().values().stream().map(b -> b.getSchematicName() + b.getBuildingLevel() + "@" + b.getPosition().toShortString()).toList();
     }
 

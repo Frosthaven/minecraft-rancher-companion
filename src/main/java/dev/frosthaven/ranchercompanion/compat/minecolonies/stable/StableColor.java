@@ -18,25 +18,25 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.Property;
 
 /**
- * The stable's colour (spec, Additions: Colour): a setting on the hut's Settings tab, undyed or one of the 16 dyes. It
- * recolours the building's tufted leather (blocks and slabs), its hatchery and its troughs, inside the building's
+ * The stable's color (spec, Additions: Color): a setting on the hut's Settings tab, undyed or one of the 16 dyes. It
+ * recolors the building's tufted leather (blocks and slabs), its hatchery and its troughs, inside the building's
  * bounds, after every build or upgrade and when the setting changes. Index 0 is undyed, then the dyes in the game's
  * order (the same index as the hatchery's and trough's COLOR and DrekkiBlocks.TUFTED).
  */
-public final class StableColour {
-    private StableColour() {}
+public final class StableColor {
+    private StableColor() {}
 
-    public static final ISettingKey<StringSetting> SETTING = new SettingKey<>(StringSetting.class, ResourceLocation.fromNamespaceAndPath(RancherCompanion.ID, "colour"));
+    public static final ISettingKey<StringSetting> SETTING = new SettingKey<>(StringSetting.class, ResourceLocation.fromNamespaceAndPath(RancherCompanion.ID, "color"));
 
     /** each value is its own translation key (MineColonies shows the value through the lang) */
     static StringSetting setting() {
         List<String> values = new ArrayList<>();
-        values.add("com.rancher_companion.stable.colour.undyed");
-        for (String n : LeatherDye.NAMES) values.add("com.rancher_companion.stable.colour." + n);
+        values.add("com.rancher_companion.stable.color.undyed");
+        for (String n : LeatherDye.NAMES) values.add("com.rancher_companion.stable.color." + n);
         return new StringSetting(values, 0);
     }
 
-    /** the colour chosen now (0 undyed, 1..16 the dyes) */
+    /** the color chosen now (0 undyed, 1..16 the dyes) */
     static int chosen(StableBuilding b) {
         try { return Math.max(0, b.getSetting(SETTING).getCurrentIndex()); }
         catch (RuntimeException ex) { return 0; }
@@ -51,8 +51,8 @@ public final class StableColour {
 
     static boolean slab(Block block) { return DrekkiBlocks.TUFTED_SLAB.stream().anyMatch(s -> s.get() == block); }
 
-    /** this state in colour c: a tufted block swapped for its colour's (properties kept), a hatchery or trough's COLOR */
-    static BlockState recoloured(BlockState s, int c) {
+    /** this state in color c: a tufted block swapped for its color's (properties kept), a hatchery or trough's COLOR */
+    static BlockState recolored(BlockState s, int c) {
         Block b = s.getBlock();
         if (b instanceof HatcheryBlock || b instanceof TroughBlock) return s.getValue(TroughBlock.COLOR) == c ? s : s.setValue(TroughBlock.COLOR, c);
         int i = tufted(b);
@@ -66,7 +66,7 @@ public final class StableColour {
         return to.hasProperty(p) ? to.setValue(p, from.getValue(p)) : to;
     }
 
-    /** the stable's own blocks to colour: its tagged hatchery and troughs and the tufted leather its blueprint places
+    /** the stable's own blocks to color: its tagged hatchery and troughs and the tufted leather its blueprint places
      *  (never a player's own hatchery, trough or leather inside the bounds: Part 2 review, finding 14) */
     static java.util.List<BlockPos> own(StableBuilding b, ServerLevel l) {
         java.util.List<BlockPos> out = new java.util.ArrayList<>();
@@ -84,7 +84,7 @@ public final class StableColour {
         return out;
     }
 
-    /** recolours the stable's own blocks to the chosen colour */
+    /** recolors the stable's own blocks to the chosen color */
     static void apply(StableBuilding b) {
         ServerLevel l = StableSite.level(b);
         if (l == null || b.getBuildingLevel() < 1) return;
@@ -92,11 +92,11 @@ public final class StableColour {
         int n = 0;
         for (BlockPos p : own(b, l)) {
             if (!l.isLoaded(p)) continue;
-            BlockState s = l.getBlockState(p), to = recoloured(s, c);
+            BlockState s = l.getBlockState(p), to = recolored(s, c);
             if (to != s) { l.setBlock(p, to, Block.UPDATE_ALL); n++; }
         }
-        b.appliedColour = c;
+        b.appliedColor = c;
         b.markDirty();
-        if (n > 0) StableCompat.LOG.info("[drekki stable] {}: {} blocks recoloured to colour {}", b.getColony().getName(), n, c);
+        if (n > 0) StableCompat.LOG.info("[drekki stable] {}: {} blocks recolored to color {}", b.getColony().getName(), n, c);
     }
 }

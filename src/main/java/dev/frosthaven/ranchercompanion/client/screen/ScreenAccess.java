@@ -8,7 +8,7 @@ import net.minecraft.network.chat.Component;
 
 /**
  * What the viewer of a hatchery screen may do (spec, Permissions: Part 1), asked of the held grants the server sent
- * (Access on the client): the owner may do all; a granted player sees the owner's drekki and gets the greyed controls'
+ * (Access on the client): the owner may do all; a granted player sees the owner's drekki and gets the grayed controls'
  * reasons ("Ask <owner> for <group>", "Only <owner> can do this"). The server decides each action. Also the header's
  * permissions button, which only the owner sees.
  */

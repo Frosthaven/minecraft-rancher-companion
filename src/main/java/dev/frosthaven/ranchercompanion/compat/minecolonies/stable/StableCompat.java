@@ -23,7 +23,7 @@ import org.slf4j.LoggerFactory;
 
 /**
  * The Drekki Stable's registration (spec, Part 2): the hut block and its item, the building with its modules (the
- * rancher's worker slot, our Stable tab, the Settings tab with the colour), the rancher job. Registered on the mod bus at
+ * rancher's worker slot, our Stable tab, the Settings tab with the color), the rancher job. Registered on the mod bus at
  * construction, only when MineColonies is loaded (ColonyCompat.init). The module producers are made inside the building
  * entry's supplier, which both sides run during registration in the same order, so their runtime ids agree.
  */
@@ -58,7 +58,7 @@ public final class StableCompat {
             () -> new WorkerBuildingModule(RANCHER.get(), Skill.Dexterity, Skill.Adaptability, true, b -> 1), () -> WorkerBuildingModuleView::new);
         STABLE = new BuildingEntry.ModuleProducer<>("rancher_companion:stable", StableModule::new, () -> StableModuleView::new);
         SETTINGS = new BuildingEntry.ModuleProducer<>("rancher_companion:stable_settings",
-            () -> new SettingsModule().with(StableColour.SETTING, StableColour.setting()), () -> SettingsModuleView::new);
+            () -> new SettingsModule().with(StableColor.SETTING, StableColor.setting()), () -> SettingsModuleView::new);
         return new BuildingEntry.Builder()
             .setBuildingBlock(HUT.get())
             .setBuildingProducer(StableBuilding::new)

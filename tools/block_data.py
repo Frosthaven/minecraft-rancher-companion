@@ -292,7 +292,7 @@ def decor():
         f"facing={f}": ({"model": f"{NS}:block/drekki_footprints", "y": y} if y else {"model": f"{NS}:block/drekki_footprints"})
         for f, y in (("north", 0), ("east", 90), ("south", 180), ("west", 270))}})
 
-    # tufted leather: one grey texture tinted by the block's dye, the steel studs an untinted overlay
+    # tufted leather: one gray texture tinted by the block's dye, the steel studs an untinted overlay
     ltex = {"leather": t("tufted_leather"), "studs": t("tufted_leather_studs"), "particle": t("tufted_leather")}
 
     def leather_box(y0, y1):

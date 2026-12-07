@@ -67,9 +67,9 @@ public final class StableTestKit {
     public static int level(Object b) { return ((StableBuilding) b).getBuildingLevel(); }
     public static void tick(Object b) { StableTick.colonyTick((StableBuilding) b); }
 
-    /** the Settings tab's colour (0 undyed, 1..16 the dyes) */
-    public static void colour(Object b, int index) {
-        var s = ((StableBuilding) b).getSetting(StableColour.SETTING);
+    /** the Settings tab's color (0 undyed, 1..16 the dyes) */
+    public static void color(Object b, int index) {
+        var s = ((StableBuilding) b).getSetting(StableColor.SETTING);
         s.set(s.getSettings().get(index));
     }
 
@@ -124,7 +124,7 @@ public final class StableTestKit {
 
     /** every crafter recipe of ours (Blacksmith, Fletcher) checked against the game's recipe for the same item: the
      *  inputs, counted, must be what a player puts in the grid (a smithing recipe: the template, base and addition, and
-     *  the template's own copy recipe, as MineColonies' netherite armour pays for the returned template). Returns the
+     *  the template's own copy recipe, as MineColonies' netherite armor pays for the returned template). Returns the
      *  recipes that differ, and how; empty when all match */
     public static List<String> crafterMismatches(net.minecraft.server.MinecraftServer s) {
         List<String> bad = new java.util.ArrayList<>();

@@ -24,7 +24,7 @@ import net.neoforged.neoforge.network.PacketDistributor;
  * within 5 blocks of the hut block with Hire, or why not. The server checks everything again.
  */
 public class DrekkiWindow extends AbstractModuleWindow<DrekkiModuleView> {
-    private static final int GREY = 0x555555, RED = 0xAA0000;
+    private static final int GRAY = 0x555555, RED = 0xAA0000;
     private int ticks;
 
     public DrekkiWindow(DrekkiModuleView view) {
@@ -71,7 +71,7 @@ public class DrekkiWindow extends AbstractModuleWindow<DrekkiModuleView> {
                 row.findPaneOfTypeByID("name", Text.class).setText(h.name());
                 Text detail = row.findPaneOfTypeByID("detail", Text.class);
                 detail.setText(t("detail", h.ownerName(), Component.translatable("message.rancher_companion." + h.status())));
-                detail.setColors(GREY);
+                detail.setColors(GRAY);
                 row.findPaneOfTypeByID("dismiss", Button.class).setEnabled(manage);
             }
         });

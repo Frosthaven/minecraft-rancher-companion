@@ -83,7 +83,7 @@ hatching, the roster, check in and out, the small carrier, petting, names, the t
   permissions) use `Access.owner`. `Access.addSource` lets a later compat answer first for its own places (a Drekki
   Stable's colony ranks), without class references here. `ranch/Grants` (saved data, per owner: `Grant` scope and group
   bits), `ranch/GrantEdits` (the window's edits, GrantSync to both players; packets `net/GrantSync`, `net/GrantEdit`, both
-  optional). The client asks its held copy (`Access.held`) only to grey controls: `client/screen/ScreenAccess` (the
+  optional). The client asks its held copy (`Access.held`) only to gray controls: `client/screen/ScreenAccess` (the
   hatchery screen's reasons and the header button), `client/screen/PermissionsWindow`. `block/TroughLinks`: a trough's
   hatchery (nearest when placed, a tuned item's, auto-link on load and every 5 s), feeding by link, Care on a trough;
   `item/TroughUntuneRecipe` clears tuning. GameTests `test/PermissionTests`, `test/TroughLinkTests`; real game:
@@ -246,8 +246,8 @@ Integrations with other mods are optional and stay that way, as in arachnowhat's
   same order on both sides; `[drekki stable] registered (modules ...)` in the log), `StableBuilding` keeps the stable's
   state, `StableSite` (claim, tags, restore), `StableTick` (colony tick, the index by hatchery, raids), `StableHooks`
   (the `ranch/Stables` answers, once a second the border and raid hold), `StablePlacement` (Structurize's rule for our
-  hatchery, troughs and tufted leather inside a stable: never replaced, no blueprint block entity data), `StableColour`
-  (the Settings tab's colour), `StableFood` + `RancherAI`/`RancherJob` (the rancher's chores and requests), `StableJobs`
+  hatchery, troughs and tufted leather inside a stable: never replaced, no blueprint block entity data), `StableColor`
+  (the Settings tab's color), `StableFood` + `RancherAI`/`RancherJob` (the rancher's chores and requests), `StableJobs`
   (job slots, replaces the old colony limit), `StableRemoval`, `StableModule`/`StableModuleView`/`client/StableWindow`
   (`gui/layoutdrekkistable.xml`). Blueprints: `uv run --with nbtlib python -I tools/stable_blueprints.py` writes
   `blueprints/rancher_companion/haven_drekki_ranch/stable/drekkistable1..5.blueprint` (pack "Haven Drekki Ranch"; each
@@ -256,7 +256,7 @@ Integrations with other mods are optional and stay that way, as in arachnowhat's
   opt-in with `-PrealBuilder`, a real builder citizen with work orders and racks of the blueprint's materials: it does
   not pass yet, the builder's job AI stays in INIT in the GameTest world (2026-12-06), and its colony beside the border
   test's takes that colony's claims, so run it to work on it, not as a gate). In-game: `./gradlew runSelfTestStable` (`client/SelfTestStable`,
-  the MineColonies jars in `run/mods`): every level outside and inside, the window's tabs, two colours, a refused and a
+  the MineColonies jars in `run/mods`): every level outside and inside, the window's tabs, two colors, a refused and a
   made hire, the rancher filling a trough. Crafter recipes (Blacksmith, Fletcher) in `data/rancher_companion/crafterrecipes`.
 - **Part 3** (spec "Part 3 as built"): `stable/RancherGear` (the gear ladder, empty-slot equip, repair by the tier's own
   material from level 3; the chores in `RancherAI`, which does each chore standing within 2.5 blocks of its target),
@@ -271,7 +271,7 @@ Integrations with other mods are optional and stay that way, as in arachnowhat's
 - **The live colony scene** `./gradlew runSelfTestStableLive` (`client/SelfTestStableLive`, `stable/StableLiveKit`, the
   MineColonies jars in `run/mods`): a real builder citizen builds the stable's level 1 from its work order and upgrades it
   to 5 (materials on racks by its hut; the server at 100 ticks a second while it waits), checks the drekki, egg, a trough's
-  food and the colour at each level, and the rancher gets its food only from the warehouse through a courier citizen, at
+  food and the color at each level, and the rancher gets its food only from the warehouse through a courier citizen, at
   levels 1 and 5, then Part 3 (crafter windows, gear, repair, petting, the happiness window, a real deconstruction).
   About 30 minutes; `-Prancher_from=N` builds the levels below N at once, `-Prancher_extras` builds all five at once and
   runs Part 3 only, `-Prancher_extras -Prancher_crafters` only the crafter windows. Colony GameTests run side by side and their colonies' claims overlap: a test that

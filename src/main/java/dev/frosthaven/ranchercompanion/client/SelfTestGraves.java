@@ -325,7 +325,7 @@ final class SelfTestGraves {
             for (List<BlockPos> ts : TOMBS) for (BlockPos p : ts) { TombstoneBlockEntity b = be(p); if (shown == null && b != null && !b.hasRecord()) shown = p; }
             if (shown != null) stand(shown);
         });
-        quiet("cap_graves_decor_screen", 1, () -> Caption.show("A blank stone", "No name, no dates: no drekki inside. It takes a message of the player's own, colour codes too (Unlocked Typing's buttons). Cracked or whole at random."));
+        quiet("cap_graves_decor_screen", 1, () -> Caption.show("A blank stone", "No name, no dates: no drekki inside. It takes a message of the player's own, color codes too (Unlocked Typing's buttons). Cracked or whole at random."));
         step("graves_decor_screen", 25, () -> { if (shown != null) SelfTest.useOn(shown, front(shown)); }, () -> mc().screen instanceof TombstoneScreen s && s.takesMessage()
             && (s.formatButtonsShown() || !net.neoforged.fml.ModList.get().isLoaded("unlocked_typing")));  /* its code buttons, with Unlocked Typing */
         hold("graves_decor_screen");

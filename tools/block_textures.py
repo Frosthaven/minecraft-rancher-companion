@@ -2,7 +2,7 @@
 
 Every painter here is a port of the page's (Blocks tab): the barding-style material painter (`bardTex`), the decor block
 painters (`dmat`) and the trough's diet emblems, with the page's seeded random (`mulberry`), so a texture in the game is the
-texture on the page. Leather is painted grey and tinted in the game (its dye), with untinted overlays for what is steel.
+texture on the page. Leather is painted gray and tinted in the game (its dye), with untinted overlays for what is steel.
 
 Run: uv run --with pillow python -I tools/block_textures.py
 Writes PNGs to src/main/resources/assets/rancher_companion/textures/block/.
@@ -18,8 +18,8 @@ STEEL = ["#2b2e35", "#41454e", "#5d636e", "#8d939e"]
 WOOD = ["#2a1e16", "#3b2a1f", "#523b2a"]
 STRAW = ["#7e6430", "#b0903f", "#d4b665"]
 FEATHER = ["#3a3344", "#6a5d7a", "#d9cfbd"]
-# leather is painted in grey and tinted by the dye: these greys keep the page's crease / base / puff steps (see LEATHER_BASE)
-LEATHER_GREY = ["#8c8c8c", "#d0d0d0", "#ffffff"]
+# leather is painted in gray and tinted by the dye: these grays keep the page's crease / base / puff steps (see LEATHER_BASE)
+LEATHER_GRAY = ["#8c8c8c", "#d0d0d0", "#ffffff"]
 
 
 def mulberry(seed):
@@ -72,7 +72,7 @@ def bard(hex_, kind):
     return im
 
 
-def decor(kind, leather=LEATHER_GREY):
+def decor(kind, leather=LEATHER_GRAY):
     """The page's dmat painters for the decor blocks."""
     rnd = mulberry(7919 * len(kind) + ord(kind[0]) * 31)
     W, S, L, T = WOOD, STEEL, leather, STRAW
@@ -228,8 +228,8 @@ def main():
         "style_steel": bard(STEEL[1], "iron"),
         "style_steel_dark": bard(STEEL[0], "iron"),
         "style_rivet": bard(STEEL[3], "plain"),
-        "style_leather": bard(LEATHER_GREY[1], "leather"),
-        "style_leather_light": bard(LEATHER_GREY[2], "leather"),
+        "style_leather": bard(LEATHER_GRAY[1], "leather"),
+        "style_leather_light": bard(LEATHER_GRAY[2], "leather"),
         "style_straw": bard(STRAW[1], "straw"),
         "style_straw_light": bard(STRAW[2], "straw"),
         "style_greens": bard("#4f8a34", "plain"),

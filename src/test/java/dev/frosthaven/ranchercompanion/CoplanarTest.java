@@ -32,7 +32,7 @@ class CoplanarTest {
                 if (hat == 0) pairs += Coplanar.clashes(r).size();
                 check(r, "stage 1 " + d + " horn " + horn + " hat " + hat, bad);
             }
-            /* a line's own trim colour (feathered wings get a thick arm and covert bands: the root and seed lines flickered,
+            /* a line's own trim color (feathered wings get a thick arm and covert bands: the root and seed lines flickered,
                Shane 2026-11-28) and spread wings, with every barding and bag */
             for (int stage = 2; stage <= 3; stage++) for (int trim : new int[]{-1, 0x6b4a2a}) for (boolean spread : new boolean[]{false, true})
                 for (int barding : new int[]{0, 4}) for (int bag = 0; bag <= 6; bag++) {

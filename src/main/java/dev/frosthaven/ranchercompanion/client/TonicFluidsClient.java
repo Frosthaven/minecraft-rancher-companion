@@ -14,7 +14,7 @@ import net.neoforged.neoforge.client.extensions.common.IClientFluidTypeExtension
 import org.joml.Vector3f;
 
 /**
- * The tonic and Horizons fluids' look: Create's own potion fluid textures (grey, made to be tinted, more opaque than
+ * The tonic and Horizons fluids' look: Create's own potion fluid textures (gray, made to be tinted, more opaque than
  * water, seamless; Shane, 2026-11-26: our hand-drawn ones tiled) tinted with the color of the liquid in the item's icon,
  * and a fog of the same hue. Without Create, vanilla water's textures.
  */

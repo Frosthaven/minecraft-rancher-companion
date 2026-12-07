@@ -52,7 +52,7 @@ public final class RancherCompanionClient {
         if (net.neoforged.fml.ModList.get().isLoaded("create")) dev.frosthaven.ranchercompanion.compat.create.client.CreateClient.init(modBus);
         dev.frosthaven.ranchercompanion.net.DrekkiNet.onView = dev.frosthaven.ranchercompanion.client.screen.HatcheryScreen::show;
         dev.frosthaven.ranchercompanion.net.DrekkiNet.onSites = dev.frosthaven.ranchercompanion.client.screen.HatcheryScreen::showSites;
-        /* the player's grants (spec, Permissions): held ones grey controls, given ones fill the permissions window */
+        /* the player's grants (spec, Permissions): held ones gray controls, given ones fill the permissions window */
         dev.frosthaven.ranchercompanion.net.DrekkiNet.onGrants = dev.frosthaven.ranchercompanion.client.screen.HatcheryScreen::showGrants;
         dev.frosthaven.ranchercompanion.net.DrekkiNet.onModes = dev.frosthaven.ranchercompanion.client.screen.HatcheryScreen::showModes;
         NeoForge.EVENT_BUS.addListener(net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent.LoggingOut.class,
