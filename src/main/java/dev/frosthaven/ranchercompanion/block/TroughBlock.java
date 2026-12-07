@@ -122,6 +122,7 @@ public class TroughBlock extends BaseEntityBlock {
         if (!level.isClientSide && placer instanceof Player p && level.getBlockEntity(pos) instanceof TroughBlockEntity be) {
             be.claim(p.getUUID());
             if (p instanceof net.minecraft.server.level.ServerPlayer sp) TroughLinks.placed(sp, be, stack);  /* its hatchery (spec, trough links) */
+            state = unjoinStrangers(level, pos, level.getBlockState(pos));
         }
         if (!level.isClientSide && state.getValue(DIET) != 0) setLineDiet(level, pos, state.getValue(DIET));  /* a line joined to a fed one shares its diet */
     }
@@ -143,6 +144,31 @@ public class TroughBlock extends BaseEntityBlock {
 
     // ---- the line ----
 
+    /** two troughs may share a line: the same owner and the same hatchery link (Part 1 review: a stranger's trough
+     *  joined to a line opened the whole line to them, and a trough tuned elsewhere mixed two hatcheries' food). A
+     *  trough without a block entity yet (placement) is judged when it has one */
+    public static boolean sameLine(BlockGetter level, BlockPos a, BlockPos b) {
+        if (!(level.getBlockEntity(a) instanceof TroughBlockEntity x) || !(level.getBlockEntity(b) instanceof TroughBlockEntity y)) return true;
+        /* an unowned trough (from before 0.4.0) or an unlinked one (no hatchery yet, or not loaded yet) joins as before */
+        return (x.owner() == null || y.owner() == null || x.owner().equals(y.owner())) && (x.link() == null || y.link() == null || x.link().equals(y.link()));
+    }
+
+    /** a trough just placed and claimed lets go of a neighbour of another owner or link, on both sides */
+    static BlockState unjoinStrangers(Level level, BlockPos pos, BlockState s) {
+        if (!(s.getBlock() instanceof TroughBlock)) return s;
+        for (boolean toLeft : new boolean[]{true, false}) {
+            BooleanProperty side = toLeft ? LEFT : RIGHT;
+            BlockPos n = pos.relative(toLeft ? left(s) : right(s));
+            BlockState ns = level.getBlockState(n);
+            if (!s.getValue(side) || !(ns.getBlock() instanceof TroughBlock) || sameLine(level, pos, n)) continue;
+            s = s.setValue(side, false);
+            level.setBlock(pos, s, Block.UPDATE_CLIENTS);
+            level.setBlock(n, ns.setValue(toLeft ? RIGHT : LEFT, false), Block.UPDATE_CLIENTS);
+            if (s.getValue(DIET) != 0 && lineEmpty(level, line(level, pos))) { s = s.setValue(DIET, 0); level.setBlock(pos, s, Block.UPDATE_CLIENTS); }
+        }
+        return s;
+    }
+
     /** every trough joined to this one, this one included, from the line's left end to its right */
     public static List<BlockPos> line(BlockGetter level, BlockPos pos) {
         java.util.ArrayDeque<BlockPos> out = new java.util.ArrayDeque<>();
@@ -154,7 +180,7 @@ public class TroughBlock extends BaseEntityBlock {
             while (cur.getBlock() instanceof TroughBlock && cur.getValue(toLeft ? LEFT : RIGHT) && out.size() < MAX_LINE) {
                 p = p.relative(toLeft ? left(cur) : right(cur));
                 cur = level.getBlockState(p);
-                if (!(cur.getBlock() instanceof TroughBlock)) break;
+                if (!(cur.getBlock() instanceof TroughBlock) || !sameLine(level, pos, p)) break;
                 if (toLeft) out.addFirst(p); else out.addLast(p);
             }
         }
