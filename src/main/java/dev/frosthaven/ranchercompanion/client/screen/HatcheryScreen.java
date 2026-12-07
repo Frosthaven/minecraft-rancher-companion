@@ -82,6 +82,14 @@ public final class HatcheryScreen extends AbstractContainerScreen<HatcheryMenu> 
         PermissionsWindow.given = new java.util.ArrayList<>(g.given());
     }
 
+    /** the last permission mode the server sent (HatcheryModes), for the hatchery at its pos */
+    static dev.frosthaven.ranchercompanion.net.HatcheryModes modes;
+
+    public static void showModes(dev.frosthaven.ranchercompanion.net.HatcheryModes m) { modes = m; }
+
+    /** the server's mode for this screen's hatchery, or null (a server before modes) */
+    dev.frosthaven.ranchercompanion.net.HatcheryModes modesHere() { return modes != null && modes.pos().equals(view.pos()) ? modes : null; }
+
     /** the picker's list from the server: for this screen when it shows the same hatchery */
     public static void showSites(HatcherySites v) {
         if (Minecraft.getInstance().screen instanceof HatcheryScreen s && s.view.pos().equals(v.pos())) s.sites(v);

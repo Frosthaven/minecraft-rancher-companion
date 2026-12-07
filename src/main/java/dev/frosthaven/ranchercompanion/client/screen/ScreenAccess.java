@@ -40,7 +40,8 @@ final class ScreenAccess {
 
     /** why the viewer may not do this group at the shown place ("Ask <owner> for <group>"), or null */
     Component need(Access.Group g) {
-        if (isOwner() || Access.may(Minecraft.getInstance().player, owner(), shownPlace(), g)) return null;
+        if (isOwner() || followHere() && (s.modesHere().groups() & g.bit) != 0
+            || !followHere() && Access.may(Minecraft.getInstance().player, owner(), shownPlace(), g)) return null;
         return Component.translatable("screen.rancher_companion.need", ownerName(), Component.translatable("screen.rancher_companion.access." + g.name().toLowerCase(java.util.Locale.ROOT)));
     }
 
@@ -54,7 +55,18 @@ final class ScreenAccess {
     }
 
     /** the viewer's groups at this hatchery (all for its owner): the nest and tonic slots ask the menu */
-    int groupsHere() { return isOwner() ? Access.Group.ALL_BITS : Access.groups(Minecraft.getInstance().player, owner(), here()); }
+    int groupsHere() {
+        if (isOwner()) return Access.Group.ALL_BITS;
+        var m = s.modesHere();
+        return m != null && m.mode() != dev.frosthaven.ranchercompanion.ranch.AccessModes.MANUAL ? m.groups() : Access.groups(Minecraft.getInstance().player, owner(), here());
+    }
+
+    /** the screen shows this hatchery and the server says it follows a colony or a claim: the server's groups answer
+     *  (the held grants cannot) */
+    boolean followHere() {
+        var m = s.modesHere();
+        return m != null && m.mode() != dev.frosthaven.ranchercompanion.ranch.AccessModes.MANUAL && here().equals(shownPlace());
+    }
 
     private int bx() { return s.getGuiLeft() + SitePicker.X + s.picker.w() + 2; }
     private int by() { return s.getGuiTop() + SitePicker.Y; }

@@ -12,10 +12,11 @@ import net.minecraft.resources.ResourceLocation;
 /**
  * The permissions window's edits (client to server; spec, Permissions: Part 1), from the hatchery screen open at pos:
  * ADD a player by name (text), SCOPE a player (value: Grant.ALL, THIS, NONE; This is the hatchery at pos), GROUPS a
- * player's ticks (value: Access.Group bits). Only the owner's edits apply. Optional: sent only to a server that has it.
+ * player's ticks (value: Access.Group bits), MODE the hatchery's permission mode (value: AccessModes id; a server
+ * before modes ignores it). Only the owner's edits apply. Optional: sent only to a server that has it.
  */
 public record GrantEdit(BlockPos pos, int op, UUID player, String text, int value) implements CustomPacketPayload {
-    public static final int ADD = 0, SCOPE = 1, GROUPS = 2;
+    public static final int ADD = 0, SCOPE = 1, GROUPS = 2, MODE = 3;
     public static final UUID NONE = new UUID(0, 0);
 
     public static final Type<GrantEdit> TYPE = new Type<>(ResourceLocation.fromNamespaceAndPath(RancherCompanion.ID, "grant_edit"));

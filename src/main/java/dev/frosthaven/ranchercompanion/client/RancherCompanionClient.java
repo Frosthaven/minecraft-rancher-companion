@@ -54,6 +54,7 @@ public final class RancherCompanionClient {
         dev.frosthaven.ranchercompanion.net.DrekkiNet.onSites = dev.frosthaven.ranchercompanion.client.screen.HatcheryScreen::showSites;
         /* the player's grants (spec, Permissions): held ones grey controls, given ones fill the permissions window */
         dev.frosthaven.ranchercompanion.net.DrekkiNet.onGrants = dev.frosthaven.ranchercompanion.client.screen.HatcheryScreen::showGrants;
+        dev.frosthaven.ranchercompanion.net.DrekkiNet.onModes = dev.frosthaven.ranchercompanion.client.screen.HatcheryScreen::showModes;
         NeoForge.EVENT_BUS.addListener(net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent.LoggingOut.class,
             e -> dev.frosthaven.ranchercompanion.client.screen.HatcheryScreen.showGrants(new dev.frosthaven.ranchercompanion.net.GrantSync(java.util.List.of(), java.util.List.of())));
         /* MineColonies: the Drekki button on its town hall's pages (spec, MineColonies jobs: Town hall) */

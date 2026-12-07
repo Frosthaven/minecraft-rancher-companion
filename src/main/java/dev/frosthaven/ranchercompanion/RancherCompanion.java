@@ -110,6 +110,7 @@ public final class RancherCompanion {
         if (net.neoforged.fml.ModList.get().isLoaded("create")) dev.frosthaven.ranchercompanion.compat.create.CreateCompat.init();
         /* MineColonies jobs for drekki (spec, MineColonies jobs): a Drekki tab on guard towers, barracks towers and warehouses */
         if (net.neoforged.fml.ModList.get().isLoaded("minecolonies")) dev.frosthaven.ranchercompanion.compat.minecolonies.ColonyCompat.init(modBus);
+        if (net.neoforged.fml.ModList.get().isLoaded("ftbchunks")) dev.frosthaven.ranchercompanion.compat.ftb.ChunkMode.init();
         /* without MineColonies (taken out of the pack): every drekki still at a colony job goes home at the start */
         else NeoForge.EVENT_BUS.addListener(ServerStartedEvent.class, e -> {
             var r = dev.frosthaven.ranchercompanion.ranch.Ranch.roster(e.getServer());

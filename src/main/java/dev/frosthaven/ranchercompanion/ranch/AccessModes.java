@@ -1,0 +1,102 @@
+package dev.frosthaven.ranchercompanion.ranch;
+
+import java.util.UUID;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.GlobalPos;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ServerLevel;
+
+/**
+ * A hatchery's permission mode (spec, Permission modes per hatchery; Shane, 2026-12-06), kept on its record
+ * (Hatcheries.Site): Manual (the per-player grants), Follow colony permissions (a MineColonies colony's ranks) or Follow
+ * chunk permissions (the FTB Chunks claim's team). The follow modes come from optional compats, which register a
+ * {@link Mode} here in common setup; without the mod a saved follow mode reads as Manual.
+ *
+ * <p>A follow mode is offered only where it makes sense (the hatchery inside a colony; its chunk claimed by its owner's
+ * team) and holds only while that stays true: when the colony is deleted or the chunk unclaimed, the hatchery falls back
+ * to Manual the next time its rules are asked (only judged where its chunk is loaded; an unloaded one keeps its mode).
+ * A Drekki Stable's hatchery is fixed to Follow colony permissions.
+ */
+public final class AccessModes {
+    private AccessModes() {}
+
+    public static final int MANUAL = 0, COLONY = 1, CHUNK = 2, COUNT = 3;
+
+    /** one follow mode, from a compat */
+    public interface Mode {
+        /** offered at this hatchery to its owner now (the place is loaded): the reference to keep (the colony, the
+         *  claim's team), or null when not offered */
+        String offer(ServerLevel level, BlockPos pos, UUID owner);
+
+        /** the kept reference still answers for this place: false ends the mode. Never loads a chunk: a place that is
+         *  not loaded is judged by what is known without it */
+        boolean holds(MinecraftServer s, GlobalPos at, UUID owner, String ref);
+
+        /** the mapping's answer for this player and group */
+        boolean allows(MinecraftServer s, GlobalPos at, String ref, UUID player, Access.Group g);
+    }
+
+    private static final Mode[] MODES = new Mode[COUNT];
+
+    public static synchronized void register(int id, Mode m) { MODES[id] = m; }
+
+    public static boolean available(int id) { return id == MANUAL || id > 0 && id < COUNT && MODES[id] != null; }
+
+    /** the mode this place answers by now (MANUAL for No hatchery, an unknown place, or a mode whose condition ended) */
+    public static int mode(MinecraftServer s, GlobalPos place) {
+        Hatcheries.Site site = place == null || s == null ? null : Hatcheries.get(s).get(place);
+        if (site == null || site.mode == MANUAL) return MANUAL;
+        Mode m = site.mode < COUNT ? MODES[site.mode] : null;
+        if (m == null || !m.holds(s, place, site.owner, site.modeRef)) { fallBack(s, site); return MANUAL; }
+        return site.mode;
+    }
+
+    /** the record's fixed mode (a Drekki Stable) */
+    public static boolean fixed(MinecraftServer s, GlobalPos place) {
+        Hatcheries.Site site = place == null ? null : Hatcheries.get(s).get(place);
+        return site != null && site.modeFixed && site.mode != MANUAL;
+    }
+
+    /** the follow mode's answer at this place, or null when the place answers by its grants (Manual) */
+    static Boolean answer(MinecraftServer s, UUID player, GlobalPos place, Access.Group g) {
+        int id = mode(s, place);
+        if (id == MANUAL) return null;
+        Hatcheries.Site site = Hatcheries.get(s).get(place);
+        return MODES[id].allows(s, place, site.modeRef, player, g);
+    }
+
+    /** the modes offered at this hatchery to its owner now, as bits (1 << id; Manual always) */
+    public static int offered(ServerLevel level, BlockPos pos, UUID owner) {
+        int bits = 1 << MANUAL;
+        if (owner == null) return bits;
+        for (int id = 1; id < COUNT; id++) if (MODES[id] != null && MODES[id].offer(level, pos, owner) != null) bits |= 1 << id;
+        return bits;
+    }
+
+    /** the owner's choice; false when that mode is not offered here now or the hatchery's mode is fixed */
+    public static boolean set(ServerLevel level, BlockPos pos, UUID owner, int id) {
+        GlobalPos at = Roster.at(level, pos);
+        Hatcheries h = Hatcheries.get(level.getServer());
+        Hatcheries.Site site = h.site(at);
+        if (site.modeFixed && site.mode != MANUAL) return false;
+        if (id == MANUAL) { site.mode = MANUAL; site.modeRef = null; h.setDirty(); return true; }
+        String ref = id > 0 && id < COUNT && MODES[id] != null ? MODES[id].offer(level, pos, owner) : null;
+        if (ref == null) return false;
+        site.mode = id; site.modeRef = ref; h.setDirty();
+        return true;
+    }
+
+    /** a compat fixes a hatchery to a mode (a Drekki Stable's: its colony) */
+    public static void fix(MinecraftServer s, GlobalPos at, int id, String ref) {
+        Hatcheries h = Hatcheries.get(s);
+        Hatcheries.Site site = h.site(at);
+        if (site.mode == id && site.modeFixed && java.util.Objects.equals(site.modeRef, ref)) return;
+        site.mode = id; site.modeRef = ref; site.modeFixed = true;
+        h.setDirty();
+    }
+
+    private static void fallBack(MinecraftServer s, Hatcheries.Site site) {
+        site.mode = MANUAL; site.modeRef = null; site.modeFixed = false;
+        Hatcheries.get(s).setDirty();
+    }
+}

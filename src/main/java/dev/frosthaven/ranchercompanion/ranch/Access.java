@@ -79,6 +79,11 @@ public final class Access {
             if (b != null) return b;
         }
         Grant gr = Grants.get(s).of(owner, player);
+        /* a hatchery in a follow mode (AccessModes): its colony's ranks or its claim's team answer. The owner's All my
+           hatcheries grant, which belongs to no one hatchery, still counts there, but not at a fixed one (a Drekki
+           Stable: one list per building); This hatchery grants do not */
+        Boolean follow = AccessModes.answer(s, player, place, g);
+        if (follow != null) return follow || !AccessModes.fixed(s, place) && gr != null && gr.scope == Grant.ALL && gr.allows(place, g);
         return gr != null && gr.allows(place, g);
     }
 

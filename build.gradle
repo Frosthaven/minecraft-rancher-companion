@@ -251,6 +251,11 @@ dependencies {
         localRuntime('curse.maven:structurize-298744:8610535') { transitive = false }
         localRuntime('curse.maven:blockui-522992:7541336') { transitive = false }
     }
+    // FTB Chunks 2101.1.21, Teams 2101.1.11 and Library 2101.1.35 (the Haven pack's; CurseForge file ids 8520252, 8724782,
+    // 8569579): compile only, for the optional Follow chunk permissions mode (compat/ftb), loaded only with FTB Chunks
+    compileOnly('curse.maven:ftb-chunks-314906:8520252') { transitive = false }
+    compileOnly('curse.maven:ftb-teams-404468:8724782') { transitive = false }
+    compileOnly('curse.maven:ftb-library-404465:8569579') { transitive = false }
     testImplementation platform('org.junit:junit-bom:5.10.2')
     testImplementation 'org.junit.jupiter:junit-jupiter'
     testRuntimeOnly 'org.junit.platform:junit-platform-launcher'

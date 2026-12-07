@@ -29,6 +29,11 @@ public final class GrantEdits {
             case GrantEdit.ADD -> { add(p, e.text().trim(), here); return; }
             case GrantEdit.SCOPE -> { g.scope(owner, e.player(), e.value(), here); sync(p.server, e.player()); }
             case GrantEdit.GROUPS -> { g.groups(owner, e.player(), e.value()); sync(p.server, e.player()); }
+            case GrantEdit.MODE -> {
+                if (!AccessModes.set(p.serverLevel(), e.pos(), owner, e.value())) Ranch.say(p, "access.mode_unavailable");
+                modes(p, be);
+                return;
+            }
             default -> { return; }
         }
         sync(p.server, owner);
@@ -68,6 +73,17 @@ public final class GrantEdits {
         Ranch.say(p, "grants.added", who.getName());
         sync(p.server, who.getId());
         sync(p.server, p.getUUID());
+    }
+
+    /** the hatchery's permission mode to a viewer of its screen whose game takes it */
+    public static void modes(ServerPlayer p, HatcheryBlockEntity be) {
+        if (!Ranch.takes(p, dev.frosthaven.ranchercompanion.net.HatcheryModes.TYPE)) return;
+        GlobalPos at = Roster.at(p.level(), be.getBlockPos());
+        int mode = AccessModes.mode(p.server, at);
+        boolean owner = be.owner() == null || Access.owner(p, be.owner());
+        int offered = owner ? AccessModes.offered(p.serverLevel(), be.getBlockPos(), be.owner() != null ? be.owner() : p.getUUID()) | 1 << mode : 1 << mode;
+        PacketDistributor.sendToPlayer(p, new dev.frosthaven.ranchercompanion.net.HatcheryModes(be.getBlockPos(), mode, AccessModes.fixed(p.server, at), offered,
+            be.owner() == null ? Access.Group.ALL_BITS : Access.groups(p, be.owner(), at)));
     }
 
     /** the owner opens their hatchery: players left with nothing ticked leave the list */

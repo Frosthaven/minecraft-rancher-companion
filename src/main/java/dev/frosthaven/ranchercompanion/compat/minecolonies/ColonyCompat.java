@@ -38,6 +38,7 @@ public final class ColonyCompat {
             dev.frosthaven.ranchercompanion.compat.minecolonies.couriers.CourierFactories.register(com.minecolonies.api.colony.requestsystem.StandardFactoryController.getInstance());
             for (var b : List.of(ModBuildings.guardTower, ModBuildings.barracksTower, ModBuildings.wareHouse)) b.get().getModuleProducers().add(producer);
             DREKKI = producer;
+            dev.frosthaven.ranchercompanion.ranch.AccessModes.register(dev.frosthaven.ranchercompanion.ranch.AccessModes.COLONY, new ColonyMode());
             ColonyRules.onChanged = ColonyJobs::changed;
             ColonyRules.onWork = ColonyJobs::work;
             ColonyRules.onRelease = ColonyJobs::release;

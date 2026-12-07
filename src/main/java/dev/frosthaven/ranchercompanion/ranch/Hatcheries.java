@@ -41,6 +41,11 @@ public final class Hatcheries extends SavedData {
         public UUID mentor;
         /** whom the mentor raises (Mentors.HOME, CREATE, COLONY bits; Shane, 2026-11-29): all by default */
         public int raise = Mentors.ALL;
+        /** its permission mode (AccessModes: Manual, Follow colony, Follow chunk), the colony or claim team it follows,
+         *  and whether a compat fixed it (a Drekki Stable) */
+        public int mode;
+        public String modeRef;
+        public boolean modeFixed;
 
         Site(GlobalPos pos) { this.pos = pos; }
 
@@ -116,6 +121,9 @@ public final class Hatcheries extends SavedData {
             if (c.contains("rename")) s.rename = c.getString("rename");
             if (c.hasUUID("mentor")) s.mentor = c.getUUID("mentor");
             if (c.contains("raise")) s.raise = c.getInt("raise") & Mentors.ALL;
+            s.mode = c.getInt("mode");
+            if (c.contains("modeRef")) s.modeRef = c.getString("modeRef");
+            s.modeFixed = c.getBoolean("modeFixed");
             h.sites.put(pos, s);
         }
         return h;
@@ -136,6 +144,9 @@ public final class Hatcheries extends SavedData {
             if (s.rename != null) c.putString("rename", s.rename);
             if (s.mentor != null) c.putUUID("mentor", s.mentor);
             if (s.raise != Mentors.ALL) c.putInt("raise", s.raise);
+            if (s.mode != 0) c.putInt("mode", s.mode);
+            if (s.modeRef != null) c.putString("modeRef", s.modeRef);
+            if (s.modeFixed) c.putBoolean("modeFixed", true);
             list.add(c);
         }
         tag.put("sites", list);

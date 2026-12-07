@@ -254,6 +254,7 @@ public final class Ranch {
         if (p.containerMenu instanceof dev.frosthaven.ranchercompanion.block.HatcheryMenu m && m.pos.equals(be.getBlockPos())) PacketDistributor.sendToPlayer(p, v);
         else dev.frosthaven.ranchercompanion.block.HatcheryMenu.open(p, be.getBlockPos(), v);
         Sites.sendList(p, be);
+        GrantEdits.modes(p, be);
     }
 
     /** a click on the hatchery (or on a drekki that lives there): the screen opens fresh */
@@ -263,6 +264,7 @@ public final class Ranch {
         if (Access.owner(p, be.owner())) GrantEdits.prune(p);  /* players left with nothing ticked leave the list */
         dev.frosthaven.ranchercompanion.block.HatcheryMenu.open(p, pos, HatcheryView.of(p, be));
         Sites.sendList(p, be);
+        GrantEdits.modes(p, be);
     }
 
     /** a change made without the player's click (a breeding laid its egg): refresh their screen when it shows this hatchery */
@@ -271,6 +273,7 @@ public final class Ranch {
             && p.level().getBlockEntity(pos) instanceof HatcheryBlockEntity be && takes(p, HatcheryView.TYPE)) {
             PacketDistributor.sendToPlayer(p, HatcheryView.of(p, be));
             Sites.sendList(p, be);
+            GrantEdits.modes(p, be);
         }
     }
 
