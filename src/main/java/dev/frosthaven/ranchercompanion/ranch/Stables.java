@@ -45,5 +45,8 @@ public final class Stables {
     /** colony-issued gear taken off a drekki's screen goes back to its hut (true: it went; IssuedGear) */
     public static BiPredicate<MinecraftServer, net.minecraft.world.item.ItemStack> issuedBack = (s, g) -> false;
 
+    /** a tier of this hatchery changed (AccessModes.setTier): a stable resends its tab's grid */
+    public static java.util.function.BiConsumer<MinecraftServer, GlobalPos> tiersChanged = (s, at) -> {};
+
     public static boolean shared(Level level, BlockPos pos) { return shared.test(GlobalPos.of(level.dimension(), pos.immutable())); }
 }

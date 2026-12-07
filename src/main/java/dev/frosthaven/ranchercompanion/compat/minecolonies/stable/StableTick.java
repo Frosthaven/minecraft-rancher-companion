@@ -79,15 +79,27 @@ public final class StableTick {
         }
         int hired = StableJobs.hired(l.getServer(), b).size();  /* the Stable tab lists them too */
         if (hired != b.hiredSeen) { b.hiredSeen = hired; changed = true; }
-        /* a tier edit in the Permissions window: the tab's grid follows without a reopen, at most once every 2 s */
-        int[] tiers = StablePerms.tiers(l.getServer(), b);
-        if (!java.util.Arrays.equals(tiers, b.tiersSeen) && (b.tiersSeen == null || changed || l.getGameTime() - b.tiersSentAt >= 40)) {
-            if (b.tiersSeen != null) changed = true;
-            b.tiersSeen = tiers;
-            b.tiersSentAt = l.getGameTime();
-        }
+        /* a tier edit held back by the rate limit (tiersChanged) goes out now */
+        tiersChanged(b, l.getServer());
         if (changed) b.markDirty();
         else if (saved) b.getColony().markDirty();  /* the colony saves its buildings; the hut window does not show food (Part 2 review, finding 10) */
+    }
+
+    /** a tier edit in the Permissions window: the tab's grid follows without a reopen (the view resent at once, at most
+     *  once every 2 s; one held back goes with the next colony tick's mirror). True when it marked the view */
+    static boolean tiersChanged(StableBuilding b, net.minecraft.server.MinecraftServer s) {
+        int[] tiers = StablePerms.tiers(s, b);
+        if (java.util.Arrays.equals(tiers, b.tiersSeen)) return false;
+        long now = s.overworld().getGameTime();
+        if (b.tiersSeen != null && now - b.tiersSentAt < 40) return false;
+        boolean first = b.tiersSeen == null;  /* the first look only records them (the view has them already) */
+        b.tiersSeen = tiers;
+        if (first) return false;
+        b.tiersSentAt = now;
+        var m = StableCompat.STABLE == null ? null : b.getModule(StableCompat.STABLE);
+        if (m != null) m.markDirty();  /* as DrekkiModule: the module and its building */
+        b.markDirty();
+        return true;
     }
 
     /** the stable's live drekki at home (checked in there, in the world) */

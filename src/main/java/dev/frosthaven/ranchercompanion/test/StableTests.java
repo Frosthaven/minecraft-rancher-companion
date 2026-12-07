@@ -106,6 +106,34 @@ public final class StableTests {
         } finally { ColonyTestKit.delete((com.minecolonies.api.colony.IColony) c); }
     }
 
+    /** a tier edit marks the stable's view for sending at once (the open Stable tab's grid follows), a second within 2 s
+     *  waits for a later colony tick */
+    @GameTest(template = "field", timeoutTicks = 200, batch = "stable_tiers")
+    public static void aTierEditResendsTheStableTab(GameTestHelper t) {
+        if (ColonyJobTests.skip(t)) return;
+        ServerPlayer p = player(t, "Tiers");
+        Object c = colony(t, p);
+        try {
+            Object b = StableTestKit.hut(t.getLevel(), c, t.absolutePos(BUILT_HUT));
+            t.assertTrue(StableTestKit.build(b, 1) == null, "level 1 built");
+            GlobalPos at = StableTestKit.at(b);
+            StableTestKit.tick(b);
+            StableTestKit.clearDirty(b);
+            int[] was = dev.frosthaven.ranchercompanion.ranch.AccessModes.tiers(dev.frosthaven.ranchercompanion.ranch.Hatcheries.get(t.getLevel().getServer()).get(at), dev.frosthaven.ranchercompanion.ranch.AccessModes.COLONY);
+            t.assertTrue(dev.frosthaven.ranchercompanion.ranch.AccessModes.setTier(t.getLevel().getServer(), at, 1, was[1] ^ Access.Group.TAKE_OUT.bit), "the stable follows its colony");
+            t.assertTrue(StableTestKit.dirty(b), "the tier edit marked the tab's view");
+            StableTestKit.clearDirty(b);
+            dev.frosthaven.ranchercompanion.ranch.AccessModes.setTier(t.getLevel().getServer(), at, 1, was[1]);
+            t.assertFalse(StableTestKit.dirty(b), "a second edit within 2 s waits");
+            t.runAfterDelay(45, () -> {
+                StableTestKit.tick(b);
+                t.assertTrue(StableTestKit.dirty(b), "the held edit went with a later colony tick");
+                ColonyTestKit.delete((com.minecolonies.api.colony.IColony) c);
+                t.succeed();
+            });
+        } catch (RuntimeException e) { ColonyTestKit.delete((com.minecolonies.api.colony.IColony) c); throw e; }
+    }
+
     @GameTest(template = "field", timeoutTicks = 400, batch = "stable_color")
     public static void theColorAppliesAndSurvivesAnUpgrade(GameTestHelper t) {
         if (ColonyJobTests.skip(t)) return;

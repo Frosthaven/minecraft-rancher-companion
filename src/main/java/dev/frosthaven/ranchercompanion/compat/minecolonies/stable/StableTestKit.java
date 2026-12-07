@@ -74,6 +74,9 @@ public final class StableTestKit {
     public static GlobalPos at(Object b) { return ((StableBuilding) b).hatcheryAt(); }
     public static int level(Object b) { return ((StableBuilding) b).getBuildingLevel(); }
     public static void tick(Object b) { StableTick.colonyTick((StableBuilding) b); }
+    /** the building's view waits to be sent (dirty); clear it */
+    public static boolean dirty(Object b) { return ((IBuilding) b).isDirty(); }
+    public static void clearDirty(Object b) { ((IBuilding) b).clearDirty(); }
     /** the Stable tab's view as every colony member gets it: {total drekki, bytes left after the fields} */
     public static int[] view(Object b) {
         StableBuilding s = (StableBuilding) b;

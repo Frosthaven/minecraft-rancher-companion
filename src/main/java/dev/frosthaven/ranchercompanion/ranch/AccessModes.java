@@ -101,6 +101,7 @@ public final class AccessModes {
         t[tier] = bits & allowed(tier);
         site.tiers[id] = t;
         h.setDirty();
+        Stables.tiersChanged.accept(s, at);
         return true;
     }
 

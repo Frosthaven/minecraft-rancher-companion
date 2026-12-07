@@ -31,6 +31,7 @@ final class StableHooks {
         };
         Stables.penBox = at -> { StableBuilding b = StableTick.at(at); return b == null ? null : area(b); };
         Stables.inStable = StableHooks::hatcherySpot;
+        Stables.tiersChanged = (s, at) -> { StableBuilding b = StableTick.at(at); if (b != null) StableTick.tiersChanged(b, s); };
         Stables.holdHome = d -> !d.isOut() && d.home() != null && d.job() == 0 && StableTick.RAIDED.contains(GlobalPos.of(d.level().dimension(), d.home()));
         dev.frosthaven.ranchercompanion.net.DrekkiNet.onStableRowsAsk = StableModule::ask;
         IssuedGear.register();
