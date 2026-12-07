@@ -103,6 +103,7 @@ public final class Ranch {
         d.load(e.save);
         d.setUUID(UUID.randomUUID());
         d.bind(e.owner, e.id, home);
+        Keep.bindDeal(level.getServer(), d, e);  /* out with a holder: it follows them, the screens say so */
         d.moveTo(at.getX() + 0.5, at.getY(), at.getZ() + 0.5, level.random.nextFloat() * 360, 0);
         d.setHealth(Math.max(d.getHealth(), 1));
         return d;
@@ -183,12 +184,6 @@ public final class Ranch {
         msg(p, "access.denied", GrantEdits.name(p.server, owner), Component.translatable("screen.rancher_companion.access." + g.name().toLowerCase(java.util.Locale.ROOT)));
     }
 
-    /** an owner-only action asked by someone else: check out, call back, release (spec: never granted) */
-    static boolean ownerOnly(ServerPlayer p, UUID owner) {
-        if (Access.owner(p, owner)) return true;
-        msg(p, "access.owner_only", GrantEdits.name(p.server, owner));
-        return false;
-    }
 
     /** a real player's game that takes this packet: not a fake player (a Create deployer, a test's), whose connection has
      *  no channel to ask (asking threw), nor a game without the mod's channel */
@@ -301,12 +296,11 @@ public final class Ranch {
             /* at a Drekki Stable Breed is asked of the pair's two drekki only: their owner's (Part 2 review, finding 6) */
             case PAIR -> { if (shared(be) || allowed(p, be, Access.Group.BREED)) Pairing.pair(p, pos, be, id, other, trait); }
             case CANCEL_PAIR -> { if (shared(be) ? pairAllowed(p, be) : allowed(p, be, Access.Group.BREED)) Pairing.cancel(p, pos, be); }
-            /* owner only, never granted (the theft rule): check out, call back (check in), release */
-            /* at a Drekki Stable each player's own drekki: check out and release ask the drekki's owner (checkOut, release);
-               checking one in there is Manage by the colony's rank (Part 2) */
-            case CHECK_OUT -> { if (shared(be) || ownerOnly(p, be.owner())) Checkout.checkOut(p, pos, id); }
-            case CHECK_IN -> { if (shared(be) ? !allowed(p, be, Access.Group.MANAGE) : !ownerOnly(p, be.owner())) break; if (id != null && Checkout.recall(p, pos, id)) break; Checkout.checkIn(p, pos); }
-            case RELEASE -> { if (shared(be) || ownerOnly(p, be.owner())) Checkout.release(p, id); }
+            /* each asks of the drekki itself (spec, Owner decides how far access goes): check out its owner or Take out;
+               check in where Keep.mayFile allows it; release its owner or Owner rights */
+            case CHECK_OUT -> Checkout.checkOut(p, pos, id);
+            case CHECK_IN -> { if (id == null || !Checkout.recall(p, pos, id)) Checkout.checkIn(p, pos, be.owner()); }
+            case RELEASE -> Checkout.release(p, id);
             case HATCH -> { Nest.hatch(p, pos); return; }
         }
         send(p, be);
@@ -326,7 +320,7 @@ public final class Ranch {
            with them; one told to stay only at its stay spot, an older spot's copy is stale */
         if (ok && other != d && e.where == Where.OUT) {
             MinecraftServer s = ev.getLevel().getServer();
-            if (s.getPlayerList().getPlayer(e.owner) == null) ok = false;
+            if (s.getPlayerList().getPlayer(e.keeper()) == null) ok = false;
             else if (e.stay != null && !(e.stay.dimension().equals(ev.getLevel().dimension()) && e.stay.pos().distSqr(d.blockPosition()) <= 16 * 16)) {
                 ok = false;
                 later(s, () -> Follow.place(s, e));
@@ -359,7 +353,7 @@ public final class Ranch {
             }
             if (d.getRemovalReason() != Entity.RemovalReason.KILLED) walk.live = false;
         }
-        ServerPlayer owner = d.isOut() && d.owner() != null ? d.getServer().getPlayerList().getPlayer(d.owner()) : null;
+        ServerPlayer owner = d.isOut() && d.keeper() != null ? d.getServer().getPlayerList().getPlayer(d.keeper()) : null;  /* the player it is out with */
         if (d.getRemovalReason() == null) {
             /* no removal: its chunk stopped ticking but stays loaded (the owner went far; a chunk loader holds it). It is
                still this drekki's one copy, so it stays live and is moved to its owner; forgetting it here made a
@@ -382,6 +376,7 @@ public final class Ranch {
     public static void onLogout(net.neoforged.neoforge.event.entity.player.PlayerEvent.PlayerLoggedOutEvent ev) {
         if (!(ev.getEntity() instanceof ServerPlayer p)) return;
         Roster r = roster(p.server);
+        if (Keep.onLogout(p)) { Aboard.forget(p.getUUID()); return; }  /* borrowed, or taken out without Owner rights: home */
         Entry out = r.out(p.getUUID());
         if (out == null || out.where != Where.OUT) return;
         DrekkiEntity d = live(out.id);

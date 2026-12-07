@@ -171,7 +171,13 @@ public final class Sites {
         Roster r = Ranch.roster(s);
         long now = Roster.now(s);
         List<HatcheryView.Row> rows = new ArrayList<>();
-        for (Entry e : r.of(subject)) {
+        List<Entry> listed = new ArrayList<>(r.of(subject));
+        /* this hatchery also lists other owners' drekki that live or are based here and that the viewer may act on (a
+           shared stable's members with each other's grants, a drekki moved here by Owner rights; spec, Owner decides
+           how far access goes, rule 6) */
+        if (here.equals(at)) for (Entry o : r.all()) if (!o.owner.equals(subject) && (here.equals(o.home) && o.where == Where.HOME || here.equals(o.base) && o.where != Where.HOME)
+            && (p.getUUID().equals(o.owner) || p.getUUID().equals(o.holder) || Access.anyOn(p, o))) { listed.add(o); L.placeOf.put(o.id, here); }
+        for (Entry e : listed) {
             if (!Objects.equals(L.placeOf.get(e.id), at)) continue;
             int where = switch (e.where) {
                 case OUT -> HatcheryView.WITH_YOU;
@@ -182,7 +188,7 @@ public final class Sites {
                 case HOME -> e.livesAt(at) ? HatcheryView.HERE : HatcheryView.ELSEWHERE;
             };
             Component place = where == HatcheryView.EMPLOYED ? Seats.title(e.role) : where == HatcheryView.ELSEWHERE ? L.title(e.home) : Component.empty();
-            rows.add(HatcheryView.row(e, where, place, at != null && Pairing.fit(e, at, now), now, Mentors.mentoring(s, e)));
+            rows.add(HatcheryView.row(e, where, place, at != null && Pairing.fit(e, at, now), now, Mentors.mentoring(s, e), note(p, e), p.getUUID().equals(e.owner)));
         }
         rows.sort(BY_NAME);  /* A to Z by the name shown (Shane, 2026-11-28): the roster and the breeding picker */
         ItemStack egg = ItemStack.EMPTY;
@@ -213,6 +219,18 @@ public final class Sites {
         int count = at != null ? r.at(at).size() : rows.size();
         return new HatcheryView(be.getBlockPos(), L.title(at), at != null && L.names.containsKey(at), egg, ready, problems, count, rows, block,
             ba, bb, bs, r.coats(subject), twin, Mentors.raises(s, here));
+    }
+
+    /** a row's words in place of where it is: who it is out with when that is not the viewer, or whose it is */
+    static Component note(ServerPlayer p, Entry e) {
+        MinecraftServer s = p.server;
+        UUID me = p.getUUID();
+        if (e.holder != null && !me.equals(e.holder))
+            return Component.translatable(e.lent ? "screen.rancher_companion.where.lent_to" : "screen.rancher_companion.where.with", GrantEdits.name(s, e.holder));
+        if (e.holder != null) return Component.translatable(e.lent ? "screen.rancher_companion.where.lent_by" : "screen.rancher_companion.where.with_you_of", GrantEdits.name(s, e.owner));
+        if (!me.equals(e.owner) && e.where == Where.OUT) return Component.translatable("screen.rancher_companion.where.with", GrantEdits.name(s, e.owner));
+        if (!me.equals(e.owner) && Stables.shared.test(e.home != null ? e.home : e.base)) return Component.translatable("screen.rancher_companion.where.owner", GrantEdits.name(s, e.owner));
+        return Component.empty();
     }
 
     /** the picker's list, after each view, to a game that has the packet */
@@ -262,18 +280,17 @@ public final class Sites {
         Entry e = id == null ? null : r.get(id);
         ServerLevel level = p.serverLevel();
         GlobalPos here = Roster.at(level, pos);
-        /* only the hatchery owner's drekki come here (the theft rule), by its rules where it is now: Manage */
-        if (e == null || !(level.getBlockEntity(pos) instanceof HatcheryBlockEntity be) || !e.owner.equals(subject(p, be)) || e.livesAt(here)) return;
-        if (!Access.may(p, e, Access.Group.MANAGE)) { Ranch.denied(p, e.owner, Access.Group.MANAGE); return; }
-        /* into a Drekki Stable: Manage there by the colony's rank (Part 2) */
-        if (Stables.shared.test(here) && !e.livesAt(here) && !Ranch.allowed(p, be, Access.Group.MANAGE)) return;
+        if (e == null || !(level.getBlockEntity(pos) instanceof HatcheryBlockEntity be) || e.livesAt(here)) return;
+        /* by its rules where it is now: Manage (or Owner rights); where it may be filed is Keep.mayFile (the theft limit) */
+        if (!Access.may(p, e, Access.Group.MANAGE) && !Keep.ownerRights(p, e)) { Ranch.denied(p, e.owner, Access.Group.MANAGE); return; }
+        if (!Keep.mayFile(p, e, here, be.owner())) { Keep.refuse(p, e); return; }
         if (e.breeding(Roster.now(p.server))) { Ranch.say(p, "transfer.breeding", Ranch.label(e.save)); return; }
         if (Mentors.mentoring(p.server, e)) { Ranch.say(p, "transfer.mentoring", Ranch.label(e.save)); return; }
         switch (e.where) {
             case TOMB -> { Ranch.say(p, "transfer.ghost", Ranch.label(e.save)); return; }
-            /* one out, carried or employed: calling it back is owner only */
-            case OUT, CARRIED -> { if (Ranch.ownerOnly(p, e.owner) && r.out(p.getUUID()) == e) Checkout.checkIn(p, pos); return; }
-            case WORK -> { if (Ranch.ownerOnly(p, e.owner)) Checkout.recall(p, pos, id); return; }
+            /* one out, carried or employed: a call back (Take out); one out with someone else comes in only from them */
+            case OUT, CARRIED -> { if (r.out(p.getUUID()) == e) Checkout.checkIn(p, pos, be.owner()); else Ranch.say(p, "own.out", Ranch.label(e.save), GrantEdits.name(p.server, e.keeper())); return; }
+            case WORK -> { Checkout.recall(p, pos, id); return; }
             default -> {}
         }
         if (r.at(here).size() >= HatcheryBlockEntity.CAP) { Ranch.say(p, "hatchery.full"); return; }

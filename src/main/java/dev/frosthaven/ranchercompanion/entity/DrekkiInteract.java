@@ -45,7 +45,7 @@ public final class DrekkiInteract {
             if (!d.level().isClientSide) pet(d);
             return InteractionResult.sidedSuccess(d.level().isClientSide);
         }
-        if (stack.getItem() instanceof dev.frosthaven.ranchercompanion.item.CarrierItem && !mine) {
+        if (stack.getItem() instanceof dev.frosthaven.ranchercompanion.item.CarrierItem && !mine && !(d.isOut() && dev.frosthaven.ranchercompanion.ranch.Keep.mayCarry(player, d))) {
             if (!d.level().isClientSide) player.displayClientMessage(Component.translatable("message.rancher_companion.not_yours", Ranch.ownerName(d)), true);
             return InteractionResult.sidedSuccess(d.level().isClientSide);
         }

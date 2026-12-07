@@ -164,6 +164,12 @@ public final class Access {
         return false;
     }
 
+    /** any group at all on this drekki (server): the hatchery screen lists it to the player */
+    public static boolean anyOn(Player p, Roster.Entry e) {
+        for (Group g : Group.values()) if (may(p, e, g)) return true;
+        return false;
+    }
+
     /** the groups a player has at a place, as bits (all for the owner) */
     public static int groups(Player p, UUID owner, GlobalPos place) {
         int bits = 0;

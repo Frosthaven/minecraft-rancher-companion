@@ -59,6 +59,7 @@ public final class Follow {
             run.forEach(Runnable::run);
         }
         /* not on the GameTest server: it keeps every finished test's mock owner online, and their drekki went with the test */
+        if (ev.getServer().getTickCount() % 20 == 10) Keep.recheck(ev.getServer());  /* a Take out that ended (a rank lost, a grant changed) */
         if (ev.getServer().getTickCount() % 20 == 0 && !(ev.getServer() instanceof net.minecraft.gametest.framework.GameTestServer))
             for (ServerPlayer p : List.copyOf(ev.getServer().getPlayerList().getPlayers())) keepUp(p);
         if (RECHECK.isEmpty()) return;
@@ -192,7 +193,7 @@ public final class Follow {
 
     /** a staying drekki stands at its spot while that chunk is loaded and its owner is online; otherwise it is data */
     static void place(MinecraftServer s, Entry out) {
-        if (out.stay == null || out.where != Where.OUT || Ranch.live(out.id) != null || s.getPlayerList().getPlayer(out.owner) == null) return;
+        if (out.stay == null || out.where != Where.OUT || Ranch.live(out.id) != null || s.getPlayerList().getPlayer(out.keeper()) == null) return;
         ServerLevel level = s.getLevel(out.stay.dimension());
         if (level == null || !level.isLoaded(out.stay.pos())) return;
         DrekkiEntity n = Ranch.spawn(level, out, out.stay.pos(), null);
@@ -285,18 +286,18 @@ public final class Follow {
 
     /** on its way somewhere: it stays nowhere and follows nobody until it gets there */
     public static void leaveStay(DrekkiEntity d) {
-        Entry out = d.owner() == null ? null : Ranch.roster(d.getServer()).out(d.owner());
+        Entry out = d.keeper() == null ? null : Ranch.roster(d.getServer()).out(d.keeper());
         if (out != null && out.stay != null) Ranch.roster(d.getServer()).stay(out, null);
-        if (d.owner() != null) { STAYS.remove(d.owner()); ARRIVALS.remove(d.owner()); }
+        if (d.keeper() != null) { STAYS.remove(d.keeper()); ARRIVALS.remove(d.keeper()); }
         d.setStaying(false);
     }
 
     /** it got where it was sent (or rides a seat that moves): it stays here, the roster keeps the spot */
     public static void stayHere(DrekkiEntity d) {
-        Entry out = d.owner() == null ? null : Ranch.roster(d.getServer()).out(d.owner());
+        Entry out = d.keeper() == null ? null : Ranch.roster(d.getServer()).out(d.keeper());
         if (out == null || out.where != Where.OUT) return;
         Ranch.roster(d.getServer()).stay(out, Roster.at(d.level(), d.blockPosition()));
-        STAYS.put(d.owner(), out.stay);
+        STAYS.put(d.keeper(), out.stay);
         d.setStaying(true);
         d.disengage();
     }

@@ -50,16 +50,24 @@ final class ScreenAccess {
         return Component.translatable("screen.rancher_companion.need", ownerName(), group);
     }
 
-    /** an owner-only action (check out, call back, release): why not, or null */
-    Component ownerOnly() { return isOwner() || stable() ? null : Component.translatable("screen.rancher_companion.owner_only", ownerName()); }
+    /** check out, call back, release, on a row: the viewer's own drekki or the hatchery owner's view need nothing; else
+     *  the group (Take out, Owner rights) at the shown place. Another owner's row asks the server */
+    Component need(Access.Group g, dev.frosthaven.ranchercompanion.net.HatcheryView.Row r) {
+        if (r != null && r.mine() || isOwner() || r != null && !r.note().getString().isEmpty() && stable()) return null;
+        return need(g);
+    }
 
     /** a Drekki Stable's hatchery (its mode fixed to the colony): the screen lists the viewer's own drekki */
     boolean stable() { var m = s.modesHere(); return m != null && m.fixed(); }
 
-    /** the permissions button shows: the owner's screen, against a server that takes the window's edits */
+    /** a member of this hatchery who is not its owner: drekki of their own here (the window shows their own list) */
+    boolean member() { var m = s.modesHere(); return m != null && m.member(); }
+
+    /** the permissions button shows: the owner's screen, or a member's (their own list), against a server that takes
+     *  the window's edits */
     boolean permsShown() {
         var c = Minecraft.getInstance().getConnection();
-        return s.sites != null && isOwner() && owner() != null && c != null && c.hasChannel(dev.frosthaven.ranchercompanion.net.GrantEdit.TYPE);
+        return s.sites != null && (isOwner() || member()) && owner() != null && c != null && c.hasChannel(dev.frosthaven.ranchercompanion.net.GrantEdit.TYPE);
     }
 
     /** the viewer's groups at this hatchery (all for its owner): the nest and tonic slots ask the menu */
@@ -87,7 +95,7 @@ final class ScreenAccess {
         int v = s.permissions != null ? th : hover ? th * 2 : 0;
         g.blit(HatcheryScreen.TABS, bx, by, 0, v, w - 3, th);
         g.blit(HatcheryScreen.TABS, bx + w - 3, by, 37, v, 3, th);
-        Art.people(g, bx + 2, by + 3, hover || s.permissions != null ? Art.THREAD : Art.DIM);
+        Art.people(g, bx + (w - 9) / 2, by + 3, hover || s.permissions != null ? Art.THREAD : Art.DIM);
         if (hover) s.tip = List.of(Component.translatable("screen.rancher_companion.perms.button"));
     }
 

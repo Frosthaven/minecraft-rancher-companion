@@ -151,6 +151,9 @@ public final class Roster extends SavedData {
 
     public Entry get(UUID id) { return byId.get(id); }
 
+    /** every record */
+    public java.util.Collection<Entry> all() { return java.util.Collections.unmodifiableCollection(byId.values()); }
+
     public List<Entry> of(UUID owner) {
         List<Entry> out = new ArrayList<>();
         for (Entry e : byId.values()) if (e.owner.equals(owner)) out.add(e);
@@ -161,6 +164,13 @@ public final class Roster extends SavedData {
         List<Entry> out = new ArrayList<>();
         for (Entry e : byId.values()) if (e.livesAt(home)) out.add(e);
         return out;
+    }
+
+    /** every drekki out with a player who is not its owner (Keep.recheck) */
+    public List<Entry> held() {
+        List<Entry> l = new ArrayList<>();
+        for (Entry e : outByOwner.values()) if (e.holder != null) l.add(e);
+        return l;
     }
 
     /** the drekki out with this player (their own, a grantee's Take out or a borrowed one; with them or in a carrier), or null */

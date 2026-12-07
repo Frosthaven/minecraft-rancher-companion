@@ -53,6 +53,10 @@ public final class DrekkiNet {
         opt.playToServer(GrantEdit.TYPE, GrantEdit.CODEC, (a, ctx) -> ctx.enqueueWork(() -> {
             if (ctx.player() instanceof ServerPlayer p && p.blockPosition().closerThan(a.pos(), 8)) dev.frosthaven.ranchercompanion.ranch.GrantEdits.apply(p, a);
         }));
+        /* Lend and Take ownership from a drekki's screen (Owner decides how far access goes): optional, as the grants */
+        opt.playToServer(LendAct.TYPE, LendAct.CODEC, (a, ctx) -> ctx.enqueueWork(() -> {
+            if (ctx.player() instanceof ServerPlayer p) dev.frosthaven.ranchercompanion.ranch.Lends.apply(p, a);
+        }));
         /* a decorative tombstone's message, typed in its screen */
         r.playToServer(TombMessage.TYPE, TombMessage.CODEC, (m, ctx) -> ctx.enqueueWork(() -> {
             if (ctx.player() instanceof ServerPlayer p) dev.frosthaven.ranchercompanion.block.TombstoneBlockEntity.editMessage(p, m.pos(), m.text());

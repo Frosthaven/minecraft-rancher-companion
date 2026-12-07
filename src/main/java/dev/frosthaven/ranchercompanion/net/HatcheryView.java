@@ -34,17 +34,20 @@ public record HatcheryView(BlockPos pos, Component title, boolean named, ItemSta
     /** EMPLOYED (0.4.11): a game before it shows such a row as No hatchery */
     public static final int HERE = 0, WITH_YOU = 1, CARRIED = 2, ELSEWHERE = 3, NO_HATCHERY = 4, EMPLOYED = 5, TOMB = 6;
 
-    /** rest: days of rest left after a pairing (0 none); breeding: pairing now; fit: it may be picked to pair here now; traits: what it can pass on */
-    public record Row(UUID id, Component name, int line, int horn, int hat, int stage, int where, Component place, int rest, boolean breeding, boolean fit, List<String> traits, int astral, int astral2, int band, boolean ghost, boolean horizons, int diet, boolean mentoring) {
+    /** rest: days of rest left after a pairing (0 none); breeding: pairing now; fit: it may be picked to pair here now; traits: what it can pass on;
+     *  note: the roster column's words in place of where it is ("Lent to Sam", "With Sam", another owner's), empty for none;
+     *  mine: the viewer owns it */
+    public record Row(UUID id, Component name, int line, int horn, int hat, int stage, int where, Component place, int rest, boolean breeding, boolean fit, List<String> traits, int astral, int astral2, int band, boolean ghost, boolean horizons, int diet, boolean mentoring, Component note, boolean mine) {
         static final StreamCodec<RegistryFriendlyByteBuf, Row> CODEC = StreamCodec.of((b, r) -> {
             UUIDUtil.STREAM_CODEC.encode(b, r.id); ComponentSerialization.STREAM_CODEC.encode(b, r.name);
             b.writeVarInt(r.line); b.writeVarInt(r.horn); b.writeVarInt(r.hat); b.writeVarInt(r.stage); b.writeVarInt(r.where);
             ComponentSerialization.STREAM_CODEC.encode(b, r.place);
             b.writeVarInt(r.rest); b.writeBoolean(r.breeding); b.writeBoolean(r.fit); ByteBufCodecs.STRING_UTF8.apply(ByteBufCodecs.list()).encode(b, r.traits);
             b.writeVarInt(r.astral); b.writeVarInt(r.astral2); b.writeVarInt(r.band); b.writeBoolean(r.ghost); b.writeBoolean(r.horizons); b.writeVarInt(r.diet); b.writeBoolean(r.mentoring);
+            ComponentSerialization.STREAM_CODEC.encode(b, r.note); b.writeBoolean(r.mine);
         }, b -> new Row(UUIDUtil.STREAM_CODEC.decode(b), ComponentSerialization.STREAM_CODEC.decode(b), b.readVarInt(), b.readVarInt(),
             b.readVarInt(), b.readVarInt(), b.readVarInt(), ComponentSerialization.STREAM_CODEC.decode(b),
-            b.readVarInt(), b.readBoolean(), b.readBoolean(), ByteBufCodecs.STRING_UTF8.apply(ByteBufCodecs.list()).decode(b), b.readVarInt(), b.readVarInt(), b.readVarInt(), b.readBoolean(), b.readBoolean(), b.readVarInt(), b.readBoolean()));
+            b.readVarInt(), b.readBoolean(), b.readBoolean(), ByteBufCodecs.STRING_UTF8.apply(ByteBufCodecs.list()).decode(b), b.readVarInt(), b.readVarInt(), b.readVarInt(), b.readBoolean(), b.readBoolean(), b.readVarInt(), b.readBoolean(), ComponentSerialization.STREAM_CODEC.decode(b), b.readBoolean()));
     }
 
     public static final Type<HatcheryView> TYPE = new Type<>(ResourceLocation.fromNamespaceAndPath(RancherCompanion.ID, "hatchery_view"));
@@ -74,10 +77,12 @@ public record HatcheryView(BlockPos pos, Component title, boolean named, ItemSta
     }
 
     /** one roster row: where (a HERE..TOMB constant) and its place words; fit: it may be picked to pair at the place shown */
-    public static Row row(Roster.Entry e, int where, Component place, boolean fit, long now, boolean mentoring) {
+    public static Row row(Roster.Entry e, int where, Component place, boolean fit, long now, boolean mentoring) { return row(e, where, place, fit, now, mentoring, Component.empty(), true); }
+
+    public static Row row(Roster.Entry e, int where, Component place, boolean fit, long now, boolean mentoring, Component note, boolean mine) {
         return new Row(e.id, Ranch.label(e.save), e.save.getInt("Line"), e.save.getInt("Horn"), e.save.getInt("Hat"),
             Pairing.stage(e), where, place, e.breeding(now) ? 0 : e.restDays(now), e.breeding(now), fit, Pairing.traits(e),
-            e.save.getInt("Astral"), e.save.getInt("Astral2"), Pairing.band(e), Pairing.ghost(e), Pairing.horizons(e), e.save.getInt("Diet"), mentoring);
+            e.save.getInt("Astral"), e.save.getInt("Astral2"), Pairing.band(e), Pairing.ghost(e), Pairing.horizons(e), e.save.getInt("Diet"), mentoring, note, mine);
     }
 
     /** the view of the place the screen shows (this hatchery, unless its picker shows another; ranch/Sites) */

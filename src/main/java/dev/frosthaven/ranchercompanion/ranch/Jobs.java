@@ -29,12 +29,15 @@ public final class Jobs {
      *  stays in the world while they are offline, and the hatchery screen recalls it */
     public static void employ(DrekkiEntity d, int role) {
         Roster r = Ranch.roster(d.getServer());
-        Entry out = d.owner() == null ? null : r.out(d.owner());
+        Entry out = d.keeper() == null ? null : r.out(d.keeper());
         if (out == null || !out.id.equals(d.drekkiId()) || out.where != Where.OUT) { Follow.stayHere(d); return; }
+        /* out with a borrower, or a holder without Owner rights: it sits there but takes no job (a job keeps it away from
+           its owner's reach; spec, Owner decides how far access goes) */
+        if (out.holder != null && (out.lent || !Keep.ownerRights(d.getServer(), out.holder, out))) { Follow.stayHere(d); return; }
         r.move(out, Where.WORK, null);
         out.role = role;
         r.stay(out, Roster.at(d.level(), d.blockPosition()));
-        Follow.STAYS.remove(d.owner());
+        Follow.STAYS.remove(d.keeper());
         d.setStaying(true);
         d.setJob(role);
         /* at work it fights nothing: Passive, and its stance stays so until it is recalled (DrekkiMenu) */
@@ -51,7 +54,7 @@ public final class Jobs {
         if (d.isPassenger()) d.stopRiding();
         r.move(e, Where.WORK, null);
         e.role = role; e.colony = colony; e.post = post; e.hiredAt = Roster.now(d.getServer());
-        Follow.STAYS.remove(d.owner());
+        Follow.STAYS.remove(d.keeper());
         d.goHere = null;
         d.setJob(role);
         d.setColonyWork();
@@ -108,19 +111,21 @@ public final class Jobs {
     public static void recallFromJob(ServerPlayer p, DrekkiEntity d) {
         Roster r = Ranch.roster(p.server);
         Entry e = d.drekkiId() == null ? null : r.get(d.drekkiId());
-        if (e == null || e.where != Where.WORK || !Access.owner(p, e.owner)) return;
+        if (e == null || e.where != Where.WORK) return;
+        if (!Keep.takeOut(p, e)) { Ranch.denied(p, e.owner, Access.Group.TAKE_OUT); return; }  /* a call back: its owner or Take out */
         if (!ColonyRules.colonyRole(e.role)) Seats.get().returnTools(p, e.workplace != null ? e.workplace : Seats.get().workplace(d), d.getUUID());
         if (d.isPassenger()) d.stopRiding();
         d.setJob(0);
         d.goHere = null;
-        if (r.out(p.getUUID()) != null) {  /* its owner has another out: home to its hatchery (syncHatchery puts it there) */
+        if (r.out(p.getUUID()) != null) {  /* the player has another out: home to its hatchery (syncHatchery puts it there) */
             r.snapshot(e, Ranch.save(d));
             d.discard();
             r.move(e, e.base != null ? Where.HOME : Where.NONE, e.base);
             Ranch.msg(p, e.base != null ? "gohere.recall_home" : "gohere.recall_none", Ranch.label(e.save));
             return;
         }
-        r.move(e, Where.OUT, null);  /* with its owner again; the move clears the stay spot */
+        r.move(e, Where.OUT, null);  /* with the player again (its owner, or the grantee as holder); the move clears the stay spot */
+        Keep.hold(p.server, e, p.getUUID(), false);
         d.setStaying(false);
         Ranch.msg(p, "stay.off", Ranch.label(e.save));
     }

@@ -21,9 +21,12 @@ public final class GrantEdits {
 
     public static void apply(ServerPlayer p, GrantEdit e) {
         if (!(p.containerMenu instanceof HatcheryMenu m) || !m.pos.equals(e.pos())) return;
-        if (!(p.level().getBlockEntity(e.pos()) instanceof HatcheryBlockEntity be) || !Access.owner(p, be.owner())) return;
+        if (!(p.level().getBlockEntity(e.pos()) instanceof HatcheryBlockEntity be)) return;
         Grants g = Grants.get(p.server);
         GlobalPos here = Roster.at(p.level(), e.pos());
+        boolean owner_ = be.owner() == null || Access.owner(p, be.owner());
+        /* the hatchery's owner edits everything; a member (drekki of their own filed here) only their own list */
+        if (!owner_ && (e.op() == GrantEdit.MODE || e.op() == GrantEdit.TIER || !member(p, here))) return;
         UUID owner = p.getUUID();
         switch (e.op()) {
             case GrantEdit.ADD -> { add(p, e.text().trim(), here); return; }
@@ -32,11 +35,19 @@ public final class GrantEdits {
             case GrantEdit.MODE -> {
                 if (!AccessModes.set(p.serverLevel(), e.pos(), owner, e.value())) Ranch.say(p, "access.mode_unavailable");
                 modes(p, be);
+                Keep.recheck(p.server);
+                return;
+            }
+            case GrantEdit.TIER -> {
+                AccessModes.setTier(p.server, here, e.value() >> 8, e.value() & 255);
+                modes(p, be);
+                Keep.recheck(p.server);
                 return;
             }
             default -> { return; }
         }
         sync(p.server, owner);
+        Keep.recheck(p.server);  /* a holder whose Take out this edit ended: the drekki goes home */
     }
 
     /** the last Add player per owner (game time): one lookup a second at most */
@@ -75,6 +86,12 @@ public final class GrantEdits {
         sync(p.server, p.getUUID());
     }
 
+    /** a member of this hatchery: drekki of their own live here or are based here (a shared stable's other players) */
+    public static boolean member(ServerPlayer p, GlobalPos here) {
+        for (Roster.Entry e : Ranch.roster(p.server).of(p.getUUID())) if (here.equals(e.home) || here.equals(e.base)) return true;
+        return false;
+    }
+
     /** the hatchery's permission mode to a viewer of its screen whose game takes it */
     public static void modes(ServerPlayer p, HatcheryBlockEntity be) {
         if (!Ranch.takes(p, dev.frosthaven.ranchercompanion.net.HatcheryModes.TYPE)) return;
@@ -83,7 +100,8 @@ public final class GrantEdits {
         boolean owner = be.owner() == null || Access.owner(p, be.owner());
         int offered = owner ? AccessModes.offered(p.serverLevel(), be.getBlockPos(), be.owner() != null ? be.owner() : p.getUUID()) | 1 << mode : 1 << mode;
         PacketDistributor.sendToPlayer(p, new dev.frosthaven.ranchercompanion.net.HatcheryModes(be.getBlockPos(), mode, AccessModes.fixed(p.server, at), offered,
-            be.owner() == null ? Access.Group.ALL_BITS : Access.groups(p, be.owner(), at)));
+            be.owner() == null ? Access.Group.ALL_BITS : Access.groups(p, be.owner(), at), AccessModes.tiers(Hatcheries.get(p.server).get(at), mode),
+            !owner && member(p, at)));
     }
 
     /** the owner opens their hatchery: players left with nothing ticked leave the list */

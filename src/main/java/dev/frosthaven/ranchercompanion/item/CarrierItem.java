@@ -43,10 +43,13 @@ public final class CarrierItem extends Item {
         if (!(target instanceof DrekkiEntity d) || !d.owned()) return InteractionResult.PASS;
         if (player.level().isClientSide) return InteractionResult.SUCCESS;
         /* DrekkiInteract already stops others; this holds too if a mod hands the item straight to the entity */
-        if (!dev.frosthaven.ranchercompanion.ranch.Access.owner(player, d.owner())) player.displayClientMessage(Component.translatable("message.rancher_companion.not_yours", Ranch.ownerName(d)), true);  /* owner only: it moves a drekki out */
+        boolean mine = dev.frosthaven.ranchercompanion.ranch.Access.owner(player, d.owner()) || player.getUUID().equals(d.keeper());
+        if (!mine) player.displayClientMessage(Component.translatable("message.rancher_companion.not_yours", Ranch.ownerName(d)), true);
         else if (full(stack)) msg(player, "carrier.full");
         else if (d.stage() > maxStage) msg(player, maxStage == 1 ? "carrier.too_big" : "carrier.too_big_large");
         else if (!d.isOut()) msg(player, "carrier.checked_in");
+        /* the player it is out with, with Take out (a borrower or a holder whose grant ended may not) */
+        else if (!dev.frosthaven.ranchercompanion.ranch.Keep.mayCarry(player, d)) player.displayClientMessage(Component.translatable("message.rancher_companion.not_yours", Ranch.ownerName(d)), true);
         else dev.frosthaven.ranchercompanion.ranch.Carriers.carry((ServerPlayer) player, d, player.getItemInHand(hand));
         return InteractionResult.CONSUME;
     }

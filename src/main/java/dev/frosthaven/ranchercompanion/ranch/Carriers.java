@@ -61,7 +61,7 @@ public final class Carriers {
         e.carry = UUID.randomUUID();
         carrier.set(DrekkiData.CARRIED.get(), e.id);
         carrier.set(DrekkiData.CARRY_TOKEN.get(), e.carry);
-        carrier.set(DrekkiData.CARRIED_OWNER.get(), e.owner);
+        carrier.set(DrekkiData.CARRIED_OWNER.get(), e.keeper());  /* who may let it out: the player it is out with */
         carrier.set(DrekkiData.CARRIED_OWNER_NAME.get(), p.getGameProfile().getName());
         carrier.set(DrekkiData.CARRIED_NAME.get(), Ranch.label(e.save).getString());
         Ranch.poof((ServerLevel) d.level(), d.getX(), d.getY(), d.getZ());
@@ -73,7 +73,7 @@ public final class Carriers {
         Roster r = Ranch.roster(p.server);
         Entry e = r.get(carrier.get(DrekkiData.CARRIED.get()));
         if (!holds(carrier, e)) { clearCarrier(carrier); Ranch.msg(p, "carrier.empty_now"); return; }
-        if (!Access.owner(p, e.owner)) {  /* a carrier: owner only (it takes a drekki out of its hatcheries) */
+        if (!p.getUUID().equals(e.keeper())) {  /* only the player it is out with lets it out (its owner, or a holder with Take out) */
             Ranch.msg(p, "not_yours", GrantEdits.name(p.server, e.owner));
             return;
         }

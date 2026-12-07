@@ -144,7 +144,7 @@ public final class ColonyJobs {
     static Object[] whyNot(ServerPlayer p, IColony c, IBuilding b, DrekkiEntity d) {
         MinecraftServer s = p.server;
         Entry e = d == null || d.drekkiId() == null ? null : Ranch.roster(s).get(d.drekkiId());
-        if (e == null || !p.getUUID().equals(d.owner()) || e.where != Roster.Where.OUT || d.move() != 1) return new Object[]{"colony.not_with_you"};
+        if (e == null || !p.getUUID().equals(d.owner()) || e.holder != null || e.where != Roster.Where.OUT || d.move() != 1) return new Object[]{"colony.not_with_you"};  /* hiring: its owner, with them (not out with someone else) */
         if (d.position().distanceTo(net.minecraft.world.phys.Vec3.atCenterOf(b.getPosition())) > ColonyRules.HIRE_REACH + 0.5) return new Object[]{"colony.too_far"};
         Hut kind = kind(b);
         String why = ColonyRules.why(ColonyRules.role(kind), d.stage(), d.astral(), d.astral2(), d.ghost());

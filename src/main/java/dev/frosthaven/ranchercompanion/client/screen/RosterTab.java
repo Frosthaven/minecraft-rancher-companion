@@ -40,7 +40,8 @@ final class RosterTab {
 
     private HatcheryView view() { return s.view; }
 
-    private static final dev.frosthaven.ranchercompanion.ranch.Access.Group MANAGE = dev.frosthaven.ranchercompanion.ranch.Access.Group.MANAGE, HANDLE = dev.frosthaven.ranchercompanion.ranch.Access.Group.HANDLE;
+    private static final dev.frosthaven.ranchercompanion.ranch.Access.Group MANAGE = dev.frosthaven.ranchercompanion.ranch.Access.Group.MANAGE, HANDLE = dev.frosthaven.ranchercompanion.ranch.Access.Group.HANDLE,
+        TAKE_OUT = dev.frosthaven.ranchercompanion.ranch.Access.Group.TAKE_OUT, OWNER = dev.frosthaven.ranchercompanion.ranch.Access.Group.OWNER;
 
     /** an unnamed drekki's row shows its bloodline */
     static boolean unnamed(Row r) { return r.name().getString().equals(Lineage.of(r.line()).name()); }
@@ -48,8 +49,8 @@ final class RosterTab {
     // ---- what each button may do now, and why not ----
 
     Component checkOutWhy(Row r) {
-        if (s.access.ownerOnly() != null) return s.access.ownerOnly();  /* never granted (spec, Permissions) */
         if (r == null) return Component.translatable("screen.rancher_companion.pick");
+        if (s.access.need(TAKE_OUT, r) != null) return s.access.need(TAKE_OUT, r);
         if (r.rest() > 0) return Component.translatable("screen.rancher_companion.resting_why", r.rest());
         if (r.breeding()) return Component.translatable("screen.rancher_companion.breeding_why");
         if (r.mentoring()) return Component.translatable("screen.rancher_companion.mentoring_why");
@@ -75,15 +76,15 @@ final class RosterTab {
     }
 
     Component checkInWhy() {
-        if (s.access.ownerOnly() != null) return s.access.ownerOnly();  /* calling one back: never granted */
+        if (!s.access.isOwner() && s.access.need(TAKE_OUT) != null && employed() != null && !employed().mine()) return s.access.need(TAKE_OUT);  /* calling one back: Take out */
         if (!anyOut() && employed() == null) return Component.translatable("screen.rancher_companion.none_out");
         if (view().here() >= 20) return Component.translatable("screen.rancher_companion.full");
         return null;
     }
 
     Component releaseWhy(Row r) {
-        if (s.access.ownerOnly() != null) return s.access.ownerOnly();
         if (r == null) return Component.translatable("screen.rancher_companion.pick");
+        if (s.access.need(OWNER, r) != null) return s.access.need(OWNER, r);
         if (r.where() == HatcheryView.ELSEWHERE) return Component.translatable("screen.rancher_companion.lives_at", r.place());
         if (s.remote() && r.where() == HatcheryView.HERE) return Component.translatable("screen.rancher_companion.release_there", s.view.title());
         return null;
@@ -94,7 +95,7 @@ final class RosterTab {
         if (s.access.need(MANAGE) != null) return s.access.need(MANAGE);
         if (r == null) return Component.translatable("screen.rancher_companion.pick");
         /* one out, carried or employed comes here only when its owner calls it back */
-        if (s.access.ownerOnly() != null && (r.where() == HatcheryView.WITH_YOU || r.where() == HatcheryView.CARRIED || r.where() == HatcheryView.EMPLOYED)) return s.access.ownerOnly();
+        if (s.access.need(TAKE_OUT, r) != null && (r.where() == HatcheryView.WITH_YOU || r.where() == HatcheryView.CARRIED || r.where() == HatcheryView.EMPLOYED)) return s.access.need(TAKE_OUT, r);
         if (r.breeding()) return Component.translatable("screen.rancher_companion.transfer_breeding");
         if (r.mentoring()) return Component.translatable("screen.rancher_companion.mentoring_why");
         if (r.where() == HatcheryView.TOMB) return Component.translatable("screen.rancher_companion.ghost_stays");
@@ -267,6 +268,7 @@ final class RosterTab {
         if (r.breeding()) return Component.translatable("screen.rancher_companion.where.breeding");
         if (r.rest() > 0) return Component.translatable("screen.rancher_companion.where.resting", r.rest());
         if (r.mentoring()) return Component.translatable("screen.rancher_companion.where.mentoring");
+        if (!r.note().getString().isEmpty()) return r.note();  /* out with someone else, or another owner's */
         return switch (r.where()) {
             case HatcheryView.HERE -> Component.translatable(s.remote() ? "screen.rancher_companion.where.there" : "screen.rancher_companion.where.here");
             case HatcheryView.WITH_YOU -> Component.translatable("screen.rancher_companion.where.with_you");

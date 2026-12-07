@@ -28,7 +28,8 @@ public final class OwnClicks {
     public static boolean through(Player p, Entity target) {
         if (!(target instanceof DrekkiEntity d) || d.job() != 0 || d.owner() == null) return false;
         if (p.level().isClientSide) return true;
-        return p.getUUID().equals(d.owner()) || Access.may(p, d, Access.Group.CARE) || Access.may(p, d, Access.Group.HANDLE);
+        return p.getUUID().equals(d.owner()) || p.getUUID().equals(d.keeper()) || Access.may(p, d, Access.Group.CARE) || Access.may(p, d, Access.Group.HANDLE)
+            || Access.may(p, d, Access.Group.TAKE_OUT);
     }
 
     /** a click on a hatchery (any group there, or at No hatchery, opens its screen) or a trough (Care) goes through */

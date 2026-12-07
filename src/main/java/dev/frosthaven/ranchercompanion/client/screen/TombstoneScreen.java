@@ -173,7 +173,7 @@ public final class TombstoneScreen extends AbstractContainerScreen<TombstoneMenu
         var i = b.clientInfo();
         var row = new dev.frosthaven.ranchercompanion.net.HatcheryView.Row(i.getUUID("Id"), dev.frosthaven.ranchercompanion.ranch.Names.parse(b.name()),
             i.getInt("Line"), i.getInt("Horn"), i.getInt("Hat"), Math.max(1, i.getInt("Stage")), 0, Component.empty(), 0, false, false, List.of(),
-            i.getInt("Astral"), i.getInt("Astral2"), 0, false, i.getBoolean("Horizons"), i.getInt("Diet"), false);
+            i.getInt("Astral"), i.getInt("Astral2"), 0, false, i.getBoolean("Horizons"), i.getInt("Diet"), false, Component.empty(), true);
         int line = row.line();
         boolean known = dev.frosthaven.ranchercompanion.life.Breeding.tier(line) == 0 && line < dev.frosthaven.ranchercompanion.life.Breeding.BLOODLINES
             || line >= 0 && line < 64 && (menu.coats >> line & 1) != 0;  /* the breeding preview's rule */
