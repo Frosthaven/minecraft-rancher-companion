@@ -357,4 +357,23 @@ public final class MatureTests {
             return z;
         }
     }
+
+    /** a drekki told to Stay sits; mounted, it stands (2026-12-07: it slid along in its sit pose); off its back it is
+     *  still told to Stay and sits again. Its ridden speed is the rider's game's (a server moves no player-ridden mob), so
+     *  the real game shows that (SelfTestMature, section "sitmount") */
+    @GameTest(template = "floor", timeoutTicks = 100)
+    public static void aSittingDrekkiStandsWhenMounted(GameTestHelper t) {
+        ServerPlayer p = LifeTests.player(t);
+        DrekkiEntity d = mature(t, p, Diet.RAW, Life.Stance.PASSIVE);
+        d.setSaddle(saddle());
+        dev.frosthaven.ranchercompanion.ranch.Ranch.setStay(p, true);
+        t.assertTrue(d.isStaying() && d.sitsDown(), "told to Stay: it sits");
+        p.startRiding(d, true);
+        t.assertTrue(p.getVehicle() == d && !d.sitsDown(), "mounted: it stands");
+        p.stopRiding();
+        t.assertTrue(d.isStaying() && d.sitsDown(), "off its back: still told to Stay, it sits again");
+        dev.frosthaven.ranchercompanion.ranch.Ranch.setStay(p, false);
+        t.assertTrue(!d.isStaying() && !d.sitsDown(), "told to Follow: it stands");
+        t.succeed();
+    }
 }

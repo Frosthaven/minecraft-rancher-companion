@@ -627,8 +627,12 @@ public class DrekkiEntity extends PathfinderMob implements net.minecraft.world.e
     private double sitFrom, sitAt = Double.NaN;
     private static final double SIT_S = 0.8, STAND_S = 0.5;
 
+    /** it sits: told to stay or on a seat, awake, and not under a rider (2026-12-07: a staying drekki kept its sit pose
+     *  when mounted and slid along on folded legs; the Stay order itself is kept, so it sits again when the rider gets off) */
+    public boolean sitsDown() { return live() && (isStaying() && !(getControllingPassenger() instanceof net.minecraft.world.entity.player.Player) || isPassenger()) && !entityData.get(SLEEPING); }
+
     public double sitBlend(double t) {
-        boolean now = live() && (isStaying() || isPassenger()) && !entityData.get(SLEEPING);
+        boolean now = sitsDown();
         if (Double.isNaN(sitAt)) { sitting = now; sitFrom = now ? 1 : 0; sitAt = t; }  /* first seen: already in its pose */
         if (now != sitting) { sitFrom = sitAt(t); sitting = now; sitAt = t; }
         return sitAt(t);
