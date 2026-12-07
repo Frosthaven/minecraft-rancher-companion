@@ -49,7 +49,7 @@ public final class Art {
         return most;
     }
 
-    static boolean in(double mx, double my, int x, int y, int w, int h) { return mx >= x && my >= y && mx < x + w && my < y + h; }
+    public static boolean in(double mx, double my, int x, int y, int w, int h) { return mx >= x && my >= y && mx < x + w && my < y + h; }
 
     /** the eye icon's rows (9 x 7): R rim, I iris, P pupil; the rig's eye in small */
     private static final String[] EYE = {"..RRRRR..", ".RIIIIIR.", "RIIIPIIIR", "RIIIPIIIR", "RIIIPIIIR", ".RIIIIIR.", "..RRRRR.."};
@@ -110,19 +110,19 @@ public final class Art {
     /** an "i" glyph, 8 x 8 (a roster row's info) */
     private static final String[] INFO = {"...XX...", "...XX...", "........", "..XXX...", "...XX...", "...XX...", "...XX...", "..XXXX.."};
 
-    static void info(GuiGraphics g, int x, int y, int color) {
+    public static void info(GuiGraphics g, int x, int y, int color) {
         for (int r = 0; r < 8; r++) for (int c = 0; c < 8; c++) if (INFO[r].charAt(c) == 'X') g.fill(x + c, y + r, x + c + 1, y + r + 1, color);
     }
 
     /** two people, 9 x 6 (the hatchery's permissions) */
     private static final String[] PEOPLE = {".XX...XX.", ".XX...XX.", ".........", "XXXX.XXXX", "XXXX.XXXX", "XXXX.XXXX"};
 
-    static void people(GuiGraphics g, int x, int y, int color) {
+    public static void people(GuiGraphics g, int x, int y, int color) {
         for (int r = 0; r < PEOPLE.length; r++) for (int c = 0; c < 9; c++) if (PEOPLE[r].charAt(c) == 'X') g.fill(x + c, y + r, x + c + 1, y + r + 1, color);
     }
 
     /** text at three quarters size, cut to a width (the permissions window's scope and its All and None) */
-    static void small(GuiGraphics g, Font font, Component t, int x, int y, int w, int color) {
+    public static void small(GuiGraphics g, Font font, Component t, int x, int y, int w, int color) {
         g.pose().pushPose();
         g.pose().translate(x, y, 0);
         g.pose().scale(0.75f, 0.75f, 1);
@@ -130,12 +130,12 @@ public final class Art {
         g.pose().popPose();
     }
 
-    static int smallWidth(Font font, Component t) { return Math.round(font.width(t) * 0.75f); }
+    public static int smallWidth(Font font, Component t) { return Math.round(font.width(t) * 0.75f); }
 
     /** a check box, 9 x 9: a sunk square, its tick in green when on (gray when it does nothing now) */
     private static final String[] TICK = {"......X", ".....XX", "X...XX.", "XX.XX..", ".XXX...", "..X...."};
 
-    static void checkbox(GuiGraphics g, int x, int y, boolean on, boolean hover, boolean live) {
+    public static void checkbox(GuiGraphics g, int x, int y, boolean on, boolean hover, boolean live) {
         g.fill(x, y, x + 9, y + 9, SUNK);
         g.renderOutline(x, y, 9, 9, hover ? THREAD : EDGE);
         if (on) for (int r = 0; r < 6; r++) for (int c = 0; c < 7; c++) if (TICK[r].charAt(c) == 'X') g.fill(x + 1 + c, y + 2 + r, x + 2 + c, y + 3 + r, live ? ON : DIM);
@@ -148,4 +148,20 @@ public final class Art {
             g.fill(x + row, y + r, x + 5 - row, y + r + 1, color);
         }
     }
+
+    /** a rarity color at about half strength toward the info well: a trait that is recharging */
+    static int dim(int argb) {
+        int r = (argb >> 16 & 255), gr = (argb >> 8 & 255), b = (argb & 255);
+        return 0xFF000000 | (0x2a + (r - 0x2a) * 55 / 100) << 16 | (0x1a + (gr - 0x1a) * 55 / 100) << 8 | (0x33 + (b - 0x33) * 55 / 100);
+    }
+
+    /** a 5 x 8 gold hourglass: the trait is recharging */
+    static void hourglass(GuiGraphics g, int x, int y) {
+        int c = 0xFFE0A84A, s = 0xFFB87A2A;
+        g.fill(x, y, x + 5, y + 1, c); g.fill(x, y + 7, x + 5, y + 8, c);
+        g.fill(x + 1, y + 1, x + 4, y + 2, s); g.fill(x + 2, y + 2, x + 3, y + 3, s);
+        g.fill(x + 2, y + 5, x + 3, y + 6, s); g.fill(x + 1, y + 6, x + 4, y + 7, s);
+        g.fill(x + 2, y + 3, x + 3, y + 5, c);
+    }
+
 }

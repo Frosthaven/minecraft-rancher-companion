@@ -10,15 +10,20 @@ import net.minecraft.resources.ResourceLocation;
 
 /**
  * Client: the Drekki Stable's own tab (spec, Part 2), in MineColonies' look (BlockUI, the builder paper): the stable's
- * drekki of the viewer and where each is (a count of all), its job slots, whether a rancher works there, and who may do what here (the
- * colony's ranks: managers all four groups, Friend Care, everyone else nothing; owner-only actions stay with each
- * drekki's owner).
+ * drekki of the viewer and where each is (a count of all), its job slots, whether a rancher works there, and what each
+ * colony tier gets at its hatchery as the permission grid (TickGrid, read only; what each group covers on hover) with a
+ * Permissions button that opens the hatchery's permissions window. No sentences (spec, Owner decides how far access goes).
  */
 public class StableWindow extends AbstractModuleWindow<StableModuleView> {
     private static final int GRAY = 0x555555;
 
     public StableWindow(StableModuleView view) {
         super(view, ResourceLocation.fromNamespaceAndPath("rancher_companion", "gui/layoutdrekkistable.xml"));
+        registerButton("perms", b -> {
+            dev.frosthaven.ranchercompanion.client.screen.HatcheryScreen.openPermissionsNext = true;
+            net.neoforged.neoforge.network.PacketDistributor.sendToServer(new dev.frosthaven.ranchercompanion.net.ColonyAct(view.getBuildingView().getPosition(),
+                dev.frosthaven.ranchercompanion.net.ColonyAct.PERMS, 0, dev.frosthaven.ranchercompanion.net.ColonyAct.NONE));
+        });
     }
 
     private static Component t(String key, Object... args) { return Component.translatable("screen.rancher_companion.stable." + key, args); }
@@ -52,8 +57,32 @@ public class StableWindow extends AbstractModuleWindow<StableModuleView> {
                 d.setColors(GRAY);
             }
         });
-        findPaneOfTypeByID("ranks", Text.class).setText(t("ranks"));
+        com.ldtteam.blockui.views.View holder = findPaneOfTypeByID("grid", com.ldtteam.blockui.views.View.class);
+        if (holder.getChildren().isEmpty()) {
+            GridPane grid = new GridPane();
+            grid.setSize(holder.getWidth(), holder.getHeight());
+            holder.addChild(grid);
+        }
     }
+
+    /** the tab's read-only tier grid, drawn by our TickGrid in MineColonies' paper colors */
+    private final class GridPane extends Pane {
+        @Override
+        public void drawSelf(com.ldtteam.blockui.BOGuiGraphics g, double mx, double my) {
+            java.util.List<dev.frosthaven.ranchercompanion.client.screen.TickGrid.Row> rows = new java.util.ArrayList<>();
+            for (int i = 0; i < dev.frosthaven.ranchercompanion.ranch.AccessModes.TIERS && i < moduleView.tiers.length; i++)
+                rows.add(new dev.frosthaven.ranchercompanion.client.screen.TickGrid.Row(Component.translatable("screen.rancher_companion.perms.tier.1." + i), null, moduleView.tiers[i]));
+            dev.frosthaven.ranchercompanion.client.screen.TickGrid.renderCompact(g, mc.font, x, y, width, rows, (int) mx, (int) my, 0xFF000000, 0xFF555555, t -> tip = t);
+        }
+
+        @Override
+        public void drawSelfLast(com.ldtteam.blockui.BOGuiGraphics g, double mx, double my) {
+            if (tip != null && isPointInPane(mx, my)) g.renderComponentTooltip(mc.font, tip, (int) mx, (int) my);
+            tip = null;
+        }
+    }
+
+    private java.util.List<Component> tip;
 
     /** the self test reads these */
     public int rows() { return moduleView.mine().size(); }

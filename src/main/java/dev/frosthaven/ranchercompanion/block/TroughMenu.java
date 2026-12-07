@@ -18,7 +18,7 @@ import net.minecraft.world.level.Level;
  */
 public final class TroughMenu extends AbstractContainerMenu {
     /** where the slots sit on the screen (TroughScreen draws their frames at the same places) */
-    public static final int INV_Y = 84, ROW = 5;
+    public static final int INV_Y = 96, ROW = 5, LINK_Y = 72;  /* tools/screen_textures.py trough: the link strip, then the inventory */
 
     private final Level level;
     private final BlockPos pos;

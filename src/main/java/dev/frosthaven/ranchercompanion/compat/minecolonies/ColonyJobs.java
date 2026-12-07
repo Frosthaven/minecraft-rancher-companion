@@ -102,6 +102,7 @@ public final class ColonyJobs {
     static void act(ServerPlayer p, ColonyAct a) {
         if (ColonyCompat.DREKKI == null) return;
         IColony c = colonyAt(p.serverLevel(), a.hut());
+        if (a.op() == ColonyAct.PERMS) { dev.frosthaven.ranchercompanion.compat.minecolonies.stable.StablePerms.open(p, c, a.hut()); return; }
         IBuilding b = hut(c, a.hut());
         if (b == null) { Ranch.say(p, "colony.no_job"); return; }
         /* the tab opened: its counts sent anew (MineColonies resends a hut's view only when that hut changes) */

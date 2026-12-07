@@ -89,6 +89,7 @@ public class TroughBlock extends BaseEntityBlock {
         Direction look = ctx.getHorizontalDirection();
         boolean flip = ctx.getPlayer() != null && ctx.getPlayer().isShiftKeyDown();
         BlockState s = defaultBlockState().setValue(FACING, flip ? look : look.getOpposite());
+        if (!ctx.getLevel().isClientSide) against = ctx.getClickedPos().relative(ctx.getClickedFace().getOpposite());  /* the block it was placed against */
         return withJoins(ctx.getLevel(), ctx.getClickedPos(), s);
     }
 
@@ -117,11 +118,16 @@ public class TroughBlock extends BaseEntityBlock {
         return n;
     }
 
+    /** the server's last placement: the block the trough was placed against (a bridge between two lines joins that one on
+     *  a tie); server thread only */
+    private static BlockPos against;
+
     @Override
     public void setPlacedBy(Level level, BlockPos pos, BlockState state, net.minecraft.world.entity.LivingEntity placer, ItemStack stack) {
         if (!level.isClientSide && placer instanceof Player p && level.getBlockEntity(pos) instanceof TroughBlockEntity be) {
             be.claim(p.getUUID());
-            if (p instanceof net.minecraft.server.level.ServerPlayer sp) TroughLinks.placed(sp, be, stack);  /* its hatchery (spec, trough links) */
+            /* its hatchery (spec, trough links): a line of the owner's it joins gives its link, else the tune or the nearest */
+            if (p instanceof net.minecraft.server.level.ServerPlayer sp) state = TroughLinks.placedInLine(sp, be, state, stack, against);
             state = unjoinStrangers(level, pos, level.getBlockState(pos));
         }
         if (!level.isClientSide && state.getValue(DIET) != 0) setLineDiet(level, pos, state.getValue(DIET));  /* a line joined to a fed one shares its diet */

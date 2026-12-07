@@ -41,6 +41,7 @@ public class StableModule extends AbstractBuildingModule {
             buf.writeUUID(e.owner);
             ComponentSerialization.TRUSTED_STREAM_CODEC.encode(buf, where(e));
         }
+        StablePerms.write(s, b, buf);  /* the hatchery's tiers: the tab's read-only grid */
     }
 
     /** where the drekki is, as the tab says it */

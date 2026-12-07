@@ -46,6 +46,8 @@ public final class DrekkiScreen extends AbstractContainerScreen<DrekkiMenu> {
     private static final int[] BAND_COLOR = {0xFFC04050, 0xFFF0B040, 0xFFC9A45A, 0xFF6AA83E, 0xFF7FF0DC};
 
     private boolean traitsTab;
+    /** Lend, Take ownership and the "Lent to" label (DrekkiDeals) */
+    final DrekkiDeals deals = new DrekkiDeals(this);
     /** where this frame drew each part, in screen coordinates (the self test hovers and clicks them) */
     private final java.util.Map<String, int[]> spots = new java.util.HashMap<>();
 
@@ -122,6 +124,9 @@ public final class DrekkiScreen extends AbstractContainerScreen<DrekkiMenu> {
         if (d.stage() >= 2) stances(g, d, rx, ry);
         /* Return home on any of its owner's drekki that is not at home (off a job first); Check out on one at its hatchery
            (Shane, 2026-11-28; Recall from job became Return home) */
+        var dealTip = deals.draw(g, font, d, rx, ry);
+        if (dealTip != null) tip = dealTip;
+        spot("deal", DrekkiDeals.X, DrekkiDeals.Y, DrekkiDeals.S, DrekkiDeals.S);
         if (!d.ghost()) {
             if (showsMoves(d)) moves(g, d, rx, ry);
             if (showsHome(d)) homeButton(g, d, d.job() > 0 || d.move() > 0, rx, ry);
@@ -267,8 +272,8 @@ public final class DrekkiScreen extends AbstractContainerScreen<DrekkiMenu> {
                 long readyIn = Math.max(0, d.traitView().getCompound("ready").getLong(held.get(i)) - d.level().getGameTime());
                 int tier = 0xFF000000 | Trait.color(held.get(i));  /* its rarity's color: the bullet and the name, dimmer while it recharges */
                 if (!unlocked) g.fill(INFO_X, y + 2, INFO_X + 4, y + 6, tier);
-                g.drawString(font, name, INFO_X + 7, y, readyIn > 0 ? dim(tier) : tier, false);
-                if (readyIn > 0) hourglass(g, INFO_X + 7 + font.width(name) + 3, y);  /* recharging: dimmer name and an hourglass after it */
+                g.drawString(font, name, INFO_X + 7, y, readyIn > 0 ? Art.dim(tier) : tier, false);
+                if (readyIn > 0) Art.hourglass(g, INFO_X + 7 + font.width(name) + 3, y);  /* recharging: dimmer name and an hourglass after it */
                 int h = 10;
                 spot("trait" + i, INFO_X, y - 1, INFO_W, h);
                 if (Art.in(rx, ry, INFO_X, y - 1, INFO_W, h)) tip = dev.frosthaven.ranchercompanion.trait.Tips.trait(held.get(i), readyIn, d.ghost());
@@ -290,12 +295,6 @@ public final class DrekkiScreen extends AbstractContainerScreen<DrekkiMenu> {
         g.pose().popPose();
         spot("horizons", INFO_X - 2, y, 8, 8);
         if (Art.in(rx, ry, INFO_X - 3, y - 1, 10, 10)) tip = List.of(Component.translatable("screen.rancher_companion.drekki.horizons").withStyle(ChatFormatting.GREEN));
-    }
-
-    /** a rarity color at about half strength toward the info well: a trait that is recharging */
-    private static int dim(int argb) {
-        int r = (argb >> 16 & 255), gr = (argb >> 8 & 255), b = (argb & 255);
-        return 0xFF000000 | (0x2a + (r - 0x2a) * 55 / 100) << 16 | (0x1a + (gr - 0x1a) * 55 / 100) << 8 | (0x33 + (b - 0x33) * 55 / 100);
     }
 
     /** the trait it wants to learn: a gold name with its tooltip, then yes (learn it) and no (pass) */
@@ -332,15 +331,6 @@ public final class DrekkiScreen extends AbstractContainerScreen<DrekkiMenu> {
             Component.translatable("screen.rancher_companion.drekki.offer_" + (yes ? "yes" : "no") + ".desc").withStyle(ChatFormatting.GRAY));
     }
 
-    /** a 5 x 8 gold hourglass: the trait is recharging */
-    private static void hourglass(GuiGraphics g, int x, int y) {
-        int c = 0xFFE0A84A, s = 0xFFB87A2A;
-        g.fill(x, y, x + 5, y + 1, c); g.fill(x, y + 7, x + 5, y + 8, c);
-        g.fill(x + 1, y + 1, x + 4, y + 2, s); g.fill(x + 2, y + 2, x + 3, y + 3, s);
-        g.fill(x + 2, y + 5, x + 3, y + 6, s); g.fill(x + 1, y + 6, x + 4, y + 7, s);
-        g.fill(x + 2, y + 3, x + 3, y + 5, c);
-    }
-
     /** the three stance buttons at the foot of the info well, whichever tab is open (spec, Combat; design page, UI tab) */
     private void stances(GuiGraphics g, DrekkiEntity d, int rx, int ry) {
         if (d.ghost()) return;  /* a ghost neither fights nor takes orders: no stance buttons (Shane, 2026-11-26) */
@@ -360,10 +350,12 @@ public final class DrekkiScreen extends AbstractContainerScreen<DrekkiMenu> {
     /** the button slots at the foot of the info well, counted from the right: 1 the right-most, 0 next, -1 next */
     private static int moveX(int i) { return INFO_X + INFO_W - (2 - i) * (STANCE + 2) + 2; }
 
-    /** Return home and Check out are its owner's (never granted); Stop mentoring shows to Manage too (the server asks) */
+    /** Return home and Check out: its owner, Take out, or the player it is out with (Send back); Stop mentoring shows to
+     *  Manage too (the server asks each) */
     private static boolean showsHome(DrekkiEntity d) {
         var p = net.minecraft.client.Minecraft.getInstance().player;
-        return dev.frosthaven.ranchercompanion.ranch.Access.owner(p, d.owner()) || d.job() == 0 && d.move() == 0 && d.mentoring();
+        return dev.frosthaven.ranchercompanion.ranch.Access.owner(p, d.owner()) || p.getUUID().equals(d.keeper()) && d.move() > 0
+            || dev.frosthaven.ranchercompanion.ranch.Access.may(p, d, dev.frosthaven.ranchercompanion.ranch.Access.Group.TAKE_OUT) || d.job() == 0 && d.move() == 0 && d.mentoring();
     }
 
     /** the trait offer is its owner's to answer */
@@ -431,6 +423,7 @@ public final class DrekkiScreen extends AbstractContainerScreen<DrekkiMenu> {
     /** Sophisticated's Open Backpack key over the bag it wears opens that bag (spec, Accessory: bags) */
     @Override
     public boolean keyPressed(int keyCode, int scanCode, int modifiers) {
+        if (deals.lending != null) { deals.lending.key(keyCode, scanCode, modifiers); return true; }
         if (menu.gear && menu.drekki != null && hoveredSlot != null && hoveredSlot.index == 2 && hoveredSlot.hasItem() && menu.getCarried().isEmpty()
             && dev.frosthaven.ranchercompanion.item.Bags.sophisticated()
             && dev.frosthaven.ranchercompanion.compat.sophisticated.client.SophKeys.isOpenKey(keyCode, scanCode)) {
@@ -442,8 +435,13 @@ public final class DrekkiScreen extends AbstractContainerScreen<DrekkiMenu> {
     }
 
     @Override
+    public boolean charTyped(char c, int mods) { if (deals.lending != null) { deals.lending.typed(c, mods); return true; } return super.charTyped(c, mods); }
+
+    @Override
     public boolean mouseClicked(double mx, double my, int button) {
         double rx = mx - leftPos, ry = my - topPos;
+        if (deals.lending != null) { if (button == 0) deals.lending.click(mx, my, button); return true; }
+        if (button == 0 && deals.click(menu.drekki, rx, ry)) { click(); return true; }
         if (button == 0 && Art.in(rx, ry, TAB1, 4, TAB_W, TAB_H)) { traitsTab = false; click(); return true; }
         if (button == 0 && Art.in(rx, ry, TAB2, 4, TAB_W, TAB_H)) { traitsTab = true; click(); return true; }
         DrekkiEntity d = menu.drekki;
@@ -493,6 +491,7 @@ public final class DrekkiScreen extends AbstractContainerScreen<DrekkiMenu> {
     public void render(GuiGraphics g, int mx, int my, float pt) {
         if (testMouse != null) { mx = testMouse[0]; my = testMouse[1]; }
         super.render(g, mx, my, pt);
+        if (deals.lending != null) { deals.lending.render(g, mx, my, pt); return; }
         if (tip != null && menu.getCarried().isEmpty()) Art.tip(g, font, tip, true, mx, my);
         else renderTooltip(g, mx, my);
     }

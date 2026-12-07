@@ -17,7 +17,7 @@ public final class TroughScreen extends AbstractContainerScreen<TroughMenu> {
     public TroughScreen(TroughMenu menu, Inventory inv, Component title) {
         super(menu, inv, title);
         imageWidth = 176;
-        imageHeight = 166;
+        imageHeight = 178;
         inventoryLabelY = TroughMenu.INV_Y - 11 + 1000;  /* the steel panel needs no label */
     }
 
@@ -25,7 +25,7 @@ public final class TroughScreen extends AbstractContainerScreen<TroughMenu> {
     protected void renderBg(GuiGraphics g, float pt, int mx, int my) {
         g.blit(TEX, leftPos, topPos, 0, 0, imageWidth, imageHeight);
         int n = menu.foodSlots();  /* a slot frame per trough of the line: the inventory's own frame, copied */
-        for (int i = 0; i < n; i++) g.blit(TEX, leftPos + TroughMenu.slotX(i, n) - 1, topPos + TroughMenu.slotY(i, n) - 1, 7, 83, 18, 18);
+        for (int i = 0; i < n; i++) g.blit(TEX, leftPos + TroughMenu.slotX(i, n) - 1, topPos + TroughMenu.slotY(i, n) - 1, 7, TroughMenu.INV_Y - 1, 18, 18);
     }
 
     @Override
@@ -35,13 +35,25 @@ public final class TroughScreen extends AbstractContainerScreen<TroughMenu> {
         Component holds = d == null ? Component.translatable("screen.rancher_companion.trough.any")
             : Component.translatable("screen.rancher_companion.trough.holds", d.label);
         g.drawString(font, holds, imageWidth - 8 - font.width(holds), 6, d == null ? Art.DIM : Art.THREAD, false);
-        /* the hatchery it links to, in the inventory label's place (trough links); nothing from an older server */
-        if (menu.link != null) Art.name(g, font, menu.link, 8, TroughMenu.INV_Y - 11, imageWidth - 16, Art.DIM);
+        /* the hatchery it links to, in its own strip (trough links): cut with an ellipsis, the full name on hover */
+        if (menu.link != null) {
+            int w = imageWidth - 20;
+            boolean cut = font.width(menu.link) > w;
+            Art.name(g, font, cut ? Component.literal(font.plainSubstrByWidth(menu.link.getString(), w - font.width("..."))+ "...") : menu.link, 10, TroughMenu.LINK_Y + 2, w, Art.THREAD);
+            linkTip = cut && Art.in(mx - leftPos, my - topPos, 6, TroughMenu.LINK_Y, imageWidth - 12, 12) ? menu.link : null;
+        }
     }
+
+    /** the full link line while the mouse is over a cut one */
+    private Component linkTip;
+
+    /** the self test: the link strip's middle, in screen coordinates */
+    public int[] linkSpot() { return new int[]{leftPos + imageWidth / 2, topPos + TroughMenu.LINK_Y + 6}; }
 
     @Override
     public void render(GuiGraphics g, int mx, int my, float pt) {
         super.render(g, mx, my, pt);
-        renderTooltip(g, mx, my);
+        if (linkTip != null) g.renderTooltip(font, linkTip, mx, my);
+        else renderTooltip(g, mx, my);
     }
 }

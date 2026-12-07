@@ -10,6 +10,9 @@ import dev.frosthaven.ranchercompanion.ranch.Sites;
 import java.util.UUID;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.GlobalPos;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.Level;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.MinecraftServer;
@@ -80,6 +83,43 @@ public final class TroughLinks {
         be.setLink(to);
         if (to != null) p.sendSystemMessage(Component.translatable("message.rancher_companion.trough.linked", Sites.hatcheryName(p.server, to)));
     }
+
+    /**
+     * A trough just placed that joined a line of its owner's takes that line's link (Shane, 2026-12-07: "it should inherit
+     * the tuning of the line no matter what"), over the nearest hatchery and over a tuned item; an unlinked line leaves it
+     * unlinked. Placed between two of the owner's lines with different links it joins the longer one (a tie: the one it
+     * was placed against) and lets go of the other; the two lines are not merged. Another owner's trough never counts
+     * (TroughBlock.unjoinStrangers splits it off). Without such a line: the tune, else the nearest (placed). Returns the
+     * trough's state after any split.
+     */
+    static BlockState placedInLine(ServerPlayer p, TroughBlockEntity be, BlockState s, ItemStack stack, BlockPos against) {
+        Level level = be.getLevel();
+        BlockPos pos = be.getBlockPos();
+        java.util.List<BlockPos> mine = new java.util.ArrayList<>();
+        for (boolean toLeft : new boolean[]{true, false}) {
+            if (!s.getValue(toLeft ? TroughBlock.LEFT : TroughBlock.RIGHT)) continue;
+            BlockPos n = pos.relative(toLeft ? TroughBlock.left(s) : TroughBlock.right(s));
+            if (level.getBlockEntity(n) instanceof TroughBlockEntity o && p.getUUID().equals(o.owner())) mine.add(n);
+        }
+        if (mine.isEmpty()) { placed(p, be, stack); return s; }
+        BlockPos pick = mine.get(0);
+        if (mine.size() == 2 && !java.util.Objects.equals(link(level, mine.get(0)), link(level, mine.get(1)))) {
+            int a = TroughBlock.line(level, mine.get(0)).size(), b = TroughBlock.line(level, mine.get(1)).size();
+            pick = a > b ? mine.get(0) : b > a ? mine.get(1) : mine.get(1).equals(against) ? mine.get(1) : mine.get(0);
+            BlockPos drop = pick.equals(mine.get(0)) ? mine.get(1) : mine.get(0);
+            boolean dropLeft = drop.equals(pos.relative(TroughBlock.left(s)));
+            s = s.setValue(dropLeft ? TroughBlock.LEFT : TroughBlock.RIGHT, false);
+            level.setBlock(pos, s, Block.UPDATE_CLIENTS);
+            BlockState ds = level.getBlockState(drop);
+            level.setBlock(drop, ds.setValue(dropLeft ? TroughBlock.RIGHT : TroughBlock.LEFT, false), Block.UPDATE_CLIENTS);
+        }
+        GlobalPos to = link(level, pick);
+        be.setLink(to);
+        if (to != null) p.sendSystemMessage(Component.translatable("message.rancher_companion.trough.linked", Sites.hatcheryName(p.server, to)));
+        return s;
+    }
+
+    private static GlobalPos link(Level level, BlockPos at) { return level.getBlockEntity(at) instanceof TroughBlockEntity t ? t.link() : null; }
 
     /** the tuning gesture: troughs in hand right-clicked on a hatchery of the player's (owner only: a trough links to
      *  a hatchery of its owner, who is the player placing it) */

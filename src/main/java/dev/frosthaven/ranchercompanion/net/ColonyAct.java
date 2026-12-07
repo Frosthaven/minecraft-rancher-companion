@@ -14,7 +14,7 @@ import net.minecraft.resources.ResourceLocation;
  * player (its entity id), DISMISS a hired one (its roster id). Optional: sent only to a server that has it.
  */
 public record ColonyAct(BlockPos hut, int op, int entity, UUID id) implements CustomPacketPayload {
-    public static final int HIRE = 0, DISMISS = 1, REFRESH = 2;
+    public static final int HIRE = 0, DISMISS = 1, REFRESH = 2, PERMS = 3;  /* PERMS: a Drekki Stable's tab opens its hatchery's permissions window */
     public static final UUID NONE = new UUID(0, 0);
 
     public static final Type<ColonyAct> TYPE = new Type<>(ResourceLocation.fromNamespaceAndPath(RancherCompanion.ID, "colony_act"));

@@ -162,9 +162,12 @@ final class TroughScenes {
         scene.world().showSection(util.select().position(TUNED[0], TUNED[1], TUNED[2]), Direction.DOWN);
         scene.idle(10);
         scene.overlay().showOutline(PonderPalette.BLUE, "tuned", util.select().position(HB[0], HB[1], HB[2]).add(util.select().position(TUNED[0], TUNED[1], TUNED[2])), 100);
-        scene.overlay().showText(100).text("A tuned trough links to that hatchery wherever you place it, even next to another one")
+        scene.overlay().showText(100).text("A tuned trough links to that hatchery wherever you place it, unless it joins a line of yours")
             .pointAt(util.vector().topOf(TUNED[0], TUNED[1], TUNED[2])).placeNearTarget().attachKeyFrame();
         scene.idle(110);
+        scene.overlay().showText(90).text("A trough that joins a line of yours takes that line's link, tuned or not. Another player's trough never joins")
+            .pointAt(util.vector().topOf(NEAR[0], NEAR[1], NEAR[2])).placeNearTarget().attachKeyFrame();
+        scene.idle(100);
         scene.overlay().showText(90).text("To change a placed trough's link, break it, tune it and place it again. Crafting a trough alone clears its tuning")
             .pointAt(util.vector().topOf(TUNED[0], TUNED[1], TUNED[2])).placeNearTarget();
         scene.idle(100);

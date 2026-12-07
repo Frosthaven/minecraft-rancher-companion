@@ -16,6 +16,8 @@ public class StableModuleView extends AbstractBuildingModuleView {
     public boolean hasHatchery, rancher;
     public int used, slots;
     public final List<Row> rows = new ArrayList<>();
+    /** what each colony tier gets at the stable's hatchery (AccessModes.tiers): the tab's grid */
+    public int[] tiers = dev.frosthaven.ranchercompanion.ranch.AccessModes.DEFAULT_TIERS;
 
     @Override
     public void deserialize(RegistryFriendlyByteBuf buf) {
@@ -26,6 +28,7 @@ public class StableModuleView extends AbstractBuildingModuleView {
         rows.clear();
         for (int i = buf.readVarInt(); i > 0; i--)
             rows.add(new Row(ComponentSerialization.TRUSTED_STREAM_CODEC.decode(buf), buf.readUUID(), ComponentSerialization.TRUSTED_STREAM_CODEC.decode(buf)));
+        tiers = buf.readVarIntArray(8);
     }
 
     /** the viewer's own drekki here */

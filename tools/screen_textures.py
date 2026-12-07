@@ -241,25 +241,32 @@ def hatchery_sprites():
     s.save("hatchery_sprites")
 
 
-# ---- the trough: 176 x 166, vanilla's container size, the player's inventory below ----
+# ---- the trough: 176 x 178, vanilla's container size plus the link strip, the player's inventory below. LINK_Y: the
+# strip between the food well and the inventory that holds the "Linked to <hatchery>" line (its own room: the line sat
+# on the inventory's steel edge before, Shane 2026-12-07). TroughMenu.INV_Y and TroughScreen use the same numbers ----
+TROUGH_LINK_Y = 72
+
+
 def trough():
     s = Sheet()
-    W, H = 176, 166
+    W, H = 176, 178
     s.wood(0, 0, W, H)
     s.leather(3, 3, W - 6, 14)
     s.frame(0, 0, W, H)
     for x in range(3, W - 3):
         s.put(x, 17, STEEL[0]); s.put(x, 18, STEEL[2])
     s.well(36, 22, 5 * 18 + 14, 46)      # the food slots' trough: the screen draws a slot per trough of the line
+    s.well(6, TROUGH_LINK_Y, W - 12, 12)  # the link strip
     # the player's inventory: a steel panel with slot wells (vanilla layout, 3 rows + hotbar)
-    s.rect(3, 73, W - 6, 90, STEEL[1])
+    top = 85
+    s.rect(3, top, W - 6, 90, STEEL[1])
     for x in range(3, W - 3):
-        s.put(x, 73, STEEL[0]); s.put(x, 74, STEEL[2])
+        s.put(x, top, STEEL[0]); s.put(x, top + 1, STEEL[2])
     for r in range(3):
         for c in range(9):
-            s.slot(7 + c * 18, 83 + r * 18)
+            s.slot(7 + c * 18, top + 10 + r * 18)
     for c in range(9):
-        s.slot(7 + c * 18, 141)
+        s.slot(7 + c * 18, top + 68)
     sprites(s)
     s.save("trough")
 

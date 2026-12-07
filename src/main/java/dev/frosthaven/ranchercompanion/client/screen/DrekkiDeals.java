@@ -1,0 +1,87 @@
+package dev.frosthaven.ranchercompanion.client.screen;
+
+import dev.frosthaven.ranchercompanion.entity.DrekkiEntity;
+import dev.frosthaven.ranchercompanion.net.LendAct;
+import dev.frosthaven.ranchercompanion.ranch.Access;
+import java.util.List;
+import net.minecraft.ChatFormatting;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.Font;
+import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.network.chat.Component;
+import net.minecraft.resources.ResourceLocation;
+import net.neoforged.neoforge.network.PacketDistributor;
+
+/**
+ * The drekki screen's deals (spec, Owner decides how far access goes): under the name, who it is out with when that is
+ * not its owner ("Lent to Sam" for the owner, "Lent by Alex" for the borrower, "With Sam" for a Take out), as a label;
+ * one button left of Return home: Lend (its owner, the drekki at home or out with them; the player's name through the
+ * name popup) or Take ownership (a player with Owner rights). The server decides each (ranch/Lends, ranch/Keep).
+ */
+final class DrekkiDeals {
+    /** the button's place in the info well's foot (DrekkiScreen.moveX(-2)) and its size */
+    static final int X = 149, Y = 106, S = 14;
+    private static final ResourceLocation SPR = ResourceLocation.fromNamespaceAndPath(dev.frosthaven.ranchercompanion.RancherCompanion.ID, "textures/gui/drekki_sprites.png");
+    /** a key, 9 x 6 (Take ownership) */
+    private static final String[] KEY = {".XX......", "X..XXXXXX", "X..X..X.X", ".XX......", ".........", "........."};
+
+    private final DrekkiScreen screen;
+    NameDialog lending;
+
+    DrekkiDeals(DrekkiScreen screen) { this.screen = screen; }
+
+    private static net.minecraft.world.entity.player.Player me() { return Minecraft.getInstance().player; }
+    private static boolean owns(DrekkiEntity d) { return Access.owner(me(), d.owner()); }
+    private static boolean held(DrekkiEntity d) { return d.keeper() != null && !d.keeper().equals(d.owner()); }
+
+    /** Lend shows to its owner on one at home or out with them, not a ghost, not at work */
+    static boolean lendShown(DrekkiEntity d) { return owns(d) && !held(d) && !d.ghost() && d.job() == 0; }
+    /** Take ownership shows to a player with Owner rights (the client's held grants) */
+    static boolean takeShown(DrekkiEntity d) { return !owns(d) && !d.ghost() && Access.may(me(), d, Access.Group.OWNER); }
+
+    /** the label under the name, or null */
+    static Component label(DrekkiEntity d) {
+        if (!held(d)) return null;
+        boolean mine = owns(d), borrower = me().getUUID().equals(d.keeper());
+        if (d.lent()) return mine || !borrower ? Component.translatable("screen.rancher_companion.drekki.lent_to", d.dealName("kn"))
+            : Component.translatable("screen.rancher_companion.drekki.lent_by", d.dealName("on"));
+        return Component.translatable("screen.rancher_companion.drekki.with", borrower ? me().getGameProfile().getName() : d.dealName("kn"));
+    }
+
+    /** draws the label and the button (screen-relative), returns the hover tip or null */
+    List<Component> draw(GuiGraphics g, Font font, DrekkiEntity d, int rx, int ry) {
+        List<Component> tip = null;
+        Component l = label(d);
+        if (l != null) Art.small(g, font, l, 8, 15, 124, Art.GLOW);
+        boolean lend = lendShown(d), take = !lend && takeShown(d);
+        if (!lend && !take) return null;
+        boolean over = Art.in(rx, ry, X, Y, S, S);
+        g.blit(SPR, X, Y, (over ? 2 : 0) * S, 40, S, S);
+        if (lend) Art.people(g, X + 3, Y + 4, over ? Art.GLOW : Art.THREAD);
+        else for (int r = 0; r < KEY.length; r++) for (int c = 0; c < 9; c++) if (KEY[r].charAt(c) == 'X') g.fill(X + 3 + c, Y + 5 + r, X + 4 + c, Y + 6 + r, over ? Art.GLOW : Art.THREAD);
+        if (over) {
+            String k = lend ? "lend" : "take";
+            tip = List.of(Component.translatable("screen.rancher_companion.drekki." + k).withStyle(ChatFormatting.WHITE),
+                Component.translatable("screen.rancher_companion.drekki." + k + ".desc").withStyle(ChatFormatting.GRAY));
+        }
+        return tip;
+    }
+
+    /** a click on the button (screen-relative): Lend opens the name popup, Take ownership asks the server */
+    boolean click(DrekkiEntity d, double rx, double ry) {
+        if (d == null || d.drekkiId() == null || !Art.in(rx, ry, X, Y, S, S)) return false;
+        if (lendShown(d)) {
+            int x = screen.getGuiLeft() + (220 - NameDialog.W) / 2, y = screen.getGuiTop() + 40;
+            lending = NameDialog.plain(x, y, Component.translatable("screen.rancher_companion.drekki.lend_title"), name -> {
+                lending = null;
+                if (name != null && !name.isBlank()) PacketDistributor.sendToServer(new LendAct(d.drekkiId(), LendAct.LEND, name.trim()));
+            });
+            return true;
+        }
+        if (takeShown(d)) { PacketDistributor.sendToServer(new LendAct(d.drekkiId(), LendAct.TAKE, "")); return true; }
+        return false;
+    }
+
+    /** the self test types a name into the open popup and keeps it */
+    void lendTo(String name) { if (lending != null) { lending.set(name); lending.keep(); } }
+}

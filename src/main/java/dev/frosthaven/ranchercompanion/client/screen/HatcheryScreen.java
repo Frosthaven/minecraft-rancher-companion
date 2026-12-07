@@ -55,6 +55,8 @@ public final class HatcheryScreen extends AbstractContainerScreen<HatcheryMenu> 
     MentorSettings mentorSettings;
     /** the permissions window (its owner's), or null */
     PermissionsWindow permissions;
+    /** a Drekki Stable tab's Permissions button asked for the window: it opens once this screen knows its mode */
+    public static boolean openPermissionsNext;
     /** what the viewer may do here (spec, Permissions) */
     final ScreenAccess access = new ScreenAccess(this);
     final BreedTab breed = new BreedTab(this);
@@ -208,6 +210,7 @@ public final class HatcheryScreen extends AbstractContainerScreen<HatcheryMenu> 
         tip = null;
         super.render(g, mx, my, pt);
         menu.groups = access.groupsHere();  /* the nest and tonic slots */
+        if (openPermissionsNext && modesHere() != null) { openPermissionsNext = false; if (access.permsShown() && permissions == null) permissions = new PermissionsWindow(this); }
         if (sites != null) picker.list(g, font, naming != null || permissions != null ? -1 : mx, naming != null || permissions != null ? -1 : my, pt);
         if (permissions != null) {  /* the name popup (Add player) draws over it */
             permissions.render(g, naming != null ? -1 : mx, naming != null ? -1 : my);

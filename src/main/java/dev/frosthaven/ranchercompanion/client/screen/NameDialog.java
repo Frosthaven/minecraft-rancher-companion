@@ -30,20 +30,29 @@ final class NameDialog {
     private final CodeBox box;
     private final Consumer<String> done;
     private final List<AbstractWidget> extras;
+    /** a player's name (the Lend dialog): no formatting, no preview line */
+    private final boolean plain;
 
     NameDialog(HatcheryScreen s, Object target, Component title, String start, Consumer<String> done) {
-        this.target = target; this.title = title; this.done = done;
+        this(s.getGuiLeft() + (dev.frosthaven.ranchercompanion.block.HatcheryMenu.W - W) / 2, s.getGuiTop() + 28, target, title, start, done, false);
+        extras.addAll(s.formatButtons(x + W - 36, x + W - 20, y + 3, 14));
+    }
+
+    /** a plain name popup at x, y over any screen (the drekki screen's Lend: a player's name) */
+    static NameDialog plain(int x, int y, Component title, Consumer<String> done) { return new NameDialog(x, y, "plain", title, "", done, true); }
+
+    private NameDialog(int x, int y, Object target, Component title, String start, Consumer<String> done, boolean plain) {
+        this.target = target; this.title = title; this.done = done; this.plain = plain;
+        this.x = x; this.y = y;
         Font font = Minecraft.getInstance().font;
-        x = s.getGuiLeft() + (dev.frosthaven.ranchercompanion.block.HatcheryMenu.W - W) / 2;
-        y = s.getGuiTop() + 28;
         box = new CodeBox(font, x + 9, y + 23, W - 18, 9);
         box.setBordered(false);
-        box.setMaxLength(Names.MAX_RAW);
+        box.setMaxLength(plain ? 16 : Names.MAX_RAW);
         box.setTextColor(Art.THREAD);
         box.setValue(start);
         box.setFocused(true);
         box.setCanLoseFocus(false);
-        extras = s.formatButtons(x + W - 36, x + W - 20, y + 3, 14);
+        extras = new java.util.ArrayList<>();
     }
 
     void render(GuiGraphics g, int mx, int my, float pt) {
@@ -57,6 +66,16 @@ final class NameDialog {
         g.fill(x + 6, y + 20, x + W - 6, y + 34, Art.SUNK);
         g.renderOutline(x + 6, y + 20, W - 12, 14, Art.GLOW);
         box.render(g, mx, my, pt);
+        if (!plain) preview(g, font);
+        int dx = x + W / 2 - BW - 3, cx = x + W / 2 + 3, by = y + H - 24;
+        Art.button(g, HatcheryScreen.SPR, font, dx, by, BW, Art.in(mx, my, dx, by, BW, Art.BTN_H) ? Art.Btn.HOVER : Art.Btn.NORMAL, Component.translatable("screen.rancher_companion.name.done"));
+        Art.button(g, HatcheryScreen.SPR, font, cx, by, BW, Art.in(mx, my, cx, by, BW, Art.BTN_H) ? Art.Btn.HOVER : Art.Btn.NORMAL, Component.translatable("screen.rancher_companion.name.cancel"));
+        for (AbstractWidget w : extras) w.render(g, mx, my, pt);
+        g.pose().popPose();
+    }
+
+    /** "Shows as" and the name as it will show, with its length */
+    private void preview(GuiGraphics g, Font font) {
         Component shown = Names.parse(box.getValue());
         Component label = Component.translatable("screen.rancher_companion.name.preview");
         g.drawString(font, label, x + 8, y + 40, Art.DIM, false);
@@ -65,11 +84,6 @@ final class NameDialog {
         else g.drawString(font, Component.translatable("screen.rancher_companion.name.none"), px, y + 40, Art.DIM, false);
         String count = (shown == null ? 0 : shown.getString().length()) + "/" + Names.MAX;
         g.drawString(font, count, x + W - 8 - font.width(count), y + 40, Art.DIM, false);
-        int dx = x + W / 2 - BW - 3, cx = x + W / 2 + 3, by = y + H - 24;
-        Art.button(g, HatcheryScreen.SPR, font, dx, by, BW, Art.in(mx, my, dx, by, BW, Art.BTN_H) ? Art.Btn.HOVER : Art.Btn.NORMAL, Component.translatable("screen.rancher_companion.name.done"));
-        Art.button(g, HatcheryScreen.SPR, font, cx, by, BW, Art.in(mx, my, cx, by, BW, Art.BTN_H) ? Art.Btn.HOVER : Art.Btn.NORMAL, Component.translatable("screen.rancher_companion.name.cancel"));
-        for (AbstractWidget w : extras) w.render(g, mx, my, pt);
-        g.pose().popPose();
     }
 
     /** a click while open: the field, the buttons; nothing under the popup */

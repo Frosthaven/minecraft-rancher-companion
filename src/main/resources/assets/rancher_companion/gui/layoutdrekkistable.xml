@@ -15,5 +15,8 @@
         </view>
     </list>
 
-    <text id="ranks" size="164 72" pos="13 160" textalign="TOP_LEFT" color="black" wrap="true"/>
+    <view id="grid" size="164 56" pos="13 160"/>
+    <button id="perms" size="86 17" pos="52 218" textcolor="black"
+            source="minecolonies:textures/gui/builderhut/builder_button_medium.png"
+            label="$(screen.rancher_companion.stable.perms)"/>
 </window>
