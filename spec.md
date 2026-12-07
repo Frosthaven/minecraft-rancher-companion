@@ -2354,6 +2354,8 @@ Details decided by Claude while Shane was away (for Shane to confirm):
   stays. Drekki employed before the update keep their jobs.
 - A stable's trough feeds every drekki checked in at that stable, whatever its owner.
 - Colony ranks: Owner and Officer (any manager rank) get all four groups, Friend gets Care, every other rank nothing.
+  (Narrowed by the Part 2 review, finding 6, see "Part 2 review fixes": managers get Care on any drekki and Manage of
+  the hatchery only.)
   Owner-only actions stay with the drekki's own owner.
 - In a raid, employed drekki (guards, couriers) follow their job; only unemployed stable drekki go home.
 - "Command" in the Handle group means the real commands, Stay and Follow.
@@ -2451,3 +2453,71 @@ Where the decision above was silent, the build chose the simplest rule:
 - **Not in this phase (hooks left):** barding repair from level 3 (RancherAI's TEND state is where it goes), equipping
   drekki (StableJobs.hired lists the stable's employed drekki), colonists petting stable drekki and the happiness bonus
   (ColonyJobs.citizenPet / happiness already exist for employed drekki), the combat investigation.
+
+### Part 2 review fixes (2026-12-06)
+
+An adversarial review of Part 2 found 16 problems; all are fixed (commits "Review fix:"). The ones that change rules:
+
+- **Rank rights (finding 6, decided by Claude for Shane, the safe side; he may loosen it):** at a Drekki Stable and in
+  both follow modes (Follow colony, Follow chunk), ranks and teams give **Care** on any drekki there and **Manage of the
+  hatchery** (check in one's own drekki, the mentor settings, putting an egg in the nest). **Handle, Breed, Manage of a
+  given drekki** (transfer, picking it as mentor) and **taking or hatching an egg** need that drekki's or egg's owner.
+  Manual grants keep their full meaning (an owner gives them for the owner's own drekki; an All my hatcheries grant
+  still counts in a follow mode that is not fixed). The nest records whose egg it holds at a stable (the player who put
+  it in, or the owner of the pair that laid it); a hatched drekki belongs to the egg's owner, never to whoever clicked
+  Hatch. Pairing at a stable asks Breed of the pair's two drekki only; cancelling needs the pair's owner. The windows'
+  mapping texts say so.
+- **A broken stable hatchery ends its jobs (findings 2, 3):** however it goes (a player, Carry On, a survival builder's
+  deconstruction, which mines it without our placement handler), the colony jobs of drekki based there end at once; a
+  builder's finished REMOVE work order also clears the building's state. The rebuild net never brings drekki back past
+  the hatchery's cap.
+- **Eggs and stock (finding 4):** the rancher takes the nest's egg only when a breeding waits for the nest, and sends it
+  to its owner (now, or at their next login). Loose eggs are left alone. Food, gear and repair materials stay in the hut
+  (MineColonies' keep list), so couriers do not carry them back to the warehouse. A full hut blocks no chore.
+- **Reaching the hut (finding 7) and the real game's trench:** each level has a 3-wide way in on the stall's east side
+  by the back (from level 4 into the bedding barn, which has its own way in from outside). Blueprint cells the design
+  leaves empty in the ground row are Structurize's placeholder, so the builder keeps the world's ground: air there dug a
+  trench under the eaves, a hole into the void on the self test's platform, which kept the real game's rancher out. The
+  rancher uses a trough or a drekki only standing within 2.5 blocks of it; a target it cannot reach in 30 seconds is
+  left for a minute.
+- **Not another player's blocks (findings 5, 14):** a stable claims only an unowned hatchery or trough on its spots, the
+  colony owner's, or one it claimed before; another player's is left alone and the colony owner is told. The colour goes
+  only onto the stable's own hatchery and troughs and the tufted leather its blueprint places.
+- **Smaller fixes:** the server start sends colony drekki home only without MineColonies (1); a click through a claim
+  uses our block, never the held item, and dyeing a hatchery or trough is its owner's (8); Follow colony keeps the
+  colony's id and centre (9); trough food changes do not resend the hut's view (10); a stable removed while unloaded
+  breaks its blocks when they load (12); an abandoned colony's stable keeps its last real owner (13); the Stable tab lists
+  a viewer's own drekki and a count of all, with no owner names (16).
+
+### Part 3 as built (2026-12-06)
+
+- **Crafters (pre-taught `crafterrecipes`):** MineColonies' Blacksmith refuses a *taught* recipe with leather, but
+  pre-taught JSON recipes skip that rule (`AbstractCraftingBuildingModule.checkForWorkerSpecificRecipes` adds them by
+  `isValidForBuilding`, level and research only; the view keeps them through `isPreTaughtRecipe`). Blacksmith: stone
+  barding (level 1; a recipe template over `minecraft:stone_tool_materials`), iron (2), gold (3), diamond (4), netherite
+  (4, the smithing recipe plus the template's copy recipe, as MineColonies' own netherite armour). Fletcher: wood barding
+  (level 1, a template over `minecraft:planks`), leather barding, the satchel and every saddlebag (netherite from 4).
+  Stone went to the Blacksmith (no leather worker in the colony makes stone gear; the Blacksmith makes the colony's
+  armour). Every recipe's inputs equal the game's recipe, counted (a GameTest compares them).
+- **Equip (from level 1):** the rancher puts gear only into an EMPTY slot of a drekki at a colony job based at its
+  stable; it never removes or replaces gear (a player's or its own). The ladder follows MineColonies' guard armour by
+  tower level: guard barding at stable level 1 leather, 2 stone, 3 iron, 4 gold, 5 diamond (never netherite). Couriers:
+  a satchel at stage 2; from stage 3 a saddlebag, iron from level 3, gold at 4, diamond at 5. It asks the colony for the
+  exact item (warehouse, then the Blacksmith or Fletcher, then the player), fetches it from the hut and walks to the
+  drekki. A bag from the colony starts empty.
+- **Repair (from level 3):** barding of the stable's drekki (at home or employed from it) with a quarter or more of its
+  durability gone. The material is the barding's own repair item (planks, leather, stone materials, iron, gold,
+  diamond, netherite ingot); each piece gives back a quarter of the durability, as an anvil does; the rancher asks for
+  as many pieces as a full repair takes.
+- **Colonists pet drekki:** a citizen in MineColonies' IDLE state (no work now, not eating, sleeping or sick) with a
+  drekki of a Drekki Stable (at home there) or a drekki at a colony job within 16 blocks walks to it and pets it (swing,
+  look, the drekki's hearts, sound, lean-in and Recently pet). Rate: a citizen looks again 0.25 to 0.75 of a day after a
+  pet (30 seconds after finding none); a drekki takes one citizen's pet per 2 minutes. MineColonies' own decision (work,
+  food, sleep, a raid) takes a citizen off a pet at once. This replaces 0.9.x's pet from any citizen within 6 blocks
+  (employed drekki only, no walk).
+- **Happiness:** "Petted a drekki" (value 1.5 at weight 1 for 2 days; security weighs 4, food 3). MineColonies' read
+  keeps only its own modifier ids, so a pseudo mixin (`compat/minecolonies/mixin/CitizenHappinessReadMixin`, its own
+  optional config `rancher_companion.minecolonies.mixins.json`, `required: false`) loads ours after its read: the bonus
+  and the older "Drekki Companions" line now survive a restart and show in the citizen's window. Without MineColonies
+  the mod starts as before (the mixin's target is missing: one WARN line, as Create's optional mixin has).
+

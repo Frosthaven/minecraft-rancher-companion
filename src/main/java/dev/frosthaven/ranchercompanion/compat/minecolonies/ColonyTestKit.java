@@ -169,7 +169,37 @@ public final class ColonyTestKit {
     public static double expectedHappiness(int drekki) { return ColonyJobs.happinessValue(drekki); }
 
     /** its citizen pet due now */
-    public static void petDue(DrekkiEntity d) { ColonyJobs.NEXT_PET.put(d.drekkiId(), d.level().getGameTime() - 1); }
+    public static void petDue(DrekkiEntity d) { CitizenPets.dueNow(d); }
+
+    public static String petWhy(DrekkiEntity d) { return CitizenPets.why(d); }
+
+    /** a citizen fed (a hungry one looks for food, not for drekki) */
+    public static void fed(Object citizen) { ((com.minecolonies.api.colony.ICitizenData) citizen).setSaturation(20); }
+
+    /** the citizen's AI state, for a failure message */
+    public static String aiState(Object citizen) {
+        var data = (com.minecolonies.api.colony.ICitizenData) citizen;
+        return data.getEntity().map(e -> e instanceof com.minecolonies.core.entity.citizen.EntityCitizen ec ? String.valueOf(ec.getCitizenAI().getState()) : "?").orElse("no entity")
+            + " saturation " + data.getSaturation();
+    }
+
+    /** the citizen's "Petted a drekki" happiness value, or -1 */
+    public static double petHappiness(Object citizen) {
+        var data = (com.minecolonies.api.colony.ICitizenData) citizen;
+        var m = data.getCitizenHappinessHandler().getModifier(CitizenPets.HAPPINESS);
+        return m == null ? -1 : m.getFactor(data);
+    }
+
+    /** the citizen's happiness handler written and read back as MineColonies saves and loads it (a restart) */
+    public static double petHappinessAfterReload(Object citizen, net.minecraft.core.HolderLookup.Provider reg) {
+        var data = (com.minecolonies.api.colony.ICitizenData) citizen;
+        var tag = new net.minecraft.nbt.CompoundTag();
+        data.getCitizenHappinessHandler().write(reg, tag, true);
+        var fresh = new com.minecolonies.core.entity.citizen.citizenhandlers.CitizenHappinessHandler();
+        fresh.read(reg, tag, true);
+        var m = fresh.getModifier(CitizenPets.HAPPINESS);
+        return m == null ? -1 : m.getFactor(data);
+    }
 
     public static void sweepNow(net.minecraft.server.MinecraftServer s) { ColonyJobs.sweep(s, 0); }
     public static boolean on() { return ColonyCompat.DREKKI != null; }

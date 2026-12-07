@@ -196,6 +196,29 @@ public final class StableTests {
         } finally { ColonyTestKit.delete((com.minecolonies.api.colony.IColony) c); }
     }
 
+    /** a colonist with nothing to do walks to a drekki at home at the stable and pets it (spec, Part 3): Recently pet */
+    @GameTest(template = "field", timeoutTicks = 600, batch = "stable_raid")
+    public static void aColonistPetsAStableDrekki(GameTestHelper t) {
+        if (ColonyJobTests.skip(t)) return;
+        t.getLevel().setDayTime(1000);
+        ServerPlayer p = player(t, "Petted");
+        Object c = colony(t, p);
+        Object b = handStable(t, c, 1);
+        Roster.Entry e = SiteTests.hatch(t, p, StableTestKit.hatchery(b));
+        DrekkiEntity d = Ranch.liveOf(e.id);
+        Object citizen = ColonyTestKit.citizen((com.minecolonies.api.colony.IColony) c, t.getLevel(), d.blockPosition().offset(4, 0, 0));
+        long before = d.life.petUntil;
+        int[] waits = {0};
+        t.succeedWhen(() -> {
+            if (waits[0]++ % 20 == 0) ColonyTestKit.petDue(d);
+            ColonyTestKit.fed(citizen);  /* the citizen's AI is attached on its first ticks */
+            t.assertTrue(d.life.petUntil > before, "a colonist pets the stable's drekki (Recently pet; citizen " + ColonyTestKit.aiState(citizen) + "; " + ColonyTestKit.petWhy(d) + ")");
+            t.assertTrue(ColonyTestKit.petHappiness(citizen) > 1, "and is happier for it");
+            SiteTests.cleanUp(t, p);
+            ColonyTestKit.delete((com.minecolonies.api.colony.IColony) c);
+        });
+    }
+
     @GameTest(template = "field", timeoutTicks = 200, batch = "stable_raid")
     public static void inARaidItsDrekkiStayHome(GameTestHelper t) {
         if (ColonyJobTests.skip(t)) return;

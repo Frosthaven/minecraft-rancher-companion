@@ -87,6 +87,10 @@ public final class StableCompat {
     public static void setup() {
         StablePlacement.register();
         StableHooks.register();
+        /* MineColonies picks a citizen's voice by its job's path and built that table before our job existed: a rancher's
+           random sound threw a NullPointerException on every try. The rancher speaks with the farmer's voices. */
+        var voices = com.minecolonies.api.sounds.ModSoundEvents.CITIZEN_SOUND_EVENTS;
+        if (!voices.containsKey("rancher") && voices.containsKey("farmer")) voices.put("rancher", voices.get("farmer"));
         /* a builder's deconstruction mines our blocks in survival (Structurize's BREAK_BLOCK, no removal handler): when its
            work order ends, the stable's state goes with its blocks (Part 2 review, finding 3) */
         com.minecolonies.api.IMinecoloniesAPI.getInstance().getEventBus().subscribe(com.minecolonies.api.eventbus.events.colony.buildings.BuildingConstructionModEvent.class, e -> {

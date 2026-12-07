@@ -14,6 +14,10 @@ A companion animal, the drekki, that grows with the player over three stages.
 [[mixins]]
 config="${mod_id}.mixins.json"
 
+# MineColonies only (pseudo targets, not required): our citizen happiness ids survive its read
+[[mixins]]
+config="${mod_id}.minecolonies.mixins.json"
+
 [[dependencies.${mod_id}]]
     modId="neoforge"
     type="required"

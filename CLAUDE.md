@@ -258,6 +258,22 @@ Integrations with other mods are optional and stay that way, as in arachnowhat's
   test's takes that colony's claims, so run it to work on it, not as a gate). In-game: `./gradlew runSelfTestStable` (`client/SelfTestStable`,
   the MineColonies jars in `run/mods`): every level outside and inside, the window's tabs, two colours, a refused and a
   made hire, the rancher filling a trough. Crafter recipes (Blacksmith, Fletcher) in `data/rancher_companion/crafterrecipes`.
+- **Part 3** (spec "Part 3 as built"): `stable/RancherGear` (the gear ladder, empty-slot equip, repair by the tier's own
+  material from level 3; the chores in `RancherAI`, which does each chore standing within 2.5 blocks of its target),
+  `CitizenPets` (idle colonists walk to and pet stable and employed drekki; "Petted a drekki" happiness) and
+  `mixin/CitizenHappinessReadMixin` (pseudo, its own optional config `rancher_companion.minecolonies.mixins.json`: our
+  happiness ids survive MineColonies' read, so they persist and show in the citizen window; after a MineColonies update
+  check the read still has the `newhappinesshandler` list and the mixin applies). Pre-taught crafter recipes in
+  `data/rancher_companion/crafterrecipes` (Blacksmith: stone to netherite barding; Fletcher: wood and leather barding,
+  bags); `StableTestKit.crafterMismatches` checks each against the game's recipe. `StablePending` breaks a removed
+  stable's unloaded blocks when they load. GameTests `test/StableGearTests` (equip, repair at 3 and not at 2).
+  The rancher job speaks with the farmer's voices (MineColonies builds its voice table before our job exists).
+- **The live colony scene** `./gradlew runSelfTestStableLive` (`client/SelfTestStableLive`, `stable/StableLiveKit`, the
+  MineColonies jars in `run/mods`): a real builder citizen builds the stable's level 1 from its work order and upgrades it
+  to 5 (materials on racks by its hut; the server at 100 ticks a second while it waits), checks the drekki, egg, a trough's
+  food and the colour at each level, and the rancher gets its food only from the warehouse through a courier citizen, at
+  levels 1 and 5. About 15 minutes. Colony GameTests run side by side and their colonies' claims overlap: a test that
+  fails before deleting its colony makes its neighbours fail too; fix the first failure.
 - After a MineColonies or Structurize update: check `PlacementHandlers` still caches one handler per block
   (StablePlacement relies on it) and the hut block entity type still takes the `BlockEntityTypeAddBlocksEvent`.
 

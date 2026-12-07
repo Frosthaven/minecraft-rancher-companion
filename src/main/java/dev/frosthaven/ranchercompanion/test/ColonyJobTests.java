@@ -556,8 +556,14 @@ public final class ColonyJobTests {
         t.assertTrue(Math.abs(v - ColonyTestKit.expectedHappiness(1)) < 1e-6, "one drekki at work: Drekki Companions " + ColonyTestKit.expectedHappiness(1) + " (" + v + ")");
         long before = k.d().life.petUntil;
         ColonyTestKit.petDue(k.d());
+        var reg = t.getLevel().registryAccess();
+        int[] waits = {0};
         t.succeedWhen(() -> {
+            if (waits[0]++ % 20 == 0) ColonyTestKit.petDue(k.d());
+            ColonyTestKit.fed(citizen);  /* the citizen's AI is attached on its first ticks */
             t.assertTrue(k.d().life.petUntil > before, "a citizen pets it (Recently pet)");
+            t.assertTrue(Math.abs(ColonyTestKit.petHappiness(citizen) - 1.5) < 1e-6, "the citizen's Petted a drekki happiness: 1.5 (" + ColonyTestKit.petHappiness(citizen) + ")");
+            t.assertTrue(Math.abs(ColonyTestKit.petHappinessAfterReload(citizen, reg) - 1.5) < 1e-6, "kept over a save and load (" + ColonyTestKit.petHappinessAfterReload(citizen, reg) + ")");
             Roster.Entry e = entry(t, k.d());
             ColonyTestKit.dismiss(k.p(), k.hutPos(), e.id);
             done(t, k);

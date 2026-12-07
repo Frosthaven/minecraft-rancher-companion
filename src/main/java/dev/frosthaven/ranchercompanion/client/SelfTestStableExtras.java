@@ -1,0 +1,97 @@
+package dev.frosthaven.ranchercompanion.client;
+
+import static dev.frosthaven.ranchercompanion.client.SelfTest.close;
+import static dev.frosthaven.ranchercompanion.client.SelfTest.cmd;
+import static dev.frosthaven.ranchercompanion.client.SelfTest.mc;
+import static dev.frosthaven.ranchercompanion.client.SelfTest.quiet;
+import static dev.frosthaven.ranchercompanion.client.SelfTest.step;
+import static dev.frosthaven.ranchercompanion.client.SelfTest.stepUntil;
+
+import dev.frosthaven.ranchercompanion.RancherCompanion;
+import dev.frosthaven.ranchercompanion.compat.minecolonies.stable.StableLiveKit;
+import dev.frosthaven.ranchercompanion.compat.minecolonies.stable.StableSelfKit;
+import dev.frosthaven.ranchercompanion.entity.DrekkiEntity;
+import dev.frosthaven.ranchercompanion.ranch.Ranch;
+import net.minecraft.core.BlockPos;
+import net.minecraft.server.level.ServerPlayer;
+
+/**
+ * Part 3 in the real game, after the live colony scene (SelfTestStableLive) at a level 5 stable: the Blacksmith's and the
+ * Fletcher's recipe lists with our gear, the rancher putting colony-given barding on a guard drekki and a saddlebag on a
+ * courier drekki (both asked for from the warehouse, brought by the courier), repairing worn iron barding with ingots
+ * from the warehouse, a colonist petting a drekki and that citizen's happiness page. Screenshots selftest_NN_extra_*.png.
+ */
+final class SelfTestStableExtras {
+    private SelfTestStableExtras() {}
+
+    private static <T> T on(java.util.function.Supplier<T> f) {
+        var s = mc().getSingleplayerServer();
+        if (s == null) return null;
+        return s.isSameThread() ? f.get() : s.submit(f).join();
+    }
+
+    private static ServerPlayer sp() { var s = mc().getSingleplayerServer(); return s == null ? null : s.getPlayerList().getPlayer(mc().player.getUUID()); }
+
+    private static void look(BlockPos from, double dy, BlockPos to) {
+        cmd("tp @s " + (from.getX() + 0.5) + " " + (from.getY() + dy) + " " + (from.getZ() + 0.5) + " facing " + (to.getX() + 0.5) + " " + (to.getY() + 1) + " " + (to.getZ() + 0.5));
+    }
+
+    private static DrekkiEntity live(java.util.UUID id) { return on(() -> Ranch.liveOf(id)); }
+
+    private static java.util.UUID[] ids;
+    private static int waits;
+
+    /** the camera 5 blocks off and 3 up from this drekki, facing it, then a shot */
+    private static void show(String name, int i) {
+        quiet(name + "_camera", 1, () -> { DrekkiEntity d = live(ids[i]); if (d != null) look(d.blockPosition().offset(5, 2, 5), 0, d.blockPosition()); });
+        step(name, 30, () -> {}, () -> true);
+    }
+
+    static void steps(BlockPos c) {
+        BlockPos h = c.offset(5, 0, -3);
+        quiet("extra_setup", 100, () -> { close(); cmd("tick rate 20"); on(() -> { StableLiveKit.extrasSetup(sp().serverLevel(), c); return null; }); });
+        /* the crafters' lists: MineColonies' own windows, the pre-taught recipes included */
+        quiet("extra_smith_walk", 20, () -> look(StableLiveKit.smith.offset(2, 0, 2), 1.6, StableLiveKit.smith));
+        stepUntil("extra_blacksmith_recipes", 40, 90, () -> {}, () -> { int n = StableSelfKit.anyWindow() ? 1 : StableSelfKit.openCrafter(StableLiveKit.smith);  /* the recipes come on its colony tick */
+            if (n > 0) RancherCompanion.LOG.info("[selftest] blacksmith window open"); return n > 0; });
+        quiet("extra_fletcher_walk", 20, () -> { close(); look(StableLiveKit.fletcher.offset(2, 0, 2), 1.6, StableLiveKit.fletcher); });
+        stepUntil("extra_fletcher_recipes", 40, 90, () -> {}, () -> { int n = StableSelfKit.anyWindow() ? 1 : StableSelfKit.openCrafter(StableLiveKit.fletcher);
+            if (n > 0) RancherCompanion.LOG.info("[selftest] fletcher window open"); return n > 0; });
+        /* gear and repair through the colony */
+        quiet("extra_drekki", 40, () -> { close(); ids = on(() -> StableLiveKit.extrasDrekki(sp().serverLevel(), sp())); cmd("tick rate 60"); });
+        stepUntil("extra_guard_barding", 40, 1500, () -> {}, () -> {
+            on(() -> { StableLiveKit.feed(); return null; });
+            DrekkiEntity g = live(ids[0]);
+            if (g != null) look(g.blockPosition().offset(3, 0, 3), 1.6, g.blockPosition());
+            if (waits++ % 10 == 0) RancherCompanion.LOG.info("[selftest] extra gear: guard {}, courier {}, rancher {}", g == null ? "-" : g.bardingSeen(),
+                live(ids[1]) == null ? "-" : live(ids[1]).accessory(), (String) on(() -> StableSelfKit.rancherInfo(StableLiveKit.live().stable())));
+            return g != null && !g.bardingSeen().isEmpty(); });
+        show("extra_guard_barding_shot", 0);
+        stepUntil("extra_courier_bag", 40, 1500, () -> {}, () -> {
+            on(() -> { StableLiveKit.feed(); return null; });
+            DrekkiEntity k = live(ids[1]);
+            if (k != null) look(k.blockPosition().offset(3, 0, 3), 1.6, k.blockPosition());
+            return k != null && on(() -> !Ranch.liveOf(ids[1]).accessory().isEmpty()); });
+        show("extra_courier_bag_shot", 1);
+        stepUntil("extra_repaired", 40, 1500, () -> {}, () -> {
+            on(() -> { StableLiveKit.feed(); return null; });
+            DrekkiEntity r = live(ids[2]);
+            if (r != null) look(r.blockPosition().offset(3, 0, 3), 1.6, r.blockPosition());
+            return r != null && on(() -> { var b = Ranch.liveOf(ids[2]).bardingItem(); return b.getDamageValue() < b.getMaxDamage() * 3 / 4; }); });
+        show("extra_repaired_shot", 2);
+        /* a colonist with nothing to do pets a drekki */
+        quiet("extra_petter", 40, () -> { cmd("tick rate 20"); on(() -> { StableLiveKit.petterAt(sp().serverLevel(), h.offset(0, 0, 5)); return null; }); });
+        stepUntil("extra_colonist_pets", 10, 1200, () -> {}, () -> {
+            BlockPos at = on(StableLiveKit::petterPos);
+            if (at != null) look(at.offset(4, 1, 4), 1.0, at);
+            for (var e : on(() -> Ranch.roster(sp().server).at(dev.frosthaven.ranchercompanion.ranch.Roster.at(sp().serverLevel(), h))))
+                on(() -> { var d = Ranch.liveOf(e.id); if (d != null) dev.frosthaven.ranchercompanion.compat.minecolonies.ColonyTestKit.petDue(d); return null; });
+            return on(StableLiveKit::petterHappiness) > 1; });
+        quiet("extra_pet_camera", 1, () -> { var d = mc().level.getEntity(dev.frosthaven.ranchercompanion.compat.minecolonies.CitizenPets.lastPetDrekki);
+            if (d != null) look(d.blockPosition().offset(3, 1, 3), 0.5, d.blockPosition()); });
+        step("extra_colonist_pets_close", 8, () -> {}, () -> true);
+        quiet("extra_happiness_sync", 60, () -> {});  /* the citizen's view is sent a moment later */
+        step("extra_happiness_window", 40, () -> StableSelfKit.openHappiness(on(StableLiveKit::colonyId), on(StableLiveKit::petterId)), StableSelfKit::happinessShown);
+        quiet("extra_end", 20, () -> { close(); cmd("tick rate 20"); });
+    }
+}

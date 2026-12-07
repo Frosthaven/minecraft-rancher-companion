@@ -117,6 +117,15 @@ neoForge {
             jvmArgument '-Drancher_companion.selftest.stable=true'
             jvmArgument "-Drancher_companion.selftest.hold=${project.findProperty('rancher_hold') ?: '40'}"
         }
+        // the Drekki Stable with a real builder, warehouse and courier (client/SelfTestStableLive; MineColonies in run/mods)
+        selfTestStableLive {
+            client()
+            programArguments.addAll '--quickPlaySingleplayer', 'selftest'
+            jvmArgument '-Drancher_companion.selftest=true'
+            jvmArgument '-Drancher_companion.selftest.stablelive=true'
+            // -Prancher_extras: Part 3 only, the stable built at once
+            if (project.hasProperty('rancher_extras')) jvmArgument '-Drancher_companion.selftest.extras=true'
+        }
         // Drekki tonics and potions in Lootr chests (client/SelfTestLootr; Lootr in run/mods)
         selfTestLootr {
             client()

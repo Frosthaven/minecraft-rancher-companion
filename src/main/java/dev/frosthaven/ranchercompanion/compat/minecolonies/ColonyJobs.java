@@ -223,31 +223,10 @@ public final class ColonyJobs {
             dev.frosthaven.ranchercompanion.compat.minecolonies.couriers.CourierWork.release(e, c, c == null || e.post == null ? null : hut(c, e.post.pos()));
         }
         STATUS.remove(e.id);
-        NEXT_PET.remove(e.id);
         ColonyGuards.STATES.remove(e.id);
         DrekkiEntity d = Ranch.liveOf(e.id);
         if (d != null) { d.setSleepingLoop(false); d.setTarget(null); d.getNavigation().stop(); }
         failing.remove(e.id);
-    }
-
-    /** when each colony drekki is next due a pet from a citizen (server ticks); about one a day (Shane, 2026-11-28) */
-    static final Map<UUID, Long> NEXT_PET = new HashMap<>();
-    static final long PET_EVERY = 24000;
-
-    /** a citizen within 6 blocks pets it when it is due (its hearts, sound and Recently pet, as a player's pet); the next
-     *  is a day away on average (drawn from 0.5 to 1.5 days) */
-    static void citizenPet(DrekkiEntity d, Entry e) {
-        long now = d.level().getGameTime();
-        long due = NEXT_PET.computeIfAbsent(e.id, k -> now + (long) (PET_EVERY * (0.5 + d.getRandom().nextDouble())));
-        if (now < due || d.isSleepingLoop() || d.getTarget() != null) return;
-        var near = d.level().getEntitiesOfClass(com.minecolonies.api.entity.citizen.AbstractEntityCitizen.class, d.getBoundingBox().inflate(6),
-            x -> x.isAlive() && !x.isSleeping());
-        if (near.isEmpty()) return;
-        var citizen = near.get(d.getRandom().nextInt(near.size()));
-        citizen.getLookControl().setLookAt(d, 30, 30);
-        citizen.swing(net.minecraft.world.InteractionHand.MAIN_HAND);
-        dev.frosthaven.ranchercompanion.entity.DrekkiInteract.pet(d);
-        NEXT_PET.put(e.id, now + (long) (PET_EVERY * (0.5 + d.getRandom().nextDouble())));
     }
 
     /** once a second at work: its job's work (guards: ColonyGuards); without its colony or hut it waits by the hut
@@ -257,7 +236,6 @@ public final class ColonyJobs {
         if (e == null || e.post == null || !e.post.dimension().equals(d.level().dimension())) return;
         IColony c = colonyOf(d.getServer(), e);
         IBuilding b = hut(c, e.post.pos());
-        if (b != null) citizenPet(d, e);
         if (b != null && e.role == ColonyRules.GUARD) { ColonyGuards.work(d, e, c, b); return; }
         if (b != null && e.role == ColonyRules.COURIER) { dev.frosthaven.ranchercompanion.compat.minecolonies.couriers.CourierWork.work(d, e, c, b); return; }
         BlockPos at = e.post.pos();
@@ -324,13 +302,15 @@ public final class ColonyJobs {
 
     /** the server stopped: nothing of this game stays for the next (a single-player world opened again) */
     static void onStopped(net.neoforged.neoforge.event.server.ServerStoppedEvent ev) {
-        failing.clear(); STATUS.clear(); NEXT_PET.clear();
+        failing.clear(); STATUS.clear();
+        CitizenPets.clear();
         ColonyGuards.clear();
         dev.frosthaven.ranchercompanion.compat.minecolonies.couriers.CourierWork.clear();
     }
 
     static void onServerTick(net.neoforged.neoforge.event.tick.ServerTickEvent.Post ev) {
         MinecraftServer s = ev.getServer();
+        if (s.getTickCount() % 20 == 11) CitizenPets.attach(s);
         if (s.getTickCount() % SWEEP != 0) return;
         sweep(s, s.getTickCount());
     }

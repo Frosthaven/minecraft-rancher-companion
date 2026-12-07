@@ -71,7 +71,7 @@ public final class StableSelfKit {
             + ", corners " + b.getCorners().getA().toShortString() + " / " + b.getCorners().getB().toShortString() + ", hut " + b.getPosition().toShortString()).orElse("");
         return nav + "; entity " + data.getEntity().map(e -> e.blockPosition().toShortString()).orElse("none") + ", job " + (job == null ? "none" : job.getClass().getSimpleName())
             + ", state " + (ai == null ? "none" : ai.getState()) + ", serving " + StableFood.serving(l, b) + ", hut carrots "
-            + com.minecolonies.api.util.InventoryUtils.hasItemInProvider(b, s -> s.is(net.minecraft.world.item.Items.CARROT));
+            + com.minecolonies.api.util.InventoryUtils.hasItemInProvider(b, s -> s.is(net.minecraft.world.item.Items.CARROT)) + ", requests " + requests(b, data.getId());
     }
 
     /** MineColonies' own path search (as a citizen walks) from one spot to another, run at once: "ok" when it reaches
@@ -106,6 +106,18 @@ public final class StableSelfKit {
             for (int y = -2; y <= 2; y++) out.append(' ').append(y).append('=').append(net.minecraft.core.registries.BuiltInRegistries.BLOCK.getKey(l.getBlockState(h.offset(0, y, z)).getBlock()).getPath());
         }
         return out.toString();
+    }
+
+    /** the rancher's open requests: what, its state, who resolves it */
+    static String requests(StableBuilding b, int citizen) {
+        StringBuilder out = new StringBuilder("[");
+        for (var r : b.getOpenRequests(citizen)) {
+            String resolver;
+            try { var res = b.getColony().getRequestManager().getResolverForRequest(r.getId()); resolver = res == null ? "none" : res.getClass().getSimpleName(); }
+            catch (IllegalArgumentException ex) { resolver = "none"; }
+            out.append(r.getShortDisplayString().getString()).append(' ').append(r.getState()).append(' ').append(resolver).append("; ");
+        }
+        return out.append(']').toString();
     }
 
     /** the last path job: its kind, whether it reached its goal, the nodes searched, where the path ends */
@@ -146,6 +158,29 @@ public final class StableSelfKit {
         m.getWindow().open();
         return true;
     }
+
+    /** the citizen's happiness page (MineColonies' own window) */
+    public static boolean openHappiness(int colony, int citizen) {
+        var mc = Minecraft.getInstance();
+        var cv = IColonyManager.getInstance().getColonyView(colony, mc.level.dimension());
+        var view = cv == null ? null : cv.getCitizen(citizen);
+        if (view == null) return false;
+        new com.minecolonies.core.client.gui.citizen.HappinessWindowCitizen(view).open();
+        return true;
+    }
+
+    /** the hut's crafting tab whose recipes include ours (the Blacksmith's, the Fletcher's), opened; how many of ours */
+    public static int openCrafter(BlockPos hut) {
+        var v = view(hut);
+        if (v == null) return -1;
+        for (var m : v.getModuleViews(com.minecolonies.core.colony.buildings.moduleviews.CraftingModuleView.class)) {
+            int ours = (int) m.getRecipes().stream().filter(r -> net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(r.getPrimaryOutput().getItem()).getNamespace().equals("rancher_companion")).count();
+            if (ours > 0) { m.getWindow().open(); return ours; }
+        }
+        return 0;
+    }
+
+    public static boolean happinessShown() { return window() != null && window().getClass().getSimpleName().contains("Happiness"); }
 
     public static boolean stableTabShown() { return window() instanceof dev.frosthaven.ranchercompanion.compat.minecolonies.stable.client.StableWindow; }
 
