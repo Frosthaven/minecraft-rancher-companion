@@ -46,8 +46,7 @@ public final class StableShareTests {
             ColonyTestKit.rank(ic, q, "officer");  /* the first tier's Manage of the hatchery: the partner hatches there */
             ColonyTestKit.rank(ic, f, "friend");
             p.moveTo(h.getX() + 0.5, h.getY(), h.getZ() + 3.5);
-            t.assertTrue(ColonyTestKit.stablePerms(p, t.absolutePos(new BlockPos(20, 1, 20))), "the Stable tab's Permissions button opens the stable's hatchery screen");
-            p.containerMenu = p.inventoryMenu;
+            t.assertTrue(h.equals(ColonyTestKit.stablePerms(p, t.absolutePos(new BlockPos(20, 1, 20)))), "the Stable tab's Permissions button goes to the stable's hatchery");
             Roster.Entry ep = SiteTests.hatch(t, p, h), eq = SiteTests.hatch(t, q, h);
             t.assertTrue(eq.owner.equals(q.getUUID()) && eq.livesAt(here), "setup: the partner's own drekki lives at the stable");
             t.assertTrue(Access.may(p, eq, CARE) && !Access.may(p, eq, TAKE_OUT), "another member's drekki: the tier's Care only, until its owner grants");

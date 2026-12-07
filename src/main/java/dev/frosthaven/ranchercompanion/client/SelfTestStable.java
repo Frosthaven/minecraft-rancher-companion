@@ -92,7 +92,7 @@ final class SelfTestStable {
         for (int[] color : new int[][]{{15, 0}, {12, 1}}) {  /* red, blue (0 undyed, then the dyes in the game's order) */
             String name = color[1] == 0 ? "red" : "blue";
             quiet("stable_color_" + name + "_set", 40, () -> { close(); on(() -> { StableTestKit.color(stable, color[0]); StableTestKit.tick(stable); return null; }); });
-            step("stable_color_" + name, 30, () -> { Caption.hide(); look(h.offset(-9, 6, 16), 0, h.offset(0, 1, 3), 0); },
+            step("stable_color_" + name, 30, () -> { Caption.hide(); look(h.offset(-4, 7, 30), 0, h.offset(0, 2, 2), 0); },  /* the front, past level 5's yard and gate */
                 () -> mc().level.getBlockState(h).getValue(dev.frosthaven.ranchercompanion.block.TroughBlock.COLOR) == color[0]);
             hold("stable_color_" + name);
         }

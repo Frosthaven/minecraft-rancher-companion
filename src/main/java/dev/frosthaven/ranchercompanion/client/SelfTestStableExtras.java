@@ -58,8 +58,10 @@ final class SelfTestStableExtras {
 
     /** the camera 5 blocks off and 3 up from this drekki, facing it, then a shot */
     private static void show(String name, int i) {
-        quiet(name + "_camera", 1, () -> { DrekkiEntity d = live(ids[i]); if (d != null) clearLook(mc().level.getEntity(d.getId())); });
-        step(name, 30, () -> {}, () -> true);
+        /* held still for the shot, the camera placed by the server's copy (the client may not have a far guard loaded) */
+        quiet(name + "_camera", 20, () -> { DrekkiEntity d = live(ids[i]); if (d != null) { on(() -> { d.setNoAi(true); return null; }); clearLook(d); } });
+        step(name, 30, () -> {}, () -> { DrekkiEntity d = live(ids[i]); return d != null && mc().level.getEntity(d.getId()) != null; });
+        quiet(name + "_free", 1, () -> { DrekkiEntity d = live(ids[i]); if (d != null) on(() -> { d.setNoAi(false); return null; }); });
     }
 
     static void steps(BlockPos c) {

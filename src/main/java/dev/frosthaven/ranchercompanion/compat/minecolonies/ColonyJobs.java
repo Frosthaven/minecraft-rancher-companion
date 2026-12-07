@@ -51,6 +51,11 @@ public final class ColonyJobs {
         return null;
     }
 
+    /** the Stable tab's Permissions button: the stable's hatchery, or null */
+    static BlockPos perms(ServerPlayer p, BlockPos hut) {
+        return dev.frosthaven.ranchercompanion.compat.minecolonies.stable.StablePerms.open(p, colonyOfBuilding(p.serverLevel(), hut), hut);
+    }
+
     /** the colony with any building at this spot (a Drekki Stable has no Drekki tab, so colonyAt misses it) */
     static IColony colonyOfBuilding(ServerLevel level, BlockPos pos) {
         for (IColony c : IColonyManager.getInstance().getColonies(level)) if (c.getServerBuildingManager().getBuilding(pos) != null) return c;
@@ -107,7 +112,7 @@ public final class ColonyJobs {
 
     static void act(ServerPlayer p, ColonyAct a) {
         if (ColonyCompat.DREKKI == null) return;
-        if (a.op() == ColonyAct.PERMS) { dev.frosthaven.ranchercompanion.compat.minecolonies.stable.StablePerms.open(p, colonyOfBuilding(p.serverLevel(), a.hut()), a.hut()); return; }
+        if (a.op() == ColonyAct.PERMS) { perms(p, a.hut()); return; }
         IColony c = colonyAt(p.serverLevel(), a.hut());
         IBuilding b = hut(c, a.hut());
         if (b == null) { Ranch.say(p, "colony.no_job"); return; }

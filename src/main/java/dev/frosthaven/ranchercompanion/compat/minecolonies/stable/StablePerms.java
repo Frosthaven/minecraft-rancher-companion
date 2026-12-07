@@ -25,11 +25,13 @@ public final class StablePerms {
         buf.writeVarIntArray(AccessModes.tiers(site, AccessModes.COLONY));
     }
 
-    /** the tab's Permissions button: the stable's hatchery screen opens for the player (its own rules decide what they see) */
-    public static void open(ServerPlayer p, IColony c, BlockPos hut) {
-        if (c == null || !(c.getServerBuildingManager().getBuilding(hut) instanceof StableBuilding b)) return;
+    /** the tab's Permissions button: the stable's hatchery screen opens for the player (its own rules decide what they
+     *  see). Returns the hatchery it went to, or null when there is none */
+    public static BlockPos open(ServerPlayer p, IColony c, BlockPos hut) {
+        if (c == null || !(c.getServerBuildingManager().getBuilding(hut) instanceof StableBuilding b)) return null;
         GlobalPos at = b.hatcheryAt();
-        if (at == null || !at.dimension().equals(p.level().dimension())) { Ranch.say(p, "colony.no_job"); return; }
+        if (at == null || !at.dimension().equals(p.level().dimension())) { Ranch.say(p, "colony.no_job"); return null; }
         Ranch.openHatchery(p, at.pos());
+        return at.pos();
     }
 }
