@@ -21,7 +21,7 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
  * The Drekki Stable's Phase 3 review fixes that need MineColonies (namespace rancher_colonies, run with -PcolonyTests):
  * another player's hatchery on the stable's spot is never the stable's (finding 1); MineColonies' recipe improvement
  * never makes colony barding or bags cheaper (finding 3); the Stable tab sends each viewer only their own drekki (finding
- * 6).
+ * 6); a builder's finished REMOVE work order and a whole citizen's reload (finding 10).
  */
 @GameTestHolder("rancher_colonies")
 @PrefixGameTestTemplate(false)
@@ -89,5 +89,42 @@ public final class StableReviewTests {
             SiteTests.cleanUp(t, q);
             t.succeed();
         } finally { ColonyTestKit.delete((com.minecolonies.api.colony.IColony) c); }
+    }
+
+    @GameTest(template = "field", timeoutTicks = 200, batch = "stable_remove_order")
+    public static void aBuildersRemoveOrderClearsTheStable(GameTestHelper t) {
+        if (ColonyJobTests.skip(t)) return;
+        ServerLevel l = t.getLevel();
+        ServerPlayer p = StableTests.player(t, "Wrecker");
+        Object c = StableTests.colony(t, p);
+        try {
+            Object b = StableTests.handStable(t, c, 1);
+            BlockPos h = StableTestKit.hatchery(b);
+            Roster.Entry home = SiteTests.hatch(t, p, h);
+            var worker = StableGearTests.drekki(t, p, h, c, 3, dev.frosthaven.ranchercompanion.look.Astral.LUNAR, dev.frosthaven.ranchercompanion.ranch.ColonyRules.GUARD);
+            Roster.Entry job = dev.frosthaven.ranchercompanion.ranch.Ranch.roster(l.getServer()).get(worker.drekkiId());
+            t.assertTrue(job.where == Roster.Where.WORK, "employed from the stable");
+            dev.frosthaven.ranchercompanion.compat.minecolonies.stable.StableReviewKit.removeOrderDone(b);
+            t.assertTrue(home.where == Roster.Where.NONE, "the REMOVE order done: its drekki at No hatchery (" + home.where + ")");
+            t.assertTrue(job.where != Roster.Where.WORK, "and the job of the one based there ended (" + job.where + ")");
+            t.assertFalse(l.getBlockState(h).getBlock() instanceof HatcheryBlock, "no working hatchery left");
+            t.assertFalse(StableTestKit.registered(b), "the stable no longer known by its hatchery");
+            SiteTests.cleanUp(t, p);
+            t.succeed();
+        } finally { ColonyTestKit.delete((com.minecolonies.api.colony.IColony) c); }
+    }
+
+    @GameTest(template = "floor", timeoutTicks = 40, batch = "stable_citizen_reload")
+    public static void drekkiHappinessSurvivesACitizenReload(GameTestHelper t) {
+        if (ColonyJobTests.skip(t)) return;
+        ServerPlayer p = StableTests.player(t, "Mayor2");
+        var c = ColonyTestKit.colony(t.getLevel(), t.absolutePos(new BlockPos(1, 1, 1)), p);
+        try {
+            Object citizen = dev.frosthaven.ranchercompanion.compat.minecolonies.stable.StableReviewKit.happyCitizen(c);
+            double[] v = dev.frosthaven.ranchercompanion.compat.minecolonies.stable.StableReviewKit.afterCitizenReload(citizen, t.getLevel().registryAccess());
+            t.assertTrue(Math.abs(v[0] - ColonyTestKit.expectedHappiness(1)) < 1e-6, "Drekki Companions kept over the citizen's save and load (" + v[0] + ")");
+            t.assertTrue(Math.abs(v[1] - 1.5) < 1e-6, "Petted a drekki kept over the citizen's save and load (" + v[1] + ")");
+            t.succeed();
+        } finally { ColonyTestKit.delete(c); }
     }
 }

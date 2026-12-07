@@ -22,8 +22,9 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 /**
- * Combat balance measurements (spec, Drekki Stables: Combat balance; report combat-balance.md). Not a gate: each test
- * logs what it measured to the "combat balance" logger and always succeeds. A Mature, Raw diet (bite 4, Pounce 8),
+ * Combat balance measurements (spec, Drekki Stables: Combat balance; report combat-balance.md). A logger, not a gate:
+ * each run logs what it measured to the "combat balance" logger and always succeeds, so it is not required (it is out
+ * of the required count; Phase 3 review, finding 10). A Mature, Raw diet (bite 4, Pounce 8),
  * Aggressive, with no barding, iron or diamond barding, fights 1 and then 3 unarmored zombies. Husks stand in for
  * zombies: the same stats (20 health, 2 armor, 3 damage a hit), and they do not burn if the test world's time slips
  * to day. No colony is made (fights only), so no claim overlaps another test; MineColonies is only needed for the
@@ -32,8 +33,8 @@ import org.slf4j.LoggerFactory;
  */
 @GameTestHolder("rancher_colonies")
 @PrefixGameTestTemplate(false)
-public final class CombatBalanceTests {
-    private CombatBalanceTests() {}
+public final class CombatBalanceLog {
+    private CombatBalanceLog() {}
 
     private static final Logger LOG = LoggerFactory.getLogger("combat balance");
     /** where the drekki starts, and the first foe 6 blocks ahead (inside its 10-block Aggressive reach) */
@@ -41,22 +42,22 @@ public final class CombatBalanceTests {
     /** the measurement stops here and logs "unfinished" (the test's timeout is 2400) */
     private static final int LIMIT = 2300;
 
-    @GameTest(template = "field", timeoutTicks = 2400, batch = "combat_balance")
+    @GameTest(template = "field", timeoutTicks = 2400, batch = "combat_balance", required = false)
     public static void bareMatureVsOneZombie(GameTestHelper t) { fight(t, null, 1); }
 
-    @GameTest(template = "field", timeoutTicks = 2400, batch = "combat_balance")
+    @GameTest(template = "field", timeoutTicks = 2400, batch = "combat_balance", required = false)
     public static void bareMatureVsThreeZombies(GameTestHelper t) { fight(t, null, 3); }
 
-    @GameTest(template = "field", timeoutTicks = 2400, batch = "combat_balance")
+    @GameTest(template = "field", timeoutTicks = 2400, batch = "combat_balance", required = false)
     public static void ironBardingVsOneZombie(GameTestHelper t) { fight(t, Barding.IRON, 1); }
 
-    @GameTest(template = "field", timeoutTicks = 2400, batch = "combat_balance")
+    @GameTest(template = "field", timeoutTicks = 2400, batch = "combat_balance", required = false)
     public static void ironBardingVsThreeZombies(GameTestHelper t) { fight(t, Barding.IRON, 3); }
 
-    @GameTest(template = "field", timeoutTicks = 2400, batch = "combat_balance")
+    @GameTest(template = "field", timeoutTicks = 2400, batch = "combat_balance", required = false)
     public static void diamondBardingVsOneZombie(GameTestHelper t) { fight(t, Barding.DIAMOND, 1); }
 
-    @GameTest(template = "field", timeoutTicks = 2400, batch = "combat_balance")
+    @GameTest(template = "field", timeoutTicks = 2400, batch = "combat_balance", required = false)
     public static void diamondBardingVsThreeZombies(GameTestHelper t) { fight(t, Barding.DIAMOND, 3); }
 
     /** the "field" template is air only: a stone floor over all of it and a 2-high rim so nothing wanders off */
