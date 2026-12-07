@@ -86,12 +86,14 @@ public class DrekkiWindow extends AbstractModuleWindow<DrekkiModuleView> {
         Button hire = findPaneOfTypeByID("hire", Button.class);
         why.setColors(RED);
         if (mine == null) {
-            cand.setText(t("none_near", ColonyRules.HIRE_REACH));
+            cand.setText(t("none_near"));  /* a label (no sentences in a window); how near, on hover */
+            PaneBuilders.tooltipBuilder().hoverPane(cand).append(t("none_near.tip", ColonyRules.HIRE_REACH)).build();
             why.setText(Component.empty());
             hire.setEnabled(false);
             lastWhy = "none";
             return;
         }
+        cand.setHoverPane(null);
         /* its name, or its bloodline for an unnamed one, as the hatchery shows it */
         cand.setText(mine.hasCustomName() ? mine.getCustomName() : Component.literal(dev.frosthaven.ranchercompanion.look.Lineage.of(mine.line()).name()));
         String reason = ColonyRules.why(moduleView.role, mine.stage(), mine.astral(), mine.astral2(), mine.ghost());

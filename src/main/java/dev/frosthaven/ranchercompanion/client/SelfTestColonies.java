@@ -112,6 +112,10 @@ final class SelfTestColonies {
         hold("col_tab");
         step("col_hired", 40, () -> ColonyClientKit.pressHire(), () -> { var e = work(); return e != null && e.role == ColonyRules.GUARD && ColonyClientKit.hiredShown() == 1; });
         hold("col_hired");
+        /* no drekki of the player's out near the hut now (its one is hired): the candidate line's short label, how near on hover */
+        step("col_tab_no_drekki_near", 20, () -> { int[] spot = ColonyClientKit.spotOf("candidate"); if (spot != null) SelfTest.hover(spot); },
+            () -> ColonyClientKit.tab() != null && "none".equals(ColonyClientKit.why()));
+        hold("col_tab_no_drekki_near");
         quiet("cap_col_nametag", 1, () -> Caption.show("At work in the colony", "Its name always shows, as a citizen's does; on the minimap, its own face in its bloodline's colors."));
         /* the guard stands still for the shot (it walks its patrol), the camera 6 blocks off and aimed above it: it and its
            tag sit below the crosshair and the caption, so the tag shows without looking at it */
