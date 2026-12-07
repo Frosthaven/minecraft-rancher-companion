@@ -88,6 +88,7 @@ public final class ColonyWalk {
         var path = dev.frosthaven.ranchercompanion.entity.JobWalker.jobPath(() -> nav.createPath(to, Math.max(0, reach - 1)));
         if (path != null && path.canReach()) { clearNoPath(d, t); t.backOff = 0; nav.moveTo(path, sp); return Go.WALKING; }
         if (path != null) offLadder(d, path);  /* a dead end never hangs on a ladder: it waits at the ladder's foot */
+        if (path != null) offGate(d, path);  /* nor stands in a door or gate it opened (2026-12-07: left open) */
         BlockPos end = path == null || path.getEndNode() == null ? null : path.getEndNode().asBlockPos();
         double far = Math.hypot(to.getX() - d.getX(), to.getZ() - d.getZ());
         if (!gaveUp && end != null && far > dev.frosthaven.ranchercompanion.entity.JobWalker.RANGE - 8 && end.distSqr(d.blockPosition()) > 4) {
@@ -128,6 +129,17 @@ public final class ColonyWalk {
     static void offLadder(DrekkiEntity d, net.minecraft.world.level.pathfinder.Path path) {
         int keep = path.getNodeCount();
         while (keep > 1 && dev.frosthaven.ranchercompanion.entity.JobWalker.ladder(d.level().getBlockState(path.getNodePos(keep - 1)))) keep--;
+        if (keep < path.getNodeCount()) path.truncateNodes(keep);
+    }
+
+    /** a path that cannot reach its target and ends in a door or gate: cut back to the node before it */
+    static void offGate(DrekkiEntity d, net.minecraft.world.level.pathfinder.Path path) {
+        int keep = path.getNodeCount();
+        while (keep > 1) {
+            var n = path.getNode(keep - 1);
+            if (!dev.frosthaven.ranchercompanion.entity.JobWalker.gateCell(d.level(), n.x, n.y, n.z)) break;
+            keep--;
+        }
         if (keep < path.getNodeCount()) path.truncateNodes(keep);
     }
 

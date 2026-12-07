@@ -152,7 +152,7 @@ final class ColonyGuards {
         }
         if (d.getTarget() != null) { ColonyJobs.STATUS.put(e.id, "colony.status.fighting"); return; }
         /* dozing on duty: every 10 s with nothing to fight, 1 in 20, less with SLEEP_LESS */
-        if ((s.nextDoze -= 20) <= 0) {
+        if (randomDoze && (s.nextDoze -= 20) <= 0) {
             s.nextDoze = DOZE_EVERY;
             double less = c.getResearchManager().getResearchEffects().getEffectStrength(ResearchConstants.SLEEP_LESS);
             boolean hurt = d.getHealth() < d.getMaxHealth();
@@ -243,6 +243,9 @@ final class ColonyGuards {
 
     /** a guard sees and fights from here: a spot it cannot reach is good enough within this many blocks */
     static final int SLACK = 8;
+    /** off in the GameTests (ColonyTestKit.clearStale): a random doze stopped a walk test about one run in four; the doze
+     *  tests doze on purpose (WalkTestKit.doze) */
+    static boolean randomDoze = true;
 
     /** walks there unless within reach (the run speed when far; ColonyWalk) */
     static ColonyWalk.Go walk(DrekkiEntity d, BlockPos to, int reach, double speed) { return ColonyWalk.go(d, to, reach, speed, SLACK); }

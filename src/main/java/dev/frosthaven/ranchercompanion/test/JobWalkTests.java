@@ -117,6 +117,64 @@ public final class JobWalkTests {
         guardBehindAGate(t, new BlockPos(LO, 1, MID), Blocks.SPRUCE_FENCE, block("domum_ornamentum:vanilla_fence_gate_compat"));
     }
 
+    /** a block diagonally beside the cell in front of the west gate (outside), north or south of it: a MineColonies hut
+     *  block, as by a live colony's gate (2026-12-07: the guard cut the corner past it, wedged, left the gate open, and its
+     *  tab showed no "No path"), or a full stone block */
+    static void guardPastABlockByTheGate(GameTestHelper t, String block, int side) {
+        if (ColonyJobTests.skip(t)) return;
+        BlockPos gate = new BlockPos(LO, 1, MID);
+        ColonyJobTests.Colony k = ColonyJobTests.colony(t, "Corner", Astral.LUNAR, 3, false, 5);
+        cleanup(t, k, 1200);
+        ground(t);
+        ring(t, gate, Blocks.OAK_FENCE, Blocks.OAK_FENCE_GATE);
+        Block b = block.equals("stone") ? Blocks.STONE : block(block);
+        t.setBlock(gate.offset(-2, 0, side), b);
+        WalkTestKit.guardAt(k.hut(), t.absolutePos(INSIDE));
+        ColonyTestKit.hire(k.p(), k.hutPos(), k.d());
+        boolean[] in = {false};
+        t.onEachTick(() -> { if (k.d().blockPosition().distSqr(t.absolutePos(INSIDE)) <= 9) in[0] = true; });
+        t.runAtTickTime(1150, () -> { if (!in[0]) org.slf4j.LoggerFactory.getLogger("job walk").warn("[corner] guard never got in: {}", WalkTestKit.info(k.d())); });
+        t.succeedWhen(() -> {
+            t.assertTrue(in[0], "the guard reached its post past the " + block + " by the gate: " + WalkTestKit.info(k.d()));
+            t.assertFalse(t.getBlockState(gate).getValue(FenceGateBlock.OPEN), "the gate it opened is closed behind it");
+            ColonyJobTests.done(t, k);
+        });
+    }
+
+    @GameTest(template = "field", timeoutTicks = 1200, batch = "walk_corner_hut_n")
+    public static void aGuardPassesAHutBlockNorthOfTheGate(GameTestHelper t) { guardPastABlockByTheGate(t, "minecolonies:blockhutfletcher", -1); }
+
+    @GameTest(template = "field", timeoutTicks = 1200, batch = "walk_corner_hut_s")
+    public static void aGuardPassesAHutBlockSouthOfTheGate(GameTestHelper t) { guardPastABlockByTheGate(t, "minecolonies:blockhutfletcher", 1); }
+
+    @GameTest(template = "field", timeoutTicks = 1200, batch = "walk_corner_stone_n")
+    public static void aGuardPassesStoneNorthOfTheGate(GameTestHelper t) { guardPastABlockByTheGate(t, "stone", -1); }
+
+    @GameTest(template = "field", timeoutTicks = 1200, batch = "walk_corner_stone_s")
+    public static void aGuardPassesStoneSouthOfTheGate(GameTestHelper t) { guardPastABlockByTheGate(t, "stone", 1); }
+
+    /** the gate's inside walled off: no way in. Its post is within a guard's 8 block slack of the gate, so it waits at the
+     *  nearest spot (a far post is No path: JobNetTests); the gate it opened trying is closed again, not left open */
+    @GameTest(template = "field", timeoutTicks = 1200, batch = "walk_corner_none")
+    public static void aGuardWithNoWayInLeavesTheGateClosed(GameTestHelper t) {
+        if (ColonyJobTests.skip(t)) return;
+        BlockPos gate = new BlockPos(LO, 1, MID);
+        ColonyJobTests.Colony k = ColonyJobTests.colony(t, "NoWay", Astral.LUNAR, 3, false, 5);
+        cleanup(t, k, 1200);
+        ground(t);
+        ring(t, gate, Blocks.OAK_FENCE, Blocks.OAK_FENCE_GATE);
+        for (int y = 1; y <= 2; y++) t.setBlock(gate.offset(1, y - 1, 0), Blocks.STONE);
+        t.setBlock(gate.offset(-2, 0, -1), block("minecolonies:blockhutfletcher"));
+        WalkTestKit.guardAt(k.hut(), t.absolutePos(INSIDE));
+        ColonyTestKit.hire(k.p(), k.hutPos(), k.d());
+        t.runAtTickTime(900, () -> {
+            t.assertTrue(k.d().blockPosition().distSqr(t.absolutePos(INSIDE)) <= 8 * 8, "it waits as near as it gets: " + WalkTestKit.info(k.d()));
+            t.assertFalse(t.getBlockState(gate).getValue(FenceGateBlock.OPEN), "the gate is not left open: " + WalkTestKit.info(k.d()));
+            ColonyJobTests.done(t, k);
+            t.succeed();
+        });
+    }
+
     /** manual patrol between a point outside the ring and one inside it: both visited */
     @GameTest(template = "field", timeoutTicks = 1800, batch = "walk_patrol")
     public static void aGuardPatrolsThroughAGate(GameTestHelper t) {

@@ -68,6 +68,43 @@ public final class JobWalker {
         return true;
     }
 
+    /**
+     * A walker's diagonal steps, kept only where its hitbox passes: both corner cells beside the step fit it (2026-12-07:
+     * a guard cut the corner past a MineColonies hut block by a gate, whose small shape the search took for open ground,
+     * and wedged there), and neither end is a door or gate cell, so it meets a gate straight on. Returns the new count.
+     */
+    static int straightCorners(Mob m, net.minecraft.world.level.BlockGetter level, Node[] out, int n, Node from) {
+        int kept = 0;
+        for (int i = 0; i < n; i++) {
+            Node to = out[i];
+            boolean diagonal = to.x != from.x && to.z != from.z;
+            if (diagonal && (gateCell(level, from.x, from.y, from.z) || gateCell(level, to.x, to.y, to.z)
+                || !fits(m, level, to.x, Math.max(from.y, to.y), from.z) || !fits(m, level, from.x, Math.max(from.y, to.y), to.z))) continue;
+            out[kept++] = to;
+        }
+        for (int i = kept; i < n; i++) out[i] = null;
+        return kept;
+    }
+
+    /** a block the search calls open (it says it is pathfindable: MineColonies' hut blocks do, for their citizens) that
+     *  still stands taller than a step: a walker would wedge on it (2026-12-07, a hut block by a gate) */
+    static boolean solidButPathfindable(net.minecraft.world.level.pathfinder.PathfindingContext ctx, int x, int y, int z, net.minecraft.world.level.pathfinder.PathType t) {
+        if (t != net.minecraft.world.level.pathfinder.PathType.OPEN && t != net.minecraft.world.level.pathfinder.PathType.WALKABLE) return false;
+        BlockPos p = new BlockPos(x, y, z);
+        BlockState s = ctx.getBlockState(p);
+        if (s.isAir() || openable(s) || ladder(s) || s.is(net.minecraft.tags.BlockTags.CLIMBABLE) || s.getBlock() instanceof DoorBlock) return false;
+        var shape = s.getCollisionShape(ctx.level(), p);
+        if (shape.isEmpty() || shape.max(net.minecraft.core.Direction.Axis.Y) <= 0.6) return false;
+        AABB mid = new AABB(x + 0.25, y + 0.6, z + 0.25, x + 0.75, y + 1, z + 0.75);  /* where a walker's body passes */
+        return shape.move(x, y, z).toAabbs().stream().anyMatch(mid::intersects);
+    }
+
+    /** a door or gate in this cell (its feet or head block) */
+    public static boolean gateCell(net.minecraft.world.level.BlockGetter level, int x, int y, int z) {
+        return openable(level.getBlockState(new BlockPos(x, y, z))) && !trapdoor(level.getBlockState(new BlockPos(x, y, z)))
+            || level.getBlockState(new BlockPos(x, y + 1, z)).getBlock() instanceof DoorBlock;
+    }
+
     // ---- doors and gates on its way ----------------------------------------------------------------------------------
 
     /** the doors and gates this walker opened, closed again once it is 2 blocks past them */
@@ -92,7 +129,11 @@ public final class JobWalker {
                 }
             }
             opened.removeIf(p -> {
-                if (d.isAlive() && walker(d) && (ahead(path, p) || d.getBoundingBox().inflate(0.3).intersects(new AABB(p).expandTowards(0, 1, 0)))) return false;
+                /* kept open while its path still leads through, or it stands in it; beside it with no path left (it gave up
+                   by the gate) it closes it (2026-12-07: a wedged guard left a gate open) */
+                AABB cell = new AABB(p).expandTowards(0, 1, 0);
+                boolean walking = path != null && !path.isDone();
+                if (d.isAlive() && walker(d) && (ahead(path, p) || d.getBoundingBox().intersects(cell) || walking && d.getBoundingBox().inflate(0.3).intersects(cell))) return false;
                 if (!l.isLoaded(p) || !openable(l.getBlockState(p))) return true;
                 if (!l.getEntities(d, new AABB(p).expandTowards(0, 1, 0), e -> e instanceof net.minecraft.world.entity.LivingEntity).isEmpty())
                     return false;  /* someone else stands in it: closed when they are out (itself: the walker check above) */

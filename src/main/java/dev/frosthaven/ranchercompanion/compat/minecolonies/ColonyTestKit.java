@@ -63,6 +63,7 @@ public final class ColonyTestKit {
 
     /** jobs left by earlier test runs (the test world keeps its roster; colony ids come back): gone at once */
     public static void clearStale(net.minecraft.server.MinecraftServer s) {
+        ColonyGuards.randomDoze = false;  /* guards doze only when a test asks (WalkTestKit.doze) */
         for (var e : dev.frosthaven.ranchercompanion.ranch.Ranch.roster(s).inColonies())
             if (ColonyJobs.hut(ColonyJobs.colonyOf(s, e), e.post == null ? BlockPos.ZERO : e.post.pos()) == null)
                 dev.frosthaven.ranchercompanion.ranch.Jobs.dismissFromColony(s, e, net.minecraft.network.chat.Component.literal("stale test job"));

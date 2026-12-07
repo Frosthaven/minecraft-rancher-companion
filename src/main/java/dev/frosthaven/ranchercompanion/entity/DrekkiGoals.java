@@ -254,6 +254,7 @@ public final class DrekkiGoals {
         public PathType getPathType(PathfindingContext ctx, int x, int y, int z) {
             PathType t = super.getPathType(ctx, x, y, z);
             if (!(mob instanceof DrekkiEntity d) || !JobWalker.walker(d)) return t;
+            if (JobWalker.solidButPathfindable(ctx, x, y, z, t)) return PathType.BLOCKED;  /* a MineColonies hut block: not ground to walk through */
             if (t != PathType.FENCE && t != PathType.DOOR_WOOD_CLOSED) return t;
             BlockPos p = new BlockPos(x, y, z);
             var s = ctx.getBlockState(p);
@@ -272,6 +273,7 @@ public final class DrekkiGoals {
             int n = super.getNeighbors(out, node);
             if (!JobWalker.walker(mob)) return n;
             var level = currentContext.level();
+            n = JobWalker.straightCorners(mob, level, out, n, node);  /* no corner cut past a block, no diagonal through a gate */
             boolean on = JobWalker.ladder(level.getBlockState(new BlockPos(node.x, node.y, node.z)));
             if (on && (JobWalker.ladder(level.getBlockState(new BlockPos(node.x, node.y + 1, node.z)))
                 || JobWalker.trapdoor(level.getBlockState(new BlockPos(node.x, node.y + 1, node.z))))) n = climbTo(out, n, node.x, node.y + 1, node.z);  /* a trapdoor over the shaft: opened on the way */
