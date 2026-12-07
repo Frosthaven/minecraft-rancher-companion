@@ -31,7 +31,7 @@ public final class MentorTests {
 
     /** two drekki hatched at the hatchery: the first made Mature (the mentor to be), the second a pup */
     private static List<DrekkiEntity> two(GameTestHelper t, ServerPlayer p, BlockPos h) {
-        for (int i = 0; i < 2; i++) { Ranch.putEgg(p, h, CreativeEggItem.egg(4)); Ranch.hatch(p, h); }
+        for (int i = 0; i < 2; i++) { dev.frosthaven.ranchercompanion.ranch.Nest.putEgg(p, h, CreativeEggItem.egg(4)); dev.frosthaven.ranchercompanion.ranch.Nest.hatch(p, h); }
         List<DrekkiEntity> mine = t.getLevel().getEntitiesOfClass(DrekkiEntity.class, new AABB(h).inflate(20), d -> p.getUUID().equals(d.owner()));
         if (mine.size() != 2) throw new net.minecraft.gametest.framework.GameTestAssertException("expected two drekki, got " + mine.size());
         DrekkiEntity mature = mine.get(0);
@@ -145,7 +145,7 @@ public final class MentorTests {
         BlockPos h = LifeTests.stable(t);
         ServerPlayer p = LifeTests.player(t);
         String[] names = {"zed", "\u00a7cBolt", "Amber"};
-        for (int i = 0; i < names.length; i++) { Ranch.putEgg(p, h, CreativeEggItem.egg(4)); Ranch.hatch(p, h); }
+        for (int i = 0; i < names.length; i++) { dev.frosthaven.ranchercompanion.ranch.Nest.putEgg(p, h, CreativeEggItem.egg(4)); dev.frosthaven.ranchercompanion.ranch.Nest.hatch(p, h); }
         List<DrekkiEntity> mine = t.getLevel().getEntitiesOfClass(DrekkiEntity.class, new AABB(h).inflate(20), d -> p.getUUID().equals(d.owner()));
         for (int i = 0; i < mine.size(); i++) {
             mine.get(i).setCustomName(dev.frosthaven.ranchercompanion.ranch.Names.parse(names[i]));

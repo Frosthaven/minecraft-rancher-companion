@@ -32,8 +32,20 @@ public final class AccessModes {
          *  not loaded is judged by what is known without it */
         boolean holds(MinecraftServer s, GlobalPos at, UUID owner, String ref);
 
-        /** the mapping's answer for this player and group */
-        boolean allows(MinecraftServer s, GlobalPos at, String ref, UUID player, Access.Group g);
+        /** the player's tier here: 0 managers (colony) or team members (chunk), 1 Friend or allies, 2 everyone else */
+        int tier(MinecraftServer s, GlobalPos at, String ref, UUID player);
+    }
+
+    /** the tiers of a follow mode, top first (the tier editor's rows) */
+    public static final int TIERS = 3;
+
+    /** the safe default (spec, Part 2 review finding 6): the first tier Care and Manage, the second Care, the rest nothing */
+    public static final int[] DEFAULT_TIERS = {Access.Group.CARE.bit | Access.Group.MANAGE.bit, Access.Group.CARE.bit, 0};
+
+    /** what each tier gets at this hatchery in its mode (the hatchery owner's edits, else the defaults) */
+    public static int[] tiers(Hatcheries.Site site, int mode) {
+        int[] t = site == null || mode <= MANUAL || mode >= COUNT ? null : site.tiers[mode];
+        return t != null ? t.clone() : DEFAULT_TIERS.clone();
     }
 
     private static final Mode[] MODES = new Mode[COUNT];
@@ -57,12 +69,29 @@ public final class AccessModes {
         return site != null && site.modeFixed && site.mode != MANUAL;
     }
 
-    /** the follow mode's answer at this place, or null when the place answers by its grants (Manual) */
-    static Boolean answer(MinecraftServer s, UUID player, GlobalPos place, Access.Group g) {
+    /** the groups the player's tier gets at this place in its follow mode (bits), or -1 when the place answers by its
+     *  grants (Manual) */
+    public static int tierGroups(MinecraftServer s, UUID player, GlobalPos place) { return tierGroups(s, place, player); }
+
+    static int tierGroups(MinecraftServer s, GlobalPos place, UUID player) {
         int id = mode(s, place);
-        if (id == MANUAL) return null;
+        if (id == MANUAL) return -1;
         Hatcheries.Site site = Hatcheries.get(s).get(place);
-        return MODES[id].allows(s, place, site.modeRef, player, g);
+        int t = MODES[id].tier(s, place, site.modeRef, player);
+        return t < 0 || t >= TIERS ? 0 : tiers(site, id)[t];
+    }
+
+    /** the hatchery owner sets what one tier gets in the hatchery's current follow mode; false in Manual */
+    public static boolean setTier(MinecraftServer s, GlobalPos at, int tier, int bits) {
+        int id = mode(s, at);
+        if (id == MANUAL || tier < 0 || tier >= TIERS) return false;
+        Hatcheries h = Hatcheries.get(s);
+        Hatcheries.Site site = h.site(at);
+        int[] t = tiers(site, id);
+        t[tier] = bits & Access.Group.ALL_BITS;
+        site.tiers[id] = t;
+        h.setDirty();
+        return true;
     }
 
     /** the modes offered at this hatchery to its owner now, as bits (1 << id; Manual always) */

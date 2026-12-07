@@ -64,7 +64,7 @@ final class StableRemoval {
 
     private static void end(MinecraftServer s, List<Roster.Entry> employed, String why) {
         for (Roster.Entry e : employed)
-            Ranch.dismissFromColony(s, e, Component.translatable("message.rancher_companion.stable." + why, Ranch.label(e.save)));
+            dev.frosthaven.ranchercompanion.ranch.Jobs.dismissFromColony(s, e, Component.translatable("message.rancher_companion.stable." + why, Ranch.label(e.save)));
     }
 
     /** the colony rules' counterpart: a colony job of a drekki whose base is a stable */

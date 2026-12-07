@@ -97,7 +97,7 @@ public final class CombatGoals {
                 LivingEntity hit = d.getLastHurtByMob();  /* else what hits it: a player's drekki */
                 return hit != null && fair(d, hit) && d.tickCount - d.getLastHurtByMobTimestamp() < 200 ? hit : null;
             }
-            Player owner = d.ownerPlayer();
+            Player owner = d.leader();
             /* only hits since it last left Passive count: it starts fresh (DrekkiEntity.setStance) */
             if (d.getLastHurtByMob() != null && fair(d, d.getLastHurtByMob()) && d.tickCount - d.getLastHurtByMobTimestamp() < 200
                 && d.getLastHurtByMobTimestamp() >= d.fightsFrom) return d.getLastHurtByMob();

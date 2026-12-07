@@ -47,7 +47,7 @@ public final class CarrierItem extends Item {
         else if (full(stack)) msg(player, "carrier.full");
         else if (d.stage() > maxStage) msg(player, maxStage == 1 ? "carrier.too_big" : "carrier.too_big_large");
         else if (!d.isOut()) msg(player, "carrier.checked_in");
-        else Ranch.carry((ServerPlayer) player, d, player.getItemInHand(hand));
+        else dev.frosthaven.ranchercompanion.ranch.Carriers.carry((ServerPlayer) player, d, player.getItemInHand(hand));
         return InteractionResult.CONSUME;
     }
 
@@ -59,7 +59,7 @@ public final class CarrierItem extends Item {
         var owner = stack.get(DrekkiData.CARRIED_OWNER.get());
         if (owner != null && !owner.equals(ctx.getPlayer().getUUID())) return InteractionResult.PASS;
         if (ctx.getLevel().isClientSide) return InteractionResult.SUCCESS;
-        Ranch.letOut((ServerPlayer) ctx.getPlayer(), stack, ctx.getClickedPos().relative(ctx.getClickedFace()));
+        dev.frosthaven.ranchercompanion.ranch.Carriers.letOut((ServerPlayer) ctx.getPlayer(), stack, ctx.getClickedPos().relative(ctx.getClickedFace()));
         return InteractionResult.CONSUME;
     }
 

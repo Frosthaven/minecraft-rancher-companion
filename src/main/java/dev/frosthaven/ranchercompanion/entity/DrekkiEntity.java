@@ -89,6 +89,9 @@ public class DrekkiEntity extends PathfinderMob implements net.minecraft.world.e
     private static final EntityDataAccessor<net.minecraft.world.item.ItemStack> BARDING_STACK = SynchedEntityData.defineId(DrekkiEntity.class, EntityDataSerializers.ITEM_STACK);
     /** its hatchery's mentor (ranch/Mentors; refreshed once a second by Vitals): its screen shows Stop mentoring. Declared last (see above) */
     private static final EntityDataAccessor<Boolean> MENTORING = SynchedEntityData.defineId(DrekkiEntity.class, EntityDataSerializers.BOOLEAN);
+    /** out with a player who is not its owner (ranch/Keep, Lends): {k: their id, kn: their name, on: the owner's name, lent};
+     *  empty while it is with its owner. Declared last (CLAUDE.md, Release) */
+    private static final EntityDataAccessor<CompoundTag> DEAL = SynchedEntityData.defineId(DrekkiEntity.class, EntityDataSerializers.COMPOUND_TAG);
 
     /** its life (server: the truth, saved under "Life"; client: unused, the synched values above stand in) */
     public final dev.frosthaven.ranchercompanion.life.Life life = new dev.frosthaven.ranchercompanion.life.Life();
@@ -140,6 +143,7 @@ public class DrekkiEntity extends PathfinderMob implements net.minecraft.world.e
         b.define(BIRTH, dev.frosthaven.ranchercompanion.look.FootTint.PLAINS);
         b.define(BARDING_STACK, net.minecraft.world.item.ItemStack.EMPTY);
         b.define(MENTORING, false);
+        b.define(DEAL, new CompoundTag());
     }
 
     public int stage() { return entityData.get(STAGE); }
@@ -357,7 +361,7 @@ public class DrekkiEntity extends PathfinderMob implements net.minecraft.world.e
 
     public void onGrown() {
         if (level().noCollision(this)) return;
-        var p = ownerPlayer();
+        var p = leader();
         if (isOut() && p != null && p.level() == level()) teleportNear(p.blockPosition()); else goHome();
     }
 
@@ -413,6 +417,19 @@ public class DrekkiEntity extends PathfinderMob implements net.minecraft.world.e
     public void setColonyWork() { if (out) { entityData.set(MOVE, COLONY_WORK); getNavigation().stop(); } }
 
     public net.minecraft.world.entity.player.Player ownerPlayer() { return owner == null ? null : level().getPlayerByUUID(owner); }
+
+    /** the player it is with now (follows, fights for, comes to): a holder (Take out, a Lend), else its owner */
+    public net.minecraft.world.entity.player.Player leader() { java.util.UUID k = keeper(); return k == null ? null : level().getPlayerByUUID(k); }
+    /** its holder's id while out with one, else its owner's (both sides) */
+    public java.util.UUID keeper() { CompoundTag t = entityData.get(DEAL); return t.hasUUID("k") ? t.getUUID("k") : owner(); }
+    public boolean lent() { return entityData.get(DEAL).getBoolean("lent"); }
+    /** the deal's names for the screens: its holder's ("kn") and its owner's ("on"); "" with none */
+    public String dealName(String key) { return entityData.get(DEAL).getString(key); }
+    public void setDeal(java.util.UUID holder, boolean lent, String holderName, String ownerName) {
+        CompoundTag t = new CompoundTag();
+        if (holder != null) { t.putUUID("k", holder); t.putString("kn", holderName); t.putString("on", ownerName); if (lent) t.putBoolean("lent", true); }
+        entityData.set(DEAL, t);
+    }
 
     /** the pen of its hatchery, or null when the hatchery is not loaded */
     public java.util.Set<Long> pen() {
@@ -570,7 +587,7 @@ public class DrekkiEntity extends PathfinderMob implements net.minecraft.world.e
     /** fire and lava are no danger to it: immune by nature, or under Fire Resistance (a trait's, a potion's) */
     /** where the whistle sent it (GoHere), server only and not saved: a restart leaves it where it got to */
     public GoHere.Target goHere;
-    /** employed and off its seat this long (ticks); at 40 its job is over (Ranch.workTick) */
+    /** employed and off its seat this long (ticks); at 40 its job is over (dev.frosthaven.ranchercompanion.ranch.Jobs.workTick) */
     public int offJob;
     /** under a mentor: the part of a tick of growth not yet counted (Vitals.mentorTime); not saved */
     public double mentorCarry;
@@ -726,7 +743,7 @@ public class DrekkiEntity extends PathfinderMob implements net.minecraft.world.e
         super.actuallyHurt(source, amount);
     }
 
-    /** an owned drekki never goes through a portal itself: its owner's crossing brings it along (Ranch.follow). One
+    /** an owned drekki never goes through a portal itself: its owner's crossing brings it along (dev.frosthaven.ranchercompanion.ranch.Follow.follow). One
      *  placed on its owner's block, on a portal's surface, was carried back through by Immersive Portals and stuck
      *  there (2026-11-21); that mod asks this before it carries a mob */
     @Override
@@ -898,7 +915,7 @@ public class DrekkiEntity extends PathfinderMob implements net.minecraft.world.e
 
     private void truceTick() {
         if (!coming) return;
-        net.minecraft.world.entity.player.Player o = ownerPlayer();
+        net.minecraft.world.entity.player.Player o = leader();
         if (o == null || o.level() != level() || isStaying() || tickCount - comingSince > 600) coming = false;  /* nobody to come to: no truce is left hanging */
         else if (distanceToSqr(o) <= CAUGHT_UP * CAUGHT_UP) { coming = false; truceUntil = tickCount + TRUCE; }
     }
@@ -939,7 +956,7 @@ public class DrekkiEntity extends PathfinderMob implements net.minecraft.world.e
 
     private void freshFromNow() {
         fightsFrom = tickCount;
-        fightsFromOwner = ownerPlayer();
+        fightsFromOwner = leader();
         fightsFromOwnerTick = fightsFromOwner != null ? fightsFromOwner.tickCount : 0;
     }
 
@@ -1079,8 +1096,8 @@ public class DrekkiEntity extends PathfinderMob implements net.minecraft.world.e
             if (owned() && isAlive()) {
                 if (!birthKnown) settleBirth();
                 if (stage() >= 3) dev.frosthaven.ranchercompanion.combat.Abilities.tick(this);
-                if (isStaying()) dev.frosthaven.ranchercompanion.ranch.Ranch.workTick(this);  /* on a seat that moves, or employed */
-                else if (atColonyWork()) dev.frosthaven.ranchercompanion.ranch.Ranch.colonyTick(this);
+                if (isStaying()) dev.frosthaven.ranchercompanion.ranch.Jobs.workTick(this);  /* on a seat that moves, or employed */
+                else if (atColonyWork()) dev.frosthaven.ranchercompanion.ranch.Jobs.colonyTick(this);
                 truceTick();
                 if (heldUntil >= 0 && !held()) {  /* Go here's hold is over: not told to stay, it gets up from a plain seat and follows */
                     heldUntil = -1;

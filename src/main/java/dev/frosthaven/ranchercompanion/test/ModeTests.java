@@ -44,8 +44,8 @@ public final class ModeTests {
         final Set<UUID> members = new HashSet<>(), allies = new HashSet<>();
         @Override public String offer(ServerLevel l, BlockPos p, UUID owner) { return on ? "team" : null; }
         @Override public boolean holds(MinecraftServer s, GlobalPos at, UUID owner, String ref) { return on && "team".equals(ref); }
-        @Override public boolean allows(MinecraftServer s, GlobalPos at, String ref, UUID player, Access.Group g) {
-            return members.contains(player) || g == CARE && allies.contains(player);
+        @Override public int tier(MinecraftServer s, GlobalPos at, String ref, UUID player) {
+            return members.contains(player) ? 0 : allies.contains(player) ? 1 : 2;
         }
     }
 

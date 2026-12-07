@@ -105,7 +105,7 @@ public final class CombatTests {
         int[] phase = {0}, at = {0};
         t.onEachTick(() -> {
             if (phase[0] == 0 && d.getTarget() == z) {
-                boolean stays = dev.frosthaven.ranchercompanion.ranch.Ranch.whistle(p);
+                boolean stays = dev.frosthaven.ranchercompanion.ranch.Follow.whistle(p);
                 t.assertTrue(!stays && !d.isStaying() && d.getTarget() == null && d.calm() && !dev.frosthaven.ranchercompanion.combat.CombatGoals.fights(d), "called off: it follows and has no target");
                 at[0] = d.tickCount; phase[0] = 1;
             } else if (phase[0] == 1) {
@@ -131,7 +131,7 @@ public final class CombatTests {
                 if (d.calm()) t.assertTrue(d.getTarget() == null, "no target on the trip or its hold");
                 else phase[0] = 2;
             } else if (phase[0] == 2 && d.getTarget() == z) {  /* its stance again; now the whistle, then an order */
-                dev.frosthaven.ranchercompanion.ranch.Ranch.whistle(p);
+                dev.frosthaven.ranchercompanion.ranch.Follow.whistle(p);
                 t.assertTrue(d.calm() && d.getTarget() == null, "called off");
                 dev.frosthaven.ranchercompanion.entity.GoHere.attack(d, z);
                 t.assertTrue(!d.calm() && d.getTarget() == z && dev.frosthaven.ranchercompanion.combat.CombatGoals.fights(d), "an attack order is still an order to fight");
@@ -229,7 +229,7 @@ public final class CombatTests {
             p.hurt(p.damageSources().mobAttack(z), 1);
             t.runAfterDelay(30, () -> {
                 t.assertTrue(d.getTarget() == z, "reactive: the husk that hit its owner: " + d.getTarget());
-                Ranch.setStay(p, true);
+                dev.frosthaven.ranchercompanion.ranch.Follow.setStay(p, true);
                 t.assertTrue(d.isStaying() && d.getTarget() == null, "told to stay: the fight ended");
                 t.runAfterDelay(30, () -> { t.assertTrue(d.getTarget() == null, "the old hit starts nothing: " + d.getTarget()); t.succeed(); });
             });
@@ -299,13 +299,13 @@ public final class CombatTests {
     public static void toldToStayItStaysThenFollowsAgain(GameTestHelper t) {
         ServerPlayer p = LifeTests.player(t);
         DrekkiEntity d = out(t, p, 1, Diet.SEED, Life.Stance.REACTIVE);  /* a pup: Stay and Follow are for every stage */
-        Ranch.setStay(p, true);
+        dev.frosthaven.ranchercompanion.ranch.Follow.setStay(p, true);
         BlockPos spot = d.blockPosition();
         t.assertTrue(d.isStaying() && Ranch.roster(t.getLevel().getServer()).out(p.getUUID()).stay != null, "it stays, and the roster keeps the spot");
         p.moveTo(t.absoluteVec(new net.minecraft.world.phys.Vec3(11.5, 1, 11.5)));
         t.runAfterDelay(80, () -> {
             t.assertTrue(d.blockPosition().equals(spot), "it did not follow: " + d.blockPosition() + " from " + spot);
-            Ranch.whistle(p);  /* with its owner: the whistle changes it over */
+            dev.frosthaven.ranchercompanion.ranch.Follow.whistle(p);  /* with its owner: the whistle changes it over */
             t.assertTrue(!d.isStaying() && Ranch.roster(t.getLevel().getServer()).out(p.getUUID()).stay == null, "it follows again");
             t.assertTrue(d.blockPosition().equals(spot), "near, with a way to walk, it is not jumped to its owner: " + d.blockPosition());
             t.succeedWhen(() -> t.assertTrue(d.distanceTo(p) < 5, "it came: " + d.distanceTo(p)));
@@ -316,15 +316,15 @@ public final class CombatTests {
     public static void theWhistleCallsAFarDrekkiAndItFollows(GameTestHelper t) {
         ServerPlayer p = LifeTests.player(t);
         DrekkiEntity d = out(t, p, 2, Diet.RAW, Life.Stance.PASSIVE);
-        Ranch.setStay(p, true);
+        dev.frosthaven.ranchercompanion.ranch.Follow.setStay(p, true);
         d.moveTo(d.getX(), d.getY() + 60, d.getZ());  /* far from its owner, staying */
         d.setNoGravity(true);
-        Ranch.whistle(p);  /* staying: the whistle calls it */
+        dev.frosthaven.ranchercompanion.ranch.Follow.whistle(p);  /* staying: the whistle calls it */
         t.assertTrue(!d.isStaying() && d.distanceTo(p) < 8, "called from afar it came and follows: " + d.distanceTo(p));
         d.setNoGravity(false);
         d.moveTo(d.getX(), d.getY() + 60, d.getZ());
         d.setNoGravity(true);
-        Ranch.whistle(p);  /* following, but not with its owner: the whistle calls it, it does not tell it to stay there */
+        dev.frosthaven.ranchercompanion.ranch.Follow.whistle(p);  /* following, but not with its owner: the whistle calls it, it does not tell it to stay there */
         t.assertTrue(!d.isStaying() && d.distanceTo(p) < 8, "not with its owner, it is called, not told to stay: " + d.distanceTo(p));
         t.succeed();
     }

@@ -44,8 +44,8 @@ public final class ColonyJobTests {
         BlockPos hRel = new BlockPos(9, 1, 3), h = t.absolutePos(hRel);
         t.setBlock(hRel, dev.frosthaven.ranchercompanion.block.DrekkiBlocks.HATCHERY.get());
         q.moveTo(t.absoluteVec(hRel.offset(1, 0, 1).getCenter()));
-        Ranch.putEgg(q, h, dev.frosthaven.ranchercompanion.item.CreativeEggItem.egg(4));
-        Ranch.hatch(q, h);
+        dev.frosthaven.ranchercompanion.ranch.Nest.putEgg(q, h, dev.frosthaven.ranchercompanion.item.CreativeEggItem.egg(4));
+        dev.frosthaven.ranchercompanion.ranch.Nest.hatch(q, h);
         var list = t.getLevel().getEntitiesOfClass(DrekkiEntity.class, new net.minecraft.world.phys.AABB(h).inflate(12), x -> q.getUUID().equals(x.owner()));
         if (list.isEmpty()) throw new net.minecraft.gametest.framework.GameTestAssertException("the second player's drekki did not hatch");
         DrekkiEntity d = list.get(0);

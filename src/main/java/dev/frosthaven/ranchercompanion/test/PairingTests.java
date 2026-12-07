@@ -55,10 +55,10 @@ public final class PairingTests {
     private static Roster.Entry mature(GameTestHelper t, ServerPlayer p, BlockPos h, int line, int horn, String... traits) {
         Roster r = Ranch.roster(t.getLevel().getServer());
         int before = r.of(p.getUUID()).size();
-        Ranch.putEgg(p, h, CreativeEggItem.egg(4));
-        Ranch.hatch(p, h);
+        dev.frosthaven.ranchercompanion.ranch.Nest.putEgg(p, h, CreativeEggItem.egg(4));
+        dev.frosthaven.ranchercompanion.ranch.Nest.hatch(p, h);
         List<Roster.Entry> mine = r.of(p.getUUID());
-        if (mine.size() != before + 1) throw new GameTestAssertException("the hatch failed: " + Ranch.hatchProblems(t.getLevel(), h));
+        if (mine.size() != before + 1) throw new GameTestAssertException("the hatch failed: " + dev.frosthaven.ranchercompanion.ranch.Nest.hatchProblems(t.getLevel(), h));
         Roster.Entry e = mine.get(mine.size() - 1);
         DrekkiEntity d = Ranch.liveOf(e.id);
         d.setLook(3, line, 1, Astral.SOLAR, horn);
@@ -93,7 +93,7 @@ public final class PairingTests {
         t.assertTrue(be(t, h).breeding() && !be(t, h).hasEgg() && a.breeding(now(t)) && b.breeding(now(t)), "pairing starts a day of breeding, no egg yet");
         Ranch.act(p, h, Ranch.Action.CHECK_OUT, a.id);
         t.assertTrue(a.where == Roster.Where.HOME, "a breeding drekki is not checked out");
-        Ranch.putEgg(p, h, CreativeEggItem.egg(1));
+        dev.frosthaven.ranchercompanion.ranch.Nest.putEgg(p, h, CreativeEggItem.egg(1));
         t.assertFalse(be(t, h).hasEgg(), "the nest is kept for the breeding egg");
         Pairing.tick(t.getLevel(), h, be(t, h));
         t.assertTrue(be(t, h).breeding() && !be(t, h).hasEgg(), "not before the day is out");
@@ -250,7 +250,7 @@ public final class PairingTests {
         ServerPlayer p = player(t);
         Roster.Entry a = mature(t, p, h, 0, 0);
         Roster.Entry b = mature(t, p, h, 4, 1);
-        Ranch.putEgg(p, h, CreativeEggItem.egg(1));
+        dev.frosthaven.ranchercompanion.ranch.Nest.putEgg(p, h, CreativeEggItem.egg(1));
         Ranch.act(p, h, Ranch.Action.PAIR, a.id, b.id);
         t.assertTrue(!be(t, h).breeding() && !a.breeding(now(t)), "an egg in the nest: no pairing");
         be(t, h).takeEgg();
@@ -282,7 +282,7 @@ public final class PairingTests {
         be(t, h).putEgg(egg);
         Roster r = Ranch.roster(t.getLevel().getServer());
         int before = r.of(p.getUUID()).size();
-        Ranch.hatch(p, h);
+        dev.frosthaven.ranchercompanion.ranch.Nest.hatch(p, h);
         List<Roster.Entry> mine = r.of(p.getUUID());
         t.assertTrue(mine.size() == before + 1, "the child hatched");
         DrekkiEntity c = Ranch.liveOf(mine.get(mine.size() - 1).id);

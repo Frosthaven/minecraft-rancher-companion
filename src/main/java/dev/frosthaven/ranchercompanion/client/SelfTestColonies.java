@@ -165,8 +165,8 @@ final class SelfTestColonies {
         step("col_mentor_untick_home", 20, () -> { if (hs() != null) hs().press("raise0"); },
             () -> hs() != null && hs().raiseShown() == (Mentors.ALL & ~Mentors.HOME) && on(() -> Mentors.raises(sp().server, Roster.at(sp().serverLevel(), hatch)) == (Mentors.ALL & ~Mentors.HOME)));
         quiet("col_mentor_mature", 40, () -> { if (hs() != null) hs().press("raise_done"); close(); on(() -> {
-            Ranch.putEgg(sp(), hatch, dev.frosthaven.ranchercompanion.item.CreativeEggItem.egg(4));
-            Ranch.hatch(sp(), hatch);
+            dev.frosthaven.ranchercompanion.ranch.Nest.putEgg(sp(), hatch, dev.frosthaven.ranchercompanion.item.CreativeEggItem.egg(4));
+            dev.frosthaven.ranchercompanion.ranch.Nest.hatch(sp(), hatch);
             for (DrekkiEntity d : sp().serverLevel().getEntitiesOfClass(DrekkiEntity.class, new net.minecraft.world.phys.AABB(hatch).inflate(20), x -> sp().getUUID().equals(x.owner()))) {
                 Roster.Entry e = Ranch.roster(sp().server).get(d.drekkiId());
                 if (e == null || e.where != Roster.Where.HOME) continue;
@@ -188,7 +188,7 @@ final class SelfTestColonies {
            (a block right above the hatchery: no room for a roof); with the room clear, Hatch takes that place */
         String above = (hatch.getX()) + " " + (hatch.getY() + 2) + " " + (hatch.getZ());
         quiet("cap_col_nest", 1, () -> Caption.show("The nest's row", "Under the egg, one row: Empty Nest, Hatch, or why it cannot hatch now (every reason on hover)."));
-        quiet("col_nest_egg", 20, () -> { cmd("setblock " + above + " minecraft:stone"); on(() -> { Ranch.putEgg(sp(), hatch, dev.frosthaven.ranchercompanion.item.CreativeEggItem.egg(4)); return null; }); });
+        quiet("col_nest_egg", 20, () -> { cmd("setblock " + above + " minecraft:stone"); on(() -> { dev.frosthaven.ranchercompanion.ranch.Nest.putEgg(sp(), hatch, dev.frosthaven.ranchercompanion.item.CreativeEggItem.egg(4)); return null; }); });
         step("col_nest_reason", 40, () -> useOn(hatch, Direction.NORTH),
             () -> hs() != null && hs().view().ready() && !hs().view().problems().isEmpty());
         step("col_nest_reason_tip", 10, () -> { if (hs() != null) HatcheryScreen.testMouse = hs().spot("hatch"); },
@@ -200,7 +200,7 @@ final class SelfTestColonies {
         step("col_nest_hatch", 40, () -> useOn(hatch, Direction.NORTH),
             () -> hs() != null && hs().view().ready() && hs().view().problems().isEmpty());
         hold("col_nest_hatch");
-        quiet("col_nest_end", 20, () -> { close(); on(() -> { Ranch.takeEgg(sp(), hatch); return null; }); });
+        quiet("col_nest_end", 20, () -> { close(); on(() -> { dev.frosthaven.ranchercompanion.ranch.Nest.takeEgg(sp(), hatch); return null; }); });
         quiet("col_back_to_tower", 40, () -> { close(); cmd("tp @s " + (tower.getX() + 6.5) + " " + (tower.getY() + 1) + " " + (tower.getZ() + 4.5) + " 135 25"); });
         quiet("cap_col_patrol", 1, () -> Caption.show("On guard", "It walks the tower's patrol (MineColonies' settings: patrol, guard, follow, rally, mine) with its own walk and run."));
         quiet("col_close_tab", 100, () -> { close(); cmd("tp @s " + (tower.getX() + 6.5) + " " + (tower.getY() + 6) + " " + (tower.getZ() + 6.5) + " 135 40"); });

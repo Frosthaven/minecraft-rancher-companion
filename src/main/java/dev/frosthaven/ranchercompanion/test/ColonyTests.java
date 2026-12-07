@@ -62,7 +62,7 @@ public final class ColonyTests {
         BlockPos h = LifeTests.stable(t);
         ServerPlayer p = LifeTests.player(t);
         var server = t.getLevel().getServer();
-        Ranch.putEgg(p, h, CreativeEggItem.egg(4)); Ranch.hatch(p, h);
+        dev.frosthaven.ranchercompanion.ranch.Nest.putEgg(p, h, CreativeEggItem.egg(4)); dev.frosthaven.ranchercompanion.ranch.Nest.hatch(p, h);
         List<DrekkiEntity> mine = t.getLevel().getEntitiesOfClass(DrekkiEntity.class, new AABB(h).inflate(20), d -> p.getUUID().equals(d.owner()));
         Roster r = Ranch.roster(server);
         Roster.Entry e = r.get(mine.get(0).drekkiId());
@@ -70,10 +70,10 @@ public final class ColonyTests {
         Roster.Entry other = r.add(UUID.randomUUID(), away, e.save.copy(), Roster.Where.HOME, e.home);  /* its base: this hatchery */
         r.move(other, Roster.Where.WORK, null);
         other.role = ColonyRules.COURIER; other.colony = 7;
-        t.assertTrue(Ranch.dismissFromColony(server, other, Component.literal("The warehouse is gone.")), "dismissed");
+        t.assertTrue(dev.frosthaven.ranchercompanion.ranch.Jobs.dismissFromColony(server, other, Component.literal("The warehouse is gone.")), "dismissed");
         t.assertTrue(other.where == Roster.Where.HOME && e.home.equals(other.home) && other.colony == 0 && other.role == 0, "home, the job cleared");
         t.assertTrue(Notices.waiting(server, away) == 1, "the line waits for the owner's login");
-        t.assertFalse(Ranch.dismissFromColony(server, other, Component.literal("again")), "not in a colony job any more");
+        t.assertFalse(dev.frosthaven.ranchercompanion.ranch.Jobs.dismissFromColony(server, other, Component.literal("again")), "not in a colony job any more");
         r.remove(other.id); r.remove(e.id);
         t.succeed();
     }

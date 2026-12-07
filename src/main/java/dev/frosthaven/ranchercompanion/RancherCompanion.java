@@ -61,16 +61,16 @@ public final class RancherCompanion {
         NeoForge.EVENT_BUS.addListener(net.neoforged.neoforge.event.entity.EntityLeaveLevelEvent.class, Ranch::onLeave);
         NeoForge.EVENT_BUS.addListener(PlayerEvent.PlayerLoggedOutEvent.class, Ranch::onLogout);
         NeoForge.EVENT_BUS.addListener(net.neoforged.neoforge.event.entity.EntityMountEvent.class, dev.frosthaven.ranchercompanion.ranch.Aboard::onMount);
-        NeoForge.EVENT_BUS.addListener(PlayerEvent.PlayerLoggedInEvent.class, Ranch::onLogin);
+        NeoForge.EVENT_BUS.addListener(PlayerEvent.PlayerLoggedInEvent.class, dev.frosthaven.ranchercompanion.ranch.Follow::onLogin);
         NeoForge.EVENT_BUS.addListener(PlayerEvent.PlayerLoggedInEvent.class, dev.frosthaven.ranchercompanion.ranch.GrantEdits::onLogin);
-        NeoForge.EVENT_BUS.addListener(PlayerEvent.PlayerRespawnEvent.class, Ranch::onRespawn);
-        NeoForge.EVENT_BUS.addListener(PlayerEvent.PlayerChangedDimensionEvent.class, Ranch::onDimension);
-        NeoForge.EVENT_BUS.addListener(net.neoforged.neoforge.event.entity.EntityJoinLevelEvent.class, Ranch::onPlayerJoinLevel);
-        NeoForge.EVENT_BUS.addListener(ServerTickEvent.Post.class, Ranch::onServerTick);
-        NeoForge.EVENT_BUS.addListener(net.neoforged.neoforge.event.level.ChunkEvent.Load.class, Ranch::onChunkLoad);
+        NeoForge.EVENT_BUS.addListener(PlayerEvent.PlayerRespawnEvent.class, dev.frosthaven.ranchercompanion.ranch.Follow::onRespawn);
+        NeoForge.EVENT_BUS.addListener(PlayerEvent.PlayerChangedDimensionEvent.class, dev.frosthaven.ranchercompanion.ranch.Follow::onDimension);
+        NeoForge.EVENT_BUS.addListener(net.neoforged.neoforge.event.entity.EntityJoinLevelEvent.class, dev.frosthaven.ranchercompanion.ranch.Follow::onPlayerJoinLevel);
+        NeoForge.EVENT_BUS.addListener(ServerTickEvent.Post.class, dev.frosthaven.ranchercompanion.ranch.Follow::onServerTick);
+        NeoForge.EVENT_BUS.addListener(net.neoforged.neoforge.event.level.ChunkEvent.Load.class, dev.frosthaven.ranchercompanion.ranch.Follow::onChunkLoad);
         NeoForge.EVENT_BUS.addListener(net.neoforged.neoforge.event.level.ChunkEvent.Load.class, dev.frosthaven.ranchercompanion.trail.Trails::onChunkLoad);
         NeoForge.EVENT_BUS.addListener(ServerTickEvent.Post.class, e -> dev.frosthaven.ranchercompanion.trail.TrailWalks.serverTick(e.getServer()));
-        NeoForge.EVENT_BUS.addListener(PlayerEvent.PlayerChangeGameModeEvent.class, Ranch::onGameMode);
+        NeoForge.EVENT_BUS.addListener(PlayerEvent.PlayerChangeGameModeEvent.class, dev.frosthaven.ranchercompanion.ranch.Follow::onGameMode);
         NeoForge.EVENT_BUS.addListener(net.neoforged.neoforge.event.level.LevelEvent.Save.class, Ranch::onSave);
         var last = net.neoforged.bus.api.EventPriority.LOWEST;  /* after the claim mods, cancelled events too (entity/OwnClicks) */
         NeoForge.EVENT_BUS.addListener(last, true, net.neoforged.neoforge.event.entity.player.PlayerInteractEvent.EntityInteract.class, dev.frosthaven.ranchercompanion.entity.OwnClicks::onEntity);
@@ -115,7 +115,7 @@ public final class RancherCompanion {
             COLONY_GONE_CLEANUP = true;
             NeoForge.EVENT_BUS.addListener(ServerStartedEvent.class, e -> {
                 var r = dev.frosthaven.ranchercompanion.ranch.Ranch.roster(e.getServer());
-                for (var en : r.inColonies()) dev.frosthaven.ranchercompanion.ranch.Ranch.dismissFromColony(e.getServer(), en,
+                for (var en : r.inColonies()) dev.frosthaven.ranchercompanion.ranch.Jobs.dismissFromColony(e.getServer(), en,
                     net.minecraft.network.chat.Component.translatable("message.rancher_companion.colony.mod_gone.ended", dev.frosthaven.ranchercompanion.ranch.Ranch.label(en.save)));
             });
         }

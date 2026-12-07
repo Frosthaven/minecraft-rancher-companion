@@ -38,12 +38,12 @@ public final class GoHere {
     public static boolean command(ServerPlayer p) { return command(p, true); }
 
     private static boolean command(ServerPlayer p, boolean mayCall) {
-        DrekkiEntity d = Ranch.withOwner(p);
+        DrekkiEntity d = dev.frosthaven.ranchercompanion.ranch.Follow.withOwner(p);
         if (d == null) {
             /* not with them (unloaded, another level): it comes first, then goes */
             if (!mayCall) { Ranch.tell(p, "gohere.lost", null); return false; }
-            Ranch.call(p);
-            Ranch.after(p.server, 5, () -> { if (p.isAlive()) command(p, false); });
+            dev.frosthaven.ranchercompanion.ranch.Follow.call(p);
+            dev.frosthaven.ranchercompanion.ranch.Follow.after(p.server, 5, () -> { if (p.isAlive()) command(p, false); });
             return true;
         }
         Vec3 eye = p.getEyePosition();
@@ -80,7 +80,7 @@ public final class GoHere {
      *  path for a mob in the air, mid-jump), else it goes as far as it can (stopShort) */
     static void send(DrekkiEntity d, Target t) {
         if (d.isPassenger()) d.stopRiding();
-        Ranch.leaveStay(d);
+        dev.frosthaven.ranchercompanion.ranch.Follow.leaveStay(d);
         d.disengage();  /* sent somewhere: its fights end, an attack order too */
         d.goHere = t;
     }
@@ -88,7 +88,7 @@ public final class GoHere {
     /** the attack order: off any seat and any other order, old fights dropped, this mob its target in every stance */
     public static void attack(DrekkiEntity d, net.minecraft.world.entity.LivingEntity mob) {
         if (d.isPassenger()) d.stopRiding();
-        Ranch.leaveStay(d);
+        dev.frosthaven.ranchercompanion.ranch.Follow.leaveStay(d);
         d.disengage();
         d.goHere = null;
         d.endCalm();  /* an order to fight, whatever truce the whistle made */
@@ -133,7 +133,7 @@ public final class GoHere {
         d.getNavigation().stop();
         if (t.seat != null) {
             if (!t.seat.sit(d)) { d.heldUntil = d.tickCount + HOLD; return; }  /* taken meanwhile, or gone: it holds where it is */
-            if (t.seat.role() != Seats.NO_ROLE) { Ranch.employ(d, t.seat.role()); return; }
+            if (t.seat.role() != Seats.NO_ROLE) { dev.frosthaven.ranchercompanion.ranch.Jobs.employ(d, t.seat.role()); return; }
         } else {
             Vec3 at = Vec3.atBottomCenterOf(t.stand);
             if (summoned) d.jumpTo(at);  /* not into lava or fire */

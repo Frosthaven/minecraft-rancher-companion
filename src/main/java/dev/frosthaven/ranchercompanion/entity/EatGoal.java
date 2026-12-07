@@ -31,7 +31,7 @@ final class EatGoal extends Goal {
 
     /** a checked-out drekki eats only while its owner stands still */
     private boolean ownerStill() {
-        Player p = d.ownerPlayer();
+        Player p = d.leader();
         if (p == null) return false;
         if (p != still) { still = p; stillTicks = 0; stillAt = p.position(); }
         /* a server player's velocity is not kept up to date: compare positions (the goal is asked every other tick) */
@@ -60,7 +60,7 @@ final class EatGoal extends Goal {
            barracks; Shane, 2026-12-04), and last, at any job, its hatchery's troughs */
         ItemStack food = Feeding.fromPack(d);
         if (food.isEmpty() && colony()) food = dev.frosthaven.ranchercompanion.ranch.ColonyRules.colonyFood.apply(d);
-        if (food.isEmpty() && Ranch.employed(d)) food = Feeding.fromHome(d);
+        if (food.isEmpty() && dev.frosthaven.ranchercompanion.ranch.Jobs.employed(d)) food = Feeding.fromHome(d);
         if (food.isEmpty()) return;
         Vitals.eat(d, food, true);
         d.act(dev.frosthaven.ranchercompanion.look.Anim.FEED, SNACK);

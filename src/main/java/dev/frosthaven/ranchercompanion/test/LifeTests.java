@@ -55,8 +55,8 @@ public final class LifeTests {
     }
 
     static DrekkiEntity hatchOne(GameTestHelper t, ServerPlayer p, BlockPos h) {
-        Ranch.putEgg(p, h, CreativeEggItem.egg(4));
-        Ranch.hatch(p, h);
+        dev.frosthaven.ranchercompanion.ranch.Nest.putEgg(p, h, CreativeEggItem.egg(4));
+        dev.frosthaven.ranchercompanion.ranch.Nest.hatch(p, h);
         List<DrekkiEntity> mine = t.getLevel().getEntitiesOfClass(DrekkiEntity.class, new AABB(h).inflate(20), d -> p.getUUID().equals(d.owner()));
         if (mine.size() != 1) throw new net.minecraft.gametest.framework.GameTestAssertException("expected one drekki, got " + mine.size());
         return mine.get(0);
@@ -281,8 +281,8 @@ public final class LifeTests {
         BlockPos h = stable(t);
         ServerPlayer p = player(t);
         DrekkiEntity a = hatchOne(t, p, h);
-        Ranch.putEgg(p, h, CreativeEggItem.egg(4));
-        Ranch.hatch(p, h);
+        dev.frosthaven.ranchercompanion.ranch.Nest.putEgg(p, h, CreativeEggItem.egg(4));
+        dev.frosthaven.ranchercompanion.ranch.Nest.hatch(p, h);
         List<DrekkiEntity> mine = t.getLevel().getEntitiesOfClass(DrekkiEntity.class, new AABB(h).inflate(20), d -> p.getUUID().equals(d.owner()));
         t.assertTrue(mine.size() == 2, "two drekki: " + mine.size());
         /* a row of four: two drekki spread out onto the ends' side, never side by side (b1 x 2, b2 x 4: one block apart at least) */
@@ -309,8 +309,8 @@ public final class LifeTests {
         BlockPos h = stable(t);
         ServerPlayer p = player(t);
         hatchOne(t, p, h);
-        Ranch.putEgg(p, h, CreativeEggItem.egg(4));
-        Ranch.hatch(p, h);
+        dev.frosthaven.ranchercompanion.ranch.Nest.putEgg(p, h, CreativeEggItem.egg(4));
+        dev.frosthaven.ranchercompanion.ranch.Nest.hatch(p, h);
         List<DrekkiEntity> mine = t.getLevel().getEntitiesOfClass(DrekkiEntity.class, new AABB(h).inflate(20), d -> p.getUUID().equals(d.owner()));
         t.assertTrue(mine.size() == 2, "two drekki: " + mine.size());
         DrekkiEntity lunar = mine.get(0), solar = mine.get(1);

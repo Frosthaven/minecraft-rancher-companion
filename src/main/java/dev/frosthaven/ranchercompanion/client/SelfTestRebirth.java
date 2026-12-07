@@ -57,8 +57,8 @@ final class SelfTestRebirth {
 
     /** a Mature at the hatchery, by egg and hatch, with this look and name; its roster id */
     private static java.util.UUID mature(net.minecraft.server.level.ServerPlayer p, BlockPos hatch, String name, int line, int astral) {
-        Ranch.putEgg(p, hatch, CreativeEggItem.egg(4));
-        Ranch.hatch(p, hatch);
+        dev.frosthaven.ranchercompanion.ranch.Nest.putEgg(p, hatch, CreativeEggItem.egg(4));
+        dev.frosthaven.ranchercompanion.ranch.Nest.hatch(p, hatch);
         var mine = Ranch.roster(p.server).of(p.getUUID());
         Roster.Entry e = mine.get(mine.size() - 1);
         DrekkiEntity d = Ranch.liveOf(e.id);

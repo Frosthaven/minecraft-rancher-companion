@@ -89,7 +89,7 @@ public final class StableTests {
             HatcheryBlockEntity be = (HatcheryBlockEntity) l.getBlockEntity(h);
             t.assertTrue(p.getUUID().equals(be.owner()) && Access.may(p, p.getUUID(), at(t, h), MANAGE), "the colony owner's, by rank (owner " + be.owner() + ", colony owner " + p.getUUID() + ")");
             Roster.Entry e = SiteTests.hatch(t, p, h);
-            Ranch.putEgg(p, h, CreativeEggItem.egg(1));
+            dev.frosthaven.ranchercompanion.ranch.Nest.putEgg(p, h, CreativeEggItem.egg(1));
             BlockPos tr = StableTestKit.troughs(b).get(0);
             TroughBlock.fill(l, tr, new ItemStack(Items.CARROT, 20));
             for (int level = 2; level <= 5; level++) {
@@ -182,12 +182,12 @@ public final class StableTests {
             Ranch.act(officer, h, Ranch.Action.CHECK_OUT, e.id);
             t.assertTrue(Ranch.roster(t.getLevel().getServer()).get(e.id) != null && e.livesAt(at(t, h)), "owner-only stays with the drekki's owner: no release, no check out");
             /* an egg is its owner's: the chief's egg neither taken nor hatched by the officer */
-            Ranch.putEgg(p, h, dev.frosthaven.ranchercompanion.item.CreativeEggItem.egg(4));
+            dev.frosthaven.ranchercompanion.ranch.Nest.putEgg(p, h, dev.frosthaven.ranchercompanion.item.CreativeEggItem.egg(4));
             int before = Ranch.roster(srv).of(officer.getUUID()).size();
-            Ranch.hatch(officer, h);
+            dev.frosthaven.ranchercompanion.ranch.Nest.hatch(officer, h);
             t.assertTrue(t.getLevel().getBlockEntity(h) instanceof dev.frosthaven.ranchercompanion.block.HatcheryBlockEntity be && be.hasEgg()
                 && Ranch.roster(srv).of(officer.getUUID()).size() == before, "the officer cannot hatch the chief's egg");
-            Ranch.hatch(p, h);
+            dev.frosthaven.ranchercompanion.ranch.Nest.hatch(p, h);
             Roster.Entry mine = SiteTests.hatch(t, officer, h);
             t.assertTrue(officer.getUUID().equals(mine.owner) && mine.livesAt(at(t, h)), "a manager hatches their own egg at the stable: the drekki is the egg's owner's");
             SiteTests.cleanUp(t, p);
@@ -247,7 +247,7 @@ public final class StableTests {
         Object b = handStable(t, c, 1);
         BlockPos h = StableTestKit.hatchery(b), tr = StableTestKit.troughs(b).get(0);
         Roster.Entry e = SiteTests.hatch(t, p, h);
-        Ranch.putEgg(p, h, CreativeEggItem.egg(1));
+        dev.frosthaven.ranchercompanion.ranch.Nest.putEgg(p, h, CreativeEggItem.egg(1));
         TroughBlock.fill(l, tr, new ItemStack(Items.CARROT, 5));
         Roster.Entry worker = null;
         if (how == 2) {  /* a drekki of the stable at a colony job: its job ends with the hatchery (Part 2 review, findings 2 and 3) */
@@ -256,7 +256,7 @@ public final class StableTests {
             wd.setLook(3, wd.line(), wd.diet(), dev.frosthaven.ranchercompanion.look.Astral.LUNAR, wd.horn());
             Ranch.act(p, h, Ranch.Action.CHECK_OUT, worker.id);
             wd = Ranch.liveOf(worker.id);
-            Ranch.employColony(wd, dev.frosthaven.ranchercompanion.ranch.ColonyRules.GUARD, ((com.minecolonies.api.colony.IColony) c).getID(), at(t, h.offset(4, 0, 4)));
+            dev.frosthaven.ranchercompanion.ranch.Jobs.employColony(wd, dev.frosthaven.ranchercompanion.ranch.ColonyRules.GUARD, ((com.minecolonies.api.colony.IColony) c).getID(), at(t, h.offset(4, 0, 4)));
             t.assertTrue(worker.where == Roster.Where.WORK && at(t, h).equals(worker.base), "employed from the stable (" + worker.where + ", base " + worker.base + ")");
         }
         try {
@@ -367,7 +367,7 @@ public final class StableTests {
             t.assertTrue(ColonyJobTests.entry(t, d3).where == Roster.Where.OUT && why.contains("stable_full"), "the third: refused, the stable's slots are full (" + why + ")");
             /* a drekki employed before the stables (its base a plain hatchery): its job stays */
             DrekkiEntity d4 = guardOf(t, old, new BlockPos(9, 1, 3), t3.offset(-1, 0, -1), null);
-            Ranch.employColony(d4, dev.frosthaven.ranchercompanion.ranch.ColonyRules.GUARD, k.c().getID(), GlobalPos.of(l.dimension(), t.absolutePos(t3)));
+            dev.frosthaven.ranchercompanion.ranch.Jobs.employColony(d4, dev.frosthaven.ranchercompanion.ranch.ColonyRules.GUARD, k.c().getID(), GlobalPos.of(l.dimension(), t.absolutePos(t3)));
             ColonyTestKit.sweepLater(l.getServer());
             t.assertTrue(ColonyJobTests.entry(t, d4).where == Roster.Where.WORK, "employed before the stables: kept (" + ColonyJobTests.entry(t, d4).where + ")");
             t.assertTrue(ColonyJobTests.entry(t, d2).where == Roster.Where.WORK && ColonyJobTests.entry(t, k.d()).where == Roster.Where.WORK, "the stable's two keep their jobs");

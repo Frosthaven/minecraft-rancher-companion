@@ -58,8 +58,8 @@ final class SelfTestStableLive {
     private static void hire(BlockPos h) {
         quiet("live_rancher_hire", 40, () -> on(() -> {
             var l = sp().serverLevel();
-            Ranch.putEgg(sp(), h, dev.frosthaven.ranchercompanion.item.CreativeEggItem.egg(4));
-            Ranch.hatch(sp(), h);
+            dev.frosthaven.ranchercompanion.ranch.Nest.putEgg(sp(), h, dev.frosthaven.ranchercompanion.item.CreativeEggItem.egg(4));
+            dev.frosthaven.ranchercompanion.ranch.Nest.hatch(sp(), h);
             for (var e : Ranch.roster(sp().server).at(Roster.at(l, h))) { var d = Ranch.liveOf(e.id);
                 if (d != null) { d.setLook(2, d.line(), Diet.ROOT.ordinal(), d.astral(), d.horn()); Ranch.touch(d); drekki = e.id; } }
             StableLiveKit.stockWarehouse(new ItemStack(Items.CARROT, 64));
@@ -129,7 +129,7 @@ final class SelfTestStableLive {
                 /* what the upgrades must keep: an egg in the nest, 20 seeds in the fourth trough, a red stable */
                 quiet("live_keep", 40, () -> on(() -> {
                     var l = sp().serverLevel();
-                    Ranch.putEgg(sp(), h, dev.frosthaven.ranchercompanion.item.CreativeEggItem.egg(1));
+                    dev.frosthaven.ranchercompanion.ranch.Nest.putEgg(sp(), h, dev.frosthaven.ranchercompanion.item.CreativeEggItem.egg(1));
                     dev.frosthaven.ranchercompanion.block.TroughBlock.fill(l, StableTestKit.troughs(StableLiveKit.live().stable()).get(3), new ItemStack(Items.WHEAT_SEEDS, 40));
                     StableTestKit.color(StableLiveKit.live().stable(), 15); StableTestKit.tick(StableLiveKit.live().stable());
                     return null; }));

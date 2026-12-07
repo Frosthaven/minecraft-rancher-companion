@@ -120,8 +120,8 @@ final class SelfTestStable {
         /* the rancher at work: a Root drekki at home there, carrots delivered to the hut, an empty trough */
         quiet("cap_stable_rancher", 1, () -> Caption.show("The rancher", "Chores only: it fills the troughs from the colony's stock (the trough is the filter), collects eggs, feeds hatchlings."));
         quiet("stable_rancher_hire", 40, () -> { close(); on(() -> {
-            Ranch.putEgg(sp(), h, dev.frosthaven.ranchercompanion.item.CreativeEggItem.egg(4));
-            Ranch.hatch(sp(), h);
+            dev.frosthaven.ranchercompanion.ranch.Nest.putEgg(sp(), h, dev.frosthaven.ranchercompanion.item.CreativeEggItem.egg(4));
+            dev.frosthaven.ranchercompanion.ranch.Nest.hatch(sp(), h);
             for (var e : Ranch.roster(sp().server).at(Roster.at(sp().serverLevel(), h))) { var d = Ranch.liveOf(e.id);
                 if (d != null && d.job() == 0) { d.setLook(2, d.line(), Diet.ROOT.ordinal(), d.astral(), d.horn()); Ranch.touch(d); } }
             StableSelfKit.deliver(stable, new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.CARROT, 48));

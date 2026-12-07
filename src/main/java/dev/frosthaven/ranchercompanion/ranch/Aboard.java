@@ -50,7 +50,7 @@ public final class Aboard {
     /** a player gets on something: a contraption puts their drekki away now, not up to a second later */
     public static void onMount(net.neoforged.neoforge.event.entity.EntityMountEvent ev) {
         if (ev.isMounting() && ev.getEntityMounting() instanceof ServerPlayer p && CONTRAPTION != null && CONTRAPTION.isInstance(ev.getEntityBeingMounted()))
-            Ranch.later(p.server, () -> Ranch.keepUp(p));
+            Ranch.later(p.server, () -> dev.frosthaven.ranchercompanion.ranch.Follow.keepUp(p));
     }
 
     static void forget(UUID owner) { AWAY.remove(owner); }

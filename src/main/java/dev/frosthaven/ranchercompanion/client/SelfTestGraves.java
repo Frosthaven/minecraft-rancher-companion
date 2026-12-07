@@ -444,7 +444,7 @@ final class SelfTestGraves {
         quiet("graves_revived_home", 10, () -> on(() -> {  /* a revived drekki that came along would fight the guardian: home with it */
             var sp = server().getServer().getPlayerList().getPlayer(mc().player.getUUID());
             var out = sp == null ? null : dev.frosthaven.ranchercompanion.ranch.Ranch.roster(server().getServer()).out(sp.getUUID());
-            if (out != null && dev.frosthaven.ranchercompanion.ranch.Ranch.liveOf(out.id) instanceof DrekkiEntity d) dev.frosthaven.ranchercompanion.ranch.Ranch.returnHome(sp, d);
+            if (out != null && dev.frosthaven.ranchercompanion.ranch.Ranch.liveOf(out.id) instanceof DrekkiEntity d) dev.frosthaven.ranchercompanion.ranch.Checkout.returnHome(sp, d);
             return true;
         }));
         quiet("graves_revive_close", 10, () -> { SelfTest.close(); double[] m = middle(hazardous(1)); cmd("tp @s " + m[0] + " " + (groundY + 1) + " " + (m[1] + 6) + " facing " + m[0] + " " + groundY + " " + m[1]); });
@@ -595,7 +595,7 @@ final class SelfTestGraves {
         step("stable_return_home_to_none", 20, () -> on(() -> {
             var d = server().getEntity(stray) instanceof DrekkiEntity x ? x : null;
             var sp = server().getServer().getPlayerList().getPlayer(mc().player.getUUID());
-            if (d != null && sp != null) dev.frosthaven.ranchercompanion.ranch.Ranch.returnHome(sp, d);
+            if (d != null && sp != null) dev.frosthaven.ranchercompanion.ranch.Checkout.returnHome(sp, d);
             return true;
         }), () -> on(() -> dev.frosthaven.ranchercompanion.ranch.Ranch.roster(server().getServer()).of(mc().player.getUUID()).stream()
             .anyMatch(e -> e.where == dev.frosthaven.ranchercompanion.ranch.Roster.Where.NONE && e.save.getUUID("UUID").equals(stray) && !e.save.contains("WildHome"))));

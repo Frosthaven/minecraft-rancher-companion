@@ -56,7 +56,7 @@ public final class StableBuilderTests {
             BlockPos h = StableTestKit.hatchery(stable);
             if (e[0] == null) {  /* level 1 done: a drekki checked in, an egg in the nest, food in a trough */
                 e[0] = SiteTests.hatch(t, p, h);
-                Ranch.putEgg(p, h, CreativeEggItem.egg(1));
+                dev.frosthaven.ranchercompanion.ranch.Nest.putEgg(p, h, CreativeEggItem.egg(1));
                 tr[0] = StableTestKit.troughs(stable).get(0);
                 TroughBlock.fill(l, tr[0], new ItemStack(Items.CARROT, 20));
             }

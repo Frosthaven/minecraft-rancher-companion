@@ -38,7 +38,7 @@ public final class WorkTests {
         Roster.Entry e = r.of(p.getUUID()).get(0);
         Ranch.act(p, h, Ranch.Action.CHECK_OUT, e.id);
         r.move(e, Roster.Where.WORK, null);  /* on a job seat: employed */
-        d.setStaying(true); d.setJob(1);  /* as Ranch.employ leaves it: staying, with its role */
+        d.setStaying(true); d.setJob(1);  /* as dev.frosthaven.ranchercompanion.ranch.Jobs.employ leaves it: staying, with its role */
         t.assertTrue(e.base != null, "it keeps its hatchery's kinship at work");
         long travel = Life.stageTicks(7) - 30;  /* a few ticks short of growing up, as a travelling drekki */
         d.life.travel = travel;
@@ -47,7 +47,7 @@ public final class WorkTests {
         d.getNavigation().stop();
         p.teleportTo(p.serverLevel(), p.getX() + 200, p.getY(), p.getZ(), 0, 0);  /* and its owner far away */
         t.succeedWhen(() -> {
-            t.assertTrue(Ranch.employed(d), "still employed");
+            t.assertTrue(dev.frosthaven.ranchercompanion.ranch.Jobs.employed(d), "still employed");
             t.assertTrue(d.life.travel == travel && d.stage() == 1, "no travel time at work: " + d.life.travel + " (was " + travel + "), stage " + d.stage());
             t.assertTrue(d.life.food > 0, "it ate from its hatchery's trough: food " + d.life.food);
             t.assertTrue(d.life.mood > 52, "the meal lifted its mood, and being away did not drain it: " + d.life.mood);

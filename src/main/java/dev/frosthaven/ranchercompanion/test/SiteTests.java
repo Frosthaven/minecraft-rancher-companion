@@ -62,8 +62,8 @@ public final class SiteTests {
     private static HatcheryBlockEntity be(GameTestHelper t, BlockPos abs) { return (HatcheryBlockEntity) t.getLevel().getBlockEntity(abs); }
 
     static Roster.Entry hatch(GameTestHelper t, ServerPlayer p, BlockPos h) {
-        Ranch.putEgg(p, h, CreativeEggItem.egg(4));
-        Ranch.hatch(p, h);
+        dev.frosthaven.ranchercompanion.ranch.Nest.putEgg(p, h, CreativeEggItem.egg(4));
+        dev.frosthaven.ranchercompanion.ranch.Nest.hatch(p, h);
         List<Roster.Entry> mine = Ranch.roster(t.getLevel().getServer()).of(p.getUUID());
         return mine.get(mine.size() - 1);
     }
@@ -131,7 +131,7 @@ public final class SiteTests {
         BlockPos a = stable(t, A), b = stable(t, B);
         ServerPlayer p = atB(t, b);
         hatch(t, p, a);
-        Ranch.putEgg(p, a, CreativeEggItem.egg(2));
+        dev.frosthaven.ranchercompanion.ranch.Nest.putEgg(p, a, CreativeEggItem.egg(2));
         GlobalPos ga = Roster.at(t.getLevel(), a);
         Sites.edit(p, new HatcheryEdit(b, HatcheryEdit.VIEW, ga, null, ""));
         HatcheryView v = HatcheryView.of(p, be(t, b));

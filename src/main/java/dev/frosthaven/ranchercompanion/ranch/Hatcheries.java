@@ -46,6 +46,8 @@ public final class Hatcheries extends SavedData {
         public int mode;
         public String modeRef;
         public boolean modeFixed;
+        /** per follow mode (AccessModes id): what each tier gets, as Access.Group bits; null for the defaults */
+        public final int[][] tiers = new int[AccessModes.COUNT][];
 
         Site(GlobalPos pos) { this.pos = pos; }
 
@@ -124,6 +126,10 @@ public final class Hatcheries extends SavedData {
             s.mode = c.getInt("mode");
             if (c.contains("modeRef")) s.modeRef = c.getString("modeRef");
             s.modeFixed = c.getBoolean("modeFixed");
+            for (int m = 1; m < AccessModes.COUNT; m++) {
+                int[] tt = c.getIntArray("tiers" + m);
+                if (tt.length == AccessModes.TIERS) s.tiers[m] = tt;
+            }
             h.sites.put(pos, s);
         }
         return h;
@@ -147,6 +153,7 @@ public final class Hatcheries extends SavedData {
             if (s.mode != 0) c.putInt("mode", s.mode);
             if (s.modeRef != null) c.putString("modeRef", s.modeRef);
             if (s.modeFixed) c.putBoolean("modeFixed", true);
+            for (int m = 1; m < AccessModes.COUNT; m++) if (s.tiers[m] != null) c.putIntArray("tiers" + m, s.tiers[m]);
             list.add(c);
         }
         tag.put("sites", list);

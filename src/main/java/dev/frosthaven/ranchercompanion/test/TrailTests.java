@@ -251,8 +251,8 @@ public final class TrailTests {
         for (int z = 13; z <= 15; z++) { print(t, 7, z, Direction.SOUTH); print(t, 8, z, Direction.SOUTH); }
         for (int x = 3; x <= 12; x++) print(t, x, 16, Direction.WEST);
         DrekkiEntity a = LifeTests.hatchOne(t, p, h);
-        Ranch.putEgg(p, h, dev.frosthaven.ranchercompanion.item.CreativeEggItem.egg(4));
-        Ranch.hatch(p, h);
+        dev.frosthaven.ranchercompanion.ranch.Nest.putEgg(p, h, dev.frosthaven.ranchercompanion.item.CreativeEggItem.egg(4));
+        dev.frosthaven.ranchercompanion.ranch.Nest.hatch(p, h);
         DrekkiEntity b = t.getLevel().getEntitiesOfClass(DrekkiEntity.class, new AABB(h).inflate(20), x -> p.getUUID().equals(x.owner()) && x != a).get(0);
         TrailWalks walks = TrailWalks.get(t.getLevel().getServer());
         for (DrekkiEntity d : new DrekkiEntity[]{a, b}) {
@@ -289,8 +289,8 @@ public final class TrailTests {
         BlockPos h = LifeTests.stable(t);
         ServerPlayer p = LifeTests.player(t);
         DrekkiEntity a = LifeTests.hatchOne(t, p, h);
-        Ranch.putEgg(p, h, dev.frosthaven.ranchercompanion.item.CreativeEggItem.egg(4));
-        Ranch.hatch(p, h);
+        dev.frosthaven.ranchercompanion.ranch.Nest.putEgg(p, h, dev.frosthaven.ranchercompanion.item.CreativeEggItem.egg(4));
+        dev.frosthaven.ranchercompanion.ranch.Nest.hatch(p, h);
         DrekkiEntity b = t.getLevel().getEntitiesOfClass(DrekkiEntity.class, new AABB(h).inflate(20), x -> p.getUUID().equals(x.owner()) && x != a).get(0);
         for (int x = 8; x <= 30; x++) print(t, x, 6, Direction.EAST);
         for (int x = 12; x <= 28; x++) for (int y = 1; y <= 3; y++) { t.setBlock(new BlockPos(x, y, 5), Blocks.STONE); t.setBlock(new BlockPos(x, y, 7), Blocks.STONE); }
@@ -377,8 +377,8 @@ public final class TrailTests {
         p.moveTo(t.absoluteVec(new BlockPos(16, 1, 8).getCenter()));
         List<DrekkiEntity> mine = new java.util.ArrayList<>();
         for (int i = 0; i < 3; i++) {
-            Ranch.putEgg(p, h, dev.frosthaven.ranchercompanion.item.CreativeEggItem.egg(4));
-            Ranch.hatch(p, h);
+            dev.frosthaven.ranchercompanion.ranch.Nest.putEgg(p, h, dev.frosthaven.ranchercompanion.item.CreativeEggItem.egg(4));
+            dev.frosthaven.ranchercompanion.ranch.Nest.hatch(p, h);
         }
         mine.addAll(t.getLevel().getEntitiesOfClass(DrekkiEntity.class, new AABB(h).inflate(20), x -> p.getUUID().equals(x.owner())));
         t.assertTrue(mine.size() == 3, "three hatched: " + mine.size());

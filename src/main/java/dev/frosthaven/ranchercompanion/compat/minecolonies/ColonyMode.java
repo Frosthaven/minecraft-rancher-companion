@@ -12,9 +12,9 @@ import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 
 /**
- * Follow colony permissions (spec, Permission modes per hatchery; Part 2's rank mapping): the colony whose land the
- * hatchery stands on answers by rank. Its managers (the owner, officers, any custom rank that manages the colony) get
- * all four groups, Friend gets Care, every other rank nothing. The reference kept is the colony's id; the mode holds
+ * Follow colony permissions (spec, Permission modes per hatchery; Owner decides how far access goes): the colony whose
+ * land the hatchery stands on sorts players into tiers by rank (managers, Friend, everyone else); what each tier gets is
+ * the hatchery owner's choice (AccessModes.tiers). The reference kept is the colony's id; the mode holds
  * while that colony exists and, where the hatchery's chunk is loaded, still claims it (MineColonies' claim lookup loads
  * chunks, so an unloaded spot keeps the mode).
  */
@@ -48,14 +48,15 @@ public final class ColonyMode implements AccessModes.Mode {
     }
 
     @Override
-    public boolean allows(MinecraftServer s, GlobalPos at, String ref, UUID player, Access.Group g) { return allows(colony(s, at, ref), player, g); }
+    public int tier(MinecraftServer s, GlobalPos at, String ref, UUID player) { return tier(colony(s, at, ref), player); }
 
-    /** the mapping for one colony: managers all, Friend Care, the rest nothing */
-    public static boolean allows(IColony c, UUID player, Access.Group g) {
-        if (c == null || player == null) return false;
+    /** a player's tier in one colony: 0 its managers (the owner, officers, any rank that manages the colony), 1 Friend,
+     *  2 every other rank and anyone outside it */
+    public static int tier(IColony c, UUID player) {
+        if (c == null || player == null) return 2;
         var rank = c.getPermissions().getRank(player);
-        if (rank == null) return false;
-        if (rank.isColonyManager() || rank.getId() == 0) return true;
-        return rank.getId() == IPermissions.FRIEND_RANK_ID && g == Access.Group.CARE;
+        if (rank == null) return 2;
+        if (rank.isColonyManager() || rank.getId() == 0) return 0;
+        return rank.getId() == IPermissions.FRIEND_RANK_ID ? 1 : 2;
     }
 }

@@ -105,8 +105,8 @@ final class SelfTestSites {
                     {"\u00a74Ember", far, 3, 8, 1}, {"\u00a72Fern", far, 3, 24, 4}, {"\u00a7b\u00a7mGale", far, 3, 20, 1}};
                 for (Object[] w : who) {
                     BlockPos h = (BlockPos) w[1];
-                    Ranch.putEgg(p, h, CreativeEggItem.egg(4));
-                    Ranch.hatch(p, h);
+                    dev.frosthaven.ranchercompanion.ranch.Nest.putEgg(p, h, CreativeEggItem.egg(4));
+                    dev.frosthaven.ranchercompanion.ranch.Nest.hatch(p, h);
                     var mine = r.of(me);
                     Roster.Entry e = mine.get(mine.size() - 1);
                     DrekkiEntity d = Ranch.liveOf(e.id);
@@ -117,7 +117,7 @@ final class SelfTestSites {
                     Ranch.touch(d);
                     if (d.getCustomName() != null && d.getCustomName().getString().equals("Gale")) { d.discard(); r.move(e, Roster.Where.NONE, null); }  /* lost its hatchery */
                 }
-                Ranch.putEgg(p, far, CreativeEggItem.egg(3));  /* the far nest's egg */
+                dev.frosthaven.ranchercompanion.ranch.Nest.putEgg(p, far, CreativeEggItem.egg(3));  /* the far nest's egg */
                 p.closeContainer();
             });
         });

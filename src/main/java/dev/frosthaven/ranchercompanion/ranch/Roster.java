@@ -39,8 +39,18 @@ public final class Roster extends SavedData {
     public void endBreeding(Entry e, boolean cancelled) { e.breedUntil = 0; if (cancelled) e.restUntil = 0; setDirty(); }
 
     public static final class Entry {
-        public final UUID id, owner;
+        public final UUID id;
+        /** its owner; changes only by Take ownership (Keep.takeOwnership, through Roster.setOwner) */
+        public UUID owner;
         public CompoundTag save;
+        /** OUT or CARRIED with a player who is not its owner (spec, Owner decides how far access goes): a grantee with Take
+         *  out, or a borrower (lent); null while it is with its owner or not out */
+        public UUID holder;
+        /** out on a Lend to holder (Lends): Care and Handle for the borrower, nothing else */
+        public boolean lent;
+
+        /** the player it is out with: its holder, else its owner */
+        public UUID keeper() { return holder != null ? holder : owner; }
         public Where where;
         public GlobalPos home;
         /** CARRIED: the code the carrier holding it carries (DrekkiData.CARRY_TOKEN); null before 0.3.2's carries */
@@ -102,7 +112,8 @@ public final class Roster extends SavedData {
         for (Entry e : byId.values()) if (e.owner.equals(owner)) { int l = e.save.getInt("Line"); if (l >= 0 && l < 64) c |= 1L << l; }
         return c;
     }
-    /** each owner's checked-out drekki (OUT or CARRIED; one at most), kept in step by add, remove and move */
+    /** the drekki out with each player (OUT or CARRIED; one at most), by keeper (its holder, else its owner), kept in step
+     *  by add, remove, move, hold and setOwner */
     private final Map<UUID, Entry> outByOwner = new java.util.HashMap<>();
 
     /** how many drekki have each hatchery as their base, kept in step with every change of base (kinship) */
@@ -116,8 +127,22 @@ public final class Roster extends SavedData {
     }
 
     private void index(Entry e) {
-        if (e.where == Where.OUT || e.where == Where.CARRIED) outByOwner.put(e.owner, e);
-        else outByOwner.remove(e.owner, e);
+        outByOwner.values().removeIf(v -> v == e);
+        if (e.where == Where.OUT || e.where == Where.CARRIED) outByOwner.put(e.keeper(), e);
+    }
+
+    /** out with this player (a grantee's Take out or a Lend), or back with its owner (null); OUT or CARRIED only */
+    public void hold(Entry e, UUID holder, boolean lent) {
+        e.holder = holder != null && !holder.equals(e.owner) ? holder : null;
+        e.lent = e.holder != null && lent;
+        index(e); setDirty();
+    }
+
+    /** Take ownership: the drekki is the new owner's in every respect; it stays where it is */
+    public void setOwner(Entry e, UUID owner) {
+        e.owner = owner;
+        if (owner.equals(e.holder)) { e.holder = null; e.lent = false; }
+        index(e); coat(e); setDirty();
     }
 
     public static Roster get(MinecraftServer server) {
@@ -138,8 +163,8 @@ public final class Roster extends SavedData {
         return out;
     }
 
-    /** the owner's checked-out drekki (with them or in a carrier), or null */
-    public Entry out(UUID owner) { return outByOwner.get(owner); }
+    /** the drekki out with this player (their own, a grantee's Take out or a borrowed one; with them or in a carrier), or null */
+    public Entry out(UUID player) { return outByOwner.get(player); }
 
     /** the drekki in this colony's jobs (MineColonies: its id and dimension), at any hut */
     public List<Entry> inColony(int colony, net.minecraft.resources.ResourceKey<net.minecraft.world.level.Level> dim) {
@@ -171,7 +196,7 @@ public final class Roster extends SavedData {
         Entry gone = byId.get(id);
         if (gone != null) leaveColony(gone);  /* released, dead: off its colony job first */
         Entry e = byId.remove(id);
-        if (e != null) { outByOwner.remove(e.owner, e); base(e, null); setDirty(); }
+        if (e != null) { outByOwner.values().removeIf(v -> v == e); base(e, null); setDirty(); }
     }
 
     /** a drekki leaves a colony job, by any way (dismissed, recalled, sent home, checked in or out, released, dead):
@@ -189,6 +214,7 @@ public final class Roster extends SavedData {
         e.where = where; e.home = home;
         if (home != null) base(e, home);
         if (where != Where.CARRIED) e.carry = null;
+        if (where != Where.OUT && where != Where.CARRIED) { e.holder = null; e.lent = false; }  /* home, employed or no hatchery: no one holds it */
         e.stay = null;  /* checked in, carried or checked out again: it follows */
         if (where != Where.WORK) { e.role = 0; e.workplace = null; e.colony = 0; e.post = null; e.hiredAt = 0; }
         index(e); setDirty();
@@ -226,6 +252,7 @@ public final class Roster extends SavedData {
                 e.hiredAt = c.getLong("hired");
                 if (c.contains("post")) e.post = GlobalPos.CODEC.parse(NbtOps.INSTANCE, c.get("post")).result().orElse(null);
             }
+            if ((where == Where.OUT || where == Where.CARRIED) && c.hasUUID("holder")) { e.holder = c.getUUID("holder"); e.lent = c.getBoolean("lent"); }
             e.restUntil = c.getLong("restUntil");
             e.breedUntil = c.getLong("breedUntil");
             if (c.contains("stay")) e.stay = GlobalPos.CODEC.parse(NbtOps.INSTANCE, c.get("stay")).result().orElse(null);
@@ -262,6 +289,7 @@ public final class Roster extends SavedData {
             if (e.hiredAt != 0) c.putLong("hired", e.hiredAt);
             if (!e.cargo.isEmpty()) c.put("cargo", e.cargo);
             if (e.post != null) GlobalPos.CODEC.encodeStart(NbtOps.INSTANCE, e.post).result().ifPresent(h -> c.put("post", h));
+            if (e.holder != null) { c.putUUID("holder", e.holder); if (e.lent) c.putBoolean("lent", true); }
             if (e.restUntil != 0) c.putLong("restUntil", e.restUntil);
             if (e.breedUntil != 0) c.putLong("breedUntil", e.breedUntil);
             if (e.home != null) GlobalPos.CODEC.encodeStart(NbtOps.INSTANCE, e.home).result().ifPresent(h -> c.put("home", h));

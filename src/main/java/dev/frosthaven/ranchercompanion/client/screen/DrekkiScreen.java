@@ -234,7 +234,7 @@ public final class DrekkiScreen extends AbstractContainerScreen<DrekkiMenu> {
         t.add(Component.translatable("mood.rancher_companion." + band.name().toLowerCase()).withStyle(s -> s.withColor(BAND_COLOR[band.ordinal()])));
         t.add(Component.translatable("mood.rancher_companion." + band.name().toLowerCase() + ".desc").withStyle(ChatFormatting.GRAY));
         if (d.food() <= 0) t.add(Component.translatable("screen.rancher_companion.drekki.reason.hungry").withStyle(ChatFormatting.RED));
-        var owner = d.ownerPlayer();
+        var owner = d.leader();
         if (owner != null && owner.distanceToSqr(d) > 30 * 30) t.add(Component.translatable("screen.rancher_companion.drekki.reason.far").withStyle(ChatFormatting.RED));
         if (d.petLeft() > 0) t.add(Component.translatable("screen.rancher_companion.drekki.reason.pet").withStyle(ChatFormatting.GREEN));
         if (d.homeLift()) t.add(Component.translatable("screen.rancher_companion.drekki.reason.home").withStyle(ChatFormatting.GREEN));

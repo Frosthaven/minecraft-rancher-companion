@@ -33,7 +33,7 @@ public final class DrekkiGoals {
 
         @Override
         public boolean canUse() {
-            Player p = d.ownerPlayer();
+            Player p = d.leader();
             if (p == null || !d.isOut() || d.move() != 1 || d.held() || p.isSpectator() || d.distanceToSqr(p) < 4 * 4) return false;
             if (d.eating && d.distanceToSqr(p) < 12 * 12) return false;  /* at a trough near its still owner */
             owner = p;

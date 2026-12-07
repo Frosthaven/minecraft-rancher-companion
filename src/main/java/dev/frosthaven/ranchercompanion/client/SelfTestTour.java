@@ -95,8 +95,8 @@ final class SelfTestTour {
             ServerPlayer p = sp();
             var before = new java.util.HashSet<UUID>();
             for (var e : Ranch.roster(p.server).of(p.getUUID())) before.add(e.id);
-            Ranch.putEgg(p, hatch, dev.frosthaven.ranchercompanion.item.CreativeEggItem.egg(4));
-            Ranch.hatch(p, hatch);
+            dev.frosthaven.ranchercompanion.ranch.Nest.putEgg(p, hatch, dev.frosthaven.ranchercompanion.item.CreativeEggItem.egg(4));
+            dev.frosthaven.ranchercompanion.ranch.Nest.hatch(p, hatch);
             for (var e : Ranch.roster(p.server).of(p.getUUID())) if (!before.contains(e.id)) elder = e.id;
             DrekkiEntity d = Ranch.liveOf(elder);
             if (d != null) {
@@ -105,7 +105,7 @@ final class SelfTestTour {
                 d.setCustomName(net.minecraft.network.chat.Component.literal("Elder"));
                 Ranch.touch(d);  /* its roster copy: Mature, named */
             }
-            Ranch.putEgg(p, hatch, dev.frosthaven.ranchercompanion.item.CreativeEggItem.egg(2));  /* an egg in the nest, not Ready: the new top half */
+            dev.frosthaven.ranchercompanion.ranch.Nest.putEgg(p, hatch, dev.frosthaven.ranchercompanion.item.CreativeEggItem.egg(2));  /* an egg in the nest, not Ready: the new top half */
             return true;
         }));
         quiet("tour_mentor_open", 20, () -> { close(); cmd("clear @s"); select(8); cmd("tp @s " + (hatch.getX() - 2.5) + " " + hatch.getY() + " " + (hatch.getZ() + 0.5) + " -90 30"); });
@@ -141,7 +141,7 @@ final class SelfTestTour {
         hold("tour_mentor_cancel_button");
         step("tour_mentor_cancelled", 20, () -> { if (hs() != null) hs().press("mentor"); },
             () -> hs() != null && hs().view().rows().stream().noneMatch(HatcheryView_mentoring()) && on(() -> Mentors.of(sp().server, Roster.at(sp().serverLevel(), hatch)) == null));
-        quiet("tour_mentor_end", 10, () -> { HatcheryScreen.testMouse = null; on(() -> { Ranch.takeEgg(sp(), hatch); return true; }); close(); });
+        quiet("tour_mentor_end", 10, () -> { HatcheryScreen.testMouse = null; on(() -> { dev.frosthaven.ranchercompanion.ranch.Nest.takeEgg(sp(), hatch); return true; }); close(); });
     }
 
     private static java.util.function.Predicate<dev.frosthaven.ranchercompanion.net.HatcheryView.Row> HatcheryView_mentoring() { return dev.frosthaven.ranchercompanion.net.HatcheryView.Row::mentoring; }
@@ -189,8 +189,8 @@ final class SelfTestTour {
             egg.set(DrekkiData.BRED.get(), bred);
             var before = new java.util.HashSet<UUID>();
             for (var e : Ranch.roster(p.server).of(p.getUUID())) before.add(e.id);
-            Ranch.putEgg(p, hatch, egg);
-            Ranch.hatch(p, hatch);
+            dev.frosthaven.ranchercompanion.ranch.Nest.putEgg(p, hatch, egg);
+            dev.frosthaven.ranchercompanion.ranch.Nest.hatch(p, hatch);
             for (var e : Ranch.roster(p.server).of(p.getUUID())) if (!before.contains(e.id) && e.save.hasUUID("UUID")) child = e.save.getUUID("UUID");
             Roster.Entry out = Ranch.roster(p.server).out(p.getUUID());
             first = out != null && out.save.hasUUID("UUID") ? out.save.getUUID("UUID") : null;
@@ -257,7 +257,7 @@ final class SelfTestTour {
         quiet("tour_fall_end", 10, () -> cmd("gamemode creative"));
         /* Return home, used: the hatchling goes back to its hatchery (it would follow into the graveyards and pick up the loot) */
         quiet("cap_tour_sent_home", 1, () -> Caption.show("Return home", "Pressed: the hatchling goes back to its hatchery from out here."));
-        step("tour_sent_home", 30, () -> on(() -> { DrekkiEntity d = live(child); if (d != null) Ranch.returnHome(sp(), d); return true; }),
+        step("tour_sent_home", 30, () -> on(() -> { DrekkiEntity d = live(child); if (d != null) dev.frosthaven.ranchercompanion.ranch.Checkout.returnHome(sp(), d); return true; }),
             () -> { Roster.Entry e = entry(child); return e != null && e.where == Roster.Where.HOME; });
         hold("tour_sent_home");
     }

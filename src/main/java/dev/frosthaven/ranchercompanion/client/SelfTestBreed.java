@@ -76,8 +76,8 @@ final class SelfTestBreed {
                 Roster r = Ranch.roster(server);
                 Object[][] kin = {{8 + 1, 2, FIVE}, {8 + 2, 2, FIVE}, {32 + 3, 0, new String[]{"duck_cover"}}, {12, 1, new String[]{}}, {0, 3, new String[]{}}, {8 + 2, 2, new String[]{"hearty"}}, {0, 1, new String[]{}}, {16, 0, new String[]{}}};
                 for (int i = 0; i < kin.length; i++) {
-                    Ranch.putEgg(p, hatch, CreativeEggItem.egg(4));
-                    Ranch.hatch(p, hatch);
+                    dev.frosthaven.ranchercompanion.ranch.Nest.putEgg(p, hatch, CreativeEggItem.egg(4));
+                    dev.frosthaven.ranchercompanion.ranch.Nest.hatch(p, hatch);
                     var mine = r.of(me);
                     Roster.Entry e = mine.get(mine.size() - 1);
                     DrekkiEntity d = Ranch.liveOf(e.id);

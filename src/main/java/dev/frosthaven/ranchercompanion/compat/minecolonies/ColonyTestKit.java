@@ -65,7 +65,7 @@ public final class ColonyTestKit {
     public static void clearStale(net.minecraft.server.MinecraftServer s) {
         for (var e : dev.frosthaven.ranchercompanion.ranch.Ranch.roster(s).inColonies())
             if (ColonyJobs.hut(ColonyJobs.colonyOf(s, e), e.post == null ? BlockPos.ZERO : e.post.pos()) == null)
-                dev.frosthaven.ranchercompanion.ranch.Ranch.dismissFromColony(s, e, net.minecraft.network.chat.Component.literal("stale test job"));
+                dev.frosthaven.ranchercompanion.ranch.Jobs.dismissFromColony(s, e, net.minecraft.network.chat.Component.literal("stale test job"));
     }
 
     public static String monsters(net.minecraft.world.entity.LivingEntity t) {

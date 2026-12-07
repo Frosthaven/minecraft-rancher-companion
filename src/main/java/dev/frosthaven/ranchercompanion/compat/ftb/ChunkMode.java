@@ -15,8 +15,8 @@ import org.slf4j.LoggerFactory;
 
 /**
  * Follow chunk permissions (spec, Permission modes per hatchery; Claude's mapping for Shane to confirm): offered while
- * the hatchery's chunk is claimed in FTB Chunks by a team its owner belongs to. Members of that team get all four groups,
- * the team's allies Care, everyone else nothing. The reference kept is the team's id; the mode holds while the chunk is
+ * the hatchery's chunk is claimed in FTB Chunks by a team its owner belongs to. Its tiers: members of that team, the
+ * team's allies, everyone else; what each gets is the hatchery owner's choice (AccessModes.tiers). The reference kept is the team's id; the mode holds while the chunk is
  * still claimed by that team with the owner in it (FTB Chunks keeps claims in its own data: no chunk loads). Loaded only
  * with FTB Chunks; a FTB Chunks update that breaks it logs one line and the mode is not offered.
  */
@@ -52,12 +52,12 @@ public final class ChunkMode implements AccessModes.Mode {
         return c != null && c.getTeamData().getTeam().getId().toString().equals(ref) && c.getTeamData().isTeamMember(owner);
     }
 
+    /** 0 members of the claim's team, 1 its allies, 2 everyone else */
     @Override
-    public boolean allows(MinecraftServer s, GlobalPos at, String ref, UUID player, Access.Group g) {
+    public int tier(MinecraftServer s, GlobalPos at, String ref, UUID player) {
         ClaimedChunk c = claim(at.dimension(), at.pos());
-        if (c == null || player == null) return false;
+        if (c == null || player == null) return 2;
         var team = c.getTeamData();
-        if (team.isTeamMember(player)) return true;
-        return g == Access.Group.CARE && team.isAlly(player);
+        return team.isTeamMember(player) ? 0 : team.isAlly(player) ? 1 : 2;
     }
 }

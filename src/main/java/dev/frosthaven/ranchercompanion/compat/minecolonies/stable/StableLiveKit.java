@@ -160,8 +160,8 @@ public final class StableLiveKit {
             var r = dev.frosthaven.ranchercompanion.ranch.Ranch.roster(l.getServer());
             java.util.Set<java.util.UUID> before = new java.util.HashSet<>();
             for (var x : r.of(p.getUUID())) before.add(x.id);
-            dev.frosthaven.ranchercompanion.ranch.Ranch.putEgg(p, h, dev.frosthaven.ranchercompanion.item.CreativeEggItem.egg(4));
-            dev.frosthaven.ranchercompanion.ranch.Ranch.hatch(p, h);
+            dev.frosthaven.ranchercompanion.ranch.Nest.putEgg(p, h, dev.frosthaven.ranchercompanion.item.CreativeEggItem.egg(4));
+            dev.frosthaven.ranchercompanion.ranch.Nest.hatch(p, h);
             var e = r.of(p.getUUID()).stream().filter(x -> !before.contains(x.id)).findFirst().orElseThrow();  /* the one just hatched */
             var d = dev.frosthaven.ranchercompanion.ranch.Ranch.liveOf(e.id);
             d.setLook(3, d.line(), d.diet(), i == 1 ? dev.frosthaven.ranchercompanion.look.Astral.SOLAR : dev.frosthaven.ranchercompanion.look.Astral.LUNAR, d.horn());

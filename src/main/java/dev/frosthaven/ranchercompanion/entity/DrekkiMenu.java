@@ -153,20 +153,20 @@ public final class DrekkiMenu extends AbstractContainerMenu {
         if (id == RECALL || id == CHECK_OUT) {  /* Return home (off its job first if employed), or Check out */
             /* calling it back and checking it out are owner only (spec, Permissions: never granted) */
             if (locked() || !(player instanceof net.minecraft.server.level.ServerPlayer sp) || !Access.owner(sp, drekki.owner())) return false;
-            if (id == RECALL) Ranch.returnHome(sp, drekki); else Ranch.checkOutHere(sp, drekki);
+            if (id == RECALL) dev.frosthaven.ranchercompanion.ranch.Checkout.returnHome(sp, drekki); else dev.frosthaven.ranchercompanion.ranch.Checkout.checkOutHere(sp, drekki);
             sp.closeContainer();
             return true;
         }
         if (id == STAY || id == FOLLOW) {  /* every stage; a checked-out one, by its owner or a player granted Handle (a command) */
             if (locked() || !drekki.isOut() || !(player instanceof net.minecraft.server.level.ServerPlayer sp) || !Access.may(sp, drekki, Access.Group.HANDLE)) return false;
-            if (Ranch.employed(drekki)) { Ranch.tell(sp, "gohere.employed", drekki); return true; }  /* recalled at its hatchery */
+            if (dev.frosthaven.ranchercompanion.ranch.Jobs.employed(drekki)) { Ranch.tell(sp, "gohere.employed", drekki); return true; }  /* recalled at its hatchery */
             /* stay and follow are about its owner (with them, beside them): the owner's state, from whoever pressed it */
             var owner = sp.server.getPlayerList().getPlayer(drekki.owner());
-            if (owner != null) Ranch.setStay(owner, id == STAY);
+            if (owner != null) dev.frosthaven.ranchercompanion.ranch.Follow.setStay(owner, id == STAY);
             return true;
         }
         if (locked() || drekki.stage() < 2 || id < 0 || id >= Life.Stance.values().length || !Access.may(player, drekki, Access.Group.HANDLE)) return false;
-        if (player instanceof net.minecraft.server.level.ServerPlayer sp && Ranch.employed(drekki)) { Ranch.tell(sp, "gohere.employed", drekki); return true; }  /* Passive at work */
+        if (player instanceof net.minecraft.server.level.ServerPlayer sp && dev.frosthaven.ranchercompanion.ranch.Jobs.employed(drekki)) { Ranch.tell(sp, "gohere.employed", drekki); return true; }  /* Passive at work */
         drekki.setStance(Life.Stance.values()[id]);
         Ranch.touch(drekki);
         return true;

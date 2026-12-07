@@ -76,7 +76,7 @@ final class CreateSeats implements Seats {
      * Its seat is not remembered (kept in memory only: none after a server restart) or no longer there (the train was
      * taken apart and assembled again, a new train): a free conductor seat of the nearest train carriage within
      * {@value #NEAR_SEAT} blocks (Shane, 2026-11-26: George Benjamini stood beside his train, employed, after the
-     * Courier was rebuilt). Without one it goes home as before (Ranch.workTick).
+     * Courier was rebuilt). Without one it goes home as before (dev.frosthaven.ranchercompanion.ranch.Jobs.workTick).
      */
     private static boolean nearestConductorSeat(Mob mob) {
         if (!(mob.level() instanceof ServerLevel level)) return false;

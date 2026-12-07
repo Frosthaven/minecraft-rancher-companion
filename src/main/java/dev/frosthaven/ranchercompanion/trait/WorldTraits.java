@@ -188,7 +188,7 @@ public final class WorldTraits {
         p.setDeltaMovement(net.minecraft.world.phys.Vec3.ZERO);
         to.playSound(null, at, net.minecraft.sounds.SoundEvents.CHORUS_FRUIT_TELEPORT, net.minecraft.sounds.SoundSource.PLAYERS, 1f, 1f);
         /* the drekki comes with them, unless it was told to stay */
-        if (d != null && out.stay == null) Ranch.after(p.server, 2, () -> { if (p.isAlive() && d.isAlive()) { d.resetFallDistance(); d.teleportNear(p); } });
+        if (d != null && out.stay == null) dev.frosthaven.ranchercompanion.ranch.Follow.after(p.server, 2, () -> { if (p.isAlive() && d.isAlive()) { d.resetFallDistance(); d.teleportNear(p); } });
     }
 
     // ---- the void never kills a drekki ----

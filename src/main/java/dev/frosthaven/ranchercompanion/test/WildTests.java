@@ -291,7 +291,7 @@ public final class WildTests {
             t.assertTrue(d.owned() && p.getUUID().equals(d.owner()) && !d.wild(), "fed its diet, it is the feeder's: " + d.owned());
             t.assertTrue(e != null && e.where == Roster.Where.OUT && e.base == null && d.isStaying() && d.wildHome() != null, "out with them, staying at its stable, no hatchery");
             t.assertTrue(p.getMainHandItem().getCount() == 2, "one food eaten");
-            Ranch.returnHome(p, d);
+            dev.frosthaven.ranchercompanion.ranch.Checkout.returnHome(p, d);
             Roster.Entry h = Ranch.roster(t.getLevel().getServer()).get(e.id);
             t.assertTrue(h.where == Roster.Where.NONE && !h.save.contains("WildHome") && d.isRemoved(), "Return home: No hatchery, its stable forgotten");
             for (DrekkiEntity x : w) if (!x.isRemoved()) x.discard();

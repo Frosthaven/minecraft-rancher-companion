@@ -57,7 +57,7 @@ public final class Vitals {
         if (l.stamp == Life.NEVER || dt > LIVE_GAP) { resume(d); return; }
         if (dt <= 0) return;
         l.stamp = now;
-        boolean employed = dev.frosthaven.ranchercompanion.ranch.Ranch.employed(d);
+        boolean employed = dev.frosthaven.ranchercompanion.ranch.Jobs.employed(d);
         boolean travelling = d.isOut() && !employed;  /* at work on its seat it is not travelling (spec, Go here: Employed) */
         /* a ghost does not get hungry. An employed drekki does, at the rate it would at home, and eats from its bag or its
            hatchery's troughs (EatGoal.homeMeal; Shane, 2026-11-27: a driver that never ate never got a meal's mood) */
@@ -237,8 +237,8 @@ public final class Vitals {
         if (l.hungry()) l.addMood(-2 * minutes);
         /* an employed drekki is away from its owner by design: no drain for that (Shane, 2026-11-26: a train driver sat
            Miserable). Otherwise its mood runs as at home: hunger, meals, petting, kills (Shane, 2026-11-27) */
-        if (dev.frosthaven.ranchercompanion.ranch.Ranch.employed(d)) return;
-        Player owner = d.ownerPlayer();
+        if (dev.frosthaven.ranchercompanion.ranch.Jobs.employed(d)) return;
+        Player owner = d.leader();
         if (d.isOut() && (owner == null || owner.level() != d.level() || owner.distanceToSqr(d) > 30 * 30)) l.addMood(-minutes);
     }
 

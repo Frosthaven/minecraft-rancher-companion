@@ -99,7 +99,7 @@ public class HatcheryBlock extends HorizontalDirectionalBlock implements EntityB
             return ItemInteractionResult.sidedSuccess(level.isClientSide);
         }
         if (stack.is(DrekkiItems.INTRIGUING_EGG.get())) {
-            if (!level.isClientSide) Ranch.putEgg((ServerPlayer) player, pos, stack);
+            if (!level.isClientSide) dev.frosthaven.ranchercompanion.ranch.Nest.putEgg((ServerPlayer) player, pos, stack);
             return ItemInteractionResult.sidedSuccess(level.isClientSide);
         }
         return ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
@@ -111,8 +111,8 @@ public class HatcheryBlock extends HorizontalDirectionalBlock implements EntityB
             boolean onNest = hit.getDirection() == Direction.UP;
             HatcheryBlockEntity be = onNest && level.getBlockEntity(pos) instanceof HatcheryBlockEntity h && h.hasEgg() ? h : null;
             boolean egg = be != null, ready = egg && dev.frosthaven.ranchercompanion.look.Incubation.ready(be.incubation());
-            if (ready) Ranch.hatch((ServerPlayer) player, pos);
-            else if (egg && player.getMainHandItem().isEmpty()) Ranch.takeEgg((ServerPlayer) player, pos);
+            if (ready) dev.frosthaven.ranchercompanion.ranch.Nest.hatch((ServerPlayer) player, pos);
+            else if (egg && player.getMainHandItem().isEmpty()) dev.frosthaven.ranchercompanion.ranch.Nest.takeEgg((ServerPlayer) player, pos);
             else Ranch.openHatchery((ServerPlayer) player, pos);
         }
         return InteractionResult.sidedSuccess(level.isClientSide);

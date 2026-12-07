@@ -165,7 +165,7 @@ public final class ColonyJobs {
         int role = ColonyRules.role(kind(b));
         /* a warehouse built before this mod's couriers has none of our services: they are added to it */
         if (role == ColonyRules.COURIER && dev.frosthaven.ranchercompanion.compat.minecolonies.couriers.CourierWork.servicesOf(b) == 0) addServices(c, b);
-        Ranch.employColony(d, role, c.getID(), GlobalPos.of(c.getDimension(), b.getPosition().immutable()));
+        dev.frosthaven.ranchercompanion.ranch.Jobs.employColony(d, role, c.getID(), GlobalPos.of(c.getDimension(), b.getPosition().immutable()));
         if (role == ColonyRules.COURIER) dev.frosthaven.ranchercompanion.compat.minecolonies.couriers.CourierWork.hired(d.drekkiId(), p.server);
         Ranch.say(p, role == ColonyRules.GUARD ? "colony.hired_guard" : "colony.hired_courier", Ranch.label(Ranch.roster(p.server).get(d.drekkiId()).save));
     }
@@ -174,7 +174,7 @@ public final class ColonyJobs {
         Entry e = Ranch.roster(p.server).get(id);
         if (e == null || e.where != Roster.Where.WORK || e.colony != c.getID() || e.post == null || !e.post.pos().equals(b.getPosition())) return;
         Component name = Ranch.label(e.save);
-        Ranch.dismissFromColony(p.server, e, Component.translatable("message.rancher_companion.colony.dismissed_by", name, p.getName(), c.getName()));
+        dev.frosthaven.ranchercompanion.ranch.Jobs.dismissFromColony(p.server, e, Component.translatable("message.rancher_companion.colony.dismissed_by", name, p.getName(), c.getName()));
         if (!e.owner.equals(p.getUUID())) Ranch.say(p, "colony.dismissed", name);
     }
 
@@ -377,6 +377,6 @@ public final class ColonyJobs {
         long since = failing.computeIfAbsent(e.id, k -> now);
         if (now - since < GRACE) return;
         failing.remove(e.id);
-        Ranch.dismissFromColony(s, e, Component.translatable("message.rancher_companion." + why + ".ended", Ranch.label(e.save)));
+        dev.frosthaven.ranchercompanion.ranch.Jobs.dismissFromColony(s, e, Component.translatable("message.rancher_companion." + why + ".ended", Ranch.label(e.save)));
     }
 }

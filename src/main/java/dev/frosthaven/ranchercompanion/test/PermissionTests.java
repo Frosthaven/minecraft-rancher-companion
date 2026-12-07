@@ -111,7 +111,7 @@ public final class PermissionTests {
         Ranch.act(q, a, Ranch.Action.CHECK_IN, out.id);  /* calling the owner's checked-out drekki back: owner only */
         DrekkiEntity live = Ranch.liveOf(out.id), atHome = Ranch.liveOf(home.id);
         t.assertTrue(live != null && atHome != null, "setup: both live");
-        t.assertFalse(Ranch.returnHome(q, live), "Return home (a call back) is its owner's");
+        t.assertFalse(dev.frosthaven.ranchercompanion.ranch.Checkout.returnHome(q, live), "Return home (a call back) is its owner's");
         t.assertFalse(new DrekkiMenu(2, q.getInventory(), atHome).clickMenuButton(q, DrekkiMenu.CHECK_OUT), "the drekki screen's Check out is its owner's");
         t.assertFalse(new DrekkiMenu(3, q.getInventory(), live).clickMenuButton(q, DrekkiMenu.RECALL), "the drekki screen's Return home is its owner's");
         screen(q, a);
@@ -172,9 +172,9 @@ public final class PermissionTests {
             /* Manage: an egg into the nest, then its hatch (for the owner: the theft rule) */
             Grants.get(t.getLevel().getServer()).groups(p.getUUID(), q.getUUID(), on ? MANAGE.bit : 0);
             int before = r.of(p.getUUID()).size();
-            Ranch.putEgg(q, a, CreativeEggItem.egg(4));
+            dev.frosthaven.ranchercompanion.ranch.Nest.putEgg(q, a, CreativeEggItem.egg(4));
             t.assertTrue(be(t, a).hasEgg() == on, "Manage puts an egg in the nest" + state);
-            Ranch.hatch(q, a);
+            dev.frosthaven.ranchercompanion.ranch.Nest.hatch(q, a);
             t.assertTrue(r.of(p.getUUID()).size() == before + (on ? 1 : 0) && r.of(q.getUUID()).isEmpty(), "Manage hatches it, for the hatchery's owner" + state);
             /* Breed: a pair */
             Grants.get(t.getLevel().getServer()).groups(p.getUUID(), q.getUUID(), on ? BREED.bit : 0);
@@ -199,8 +199,8 @@ public final class PermissionTests {
         r.move(homeless, Roster.Where.NONE, null);
         screen(q, a);
         grant(t, p, q, Grant.THIS, at(t, a), MANAGE.bit);
-        Ranch.putEgg(q, a, CreativeEggItem.egg(2));
-        Ranch.putEgg(q, b, CreativeEggItem.egg(2));
+        dev.frosthaven.ranchercompanion.ranch.Nest.putEgg(q, a, CreativeEggItem.egg(2));
+        dev.frosthaven.ranchercompanion.ranch.Nest.putEgg(q, b, CreativeEggItem.egg(2));
         t.assertTrue(be(t, a).hasEgg() && !be(t, b).hasEgg(), "This hatchery: Manage at that hatchery only");
         Sites.edit(q, new HatcheryEdit(a, HatcheryEdit.TRANSFER, null, homeless.id, ""));
         t.assertTrue(homeless.where == Roster.Where.NONE, "This hatchery does not cover No hatchery's drekki");

@@ -66,10 +66,10 @@ public final class RanchTests {
 
     /** puts a Ready egg in and hatches it; returns the roster entry */
     private static Roster.Entry hatch(GameTestHelper t, ServerPlayer p, BlockPos h) {
-        Ranch.putEgg(p, h, CreativeEggItem.egg(4));
-        Ranch.hatch(p, h);
+        dev.frosthaven.ranchercompanion.ranch.Nest.putEgg(p, h, CreativeEggItem.egg(4));
+        dev.frosthaven.ranchercompanion.ranch.Nest.hatch(p, h);
         List<Roster.Entry> mine = Ranch.roster(t.getLevel().getServer()).of(p.getUUID());
-        if (mine.size() != 1) throw new net.minecraft.gametest.framework.GameTestAssertException("expected one drekki after the hatch, got " + mine.size() + " (" + Ranch.hatchProblems(t.getLevel(), h) + ")");
+        if (mine.size() != 1) throw new net.minecraft.gametest.framework.GameTestAssertException("expected one drekki after the hatch, got " + mine.size() + " (" + dev.frosthaven.ranchercompanion.ranch.Nest.hatchProblems(t.getLevel(), h) + ")");
         return mine.get(0);
     }
 
@@ -98,13 +98,13 @@ public final class RanchTests {
 
         ItemStack carrier = new ItemStack(DrekkiItems.SMALL_CARRIER.get());
         p.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, carrier);
-        Ranch.carry(p, drekki(t, p).get(0), carrier);
+        dev.frosthaven.ranchercompanion.ranch.Carriers.carry(p, drekki(t, p).get(0), carrier);
         t.assertTrue(e.where == Roster.Where.CARRIED && carrier.has(DrekkiData.CARRIED.get()), "in the carrier");
         t.runAfterDelay(1, () -> {
             t.assertTrue(drekki(t, p).isEmpty(), "a carried drekki is not in the world");
-            Ranch.letOut(p, carrier, h.offset(2, 0, 0));
+            dev.frosthaven.ranchercompanion.ranch.Carriers.letOut(p, carrier, h.offset(2, 0, 0));
             t.assertTrue(e.where == Roster.Where.OUT && !carrier.has(DrekkiData.CARRIED.get()), "let out");
-            Ranch.letOut(p, carrier, h.offset(2, 0, 0));
+            dev.frosthaven.ranchercompanion.ranch.Carriers.letOut(p, carrier, h.offset(2, 0, 0));
             t.runAfterDelay(1, () -> {
                 t.assertTrue(drekki(t, p).size() == 1, "an empty carrier lets nothing out twice");
                 Ranch.act(p, h, Ranch.Action.CHECK_IN, null);
@@ -129,28 +129,28 @@ public final class RanchTests {
         Ranch.act(p, h, Ranch.Action.CHECK_OUT, e.id);
         ItemStack given = new ItemStack(DrekkiItems.SMALL_CARRIER.get());
         p.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, given);
-        Ranch.carry(p, drekki(t, p).get(0), given);
+        dev.frosthaven.ranchercompanion.ranch.Carriers.carry(p, drekki(t, p).get(0), given);
         p.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, ItemStack.EMPTY);  /* handed to the other player */
         other.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, given);
         t.assertTrue(dev.frosthaven.ranchercompanion.item.CarrierItem.notYours(given, other) && !dev.frosthaven.ranchercompanion.item.CarrierItem.notYours(given, p), "the carrier knows its owner");
-        Ranch.letOut(other, given, h.offset(2, 0, 0));
+        dev.frosthaven.ranchercompanion.ranch.Carriers.letOut(other, given, h.offset(2, 0, 0));
         t.assertTrue(e.where == Roster.Where.CARRIED && given.has(DrekkiData.CARRIED.get()), "the other player cannot let it out");
         Ranch.act(p, h, Ranch.Action.CHECK_IN, null);
         t.assertTrue(e.where == Roster.Where.HOME, "checked in without the carrier: " + e.where);
-        Ranch.letOut(other, given, h.offset(2, 0, 0));
+        dev.frosthaven.ranchercompanion.ranch.Carriers.letOut(other, given, h.offset(2, 0, 0));
         t.assertTrue(!given.has(DrekkiData.CARRIED.get()), "the given carrier is empty now");
         Ranch.act(p, h, Ranch.Action.CHECK_OUT, e.id);
         ItemStack old = new ItemStack(DrekkiItems.SMALL_CARRIER.get()), now = new ItemStack(DrekkiItems.SMALL_CARRIER.get());
         p.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, old);
-        Ranch.carry(p, drekki(t, p).get(0), old);
+        dev.frosthaven.ranchercompanion.ranch.Carriers.carry(p, drekki(t, p).get(0), old);
         ItemStack copy = old.copy();  /* an earlier carry's carrier, still holding the id */
-        Ranch.letOut(p, old, h.offset(2, 0, 0));
+        dev.frosthaven.ranchercompanion.ranch.Carriers.letOut(p, old, h.offset(2, 0, 0));
         t.runAfterDelay(1, () -> {
             p.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, now);
-            Ranch.carry(p, drekki(t, p).get(0), now);
-            Ranch.letOut(p, copy, h.offset(2, 0, 0));
+            dev.frosthaven.ranchercompanion.ranch.Carriers.carry(p, drekki(t, p).get(0), now);
+            dev.frosthaven.ranchercompanion.ranch.Carriers.letOut(p, copy, h.offset(2, 0, 0));
             t.assertTrue(e.where == Roster.Where.CARRIED && !copy.has(DrekkiData.CARRIED.get()), "an older carrier is empty");
-            Ranch.letOut(p, now, h.offset(2, 0, 0));
+            dev.frosthaven.ranchercompanion.ranch.Carriers.letOut(p, now, h.offset(2, 0, 0));
             t.assertTrue(e.where == Roster.Where.OUT, "the newest carrier lets it out");
             t.runAfterDelay(1, () -> { Ranch.act(p, h, Ranch.Action.RELEASE, e.id); t.succeed(); });
         });
@@ -317,7 +317,7 @@ public final class RanchTests {
             /* on the floor: at z 14 it stood off the 13 x 13 floor, in the air, where a login holds the drekki as data (the
                test passed only when a neighbouring test's blocks lay under that spot) */
             p.moveTo(net.minecraft.world.phys.Vec3.atBottomCenterOf(t.absolutePos(H.offset(-6, 0, 6))));
-            Ranch.onLogin(new net.neoforged.neoforge.event.entity.player.PlayerEvent.PlayerLoggedInEvent(p));
+            dev.frosthaven.ranchercompanion.ranch.Follow.onLogin(new net.neoforged.neoforge.event.entity.player.PlayerEvent.PlayerLoggedInEvent(p));
             besideOwner(t, p, h, e, "back on login");
         });
     }
@@ -329,7 +329,7 @@ public final class RanchTests {
         Roster.Entry e = hatch(t, p, h);
         checkedOut(t, p, h, e).getNavigation().stop();
         p.moveTo(t.absoluteVec(FAR.getCenter()));  /* respawned out of following range */
-        Ranch.onRespawn(new net.neoforged.neoforge.event.entity.player.PlayerEvent.PlayerRespawnEvent(p, false));
+        dev.frosthaven.ranchercompanion.ranch.Follow.onRespawn(new net.neoforged.neoforge.event.entity.player.PlayerEvent.PlayerRespawnEvent(p, false));
         besideOwner(t, p, h, e, "back on respawn");
     }
 
@@ -345,9 +345,9 @@ public final class RanchTests {
             net.minecraft.world.phys.Vec3.ZERO, 0, 0, net.minecraft.world.level.portal.DimensionTransition.DO_NOTHING)));
         t.runAfterDelay(3, () -> {
             t.assertTrue(drekki(t, p).isEmpty(), "the drekki is in the other dimension");
-            Ranch.onDimension(new net.neoforged.neoforge.event.entity.player.PlayerEvent.PlayerChangedDimensionEvent(p,
+            dev.frosthaven.ranchercompanion.ranch.Follow.onDimension(new net.neoforged.neoforge.event.entity.player.PlayerEvent.PlayerChangedDimensionEvent(p,
                 net.minecraft.world.level.Level.NETHER, net.minecraft.world.level.Level.OVERWORLD));
-            t.runAfterDelay(Ranch.ARRIVE_WAIT + 5, () -> besideOwner(t, p, h, e, "back on a dimension change, the old way for an owner who stands still"));
+            t.runAfterDelay(dev.frosthaven.ranchercompanion.ranch.Follow.ARRIVE_WAIT + 5, () -> besideOwner(t, p, h, e, "back on a dimension change, the old way for an owner who stands still"));
         });
     }
 
@@ -364,8 +364,8 @@ public final class RanchTests {
             net.minecraft.world.phys.Vec3.ZERO, 0, 0, net.minecraft.world.level.portal.DimensionTransition.DO_NOTHING)));
         t.runAfterDelay(3, () -> {
             t.assertTrue(drekki(t, p).isEmpty(), "the drekki is in the other level, and no event came");
-            Ranch.onPlayerJoinLevel(new net.neoforged.neoforge.event.entity.EntityJoinLevelEvent(p, p.level()));
-            t.runAfterDelay(Ranch.ARRIVE_WAIT + 5, () -> besideOwner(t, p, h, e, "back when its owner joined the level"));
+            dev.frosthaven.ranchercompanion.ranch.Follow.onPlayerJoinLevel(new net.neoforged.neoforge.event.entity.EntityJoinLevelEvent(p, p.level()));
+            t.runAfterDelay(dev.frosthaven.ranchercompanion.ranch.Follow.ARRIVE_WAIT + 5, () -> besideOwner(t, p, h, e, "back when its owner joined the level"));
         });
     }
 
@@ -381,7 +381,7 @@ public final class RanchTests {
             net.minecraft.world.phys.Vec3.ZERO, 0, 0, net.minecraft.world.level.portal.DimensionTransition.DO_NOTHING)));
         var step = new net.minecraft.world.phys.Vec3(p.getX() + 2, p.getY(), p.getZ());
         t.runAfterDelay(3, () -> {
-            Ranch.onPlayerJoinLevel(new net.neoforged.neoforge.event.entity.EntityJoinLevelEvent(p, p.level()));
+            dev.frosthaven.ranchercompanion.ranch.Follow.onPlayerJoinLevel(new net.neoforged.neoforge.event.entity.EntityJoinLevelEvent(p, p.level()));
             t.runAfterDelay(3, () -> { t.assertTrue(drekki(t, p).isEmpty(), "it waits while its owner has not walked"); p.moveTo(step); p.setOnGround(true); });
             t.runAfterDelay(6, () -> p.moveTo(step.x + 3, step.y, step.z));
             t.runAfterDelay(9, () -> {
@@ -436,10 +436,10 @@ public final class RanchTests {
         p.moveTo(t.absoluteVec(FAR.getCenter()).add(0, 30, 0));
         d.remove(net.minecraft.world.entity.Entity.RemovalReason.UNLOADED_TO_CHUNK);
         t.runAfterDelay(3, () -> {
-            Ranch.keepUp(p);  /* the server's once-a-second look, while they fly */
+            dev.frosthaven.ranchercompanion.ranch.Follow.keepUp(p);  /* the server's once-a-second look, while they fly */
             t.assertTrue(drekki(t, p).isEmpty(), "none while its owner is in the air: " + drekki(t, p).size() + " live");
             p.moveTo(t.absoluteVec(FAR.getCenter()));
-            Ranch.keepUp(p);
+            dev.frosthaven.ranchercompanion.ranch.Follow.keepUp(p);
             besideOwner(t, p, h, e, "back at the next look after its owner landed");
         });
     }
@@ -452,7 +452,7 @@ public final class RanchTests {
         checkedOut(t, p, h, e);
         Ranch.onLogout(new net.neoforged.neoforge.event.entity.player.PlayerEvent.PlayerLoggedOutEvent(p));
         t.assertTrue(p.setGameMode(net.minecraft.world.level.GameType.SPECTATOR), "spectator mode set");
-        Ranch.onLogin(new net.neoforged.neoforge.event.entity.player.PlayerEvent.PlayerLoggedInEvent(p));
+        dev.frosthaven.ranchercompanion.ranch.Follow.onLogin(new net.neoforged.neoforge.event.entity.player.PlayerEvent.PlayerLoggedInEvent(p));
         t.runAfterDelay(2, () -> {
             t.assertTrue(drekki(t, p).isEmpty(), "a spectator's drekki stays away: " + drekki(t, p).size() + " live");
             p.setGameMode(net.minecraft.world.level.GameType.SURVIVAL);  /* the real game mode event */
@@ -471,7 +471,7 @@ public final class RanchTests {
         d.getNavigation().stop();
         net.neoforged.neoforge.common.NeoForge.EVENT_BUS.post(new net.neoforged.neoforge.event.entity.EntityLeaveLevelEvent(d, t.getLevel()));
         p.moveTo(t.absoluteVec(FAR.getCenter()));
-        Ranch.onRespawn(new net.neoforged.neoforge.event.entity.player.PlayerEvent.PlayerRespawnEvent(p, false));
+        dev.frosthaven.ranchercompanion.ranch.Follow.onRespawn(new net.neoforged.neoforge.event.entity.player.PlayerEvent.PlayerRespawnEvent(p, false));
         t.runAfterDelay(1, () -> {
             t.assertTrue(drekki(t, p).size() == 1 && drekki(t, p).get(0) == d, "one copy, the same one: " + drekki(t, p).size());
             besideOwner(t, p, h, e, "moved to its owner");
@@ -592,20 +592,20 @@ public final class RanchTests {
         BlockPos h = stable(t);
         ServerPlayer p = player(t);
         Roster r = Ranch.roster(t.getLevel().getServer());
-        Ranch.putEgg(p, h, CreativeEggItem.egg(4));
-        Ranch.hatch(p, h);
-        Ranch.putEgg(p, h, CreativeEggItem.egg(4));
-        Ranch.hatch(p, h);
+        dev.frosthaven.ranchercompanion.ranch.Nest.putEgg(p, h, CreativeEggItem.egg(4));
+        dev.frosthaven.ranchercompanion.ranch.Nest.hatch(p, h);
+        dev.frosthaven.ranchercompanion.ranch.Nest.putEgg(p, h, CreativeEggItem.egg(4));
+        dev.frosthaven.ranchercompanion.ranch.Nest.hatch(p, h);
         List<Roster.Entry> mine = r.of(p.getUUID());
         Roster.Entry a = mine.get(0), b = mine.get(1);
         net.minecraft.core.GlobalPos home = Roster.at(t.getLevel(), h);
         Ranch.act(p, h, Ranch.Action.CHECK_OUT, a.id);
         t.assertTrue(a.where == Roster.Where.OUT, "a is out");
-        t.assertTrue(Ranch.returnHome(p, Ranch.liveOf(a.id)) && a.livesAt(home), "Return home: back at its hatchery");
+        t.assertTrue(dev.frosthaven.ranchercompanion.ranch.Checkout.returnHome(p, Ranch.liveOf(a.id)) && a.livesAt(home), "Return home: back at its hatchery");
         Ranch.act(p, h, Ranch.Action.CHECK_OUT, a.id);
         t.runAfterDelay(1, () -> {
             DrekkiEntity db = Ranch.liveOf(b.id);
-            Ranch.checkOutHere(p, db);
+            dev.frosthaven.ranchercompanion.ranch.Checkout.checkOutHere(p, db);
             t.assertTrue(b.where == Roster.Where.OUT && a.livesAt(home), "Check out on b: a goes home first, b comes along");
             for (Roster.Entry e : r.of(p.getUUID())) { DrekkiEntity d = Ranch.liveOf(e.id); if (d != null) d.discard(); }
             for (Roster.Entry e : List.copyOf(r.of(p.getUUID()))) r.remove(e.id);

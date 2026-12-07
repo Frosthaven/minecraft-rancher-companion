@@ -16,7 +16,8 @@ import net.minecraft.world.entity.player.Player;
  * <p>The answer comes from the first {@link Source} that knows the place (a later part: a MineColonies colony's ranks
  * at a Drekki Stable, registered by the compat as {@link ColonyRules} hooks are, without class references here), else
  * from the owner's {@link Grants}. Owner-only actions (check out, call back to a hatchery, release, edit permissions)
- * never ask: they use {@link #owner} (the theft rule: no grant moves a drekki out of its owner's hatcheries).
+ * use {@link #owner}: editing permissions and starting a Lend. Taking out and owner rights are groups; where a drekki
+ * out with a grantee may go is ranch/Keep.
  *
  * <p>The server is the authority. A client asks the same question from its held grants (sent by GrantSync) only to gray
  * or hide controls.
@@ -24,7 +25,8 @@ import net.minecraft.world.entity.player.Player;
 public final class Access {
     private Access() {}
 
-    /** the grantable action groups; bit is the stored bit */
+    /** the grantable action groups; bit is the stored bit (spec, Owner decides how far access goes: six groups, a full
+     *  partner has all six) */
     public enum Group {
         /** open a trough and add food, hand feed, pet, heal */
         CARE,
@@ -33,7 +35,12 @@ public final class Access {
         /** check in (Transfer here), transfer between hatcheries, set or cancel the mentor, hatch an egg, take eggs */
         MANAGE,
         /** pick and start (or cancel) a breeding pair */
-        BREED;
+        BREED,
+        /** check out, call back (check in, recall, Return home, recall from a job), carriers; without OWNER it is checked
+         *  in only at its owner's hatcheries or a shared stable both use, and goes home when the holder logs off (Keep) */
+        TAKE_OUT,
+        /** release, move or check in at any hatchery (the grantee's own too), take ownership */
+        OWNER;
 
         public final int bit = 1 << ordinal();
         public static final int ALL_BITS = (1 << values().length) - 1;
@@ -53,7 +60,7 @@ public final class Access {
     /** the grants the client's player holds from other owners (GrantSync; client only, empty on a server) */
     public static volatile List<Grant> held = List.of();
 
-    /** the owner-only actions: check out, call back to a hatchery, release, edit permissions */
+    /** the owner-only actions: editing the permission list and starting a Lend */
     public static boolean owner(Player p, UUID owner) { return p != null && owner != null && p.getUUID().equals(owner); }
 
     /** the place whose rules a drekki follows: its hatchery at home, its base when away from it, No hatchery (null) */
@@ -72,14 +79,23 @@ public final class Access {
     /** the question on the server, about the place (hatchery-level: its owner, its settings, its nest) */
     public static boolean may(MinecraftServer s, UUID player, UUID owner, GlobalPos place, Group g) { return may(s, player, owner, place, g, false); }
 
+    /** what a question is about: the hatchery itself (its settings, its nest, checking in there), one drekki, or one egg */
+    public static final int HATCHERY = 0, DREKKI = 1, EGG = 2;
+
+    public static boolean may(MinecraftServer s, UUID player, UUID owner, GlobalPos place, Group g, boolean drekki) { return may(s, player, owner, place, g, drekki ? DREKKI : HATCHERY); }
+
     /**
-     * The question on the server; drekki: about one drekki or one egg of that owner's (Handle, Breed, a transfer, taking
-     * or hatching an egg). In a follow mode (a Drekki Stable, Follow colony, Follow chunk) ranks and teams give Care on
-     * any drekki there and the hatchery-level Manage only; Handle and Breed, and Manage on a given drekki or egg, stay
-     * with its owner (Part 2 review, finding 6, decided for Shane). Manual grants keep their full meaning: an owner gives
-     * them for the owner's own drekki.
+     * The question on the server. In Manual the owner's grants answer. In a follow mode (a Drekki Stable, Follow colony,
+     * Follow chunk; spec, Owner decides how far access goes, rules 5 and 6):
+     * <ul>
+     * <li>the hatchery owner's things (the hatchery itself and the hatchery owner's own drekki): the groups the hatchery
+     *     owner ticked for the player's tier (AccessModes.tiers), plus the owner's All my hatcheries grant. An egg is never
+     *     the tier's: taking or hatching one needs the egg's owner or a manual grant (the safe default of Part 2's review);</li>
+     * <li>another member's drekki there: that member's own list (All my hatcheries, or This hatchery = this place), plus
+     *     Care when the player's tier has Care.</li>
+     * </ul>
      */
-    public static boolean may(MinecraftServer s, UUID player, UUID owner, GlobalPos place, Group g, boolean drekki) {
+    public static boolean may(MinecraftServer s, UUID player, UUID owner, GlobalPos place, Group g, int about) {
         if (player == null || owner == null) return false;
         if (player.equals(owner)) return true;
         if (NOWHERE.equals(place)) return false;
@@ -88,16 +104,13 @@ public final class Access {
             if (b != null) return b;
         }
         Grant gr = Grants.get(s).of(owner, player);
-        /* a hatchery in a follow mode (AccessModes): its colony's ranks or its claim's team answer. The owner's All my
-           hatcheries grant, which belongs to no one hatchery, still counts there, but not at a fixed one (a Drekki
-           Stable: one list per building); This hatchery grants do not */
-        Boolean follow = AccessModes.answer(s, player, place, g);
-        if (follow != null) return follow && followGives(g, drekki) || !AccessModes.fixed(s, place) && gr != null && gr.scope == Grant.ALL && gr.allows(place, g);
-        return gr != null && gr.allows(place, g);
+        int tier = AccessModes.tierGroups(s, place, player);
+        if (tier < 0) return gr != null && gr.allows(place, g);  /* Manual */
+        Hatcheries.Site site = Hatcheries.get(s).get(place);
+        if (site != null && owner.equals(site.owner))
+            return about != EGG && (tier & g.bit) != 0 || gr != null && gr.scope == Grant.ALL && gr.allows(place, g);
+        return g == Group.CARE && (tier & g.bit) != 0 && about != EGG || gr != null && gr.allows(place, g);
     }
-
-    /** what a follow mode's ranks or team may give at all: Care, and Manage at the hatchery itself */
-    public static boolean followGives(Group g, boolean drekki) { return g == Group.CARE || g == Group.MANAGE && !drekki; }
 
     /** the question for a player on either side: the server's grants, or the client's held copy */
     public static boolean may(Player p, UUID owner, GlobalPos place, Group g) {
@@ -109,10 +122,14 @@ public final class Access {
         return false;
     }
 
+    /** a borrower's rights on a lent drekki: Care and Handle, nothing else (Lends) */
+    public static boolean lendGives(Group g) { return g == Group.CARE || g == Group.HANDLE; }
+
     /** on a drekki record (server) */
     public static boolean may(Player p, Roster.Entry e, Group g) {
         if (e == null || p == null) return false;
         if (p.getUUID().equals(e.owner)) return true;
+        if (e.lent && p.getUUID().equals(e.holder) && lendGives(g)) return true;
         if (p.level().isClientSide) return may(p, e.owner, place(e), g);
         return p.getServer() != null && !NOWHERE.equals(place(e)) && may(p.getServer(), p.getUUID(), e.owner, place(e), g, true);
     }
@@ -122,13 +139,14 @@ public final class Access {
         if (p == null || eggOwner == null) return false;
         if (p.getUUID().equals(eggOwner)) return true;
         if (p.level().isClientSide) return may(p, eggOwner, place, Group.MANAGE);
-        return p.getServer() != null && may(p.getServer(), p.getUUID(), eggOwner, place, Group.MANAGE, true);
+        return p.getServer() != null && may(p.getServer(), p.getUUID(), eggOwner, place, Group.MANAGE, EGG);
     }
 
     /** on a live drekki: its record on the server; on the client its synced home, or any grant of its owner's for one away */
     public static boolean may(Player p, DrekkiEntity d, Group g) {
         if (d == null || d.owner() == null) return false;
         if (p.getUUID().equals(d.owner())) return true;
+        if (d.lent() && p.getUUID().equals(d.keeper()) && lendGives(g)) return true;
         if (!p.level().isClientSide) {
             Roster.Entry e = d.drekkiId() == null ? null : Ranch.roster(p.getServer()).get(d.drekkiId());
             return e != null && may(p, e, g);

@@ -40,7 +40,7 @@ public final class StableGearTests {
         if (role > 0) {
             Ranch.act(p, h, Ranch.Action.CHECK_OUT, e.id);
             d = Ranch.liveOf(e.id);
-            Ranch.employColony(d, role, ((com.minecolonies.api.colony.IColony) c).getID(), StableTests.at(t, h.offset(3, 0, 3)));
+            dev.frosthaven.ranchercompanion.ranch.Jobs.employColony(d, role, ((com.minecolonies.api.colony.IColony) c).getID(), StableTests.at(t, h.offset(3, 0, 3)));
         }
         return d;
     }

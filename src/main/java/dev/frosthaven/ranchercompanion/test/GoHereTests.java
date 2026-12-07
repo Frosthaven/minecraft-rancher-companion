@@ -251,7 +251,7 @@ public final class GoHereTests {
         t.runAtTickTime(t.getTick() + 120, () -> {
             Roster.Entry e = r.get(d.drekkiId());
             t.assertTrue(e.where == Roster.Where.WORK && d.job() == 1, "employed, the button on: " + e.where + " job " + d.job());
-            Ranch.recallFromJob(p, d);
+            dev.frosthaven.ranchercompanion.ranch.Jobs.recallFromJob(p, d);
             t.assertTrue(e.where == Roster.Where.OUT && r.out(p.getUUID()) == e, "checked out with its owner again: " + e.where);
             t.assertTrue(!d.isPassenger() && !d.isStaying() && d.job() == 0, "off its seat, following");
             t.succeed();
@@ -295,7 +295,7 @@ public final class GoHereTests {
             Roster.Entry e = r.get(d.drekkiId());
             t.assertTrue(e.where == Roster.Where.WORK, "conducting: " + e.where);
             Seats.Holder.seats = tools;
-            try { Ranch.recallFromJob(p, d); } finally { Seats.Holder.seats = before; }
+            try { dev.frosthaven.ranchercompanion.ranch.Jobs.recallFromJob(p, d); } finally { Seats.Holder.seats = before; }
             {
                 t.assertTrue(calls.equals(java.util.List.of(w)) && p.getInventory().countItem(net.minecraft.world.item.Items.PAPER) == 1, "the screen's recall hands it back: " + calls);
                 t.assertTrue(e.workplace == null, "its workplace is forgotten off the job");
@@ -358,12 +358,12 @@ public final class GoHereTests {
         t.runAtTickTime(t.getTick() + 120, () -> {
             Roster.Entry e = r.get(d.drekkiId());
             t.assertTrue(e.where == Roster.Where.WORK && e.role == Seats.STOCK_KEEPER && d.job() == Seats.STOCK_KEEPER, "employed as the stock keeper: " + e.where + " role " + e.role);
-            Ranch.putEgg(p, hatchery, dev.frosthaven.ranchercompanion.item.CreativeEggItem.egg(4));
-            Ranch.hatch(p, hatchery);
+            dev.frosthaven.ranchercompanion.ranch.Nest.putEgg(p, hatchery, dev.frosthaven.ranchercompanion.item.CreativeEggItem.egg(4));
+            dev.frosthaven.ranchercompanion.ranch.Nest.hatch(p, hatchery);
             Roster.Entry second = r.of(p.getUUID()).stream().filter(x -> !x.id.equals(e.id)).findFirst().orElseThrow();
             Ranch.act(p, hatchery, Ranch.Action.CHECK_OUT, second.id);
             t.assertTrue(r.out(p.getUUID()) == second, "another drekki is out");
-            Ranch.recallFromJob(p, d);
+            dev.frosthaven.ranchercompanion.ranch.Jobs.recallFromJob(p, d);
             t.assertTrue(d.isRemoved() && e.where == Roster.Where.HOME && e.role == 0 && r.out(p.getUUID()) == second, "it went home to its hatchery; the other stays out: " + e.where);
             t.succeed();
         });
