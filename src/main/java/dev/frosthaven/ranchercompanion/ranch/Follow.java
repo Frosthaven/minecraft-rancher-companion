@@ -292,6 +292,17 @@ public final class Follow {
         d.setStaying(false);
     }
 
+    /** a rider gets off a drekki told to Stay: its Stay spot is where it stands now, so after a relog or a chunk reload it is
+     *  there and not back where it was told to Stay (review finding 7; spec, Stay and follow). Runs last, only for a
+     *  dismount nothing cancelled */
+    public static void onDismount(net.neoforged.neoforge.event.entity.EntityMountEvent ev) {
+        if (ev.isMounting() || !(ev.getEntityBeingMounted() instanceof DrekkiEntity d) || d.level().isClientSide || !d.isStaying()) return;
+        Entry out = d.keeper() == null || d.drekkiId() == null ? null : Ranch.roster(d.getServer()).out(d.keeper());
+        if (out == null || out.where != Where.OUT || out.stay == null || !out.id.equals(d.drekkiId())) return;
+        Ranch.roster(d.getServer()).stay(out, Roster.at(d.level(), d.blockPosition()));
+        STAYS.put(d.keeper(), out.stay);
+    }
+
     /** it got where it was sent (or rides a seat that moves): it stays here, the roster keeps the spot */
     public static void stayHere(DrekkiEntity d) {
         Entry out = d.keeper() == null ? null : Ranch.roster(d.getServer()).out(d.keeper());

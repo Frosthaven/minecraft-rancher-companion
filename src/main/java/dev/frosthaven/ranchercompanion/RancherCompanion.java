@@ -61,6 +61,7 @@ public final class RancherCompanion {
         NeoForge.EVENT_BUS.addListener(net.neoforged.neoforge.event.entity.EntityLeaveLevelEvent.class, Ranch::onLeave);
         NeoForge.EVENT_BUS.addListener(PlayerEvent.PlayerLoggedOutEvent.class, Ranch::onLogout);
         NeoForge.EVENT_BUS.addListener(net.neoforged.neoforge.event.entity.EntityMountEvent.class, dev.frosthaven.ranchercompanion.ranch.Aboard::onMount);
+        NeoForge.EVENT_BUS.addListener(net.neoforged.bus.api.EventPriority.LOWEST, net.neoforged.neoforge.event.entity.EntityMountEvent.class, dev.frosthaven.ranchercompanion.ranch.Follow::onDismount);
         NeoForge.EVENT_BUS.addListener(PlayerEvent.PlayerLoggedInEvent.class, dev.frosthaven.ranchercompanion.ranch.Follow::onLogin);
         NeoForge.EVENT_BUS.addListener(PlayerEvent.PlayerLoggedInEvent.class, dev.frosthaven.ranchercompanion.ranch.GrantEdits::onLogin);
         NeoForge.EVENT_BUS.addListener(PlayerEvent.PlayerRespawnEvent.class, dev.frosthaven.ranchercompanion.ranch.Follow::onRespawn);

@@ -166,4 +166,33 @@ public final class ReviewFixTests {
         PartnerReviewTests.done(t, p);
     }
 
+    /** finding 7: a rider gets off a drekki told to Stay somewhere else: its Stay spot is where it stands now, kept through
+     *  a save and load, and it is put there again when its copy is gone (a relog, the chunk unloaded) */
+    @GameTest(template = "floor", timeoutTicks = 100)
+    public static void offAStayingDrekkiItStaysWhereItWasLeft(GameTestHelper t) {
+        ServerPlayer p = LifeTests.player(t);
+        DrekkiEntity d = CombatTests.out(t, p, 3, Diet.RAW, Life.Stance.PASSIVE);
+        d.setSaddle(new ItemStack(Items.SADDLE));
+        Roster r = Ranch.roster(t.getLevel().getServer());
+        Roster.Entry out = r.out(p.getUUID());
+        t.assertTrue(Follow.setStay(p, true) && out.stay != null, "setup: told to Stay");
+        BlockPos first = out.stay.pos();
+        p.startRiding(d, true);
+        d.setPos(d.getX() + 3, d.getY(), d.getZ() + 2);  /* ridden away */
+        p.stopRiding();  /* the real dismount: Entity.removeVehicle, its mount event */
+        BlockPos here = d.blockPosition();
+        t.assertTrue(!here.equals(first) && here.equals(out.stay.pos()), "off its back: its Stay spot is where it stands, " + here.toShortString() + " (" + out.stay.pos().toShortString() + ", was " + first.toShortString() + ")");
+        t.assertTrue(d.isStaying(), "still told to Stay");
+        Roster loaded = reload(t, r.save(new CompoundTag(), t.getLevel().registryAccess()));
+        t.assertTrue(here.equals(loaded.get(out.id).stay.pos()), "saved and loaded: the new spot");
+        /* its copy gone (as a relog or an unloaded chunk leaves it): it is put back at the new spot */
+        Ranch.touch(d);
+        d.discard();
+        Follow.bringBack(p);
+        DrekkiEntity back = Ranch.liveOf(out.id);
+        t.assertTrue(back != null && back.blockPosition().closerThan(here, 1.5), "back at the new spot: " + (back == null ? "none" : back.blockPosition().toShortString()));
+        r.remove(out.id);
+        if (back != null) back.discard();
+        t.succeed();
+    }
 }

@@ -560,7 +560,9 @@ A checked-out drekki follows its owner (the default) or stays. Every stage, pups
   following you", with its name when it has one.
 - **Where it stays.** The roster keeps the spot (`Entry.stay`). While that chunk is loaded and the owner is online the
   drekki stands there; when the chunk unloads it goes with the chunk and comes back with it. When the owner logs out it
-  leaves the world as any checked-out drekki does, and at login it is back at the same spot, still staying. A copy a
+  leaves the world as any checked-out drekki does, and at login it is back at the same spot, still staying. A rider who
+  gets off a staying drekki leaves it where it stands: that is its spot now (final pass review, finding 7; before, a
+  relog put it back where it was told to Stay). A copy a
   chunk loads while the owner is offline, or away from the stay spot, is refused. Checking it in, carrying it or checking
   it out again makes it follow.
 - **On a train** (Shane, 2026-11-25; built in 0.6.1). While its owner rides a Create contraption (a train carriage, a
@@ -2904,9 +2906,25 @@ a stranger pets only, with and without a stand-in Create seat cancel), `test/Pet
 - **G, mounting a sitting drekki (2026-12-07):** a drekki told to Stay kept its sit pose under a rider and slid along on
   folded legs (the pose rule was "told to stay or on a seat"; also in 0.9.7). Now it sits only with no player riding it
   (`DrekkiEntity.sitsDown`): mounted it stands and walks; the Stay order is not changed by riding, so off its back it
-  sits again where it is left, and one on Follow follows. A sleeping drekki is woken by the mounting click (as before:
+  sits again where it is left (its Stay spot moves there: "Where it stays"), and one on Follow follows. A sleeping drekki is woken by the mounting click (as before:
   the click ends its sleep loop) and is ridden standing. Riding speed and steering are the rider's game's and were not
   affected.
 - **H, traits at jobs:** see `stable-shots/reports/traits-at-jobs.md` (no change in behavior): nothing is learned at a
   job; the drekki's own and area traits work there; owner-help traits only with the owner within 10 blocks; rider traits
   and the whistle-order traits (Provoke, Marked) do not. `test/GuardTraitTests` documents the fight traits.
+
+### Final pass review fixes (2026-12-07, as built)
+
+Each is described in its own section above; the GameTests go through the real path (the server's interaction packet
+handler, the block's removal, the dismount event, the colony's guard tick, the roster's save and load):
+
+1. An employed drekki's sneak click: screen or pet, never both (`PetTests.atWorkHandleOpensTheScreenAndAnyoneElsePets`).
+2. A broken or replaced breeding hatchery drops its tonic; a carried one keeps it until put down
+   (`HatcheryGoneTests.a{Broken,Replaced}BreedingDropsItsTonic`, `aCarriedBreedingKeepsItsTonicUntilPutDown`; the carry
+   tests now keep the carried save and put it down again, with a mentor in the setup).
+3. A base a removal took stays cleared through a restart; a 0.9.7 save still migrates
+   (`ReviewFixTests.aBaseARemovalTookStaysClearedAfterALoad`).
+4. No doze in a gate (`LateReviewTests.aGuardDozesNeverInAGateItHolds`, colony run, every doze roll forced).
+5. The diet pick only with a server that has it (`ReviewFixTests.theDietPickShowsOnlyWithAServerThatHasIt`).
+6. The diet refusal before "Not hungry" (`ReviewFixTests.theWrongDietIsSaidBeforeNotHungry`).
+7. Off a staying drekki: its Stay spot is where it stands (`ReviewFixTests.offAStayingDrekkiItStaysWhereItWasLeft`).
