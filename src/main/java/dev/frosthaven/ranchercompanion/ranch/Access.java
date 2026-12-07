@@ -61,14 +61,19 @@ public final class Access {
         return switch (e.where) {
             case HOME -> e.home;
             case NONE -> null;
-            default -> e.base;
+            default -> e.base != null ? e.base : NOWHERE;  /* away with no base (its hatchery broke): owner only */
         };
     }
+
+    /** the place of a drekki that is away (out, carried, employed, a ghost) and has no base: no grant's scope covers
+     *  it, so only its owner acts on it (Part 1 review: No hatchery's grants reached the owner's checked-out drekki) */
+    public static final GlobalPos NOWHERE = GlobalPos.of(net.minecraft.world.level.Level.OVERWORLD, new net.minecraft.core.BlockPos(0, Integer.MIN_VALUE / 2, 0));
 
     /** the question on the server */
     public static boolean may(MinecraftServer s, UUID player, UUID owner, GlobalPos place, Group g) {
         if (player == null || owner == null) return false;
         if (player.equals(owner)) return true;
+        if (NOWHERE.equals(place)) return false;
         for (Source src : SOURCES) {
             Boolean b = src.answer(s, player, owner, place, g);
             if (b != null) return b;
@@ -81,6 +86,7 @@ public final class Access {
     public static boolean may(Player p, UUID owner, GlobalPos place, Group g) {
         if (p == null || owner == null) return false;
         if (p.getUUID().equals(owner)) return true;
+        if (NOWHERE.equals(place)) return false;
         if (!p.level().isClientSide) return p.getServer() != null && may(p.getServer(), p.getUUID(), owner, place, g);
         for (Grant gr : held) if (gr.who.equals(owner) && gr.allows(place, g)) return true;
         return false;
@@ -98,7 +104,9 @@ public final class Access {
             return e != null && may(p, e, g);
         }
         if (!d.isOut() && d.home() != null) return may(p, d.owner(), GlobalPos.of(d.level().dimension(), d.home()), g);
-        for (Grant gr : held) if (gr.who.equals(d.owner()) && (gr.groups & g.bit) != 0) return true;
+        /* away from home the client does not know its base: only an All my hatcheries grant can be sure to cover it
+           (Part 1 review: any grant with the bit greyed nothing the server then refused) */
+        for (Grant gr : held) if (gr.who.equals(d.owner()) && gr.scope == Grant.ALL && (gr.groups & g.bit) != 0) return true;
         return false;
     }
 
