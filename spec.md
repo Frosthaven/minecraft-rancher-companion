@@ -2593,7 +2593,15 @@ Replaces "check out and call back are owner only, never granted" and "a stable t
 - **Fixed in the last check (2026-12-07):** the roster's index of who has which drekki out lost the owner's own drekki
   when a partner took out another of theirs (or a Lend started) while it was out: `move(OUT)` indexed by the owner
   before `hold` named the holder. The index no longer replaces another drekki out with the same player
-  (`StableShareTests` checks both partners' entries).
+  (`StableShareTests` checks both partners' entries). Lend and Take ownership sent the roster id, which only the server
+  knows, so the buttons did nothing in a real game: `LendAct` carries the entity UUID and the server takes the record
+  from the open drekki screen (`KeepTests` goes through that path). The Stable tab's Permissions button looked for the
+  colony through a Drekki-tab hut only and did nothing at a stable (`StableShareTests` presses it). The deal label
+  ("Lent to", "Lent by", "With") is a line under the mood, off the title bar's frame.
+- **Blueprint fix (2026-12-07, live builder run):** the level 4 upgrade never finished: the builder took the top of a
+  two-high hay stack (and a barrel with hay on it) against the back wall as its place to work on the raised wall from,
+  and jumped beside it for good. Every hay or barrel stack is one high now (the loft hay one row), and the generator
+  refuses a two-high one with room on top.
 - **UI fixes:** the trough window has its own strip for the link line (the window 12 taller), a long name cut with an
   ellipsis and shown whole on hover; the hatchery screen's permissions button is 19 wide (the glyph centered), the
   picker gives up the width so the tabs stay.

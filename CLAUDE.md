@@ -260,7 +260,8 @@ Integrations with other mods are optional and stay that way, as in arachnowhat's
   (`gui/layoutdrekkistable.xml`). Blueprints: `uv run --with nbtlib python -I tools/stable_blueprints.py` writes
   `blueprints/rancher_companion/haven_drekki_ranch/stable/drekkistable1..5.blueprint` (pack "Haven Drekki Ranch"; each
   name one trailing digit, no other digits). The run fails (`tools/stable_checks.py`) on a block that is not vanilla, ours,
-  the rack or Structurize's placeholder, on air in the ground row, and when a walk from outside does not reach the hut, a
+  the rack or Structurize's placeholder, on air in the ground row, on hay or barrels stacked two high with room on top (a
+  builder picks such a top to work from and never climbs it: the level 4 upgrade stuck), and when a walk from outside does not reach the hut, a
   rack, a trough or the loft. Levels 3 to 5 stay 22 wide; a change to a level's depth or yard moves the way in, so
   update `StableSelfKit.depth`/`gate` (the path test and probe read them). GameTests `test/StableTests` (colony run; builds levels 1 to 5 through
   Structurize's placer with `StableTestKit.build`; a hand-made test stable gets corners 3 blocks round its hut, hatchery
@@ -293,7 +294,8 @@ Integrations with other mods are optional and stay that way, as in arachnowhat's
   to 5 (materials on racks by its hut; the server at 100 ticks a second while it waits), checks the drekki, egg, a trough's
   food and the color at each level, and the rancher gets its food only from the warehouse through a courier citizen, at
   levels 1 and 5, then Part 3 (crafter windows, gear, repair, petting, the happiness window, a real deconstruction).
-  About 30 minutes; `-Prancher_from=N` builds the levels below N at once, `-Prancher_extras` builds all five at once and
+  Its status line every 10 s names the work order's spot in the blueprint and its stage, the world's block there, the
+  layer's blocks not placed yet and the builder's inventory. About 30 minutes; `-Prancher_from=N` builds the levels below N at once, `-Prancher_extras` builds all five at once and
   runs Part 3 only, `-Prancher_extras -Prancher_crafters` only the crafter windows. Colony GameTests run side by side and their colonies' claims overlap: a test that
   fails before deleting its colony makes its neighbours fail too; fix the first failure.
 - After a MineColonies or Structurize update: check `PlacementHandlers` still caches one handler per block

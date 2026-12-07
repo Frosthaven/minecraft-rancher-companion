@@ -4,6 +4,8 @@ any failure stops the run).
 - palette: only vanilla blocks, this mod's blocks, MineColonies' rack and Structurize's keep-the-world placeholder
   (Shane, 2026-12-07: no block a player cannot get without another mod)
 - ground: no air in the ground row y -1 (air there dug a trench under the eaves: spec, Part 2 review fixes, finding 7)
+- stacks: no hay bale or barrel on another one with room to stand on top (a builder takes such a top for its place to
+  work from and never climbs up: the level 4 upgrade stuck for good, 2026-12-07)
 - reach: a walk from outside the footprint (flat ground all round) to a spot beside the hut, each rack and each trough,
   and to each marked spot (the loft); every floor spot at y 0 inside the footprint reachable (no closed pocket)
 
@@ -29,6 +31,20 @@ def palette(level, blocks):
 
 def ground(level, blocks):
     return sorted(f"level {level}: air in the ground row at {q}" for q, s in blocks.items() if q[1] == -1 and s[0] == AIR)
+
+
+STACKED = {"minecraft:hay_block", "minecraft:barrel"}
+
+
+def stacks(level, blocks):
+    """decor stacked two high with two free blocks above: a top no citizen climbs onto"""
+    out = []
+    for (x, y, z), st in blocks.items():
+        below = blocks.get((x, y - 1, z))
+        if st[0] in STACKED and below and below[0] in STACKED \
+                and all(blocks.get((x, y + k, z), (AIR,))[0] in THROUGH for k in (1, 2)):
+            out.append(f"level {level}: {st[0]} stacked two high at {(x, y, z)}")
+    return sorted(out)
 
 
 def reach(level, blocks, targets, spots):

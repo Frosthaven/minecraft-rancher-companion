@@ -87,6 +87,38 @@ public final class StableBuilderKit {
             + (citizen.getJob() == null || citizen.getJob().getWorkerAI() == null ? "no ai" : citizen.getJob().getWorkerAI().getState());
         String asks = citizen == null ? "" : ((com.minecolonies.core.colony.buildings.AbstractBuilding) b).getOpenRequests(citizen.getId()).stream()
             .map(r -> r.getShortDisplayString().getString() + " " + r.getState()).toList().toString();
-        return "stable L" + s.getBuildingLevel() + ", orders " + orders + ", builder " + ai + " asks " + asks;
+        String at = "";
+        if (b instanceof com.minecolonies.core.colony.buildings.AbstractBuildingStructureBuilder sb && sb.getProgress() != null)
+        {
+            BlockPos lp = sb.getProgress().getA();
+            at = ", progress " + lp.toShortString() + " " + sb.getProgress().getB();  /* the placer's spot in the blueprint and its stage */
+            /* the same spot in the world (the test builds unrotated: hut + local - anchor) and what stands there */
+            var lvl = (net.minecraft.server.level.ServerLevel) s.getColony().getWorld();
+            Blueprint bp = StructurePacks.getBlueprint(StableCompat.PACK, StableCompat.PATH + (s.getBuildingLevel() + 1) + ".blueprint", lvl.registryAccess());
+            if (bp != null) {
+                BlockPos wp = s.getPosition().offset(lp.subtract(bp.getPrimaryBlockOffset()));
+                var want = bp.getBlockState(lp);
+                at += " world " + wp.toShortString() + " has " + lvl.getBlockState(wp) + " wants " + want;
+                java.util.List<String> off = new java.util.ArrayList<>();  /* the layer's blocks the world does not hold yet */
+                for (int x = 0; x < bp.getSizeX() && off.size() < 10; x++) for (int z = 0; z < bp.getSizeZ() && off.size() < 10; z++) {
+                    BlockPos q = new BlockPos(x, lp.getY(), z);
+                    var b2 = bp.getBlockState(q);
+                    if (b2 == null || BuiltInRegistries.BLOCK.getKey(b2.getBlock()).getNamespace().equals("structurize")) continue;
+                    var w2 = lvl.getBlockState(s.getPosition().offset(q.subtract(bp.getPrimaryBlockOffset())));
+                    if (!w2.equals(b2)) off.add(q.toShortString() + " " + w2.getBlock() + "!=" + b2);
+                }
+                at += ", layer off " + off;
+            }
+            if (citizen != null) at += ", nav " + citizen.getEntity().map(e -> e.getNavigation().isDone() + " to " + (e.getNavigation().getTargetPos() == null ? "none" : e.getNavigation().getTargetPos().toShortString())
+                + " hand " + e.getMainHandItem()).orElse("-");
+        }
+        String held = "";
+        if (citizen != null) {
+            var inv = citizen.getInventory();
+            java.util.List<String> items = new java.util.ArrayList<>();
+            for (int i = 0; i < inv.getSlots(); i++) if (!inv.getStackInSlot(i).isEmpty()) items.add(inv.getStackInSlot(i).getCount() + " " + net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(inv.getStackInSlot(i).getItem()).getPath());
+            held = ", carries " + items;
+        }
+        return "stable L" + s.getBuildingLevel() + ", orders " + orders + ", builder " + ai + " asks " + asks + at + held;
     }
 }

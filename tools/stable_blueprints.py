@@ -179,7 +179,6 @@ class Plan:
         self.box((half, 0, depth - 2), (half, 1, depth - 2), HAY)
         # hay along the loft's back wall
         self.box((-half, 5, 0), (2, 5, 0), HAY)
-        self.box((-half, 6, 0), (-3, 6, 0), HAY)
         return top
 
     def yard(self, half, z0, z1, gate_z):
@@ -249,12 +248,11 @@ def level_plan(level):
     top = p.stall(half, depth, enclosed=level >= 2, loft=level >= 4)
     p.troughs_and_hatchery()
     # by the stalls: hay east of the troughs; a water cauldron in the yard (every level)
-    p.box((5, 0, 0), (5, 1, 0), HAY)
+    p.set((5, 0, 0), HAY)  # one high: a builder takes the top of a two-high stack for a place to stand and never gets up there
     p.set((-half, 0, depth + 2), CAULDRON)
     if level >= 2:  # stock: racks against the back wall, west of the troughs; a barrel, a composter
         p.racks([((x, 0, 0), "south") for x in range(-half, -4)])
         p.set((6, 0, 0), BARREL)
-        p.set((6, 1, 0), HAY)
         p.set((half, 0, depth + 2), COMPOSTER)
     if level >= 3:  # the tack room on the west side, more racks, a fence tack rail, barrels; hay by the yard's gate
         x1 = -half - 1
@@ -263,12 +261,12 @@ def level_plan(level):
         p.fence_line((x1 - 2, 0, 0), (x1 - 1, 0, 0))
         for z in (2, 4):
             p.set((x1 - 4, 0, z), BARREL)
-        p.box((half, 0, gate_z - 1), (half, 1, gate_z - 1), HAY)
+        p.set((half, 0, gate_z - 1), HAY)
         p.prints(range(-half + 1, -1), depth + 4)
     if level >= 4:  # the bedding barn west of the yard, behind the tack room: hay, a barrel, a composter
         x0, x1, z0 = -half - 6, -half - 1, depth + 1
         p.wing(x0, x1, z0, z0 + 6, z0 + 3, -1, BEDDING, outer=z0 + 3)
-        p.box((x0 + 1, 0, z0 + 1), (x0 + 1, 1, z0 + 1), HAY)
+        p.set((x0 + 1, 0, z0 + 1), HAY)
         p.set((x0 + 2, 0, z0 + 1), HAY)
         p.set((x0 + 1, 0, z0 + 5), BARREL)
         p.set((x1 - 1, 0, z0 + 5), COMPOSTER)
@@ -288,7 +286,7 @@ def level_plan(level):
         p.box((-1, ridge + 2, 3), (1, ridge + 2, 4), SHINGLES)
         p.lantern((0, ridge + 1, 3))
         p.box((-half, 5, 1), (-3, 5, 1), HAY)
-        p.box((-half, 0, gate_z - 1), (-half, 1, gate_z - 1), HAY)
+        p.set((-half, 0, gate_z - 1), HAY)
         p.set((-half + 1, 0, gate_z - 1), HAY)
         for x in (-3, 3):
             p.set((x, 0, gate_z + 1), BARREL)
@@ -372,7 +370,7 @@ def check(plans):
     """the palette, the ground row and the walks of every level; exits with the list of failures"""
     bad = []
     for p in plans:
-        bad += stable_checks.palette(p.level, p.blocks) + stable_checks.ground(p.level, p.blocks)
+        bad += stable_checks.palette(p.level, p.blocks) + stable_checks.ground(p.level, p.blocks) + stable_checks.stacks(p.level, p.blocks)
         bad += stable_checks.reach(p.level, p.blocks, p.targets, p.spots)
     if bad:
         sys.exit("stable blueprints refused:\n  " + "\n  ".join(bad))
