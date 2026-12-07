@@ -79,6 +79,13 @@ public final class StableTick {
         }
         int hired = StableJobs.hired(l.getServer(), b).size();  /* the Stable tab lists them too */
         if (hired != b.hiredSeen) { b.hiredSeen = hired; changed = true; }
+        /* a tier edit in the Permissions window: the tab's grid follows without a reopen, at most once every 2 s */
+        int[] tiers = StablePerms.tiers(l.getServer(), b);
+        if (!java.util.Arrays.equals(tiers, b.tiersSeen) && (b.tiersSeen == null || changed || l.getGameTime() - b.tiersSentAt >= 40)) {
+            if (b.tiersSeen != null) changed = true;
+            b.tiersSeen = tiers;
+            b.tiersSentAt = l.getGameTime();
+        }
         if (changed) b.markDirty();
         else if (saved) b.getColony().markDirty();  /* the colony saves its buildings; the hut window does not show food (Part 2 review, finding 10) */
     }

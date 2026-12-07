@@ -89,6 +89,10 @@ final class SelfTestStable {
                 () -> Integer.valueOf(lv).equals(on(() -> StableSelfKit.level(stable))) && mc().level.getBlockEntity(h) instanceof dev.frosthaven.ranchercompanion.block.HatcheryBlockEntity);
             hold("stable_level" + lv + "_exterior");
             step("stable_level" + lv + "_interior", 30, () -> { Caption.hide(); insideShot(h, lv); }, () -> true);
+            if (lv == 1 || lv == 5) {  /* the lanterns at midnight (spec, Lighting) */
+                step("stable_level" + lv + "_interior_night", 40, () -> cmd("time set 18000"), () -> true);
+                quiet("stable_level" + lv + "_day", 20, () -> cmd("time set 1000"));
+            }
             if (lv == 1) { SelfTestHut.steps(c, hut); if (Boolean.getBoolean("rancher_companion.selftest.hutonly")) return; }  /* the hut block close up, in the stall, as an item, beside a MineColonies hut; -Prancher_hutonly stops there */
         }
         quiet("stable_creative", 10, () -> cmd("gamemode creative"));
@@ -103,6 +107,20 @@ final class SelfTestStable {
         step("stable_perms_from_tab", 30, StableSelfKit::pressStablePerms,
             () -> mc().screen instanceof dev.frosthaven.ranchercompanion.client.screen.HatcheryScreen s && s.permissionsOpen());
         hold("stable_perms_from_tab");
+        /* a tier edit (AccessModes.setTier, as the window's edit does) while the tab stays open: its grid follows without a reopen */
+        int[] tier = new int[2];
+        quiet("stable_tab_tier_open", 40, () -> { close(); useOn(hut, Direction.UP); });
+        step("stable_tab_before_tier_edit", 30, () -> StableSelfKit.openStableTab(hut), StableSelfKit::stableTabShown);
+        stepUntil("stable_tab_after_tier_edit", 20, 10, () -> on(() -> {
+                var at = StableTestKit.at(stable);
+                tier[0] = dev.frosthaven.ranchercompanion.ranch.AccessModes.tiers(dev.frosthaven.ranchercompanion.ranch.Hatcheries.get(sp().server).get(at), dev.frosthaven.ranchercompanion.ranch.AccessModes.COLONY)[1];
+                tier[1] = tier[0] ^ dev.frosthaven.ranchercompanion.ranch.Access.Group.TAKE_OUT.bit;
+                dev.frosthaven.ranchercompanion.ranch.AccessModes.setTier(sp().server, at, 1, tier[1]);
+                return null; }),
+            () -> StableSelfKit.stableTabShown() && StableSelfKit.tabTier(hut, 1) == tier[1]);
+        hold("stable_tab_after_tier_edit");
+        quiet("stable_tab_tier_back", 20, () -> on(() -> { var at = StableTestKit.at(stable);
+            dev.frosthaven.ranchercompanion.ranch.AccessModes.setTier(sp().server, at, 1, tier[0]); return null; }));
         step("stable_window_settings_reopen", 40, () -> { close(); useOn(hut, Direction.UP); }, StableSelfKit::anyWindow);
         step("stable_window_settings", 30, () -> StableSelfKit.openSettingsTab(hut), StableSelfKit::settingsShown);
         hold("stable_window_settings");

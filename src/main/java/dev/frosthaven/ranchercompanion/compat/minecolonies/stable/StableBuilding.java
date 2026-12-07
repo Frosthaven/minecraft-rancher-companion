@@ -47,6 +47,9 @@ public class StableBuilding extends AbstractBuilding {
     @Nullable UUID claimedFor;
     /** the stable's drekki at colony jobs when last looked (a change sends the Stable tab anew) */
     int hiredSeen = -1;
+    /** the tiers the Stable tab last got, and when (StableTick.mirror resends a change, at most once every 2 s) */
+    int[] tiersSeen;
+    long tiersSentAt;
     /** the state kept with the building: the drekki checked in, the egg, each trough's food */
     final List<UUID> drekki = new ArrayList<>();
     ItemStack egg = ItemStack.EMPTY;

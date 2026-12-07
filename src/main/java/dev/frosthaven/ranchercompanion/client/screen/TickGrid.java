@@ -154,10 +154,11 @@ public final class TickGrid {
 
     /**
      * The read-only compact grid (the Drekki Stable's hut tab: a BlockUI tab is 164 wide): the same rows and six columns,
-     * the heads staggered in two lines so each short word fits, labels in the given colors (MineColonies' paper). The
+     * the heads staggered in two lines so each short word fits in the permissions window's head color, the row labels in
+     * the given color (MineColonies' paper). The
      * heads and ticks show what they cover on hover. Height: 20 + rows * 12.
      */
-    public static void renderCompact(GuiGraphics g, Font font, int x, int y, int w, List<Row> rows, int mx, int my, int text, int dim, Consumer<List<Component>> tip) {
+    public static void renderCompact(GuiGraphics g, Font font, int x, int y, int w, List<Row> rows, int mx, int my, int text, Consumer<List<Component>> tip) {
         int label = 0;  /* the row names' column: as wide as the widest name (no cut "Everyone else"), at most 70 */
         for (Row r : rows) label = Math.max(label, Art.smallWidth(font, r.label()) + 4);
         label = Math.min(70, Math.max(40, label));
@@ -166,7 +167,7 @@ public final class TickGrid {
             Component l = head(gr);
             int cx = x + label + gr.ordinal() * col, lw = Art.smallWidth(font, l), hy = y + (gr.ordinal() % 2) * 8;
             int hx = Math.max(x + label, Math.min(cx + (col - lw) / 2, x + w - lw - 2));  /* inside the pane: the last head off the edge */
-            Art.small(g, font, l, hx, hy, lw + 2, dim);
+            Art.small(g, font, l, hx, hy, lw + 2, Art.DIM);  /* the permissions window's head color (0x555555 was faint) */
             if (Art.in(mx, my, cx, y, col, 18)) tip.accept(groupTip(gr));
         }
         for (int i = 0; i < rows.size(); i++) {

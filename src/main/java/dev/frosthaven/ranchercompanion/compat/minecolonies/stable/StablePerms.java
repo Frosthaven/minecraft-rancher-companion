@@ -19,10 +19,13 @@ public final class StablePerms {
     private StablePerms() {}
 
     /** the tiers at the stable's hatchery, after the tab's other data */
-    static void write(MinecraftServer s, StableBuilding b, RegistryFriendlyByteBuf buf) {
+    static void write(MinecraftServer s, StableBuilding b, RegistryFriendlyByteBuf buf) { buf.writeVarIntArray(tiers(s, b)); }
+
+    /** what each colony tier gets at the stable's hatchery now */
+    static int[] tiers(MinecraftServer s, StableBuilding b) {
         GlobalPos at = b.hatcheryAt();
         Hatcheries.Site site = s == null || at == null ? null : Hatcheries.get(s).get(at);
-        buf.writeVarIntArray(AccessModes.tiers(site, AccessModes.COLONY));
+        return AccessModes.tiers(site, AccessModes.COLONY);
     }
 
     /** the tab's Permissions button: the stable's hatchery screen opens for the player (its own rules decide what they

@@ -214,6 +214,13 @@ public final class StableSelfKit {
 
     public static boolean stableTabShown() { return window() instanceof dev.frosthaven.ranchercompanion.compat.minecolonies.stable.client.StableWindow; }
 
+    /** the Stable tab's grid: what colony tier i gets, as the client's view last got it (-1: no view) */
+    public static int tabTier(BlockPos hut, int i) {
+        var v = view(hut);
+        var m = v == null ? null : v.getModuleView(StableCompat.STABLE);
+        return m == null || i >= m.tiers.length ? -1 : m.tiers[i];
+    }
+
     public static int stableRows() { return window() instanceof dev.frosthaven.ranchercompanion.compat.minecolonies.stable.client.StableWindow w ? w.rows() : -1; }
 
     public static boolean settingsShown() { return window() != null && window().getClass().getSimpleName().contains("Setting"); }

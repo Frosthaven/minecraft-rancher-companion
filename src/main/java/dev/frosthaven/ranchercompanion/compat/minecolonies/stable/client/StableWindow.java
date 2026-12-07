@@ -82,7 +82,7 @@ public class StableWindow extends AbstractModuleWindow<StableModuleView> {
             for (int i = 0; i < dev.frosthaven.ranchercompanion.ranch.AccessModes.TIERS && i < moduleView.tiers.length; i++)
                 rows.add(new dev.frosthaven.ranchercompanion.client.screen.TickGrid.Row(Component.translatable("screen.rancher_companion.perms.tier.1." + i), null, moduleView.tiers[i],
                     dev.frosthaven.ranchercompanion.ranch.Access.Group.ALL_BITS & ~dev.frosthaven.ranchercompanion.ranch.AccessModes.allowed(i)));
-            dev.frosthaven.ranchercompanion.client.screen.TickGrid.renderCompact(g, mc.font, x, y, width, rows, (int) mx, (int) my, 0xFF000000, 0xFF555555, t -> tip = t);
+            dev.frosthaven.ranchercompanion.client.screen.TickGrid.renderCompact(g, mc.font, x, y, width, rows, (int) mx, (int) my, 0xFF000000, t -> tip = t);
         }
 
         @Override
