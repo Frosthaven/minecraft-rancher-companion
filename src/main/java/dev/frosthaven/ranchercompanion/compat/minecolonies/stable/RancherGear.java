@@ -81,10 +81,17 @@ final class RancherGear {
         return false;
     }
 
+    /** each tier's repair items, found once per tier (the scan walks the whole item registry: Phase 3 review, finding 8) */
+    private static final java.util.Map<Barding, List<Item>> MATERIALS = new java.util.concurrent.ConcurrentHashMap<>();
+
     /** every item that repairs this barding (planks and stone materials are tags: any of them) */
     static List<Item> materials(ItemStack barding) {
-        return BuiltInRegistries.ITEM.stream().filter(i -> i != net.minecraft.world.item.Items.AIR && repairs(barding, new ItemStack(i))).toList();
+        if (!(barding.getItem() instanceof BardingItem bi)) return List.of();
+        return MATERIALS.computeIfAbsent(bi.tier, k -> BuiltInRegistries.ITEM.stream().filter(i -> i != net.minecraft.world.item.Items.AIR && repairs(barding, new ItemStack(i))).toList());
     }
+
+    /** tags change on a data reload: the next ask finds the repair items anew */
+    static void forgetMaterials() { MATERIALS.clear(); }
 
     /** pieces of material for a full repair: a quarter of the durability each */
     static int needed(ItemStack b) { int q = Math.max(1, b.getMaxDamage() / 4); return (b.getDamageValue() + q - 1) / q; }

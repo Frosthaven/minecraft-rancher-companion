@@ -32,6 +32,7 @@ final class StableHooks {
         Stables.holdHome = d -> !d.isOut() && d.home() != null && d.job() == 0 && StableTick.RAIDED.contains(GlobalPos.of(d.level().dimension(), d.home()));
         NeoForge.EVENT_BUS.addListener(StableHooks::onServerTick);
         NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.event.server.ServerStoppedEvent e) -> StableTick.clear());
+        NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.event.TagsUpdatedEvent e) -> RancherGear.forgetMaterials());
     }
 
     /** inside the colony's border, asked only for a loaded spot (the claim lookup loads chunks) */
