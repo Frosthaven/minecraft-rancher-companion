@@ -51,6 +51,12 @@ public final class ColonyJobs {
         return null;
     }
 
+    /** the colony with any building at this spot (a Drekki Stable has no Drekki tab, so colonyAt misses it) */
+    static IColony colonyOfBuilding(ServerLevel level, BlockPos pos) {
+        for (IColony c : IColonyManager.getInstance().getColonies(level)) if (c.getServerBuildingManager().getBuilding(pos) != null) return c;
+        return null;
+    }
+
     static IColony colonyOf(MinecraftServer s, Entry e) {
         return e.post == null ? null : IColonyManager.getInstance().getColonyByDimension(e.colony, e.post.dimension());
     }
@@ -101,8 +107,8 @@ public final class ColonyJobs {
 
     static void act(ServerPlayer p, ColonyAct a) {
         if (ColonyCompat.DREKKI == null) return;
+        if (a.op() == ColonyAct.PERMS) { dev.frosthaven.ranchercompanion.compat.minecolonies.stable.StablePerms.open(p, colonyOfBuilding(p.serverLevel(), a.hut()), a.hut()); return; }
         IColony c = colonyAt(p.serverLevel(), a.hut());
-        if (a.op() == ColonyAct.PERMS) { dev.frosthaven.ranchercompanion.compat.minecolonies.stable.StablePerms.open(p, c, a.hut()); return; }
         IBuilding b = hut(c, a.hut());
         if (b == null) { Ranch.say(p, "colony.no_job"); return; }
         /* the tab opened: its counts sent anew (MineColonies resends a hut's view only when that hut changes) */

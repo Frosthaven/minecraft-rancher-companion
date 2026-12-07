@@ -286,4 +286,11 @@ public final class ColonyTestKit {
     }
 
     public static boolean guardFair(DrekkiEntity d, net.minecraft.world.entity.LivingEntity t) { return ColonyGuards.fair(d, t); }
+
+    /** the Stable tab's Permissions button as its packet arrives: true when the player's open menu is then the stable's
+     *  hatchery screen */
+    public static boolean stablePerms(net.minecraft.server.level.ServerPlayer p, BlockPos hut) {
+        ColonyJobs.act(p, new dev.frosthaven.ranchercompanion.net.ColonyAct(hut, dev.frosthaven.ranchercompanion.net.ColonyAct.PERMS, 0, dev.frosthaven.ranchercompanion.net.ColonyAct.NONE));
+        return p.containerMenu instanceof dev.frosthaven.ranchercompanion.block.HatcheryMenu;
+    }
 }

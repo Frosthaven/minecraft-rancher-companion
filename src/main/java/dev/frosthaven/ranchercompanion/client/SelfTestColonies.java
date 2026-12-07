@@ -124,20 +124,22 @@ final class SelfTestColonies {
             return ce instanceof DrekkiEntity cd && cd.shouldShowName() && mc().crosshairPickEntity != cd && mc().player.distanceTo(cd) < 10 && mc().player.hasLineOfSight(cd); });
         hold("col_nametag");
         quiet("col_nametag_free", 1, () -> on(() -> { DrekkiEntity d = mine(); if (d != null) d.setNoAi(false); return null; }));
-        quiet("cap_col_map", 1, () -> Caption.show("On the map", "Each drekki shows on JourneyMap as a front shot of itself: its coat, horns, hat and eyes."));
-        step("col_minimap", 60, () -> { DrekkiEntity d = mine(); if (d != null) cmd("tp @s " + (d.getX() + 10) + " " + (d.getY() + 1) + " " + (d.getZ() + 6)); },
-            () -> dev.frosthaven.ranchercompanion.compat.journeymap.DrekkiMap.markersForTest() > 0);
-        /* the map icons to look at (Shane, 2026-11-29: a front shot of the drekki): a Mature of each family, a rare line, a
-           Pup and a Fledgling, saved under run/map_icons */
-        quiet("col_map_icons_ask", 20, () -> {
-            for (int f = 0; f < dev.frosthaven.ranchercompanion.look.Lineage.FAMILIES; f++) dev.frosthaven.ranchercompanion.compat.journeymap.DrekkiIcons.askForTest(3, f * 4, 0, f % 3, 1 + f % 6);
-            dev.frosthaven.ranchercompanion.compat.journeymap.DrekkiIcons.askForTest(3, dev.frosthaven.ranchercompanion.look.Lineage.BLOODLINES, 1, 0, 2);
-            dev.frosthaven.ranchercompanion.compat.journeymap.DrekkiIcons.askForTest(1, 8, 0, 0, 1);
-            dev.frosthaven.ranchercompanion.compat.journeymap.DrekkiIcons.askForTest(2, 8, 0, 1, 1); });
-        step("col_map_icons_saved", 10, () -> {}, () -> dev.frosthaven.ranchercompanion.compat.journeymap.DrekkiIcons.saveForTest(mc().gameDirectory.toPath().resolve("map_icons")) >= 12);
-        quiet("col_map_splash", 30, () -> { DrekkiEntity d = mine(); fullMap(d.getX(), d.getZ()); });  /* JourneyMap's one-time what's new first */
-        step("col_fullmap", 40, () -> { close(); DrekkiEntity d = mine(); fullMap(d.getX(), d.getZ()); }, () -> mc().screen != null && mc().screen.getClass().getSimpleName().equals("Fullscreen"));
-        hold("col_fullmap");
+        if (net.neoforged.fml.ModList.get().isLoaded("journeymap")) {  /* the map steps need JourneyMap in run/mods */
+            quiet("cap_col_map", 1, () -> Caption.show("On the map", "Each drekki shows on JourneyMap as a front shot of itself: its coat, horns, hat and eyes."));
+            step("col_minimap", 60, () -> { DrekkiEntity d = mine(); if (d != null) cmd("tp @s " + (d.getX() + 10) + " " + (d.getY() + 1) + " " + (d.getZ() + 6)); },
+                () -> dev.frosthaven.ranchercompanion.compat.journeymap.DrekkiMap.markersForTest() > 0);
+            /* the map icons to look at (Shane, 2026-11-29: a front shot of the drekki): a Mature of each family, a rare line, a
+               Pup and a Fledgling, saved under run/map_icons */
+            quiet("col_map_icons_ask", 20, () -> {
+                for (int f = 0; f < dev.frosthaven.ranchercompanion.look.Lineage.FAMILIES; f++) dev.frosthaven.ranchercompanion.compat.journeymap.DrekkiIcons.askForTest(3, f * 4, 0, f % 3, 1 + f % 6);
+                dev.frosthaven.ranchercompanion.compat.journeymap.DrekkiIcons.askForTest(3, dev.frosthaven.ranchercompanion.look.Lineage.BLOODLINES, 1, 0, 2);
+                dev.frosthaven.ranchercompanion.compat.journeymap.DrekkiIcons.askForTest(1, 8, 0, 0, 1);
+                dev.frosthaven.ranchercompanion.compat.journeymap.DrekkiIcons.askForTest(2, 8, 0, 1, 1); });
+            step("col_map_icons_saved", 10, () -> {}, () -> dev.frosthaven.ranchercompanion.compat.journeymap.DrekkiIcons.saveForTest(mc().gameDirectory.toPath().resolve("map_icons")) >= 12);
+            quiet("col_map_splash", 30, () -> { DrekkiEntity d = mine(); fullMap(d.getX(), d.getZ()); });  /* JourneyMap's one-time what's new first */
+            step("col_fullmap", 40, () -> { close(); DrekkiEntity d = mine(); fullMap(d.getX(), d.getZ()); }, () -> mc().screen != null && mc().screen.getClass().getSimpleName().equals("Fullscreen"));
+            hold("col_fullmap");
+        }
         quiet("cap_col_screen", 1, () -> Caption.show("Its own screen", "Return home's tooltip: Employed, its job in cyan, then what the button does."));
         /* employed: its owner's sneak click opens its screen (DrekkiInteract.onEntityInteractSpecific); opened as that does */
         step("col_drekki_screen", 40, () -> { close(); DrekkiEntity d = mine(); SelfTest.near(d);

@@ -157,7 +157,10 @@ final class SelfTestPerms {
 
         /* a trough placed by hand: its chat line names the hatchery, and so does its window */
         BlockPos spot = hatch.offset(0, 0, 3);
-        quiet("trough_clear", 10, () -> { cmd("setblock " + at(spot) + " air"); hotbar(0, "rancher_companion:trough"); select(0); });
+        quiet("trough_clear", 10, () -> { cmd("setblock " + at(spot) + " air"); hotbar(0, "rancher_companion:trough"); select(0);
+            cmd("tp @s " + (spot.getX() + 0.5) + " " + spot.getY() + " " + (spot.getZ() + 3.5) + " facing " + (spot.getX() + 0.5) + " " + spot.getY() + " " + (spot.getZ() + 0.5));
+            onServer(s -> { for (var d : s.overworld().getEntitiesOfClass(dev.frosthaven.ranchercompanion.entity.DrekkiEntity.class, new net.minecraft.world.phys.AABB(spot).inflate(1.5)))
+                d.teleportTo(hatch.getX() + 2.5, hatch.getY(), hatch.getZ() + 1.5); return null; }); });  /* a pen walker on the spot blocks the placing */
         step("trough_placed_linked", 20, () -> useOn(spot.below(), Direction.UP),
             () -> Boolean.TRUE.equals(onServer(s -> s.overworld().getBlockEntity(spot) instanceof TroughBlockEntity be && be.link() != null && be.link().pos().equals(hatch))));
         quiet("trough_hand_empty", 5, () -> { hotbar(0, "air"); select(0); });
