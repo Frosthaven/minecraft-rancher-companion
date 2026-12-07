@@ -2735,12 +2735,14 @@ fixed (commits "Review fix:"). The rules that change:
 - **A builder that cannot reach its spot:** MineColonies 1.1.1368 sets a builder's work spot (`workFrom`) to the end node
   of its move-close path search; on a stable that end node was often the top of the level 1 plank wall or a roof edge
   that the walk then never got onto, and the builder jumped under it for good (the level 2 upgrade, 2026-12-07).
-  `stable/BuilderUnstick`: a stable's builder placing blocks (BUILDING_STEP, no open requests, all 10 s: fetching a
-  tool or dumping at its hut starts the count again) that has neither moved
+  `stable/BuilderUnstick`: a stable's builder placing blocks (BUILDING_STEP, no open requests, its citizen's own AI at
+  work, all 10 s: fetching a tool, dumping at its hut, being sick, eating or asleep starts the count again; a sick builder
+  keeps its job's BUILDING_STEP while it looks for a hospital and was moved back 30 times in one level 5 order,
+  2026-12-07) that has neither moved
   1.5 blocks nor advanced its work order's progress spot for 10 s of game time (no block placed, however near its spot it
   stands; one working from 2 to 4 blocks away moves the progress on) is moved onto the spot when its hitbox fits there
-  with ground under it, else onto the nearest such spot within 2 (one log line with the level, the distances and where
-  it went). It reads the worker AI field `workFrom` by reflection and turns itself off with one log
+  with ground under it, else onto the nearest such spot within 2 (the first move of a work order logs the level, the
+  distances and where it went; later ones go to DEBUG and one line counts them when the order ends). It reads the worker AI field `workFrom` by reflection and turns itself off with one log
   line if that or the BUILDING_STEP state changes. Measured: a full five-level build on a fresh world took 1 move (level 1 to 2, the builder 1 block under its wall-top spot); the earlier distance rule took 2 to 6.
 
 ### Employed drekki walking, the stuck net and Recall (2026-12-07)
