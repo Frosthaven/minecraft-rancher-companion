@@ -28,9 +28,16 @@ final class StableRemoval {
         ServerLevel l = StableSite.level(b);
         if (l == null || at == null) return;
         List<Roster.Entry> employed = employedFrom(l.getServer(), at);
-        for (BlockPos p : b.troughs) if (l.isLoaded(p) && l.getBlockState(p).getBlock() instanceof dev.frosthaven.ranchercompanion.block.TroughBlock) l.destroyBlock(p, true);
+        /* blocks not loaded now are broken when they load (StablePending: Part 2 review, finding 12) */
+        for (BlockPos p : b.troughs) {
+            if (!l.isLoaded(p)) StablePending.add(l.getServer(), GlobalPos.of(l.dimension(), p));
+            else if (l.getBlockState(p).getBlock() instanceof dev.frosthaven.ranchercompanion.block.TroughBlock) l.destroyBlock(p, true);
+        }
         if (l.isLoaded(at.pos()) && l.getBlockState(at.pos()).getBlock() instanceof dev.frosthaven.ranchercompanion.block.HatcheryBlock) l.destroyBlock(at.pos(), true);
-        else Ranch.hatcheryBroken(l, at.pos());  /* not loaded, or gone already: its drekki to No hatchery all the same */
+        else {
+            if (!l.isLoaded(at.pos())) StablePending.add(l.getServer(), at);
+            Ranch.hatcheryBroken(l, at.pos());  /* not loaded, or gone already: its drekki to No hatchery all the same */
+        }
         end(l.getServer(), employed, why);
         b.drekki.clear();  /* nothing to bring back on a later build */
         b.egg = net.minecraft.world.item.ItemStack.EMPTY;

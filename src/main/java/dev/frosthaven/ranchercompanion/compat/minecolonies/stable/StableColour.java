@@ -66,15 +66,28 @@ public final class StableColour {
         return to.hasProperty(p) ? to.setValue(p, from.getValue(p)) : to;
     }
 
-    /** recolours what stands inside the building's bounds to the chosen colour */
+    /** the stable's own blocks to colour: its tagged hatchery and troughs and the tufted leather its blueprint places
+     *  (never a player's own hatchery, trough or leather inside the bounds: Part 2 review, finding 14) */
+    static java.util.List<BlockPos> own(StableBuilding b, ServerLevel l) {
+        java.util.List<BlockPos> out = new java.util.ArrayList<>();
+        java.util.UUID owner = StableSite.realOwner(b);
+        if (b.hatchery() != null && l.getBlockEntity(b.hatchery()) instanceof dev.frosthaven.ranchercompanion.block.HatcheryBlockEntity h && java.util.Objects.equals(h.owner(), owner)) out.add(b.hatchery());
+        for (BlockPos t : b.troughs()) if (l.getBlockEntity(t) instanceof dev.frosthaven.ranchercompanion.block.TroughBlockEntity tb && java.util.Objects.equals(tb.owner(), owner)) out.add(t);
+        var bp = com.ldtteam.structurize.storage.StructurePacks.getBlueprint(b.getStructurePack(), b.getBlueprintPath(), l.registryAccess());
+        if (bp == null) return out;
+        bp.setRotationMirror(b.getRotationMirror(), l);
+        BlockPos zero = b.getPosition().subtract(bp.getPrimaryBlockOffset());
+        for (var info : bp.getBlockInfoAsList()) if (tufted(info.getState().getBlock()) >= 0) out.add(zero.offset(info.getPos()));
+        return out;
+    }
+
+    /** recolours the stable's own blocks to the chosen colour */
     static void apply(StableBuilding b) {
         ServerLevel l = StableSite.level(b);
         if (l == null || b.getBuildingLevel() < 1) return;
         int c = chosen(b);
-        var corners = b.getCorners();
-        BlockPos a = corners.getA(), z = corners.getB();
         int n = 0;
-        for (BlockPos p : BlockPos.betweenClosed(a, z)) {
+        for (BlockPos p : own(b, l)) {
             if (!l.isLoaded(p)) continue;
             BlockState s = l.getBlockState(p), to = recoloured(s, c);
             if (to != s) { l.setBlock(p, to, Block.UPDATE_ALL); n++; }

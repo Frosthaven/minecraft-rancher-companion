@@ -10,7 +10,7 @@ import net.minecraft.resources.ResourceLocation;
 
 /**
  * Client: the Drekki Stable's own tab (spec, Part 2), in MineColonies' look (BlockUI, the builder paper): the stable's
- * drekki with owner and where each is, its job slots, whether a rancher works there, and who may do what here (the
+ * drekki of the viewer and where each is (a count of all), its job slots, whether a rancher works there, and who may do what here (the
  * colony's ranks: managers all four groups, Friend Care, everyone else nothing; owner-only actions stay with each
  * drekki's owner).
  */
@@ -39,15 +39,16 @@ public class StableWindow extends AbstractModuleWindow<StableModuleView> {
         findPaneOfTypeByID("title", Text.class).setText(t("title"));
         findPaneOfTypeByID("slots", Text.class).setText(t("slots", moduleView.used, moduleView.slots));
         findPaneOfTypeByID("rancher", Text.class).setText(t(moduleView.rancher ? "rancher_yes" : "rancher_no"));
-        findPaneOfTypeByID("count", Text.class).setText(t(moduleView.hasHatchery ? "count" : "no_hatchery", moduleView.rows.size()));
+        var mine = moduleView.mine();
+        findPaneOfTypeByID("count", Text.class).setText(moduleView.hasHatchery ? t("count_mine", moduleView.rows.size(), mine.size()) : t("no_hatchery"));
         ScrollingList list = findPaneOfTypeByID("drekki", ScrollingList.class);
         list.setDataProvider(new ScrollingList.DataProvider() {
-            @Override public int getElementCount() { return moduleView.rows.size(); }
+            @Override public int getElementCount() { return mine.size(); }
             @Override public void updateElement(int i, Pane row) {
-                var r = moduleView.rows.get(i);
+                var r = mine.get(i);
                 row.findPaneOfTypeByID("name", Text.class).setText(r.name());
                 Text d = row.findPaneOfTypeByID("detail", Text.class);
-                d.setText(t("detail", r.owner(), r.where()));
+                d.setText(r.where());
                 d.setColors(GREY);
             }
         });
@@ -55,6 +56,6 @@ public class StableWindow extends AbstractModuleWindow<StableModuleView> {
     }
 
     /** the self test reads these */
-    public int rows() { return moduleView.rows.size(); }
+    public int rows() { return moduleView.mine().size(); }
     public String slotsText() { return t("slots", moduleView.used, moduleView.slots).getString(); }
 }

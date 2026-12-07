@@ -23,12 +23,20 @@ public final class ColonyMode implements AccessModes.Mode {
     public String offer(ServerLevel level, BlockPos pos, UUID owner) {
         if (!level.isLoaded(pos)) return null;
         IColony c = IColonyManager.getInstance().getColonyByPosFromWorld(level, pos);
-        return c == null ? null : Integer.toString(c.getID());
+        return c == null ? null : ref(c);
     }
 
+    /** the reference kept for a colony: its id and its centre, so a deleted colony's id reused by a new colony is not
+     *  taken for it while the hatchery is unloaded (Part 2 review, finding 9) */
+    public static String ref(IColony c) { return c.getID() + ":" + c.getCenter().asLong(); }
+
     static IColony colony(MinecraftServer s, GlobalPos at, String ref) {
-        try { return IColonyManager.getInstance().getColonyByDimension(Integer.parseInt(ref), at.dimension()); }
-        catch (RuntimeException ex) { return null; }
+        try {
+            String[] parts = ref.split(":");
+            IColony c = IColonyManager.getInstance().getColonyByDimension(Integer.parseInt(parts[0]), at.dimension());
+            if (c != null && parts.length > 1 && c.getCenter().asLong() != Long.parseLong(parts[1])) return null;  /* another colony with that id */
+            return c;
+        } catch (RuntimeException ex) { return null; }
     }
 
     @Override

@@ -11,7 +11,7 @@ import net.minecraft.resources.ResourceLocation;
 
 /** Client: what the hut's Stable tab shows (StableModule sends it) */
 public class StableModuleView extends AbstractBuildingModuleView {
-    public record Row(Component name, String owner, Component where) {}
+    public record Row(Component name, java.util.UUID owner, Component where) {}
 
     public boolean hasHatchery, rancher;
     public int used, slots;
@@ -25,7 +25,13 @@ public class StableModuleView extends AbstractBuildingModuleView {
         rancher = buf.readBoolean();
         rows.clear();
         for (int i = buf.readVarInt(); i > 0; i--)
-            rows.add(new Row(ComponentSerialization.TRUSTED_STREAM_CODEC.decode(buf), buf.readUtf(64), ComponentSerialization.TRUSTED_STREAM_CODEC.decode(buf)));
+            rows.add(new Row(ComponentSerialization.TRUSTED_STREAM_CODEC.decode(buf), buf.readUUID(), ComponentSerialization.TRUSTED_STREAM_CODEC.decode(buf)));
+    }
+
+    /** the viewer's own drekki here */
+    public List<Row> mine() {
+        var p = net.minecraft.client.Minecraft.getInstance().player;
+        return p == null ? List.of() : rows.stream().filter(r -> r.owner().equals(p.getUUID())).toList();
     }
 
     @Override

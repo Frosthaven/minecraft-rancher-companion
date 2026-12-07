@@ -82,11 +82,10 @@ public final class StableTestKit {
 
     public static void destroy(Object b) { ((IBuilding) b).destroy(); }
 
-    /** a builder taking the hatchery down (its removal rule) */
+    /** a survival builder taking the hatchery down: it mines the block (Structurize's BREAK_BLOCK, no removal handler) */
     public static void deconstructHatchery(Object b) {
         StableBuilding s = (StableBuilding) b;
-        StableRemoval.hatcheryLeaving(s.getColony().getWorld(), s.hatchery());
-        s.getColony().getWorld().removeBlock(s.hatchery(), false);
+        s.getColony().getWorld().destroyBlock(s.hatchery(), true);
     }
 
     /** the request the rancher would make for this trough now: the foods asked for */

@@ -54,7 +54,9 @@ public final class OwnClicks {
     public static void onBlock(PlayerInteractEvent.RightClickBlock ev) {
         if (!ev.isCanceled()) return;
         if (!(ev.getItemStack().getItem() instanceof WhistleItem)) {
-            if (through(ev.getEntity(), ev.getLevel(), ev.getPos())) { ev.setCanceled(false); ev.setUseBlock(TriState.DEFAULT); ev.setUseItem(TriState.DEFAULT); }
+            /* our block's own use only (food, tuning, its screen): the held item's own use stays refused there (a spawn egg,
+               an armor stand: Part 2 review, finding 8) */
+            if (through(ev.getEntity(), ev.getLevel(), ev.getPos())) { ev.setCanceled(false); ev.setUseBlock(TriState.DEFAULT); ev.setUseItem(TriState.FALSE); }
             return;
         }
         ev.setCanceled(false);

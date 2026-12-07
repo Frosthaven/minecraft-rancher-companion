@@ -87,7 +87,7 @@ public final class StableTests {
             t.assertTrue(h != null && l.getBlockEntity(h) instanceof HatcheryBlockEntity && StableTestKit.troughs(b).size() == 4,
                 "the blueprint's hatchery and four troughs are the stable's: " + h + ", " + StableTestKit.troughs(b));
             HatcheryBlockEntity be = (HatcheryBlockEntity) l.getBlockEntity(h);
-            t.assertTrue(p.getUUID().equals(be.owner()) && Access.may(p, p.getUUID(), at(t, h), MANAGE), "the colony owner's, by rank");
+            t.assertTrue(p.getUUID().equals(be.owner()) && Access.may(p, p.getUUID(), at(t, h), MANAGE), "the colony owner's, by rank (owner " + be.owner() + ", colony owner " + p.getUUID() + ")");
             Roster.Entry e = SiteTests.hatch(t, p, h);
             Ranch.putEgg(p, h, CreativeEggItem.egg(1));
             BlockPos tr = StableTestKit.troughs(b).get(0);
@@ -226,6 +226,16 @@ public final class StableTests {
         Roster.Entry e = SiteTests.hatch(t, p, h);
         Ranch.putEgg(p, h, CreativeEggItem.egg(1));
         TroughBlock.fill(l, tr, new ItemStack(Items.CARROT, 5));
+        Roster.Entry worker = null;
+        if (how == 2) {  /* a drekki of the stable at a colony job: its job ends with the hatchery (Part 2 review, findings 2 and 3) */
+            worker = SiteTests.hatch(t, p, h);
+            DrekkiEntity wd = Ranch.liveOf(worker.id);
+            wd.setLook(3, wd.line(), wd.diet(), dev.frosthaven.ranchercompanion.look.Astral.LUNAR, wd.horn());
+            Ranch.act(p, h, Ranch.Action.CHECK_OUT, worker.id);
+            wd = Ranch.liveOf(worker.id);
+            Ranch.employColony(wd, dev.frosthaven.ranchercompanion.ranch.ColonyRules.GUARD, ((com.minecolonies.api.colony.IColony) c).getID(), at(t, h.offset(4, 0, 4)));
+            t.assertTrue(worker.where == Roster.Where.WORK && at(t, h).equals(worker.base), "employed from the stable (" + worker.where + ", base " + worker.base + ")");
+        }
         try {
             switch (how) {
                 case 0 -> StableTestKit.destroy(b);                                     /* hut broken, picked up or moved */
@@ -233,6 +243,7 @@ public final class StableTests {
                 default -> StableTestKit.deconstructHatchery(b);                        /* a builder takes it down */
             }
             t.assertTrue(e.where == Roster.Where.NONE, "its drekki at No hatchery (" + e.where + ")");
+            if (worker != null) t.assertTrue(worker.where != Roster.Where.WORK && worker.role == 0, "the hatchery mined: its colony job ended (" + worker.where + ")");
             var eggs = l.getEntitiesOfClass(ItemEntity.class, new AABB(h).inflate(4), x -> x.getItem().is(dev.frosthaven.ranchercompanion.item.DrekkiItems.INTRIGUING_EGG.get()));
             t.assertTrue(!eggs.isEmpty(), "the egg dropped");
             if (how != 2) {

@@ -20,6 +20,17 @@ import net.minecraft.server.level.ServerLevel;
 final class StableSite {
     private StableSite() {}
 
+    /** stables already told about a foreign hatchery on their spot (once per server run) */
+    private static final java.util.Set<net.minecraft.core.GlobalPos> warned = java.util.concurrent.ConcurrentHashMap.newKeySet();
+
+    /** the colony's owner; an abandoned colony (MineColonies gives it a random owner id) keeps the stable's last real one
+     *  (Part 2 review, finding 13) */
+    static UUID realOwner(StableBuilding b) {
+        var perms = b.getColony().getPermissions();
+        if ("[abandoned]".equals(perms.getOwnerName())) return b.claimedFor;
+        return perms.getOwner();
+    }
+
     static ServerLevel level(StableBuilding b) { return b.getColony().getWorld() instanceof ServerLevel l ? l : null; }
 
     /** after a build or an upgrade */
@@ -52,14 +63,28 @@ final class StableSite {
     static void claim(StableBuilding b, boolean restore) {
         ServerLevel l = level(b);
         if (l == null || b.hatchery == null || !l.isLoaded(b.hatchery)) return;
-        UUID owner = b.getColony().getPermissions().getOwner();
+        UUID owner = realOwner(b);
         if (!(l.getBlockEntity(b.hatchery) instanceof HatcheryBlockEntity be)) return;
-        if (owner != null && !owner.equals(be.owner())) be.claim(owner);
+        /* never another player's hatchery on the tagged spot (Part 2 review, finding 5): only an unowned one, the colony
+           owner's, or the one this stable claimed before */
+        UUID cur = be.owner();
+        if (cur != null && !cur.equals(owner) && !cur.equals(b.claimedFor)) {
+            if (warned.add(b.hatcheryAt())) {
+                StableCompat.LOG.warn("[drekki stable] {}: the hatchery at {} is another player's; the stable leaves it alone", b.getColony().getName(), b.hatchery.toShortString());
+                if (owner != null) dev.frosthaven.ranchercompanion.ranch.Notices.tell(l.getServer(), owner, net.minecraft.network.chat.Component.translatable("message.rancher_companion.stable.foreign_hatchery", b.hatchery.toShortString()));
+            }
+            return;
+        }
+        if (owner == null) return;
+        if (!owner.equals(cur)) be.claim(owner);
+        if (!owner.equals(b.claimedFor)) { b.claimedFor = owner; b.markDirty(); }
         GlobalPos at = b.hatcheryAt();
-        AccessModes.fix(l.getServer(), at, AccessModes.COLONY, Integer.toString(b.getColony().getID()));
+        AccessModes.fix(l.getServer(), at, AccessModes.COLONY, dev.frosthaven.ranchercompanion.compat.minecolonies.ColonyMode.ref(b.getColony()));
         for (BlockPos p : b.troughs) {
             if (!l.isLoaded(p) || !(l.getBlockEntity(p) instanceof TroughBlockEntity tb)) continue;
-            if (owner != null) tb.reown(owner);
+            UUID tOwner = tb.owner();
+            if (tOwner != null && !tOwner.equals(owner) && !tOwner.equals(cur)) continue;  /* another player's trough: left alone */
+            tb.reown(owner);
             if (!at.equals(tb.link())) tb.setLink(at);
         }
         if (!restore) return;

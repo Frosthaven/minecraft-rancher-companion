@@ -41,6 +41,8 @@ public class StableBuilding extends AbstractBuilding {
     final List<BlockPos> troughs = new ArrayList<>();
     /** the colour last applied (StableColour index), -1 for none yet */
     int appliedColour = -1;
+    /** the real owner the stable's hatchery and troughs were last claimed for (kept when the colony is abandoned) */
+    @Nullable UUID claimedFor;
     /** the stable's drekki at colony jobs when last looked (a change sends the Stable tab anew) */
     int hiredSeen = -1;
     /** the state kept with the building: the drekki checked in, the egg, each trough's food */
@@ -108,6 +110,7 @@ public class StableBuilding extends AbstractBuilding {
         }
         s.put("Troughs", tr);
         s.putInt("Colour", appliedColour);
+        if (claimedFor != null) s.putUUID("ClaimedFor", claimedFor);
         ListTag ids = new ListTag();
         for (UUID id : drekki) ids.add(NbtUtils.createUUID(id));
         s.put("Drekki", ids);
@@ -134,6 +137,7 @@ public class StableBuilding extends AbstractBuilding {
             lastFoods.put(p, last);
         }
         appliedColour = s.contains("Colour") ? s.getInt("Colour") : -1;
+        claimedFor = s.hasUUID("ClaimedFor") ? s.getUUID("ClaimedFor") : null;
         for (Tag t : s.getList("Drekki", Tag.TAG_INT_ARRAY)) drekki.add(NbtUtils.loadUUID(t));
         egg = s.contains("Egg") ? ItemStack.parseOptional(reg, s.getCompound("Egg")) : ItemStack.EMPTY;
     }

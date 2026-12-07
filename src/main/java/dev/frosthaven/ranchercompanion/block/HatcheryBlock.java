@@ -84,6 +84,8 @@ public class HatcheryBlock extends HorizontalDirectionalBlock implements EntityB
         if (stack.getItem() instanceof DyeItem dye) {
             int color = dye.getDyeColor().getId() + 1;
             if (state.getValue(COLOR) == color) return ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
+            java.util.UUID dyeOwner = level.getBlockEntity(pos) instanceof HatcheryBlockEntity hb ? hb.owner() : null;  /* its owner only (Part 2 review, finding 8) */
+            if (dyeOwner != null && !dyeOwner.equals(player.getUUID())) return ItemInteractionResult.FAIL;
             if (!level.isClientSide) {
                 level.setBlock(pos, state.setValue(COLOR, color), Block.UPDATE_ALL);
                 stack.consume(1, player);

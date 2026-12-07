@@ -46,13 +46,13 @@ public final class StableTick {
     static void mirror(StableBuilding b, ServerLevel l, GlobalPos at) {
         List<java.util.UUID> ids = new ArrayList<>();
         for (Roster.Entry e : Ranch.roster(l.getServer()).at(at)) ids.add(e.id);
-        boolean changed = !ids.equals(b.drekki);
+        boolean changed = !ids.equals(b.drekki), saved = false;
         b.drekki.clear(); b.drekki.addAll(ids);
         if (l.getBlockEntity(at.pos()) instanceof HatcheryBlockEntity be && !ItemStack.matches(be.egg(), b.egg)) { b.egg = be.egg().copy(); changed = true; }
         for (BlockPos p : b.troughs) {
             if (!l.isLoaded(p) || !(l.getBlockEntity(p) instanceof TroughBlockEntity t)) continue;
             ItemStack now = t.items().get(0);
-            if (!ItemStack.matches(now, b.food.getOrDefault(p, ItemStack.EMPTY))) { b.food.put(p, now.copy()); changed = true; }
+            if (!ItemStack.matches(now, b.food.getOrDefault(p, ItemStack.EMPTY))) { b.food.put(p, now.copy()); saved = true; }  /* saved, not shown: no view resend */
             if (!now.isEmpty()) {  /* the foods it holds now are the filter; an empty trough keeps the last ones */
                 List<Item> last = List.of(now.getItem());
                 if (!last.equals(b.lastFoods.get(p))) { b.lastFoods.put(p, last); changed = true; }
@@ -61,6 +61,7 @@ public final class StableTick {
         int hired = StableJobs.hired(l.getServer(), b).size();  /* the Stable tab lists them too */
         if (hired != b.hiredSeen) { b.hiredSeen = hired; changed = true; }
         if (changed) b.markDirty();
+        else if (saved) b.getColony().markDirty();  /* the colony saves its buildings; the hut window does not show food (Part 2 review, finding 10) */
     }
 
     /** the stable's live drekki at home (checked in there, in the world) */

@@ -43,6 +43,7 @@ final class StableHooks {
     static void onServerTick(net.neoforged.neoforge.event.tick.ServerTickEvent.Post e) {
         MinecraftServer s = e.getServer();
         if (s.getTickCount() % 20 != 7) return;
+        StablePending.tick(s);
         for (var en : StableTick.BY_HATCHERY.entrySet()) {
             GlobalPos at = en.getKey();
             ServerLevel l = s.getLevel(at.dimension());

@@ -15,7 +15,7 @@ import net.minecraft.server.MinecraftServer;
 
 /**
  * Server: the hut's Stable tab (spec, Part 2): the stable's drekki (checked in there, and those at colony jobs from
- * there) with their owner and where each is, A to Z; its job slots used and in all; whether a rancher works there.
+ * there) with their owner's id and where each is (the window shows a viewer their own and a count of the rest), A to Z; its job slots used and in all; whether a rancher works there.
  * The rank mapping is the same for every stable, so the tab writes it from its lang.
  */
 public class StableModule extends AbstractBuildingModule {
@@ -36,9 +36,9 @@ public class StableModule extends AbstractBuildingModule {
         var work = StableCompat.WORK == null ? null : b.getModule(StableCompat.WORK);
         buf.writeBoolean(work != null && !work.getAssignedCitizen().isEmpty());
         buf.writeVarInt(rows.size());
-        for (Roster.Entry e : rows) {
+        for (Roster.Entry e : rows) {  /* by owner id, no names: each viewer's window lists only their own (Part 2 review, finding 16) */
             ComponentSerialization.TRUSTED_STREAM_CODEC.encode(buf, Ranch.label(e.save));
-            buf.writeUtf(s == null || s.getProfileCache() == null ? "" : s.getProfileCache().get(e.owner).map(com.mojang.authlib.GameProfile::getName).orElse(""), 64);
+            buf.writeUUID(e.owner);
             ComponentSerialization.TRUSTED_STREAM_CODEC.encode(buf, where(e));
         }
     }
