@@ -614,8 +614,10 @@ Sneak and use the Drekki Whistle while looking at a block (up to 64 blocks away)
   place of Stay and Follow, right aligned where they stand; its tooltip names the job. It takes the drekki off its seat
   and it follows its owner again, checked out. With another drekki out it still works: the drekki goes home to its
   hatchery ("... left its job and went home to its hatchery"), or to No hatchery without one.
-- **Opening its screen at work** (decided 2026-11-22): the owner's sneak click opens it (no petting at work). On a seat
-  beside a Stock Ticker, Create takes every other click on the sitter for its order screen, for everyone.
+- **Opening its screen at work** (decided 2026-11-22; petting revised 2026-12-07, "Anyone may pet"): the sneak click of
+  its owner or a player with Handle on it opens it, and does nothing else; anyone else's empty-hand sneak click pets it,
+  and does nothing else. Both are handled before Create's handler and any claim's cancel. On a seat beside a Stock
+  Ticker, Create takes every other click on the sitter for its order screen, for everyone.
 - **Facing** (decided 2026-11-22): on a seat block it looks around as it likes. On a moving contraption Create turns its
   riders toward where it goes; an employed drekki there does not look around, so the two do not fight.
 - **A seat a drekki sits on is taken** (decided 2026-11-22): a player's click on it does nothing, on a seat block and
@@ -2849,12 +2851,16 @@ built (`ranch/ColonyRules.courierBag`, asked by the hire, `ColonyJobs.whyNot`, a
 "Also anyone can pet a drekki without permissions." As built: the pet gesture (a sneak click with an empty main hand
 on a live drekki that is not a ghost; `DrekkiInteract.petGesture`) asks no permission, for any drekki anywhere (home,
 out, lent, at a plain hatchery or a Drekki Stable, in every permission mode). An employed drekki is petted by the same
-sneak click, except by a player with Handle on it, whose sneak click opens its screen at work as before. Everything
+sneak click, except by a player with Handle on it, whose sneak click opens its screen at work as before and does not pet
+it (final pass review, finding 1: `OwnClicks` let that click on to the drekki's interaction, a screen and a pet in one,
+and undid Create's cancel on a seated worker). At work the pet is done in the first click event, before Create's handler
+and any claim (`DrekkiInteract.onEntityInteractSpecific`); `OwnClicks` lets through only a click on a drekki with no job. Everything
 else in Care still needs Care: hand feeding (which heals), opening and filling a trough. On claimed land (FTB Chunks,
 MineColonies) `OwnClicks` lets that exact click through the claim's cancel for anyone, and nothing else: a click with
 anything in hand, a plain click, a name tag or a lead stays cancelled. Recently pet only starts over (an hour from the
 last pet), so many players petting add no more mood than one. Tests: `test/PetTests` (a stranger pets and does not
-feed; a stand-in claim lets only the pet through), `test/PetColonyTests` (a neutral player at a stable),
+feed; a stand-in claim lets only the pet through; at work, by the server's packet handler: Handle opens the screen only,
+a stranger pets only, with and without a stand-in Create seat cancel), `test/PetColonyTests` (a neutral player at a stable),
 `FtbModeTests.aStrangerPetsOnAClaimedChunk` (FTB run: the real claim's cancel).
 
 

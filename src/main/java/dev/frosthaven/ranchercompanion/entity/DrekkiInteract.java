@@ -42,6 +42,7 @@ public final class DrekkiInteract {
         boolean mine = Access.owner(player, d.owner());
         boolean care = Access.may(player, d, Access.Group.CARE), handle = Access.may(player, d, Access.Group.HANDLE);
         if (petGesture(player, d, hand)) {  /* anyone may pet any drekki (Shane, 2026-12-07): no permission asked */
+            if (d.job() > 0) return null;  /* at work the pet, or the screen, came with the sneak click's first event (onEntityInteractSpecific) */
             if (hand != InteractionHand.MAIN_HAND) return InteractionResult.PASS;
             if (!d.level().isClientSide) pet(d);
             return InteractionResult.sidedSuccess(d.level().isClientSide);
@@ -129,8 +130,8 @@ public final class DrekkiInteract {
     private static final net.minecraft.resources.ResourceLocation SCHEDULE = net.minecraft.resources.ResourceLocation.parse("create:schedule");
 
     /**
-     * Employed, its owner's sneak click opens its screen (Recall from job) and a plain click with its food feeds it; no
-     * petting at work. Before Create's own
+     * Employed, a sneak click by a player with Handle (or Owner rights) opens its screen (Recall from job), anyone else's
+     * empty-hand sneak click pets it, and a plain click with its food feeds it (Care). Before Create's own
      * handler (this one runs at HIGH): on a seat beside a Stock Ticker Create takes every click on the sitter for its
      * order screen, sneaking or not, and that plain click stays Create's for everyone.
      */
@@ -145,7 +146,15 @@ public final class DrekkiInteract {
             ev.setCanceled(true);
             return;
         }
-        if (!Access.may(p, d, Access.Group.HANDLE) && !Access.may(p, d, Access.Group.OWNER)) return;  /* its screen at work: Handle (Owner rights: Take ownership) */
+        if (!Access.may(p, d, Access.Group.HANDLE) && !Access.may(p, d, Access.Group.OWNER)) {  /* its screen at work: Handle (Owner rights: Take ownership) */
+            /* anyone else pets it here, with the event cancelled: the click is done before Create's handler or a claim's
+               cancel, and nothing lets it through to the entity's own interaction (review finding 1) */
+            if (!petGesture(p, d, ev.getHand())) return;
+            if (!ev.getLevel().isClientSide) pet(d);
+            ev.setCancellationResult(InteractionResult.sidedSuccess(ev.getLevel().isClientSide));
+            ev.setCanceled(true);
+            return;
+        }
         if (ev.getHand() == InteractionHand.MAIN_HAND && p instanceof net.minecraft.server.level.ServerPlayer sp) openScreen(sp, d, false);
         ev.setCancellationResult(ev.getHand() == InteractionHand.MAIN_HAND ? InteractionResult.sidedSuccess(ev.getLevel().isClientSide) : InteractionResult.PASS);
         ev.setCanceled(true);

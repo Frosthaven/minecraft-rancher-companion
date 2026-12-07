@@ -51,10 +51,12 @@ public final class OwnClicks {
         if (ev.isCanceled() && (through(ev.getEntity(), ev.getTarget()) || pet(ev.getEntity(), ev.getTarget(), ev.getHand()))) ev.setCanceled(false);
     }
 
-    /** anyone's pet gesture on an owned drekki (Shane, 2026-12-07: anyone may pet): that exact click only, an empty
-     *  main hand while sneaking, so no item use, feeding, riding, name tag or lead goes through with it */
+    /** anyone's pet gesture on an owned drekki with no job (Shane, 2026-12-07: anyone may pet): that exact click only, an
+     *  empty main hand while sneaking, so no item use, feeding, riding, name tag or lead goes through with it. An employed
+     *  one is petted in DrekkiInteract.onEntityInteractSpecific, before any cancel (review finding 1: letting the click
+     *  through here gave a Handle player its screen and a pet in one click, and undid Create's cancel on a seated worker) */
     static boolean pet(Player p, Entity target, net.minecraft.world.InteractionHand hand) {
-        return target instanceof DrekkiEntity d && d.owner() != null && DrekkiInteract.petGesture(p, d, hand);
+        return target instanceof DrekkiEntity d && d.owner() != null && d.job() == 0 && DrekkiInteract.petGesture(p, d, hand);
     }
 
     /** the whistle with a block in reach: the click goes on to the whistle, and never to the block */
