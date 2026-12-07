@@ -127,6 +127,10 @@ hatching, the roster, check in and out, the small carrier, petting, names, the t
   drekki screen (shift-clicks, the stage checks, the bag screen), a hit into the barding, both dye recipes, and close
   shots of the gear on a Fledgling and a Mature. Run it in the pack too: with Sophisticated Backpacks the bags are its
   backpacks (compat/sophisticated).
+- `life/DietPick` (spec "Pup diet pick"): a pup's diet pick (Random or one diet), saved in its Life, set by the drekki
+  screen's buttons (`DrekkiMenu`, ids from `DietPick.BUTTON`), asked by `Vitals.eats`, `Feeding` and the growth lock;
+  `client/screen/DietIcons` draws the selector and the roster's mark (`net/PupDiets`, optional). GameTests
+  `test/PupDietTests`, `test/PupDietStableTests` (colony run); real game `./gradlew runSelfTestDiet`.
 - `entity/GoHere` (the whistle's sneak use: walk or summon to the looked-at block or seat, then stay; spec, Go here),
   `ranch/Aboard` (an owner riding a Create contraption: the follower is data until the ride's end; keepUp, bringBack,
   follow and arrive ask it; Create reached by class name; the traintest rig's `--aboard` run tests it),

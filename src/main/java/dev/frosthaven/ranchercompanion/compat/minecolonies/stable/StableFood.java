@@ -24,7 +24,8 @@ import net.minecraft.world.item.ItemStack;
  * needs that no trough serves yet). The trough is the filter: first the foods it holds now (or held last, when empty);
  * when the colony has none of those, any food of that diet; a trough that never held food has no filter, so any food of
  * its diet. The request stays open for the player only when the colony has no food of that diet at all (MineColonies
- * hands a request nobody can fill to the player). A trough is topped up below half a stack.
+ * hands a request nobody can fill to the player). A trough is topped up below half a stack. A diet the colony lacks
+ * leaves its trough empty with its one request open; the other troughs fill as ever.
  */
 public final class StableFood {
     private StableFood() {}
@@ -56,14 +57,17 @@ public final class StableFood {
         return false;
     }
 
-    /** the diets the stable's drekki eat (a pup eats any: it needs one of whatever the troughs serve) */
+    /** the diets the stable's drekki eat: a grown one its diet, a pup with a diet pick that diet; a Random pup every diet
+     *  (Pup diet pick, Shane 2026-12-07: "If random we shouldn't just grab seeds"), so all four troughs are kept, one diet
+     *  each, and what it eats most is left to chance among the diets on offer */
     static Set<Diet> needed(ServerLevel l, StableBuilding b) {
         Set<Diet> out = EnumSet.noneOf(Diet.class);
-        boolean pup = false;
         for (var e : dev.frosthaven.ranchercompanion.ranch.Ranch.roster(l.getServer()).at(b.hatcheryAt())) {
-            if (e.save.getInt("Stage") <= 1) pup = true; else out.add(Diet.of(e.save.getInt("Diet")));
+            if (e.save.getInt("Stage") > 1) { out.add(Diet.of(e.save.getInt("Diet"))); continue; }
+            int pick = dev.frosthaven.ranchercompanion.life.DietPick.ofSave(e.save);
+            if (pick == dev.frosthaven.ranchercompanion.life.DietPick.RANDOM) return EnumSet.allOf(Diet.class);
+            out.add(Diet.of(pick - 1));
         }
-        if (pup && out.isEmpty()) out.add(Diet.SEED);  /* pups alone: seeds (the hatchery's straw), until one holds another */
         return out;
     }
 

@@ -72,7 +72,7 @@ public final class Feeding {
     private static boolean feeds(DrekkiEntity d, BlockPos p) {
         if (!(d.level().getBlockEntity(p) instanceof TroughBlockEntity be) || !ownerFeeds(be, d) || !dev.frosthaven.ranchercompanion.block.TroughLinks.feeds(be, d)) return false;
         int diet = d.level().getBlockState(p).getValue(TroughBlock.DIET);
-        if (diet == 0 || d.stage() > 1 && diet - 1 != d.diet()) return false;
+        if (diet == 0 || DietPick.wants(d) >= 0 && diet - 1 != DietPick.wants(d)) return false;  /* a grown drekki's diet, a pup's pick; a Random pup any */
         for (BlockPos q : TroughBlock.line(d.level(), p))
             if (d.level().getBlockEntity(q) instanceof TroughBlockEntity t) for (ItemStack s : t.items()) if (Vitals.eats(d, s)) return true;
         return false;
@@ -169,7 +169,7 @@ public final class Feeding {
                 || !java.util.Objects.equals(tb.owner(), d.owner()) && !(tb.link() != null && dev.frosthaven.ranchercompanion.ranch.Stables.shared.test(tb.link()))
                 || !dev.frosthaven.ranchercompanion.block.TroughLinks.feedsBase(tb, e.base)) continue;  /* linked to its base or unlinked; any owner's at a stable */  /* linked to its base or unlinked */
             int diet = level.getBlockState(p).getValue(TroughBlock.DIET);
-            if (diet == 0 || d.stage() > 1 && diet - 1 != d.diet()) continue;
+            if (diet == 0 || DietPick.wants(d) >= 0 && diet - 1 != DietPick.wants(d)) continue;
             java.util.List<BlockPos> line = TroughBlock.line(level, p);
             seen.addAll(line);
             for (BlockPos q : line)

@@ -94,6 +94,7 @@ public final class GrantEdits {
 
     /** the hatchery's permission mode to a viewer of its screen whose game takes it */
     public static void modes(ServerPlayer p, HatcheryBlockEntity be, java.util.List<dev.frosthaven.ranchercompanion.net.HatcheryView.Row> shown) {
+        dev.frosthaven.ranchercompanion.net.PupDiets.send(p, be.getBlockPos(), shown);  /* the roster's pup diet marks go with every view */
         if (!Ranch.takes(p, dev.frosthaven.ranchercompanion.net.HatcheryModes.TYPE)) return;
         GlobalPos at = Roster.at(p.level(), be.getBlockPos());
         int mode = AccessModes.mode(p.server, at);

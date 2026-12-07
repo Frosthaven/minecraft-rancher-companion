@@ -102,6 +102,14 @@ neoForge {
             if (project.hasProperty('rancher_nocaptions')) jvmArgument '-Drancher_companion.selftest.nocaptions=true'
             jvmArgument "-Drancher_companion.selftest.hold=${project.findProperty('rancher_hold') ?: '40'}"
         }
+        // a pup's diet pick (client/SelfTestDiet); -Prancher_hold=<ticks> for a watched run
+        selfTestDiet {
+            client()
+            programArguments.addAll '--quickPlaySingleplayer', 'selftest'
+            jvmArgument '-Drancher_companion.selftest=true'
+            jvmArgument '-Drancher_companion.selftest.diet=true'
+            jvmArgument "-Drancher_companion.selftest.hold=${project.findProperty('rancher_hold') ?: '40'}"
+        }
         // MineColonies jobs in the real game (client/SelfTestColonies; MineColonies and its libraries in run/mods)
         selfTestColonies {
             client()

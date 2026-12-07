@@ -332,6 +332,7 @@ public class DrekkiEntity extends PathfinderMob implements net.minecraft.world.e
         v.put("progress", pr);
         if (l.offer != null) v.putString("offer", l.offer);
         if (l.horizons) v.putBoolean("horizons", true);
+        if (l.dietPick != 0) v.putInt("dietPick", l.dietPick);  /* a pup's diet pick for its screen (life/DietPick); an older game ignores it */
         /* the trait index changes with the traits or the ghost state, not with a cooldown */
         if (!t.equals(entityData.get(TRAITS).getList("traits", net.minecraft.nbt.Tag.TAG_STRING)) || l.ghost != entityData.get(GHOST))
             dev.frosthaven.ranchercompanion.trait.Traits.changed();

@@ -28,6 +28,8 @@ public final class DrekkiNet {
     public static java.util.function.Consumer<GrantSync> onGrants = g -> {};
     /** client: a hatchery's permission mode and the viewer's groups there (set by the client) */
     public static java.util.function.Consumer<HatcheryModes> onModes = m -> {};
+    /** client: each roster pup's diet pick (set by the client) */
+    public static java.util.function.Consumer<PupDiets> onPupDiets = m -> {};
 
     public static void register(RegisterPayloadHandlersEvent e) {
         var r = e.registrar("2");  /* 2: the hatchery action carries a second drekki (pairing), its view the rest and pairing state */
@@ -52,6 +54,8 @@ public final class DrekkiNet {
         opt.playToClient(HatcheryModes.TYPE, HatcheryModes.CODEC, (m, ctx) -> ctx.enqueueWork(() -> onModes.accept(m)));
         opt.playToServer(GrantEdit.TYPE, GrantEdit.CODEC, (a, ctx) -> ctx.enqueueWork(() -> { if (ctx.player() instanceof ServerPlayer p) onGrantEdit(p, a); }));
         /* Lend and Take ownership from a drekki's screen (Owner decides how far access goes): optional, as the grants */
+        /* a pup's diet pick on the roster (Pup diet pick): optional; the pick itself is a drekki screen button */
+        opt.playToClient(PupDiets.TYPE, PupDiets.CODEC, (m, ctx) -> ctx.enqueueWork(() -> onPupDiets.accept(m)));
         opt.playToServer(LendAct.TYPE, LendAct.CODEC, (a, ctx) -> ctx.enqueueWork(() -> { if (ctx.player() instanceof ServerPlayer p) onLend(p, a); }));
         /* a decorative tombstone's message, typed in its screen */
         r.playToServer(TombMessage.TYPE, TombMessage.CODEC, (m, ctx) -> ctx.enqueueWork(() -> {

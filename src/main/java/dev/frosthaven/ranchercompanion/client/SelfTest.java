@@ -63,6 +63,8 @@ public final class SelfTest {
     private static final boolean NEW = Boolean.getBoolean("rancher_companion.selftest.new");
     /** with -Drancher_companion.selftest.perms=true: hatchery permissions and trough links (SelfTestPerms) */
     private static final boolean PERMS = Boolean.getBoolean("rancher_companion.selftest.perms");
+    /** with -Drancher_companion.selftest.diet=true: a pup's diet pick (SelfTestDiet) */
+    private static final boolean DIET = Boolean.getBoolean("rancher_companion.selftest.diet");
     /* MineColonies jobs (client/SelfTestColonies; MineColonies and its libraries in run/mods) */
     private static final boolean COLONIES = Boolean.getBoolean("rancher_companion.selftest.colonies");
     /* the Drekki Stable (client/SelfTestStable; MineColonies and its libraries in run/mods) */
@@ -262,6 +264,7 @@ public final class SelfTest {
         if (TOUR) { SelfTestTour.steps(o, hatch); return; }
         if (SITES) { SelfTestSites.steps(o, hatch); return; }
         if (PERMS) { SelfTestPerms.steps(o, hatch); return; }
+        if (DIET) { SelfTestDiet.steps(hatch); return; }
         if (COLONIES) { SelfTestColonies.steps(o, hatch); return; }
         if (STABLE) { SelfTestStable.steps(o, hatch); return; }
         if (STABLE_LIVE) { SelfTestStableLive.steps(o); return; }

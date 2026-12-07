@@ -159,9 +159,10 @@ public final class Vitals {
     private static void growUp(DrekkiEntity d, int stage) {
         Life l = d.life;
         int diet = d.diet();
-        if (d.stage() == 1) {  /* the diet locks at stage 2: what it ate most, or any diet when it never ate */
-            Integer pick = Life.pick(l.meals, n -> d.getRandom().nextInt(n));
+        if (d.stage() == 1) {  /* the diet locks at stage 2: its pick (Pup diet pick), else what it ate most, or any diet when it never ate */
+            Integer pick = l.dietPick != DietPick.RANDOM ? Integer.valueOf(l.dietPick - 1) : Life.pick(l.meals, n -> d.getRandom().nextInt(n));
             diet = pick != null ? pick : d.getRandom().nextInt(4);
+            l.dietPick = DietPick.RANDOM;  /* fixed now: the pick has done its work */
             if (d.astral() == Astral.DORMANT) lockAstral(d);
             l.stance = Life.Stance.PASSIVE;  /* a new Fledgling does not fight until its owner says so (Shane, 2026-11-23) */
         }
@@ -196,10 +197,11 @@ public final class Vitals {
 
     // ---- hunger and meals ----
 
-    /** a food this drekki eats: any diet's while its diet is open (stage 1), else its own */
+    /** a food this drekki eats: any diet's while its diet is open (a Random pup), else its own or its pick's */
     public static boolean eats(DrekkiEntity d, ItemStack s) {
         Diet diet = FoodDiets.of(s);
-        return diet != null && (d.stage() == 1 || diet.ordinal() == d.diet());
+        int want = DietPick.wants(d);
+        return diet != null && (want < 0 || diet.ordinal() == want);
     }
 
     /** one meal: the food's own nutrition and saturation (a food without them, as wheat or seeds: one shank and a

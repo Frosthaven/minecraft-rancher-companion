@@ -73,8 +73,10 @@ The blocks the game needs, in the style (design page, Blocks tab, Functional):
   Into an empty trough a simulated insert of any listed food succeeds without setting the diet; the first real insert
   sets it, so a second diet arriving in the same tick is refused. Food can be extracted from below like a chest, and
   the diet clears when the last item leaves. A line shares one handler, reachable through any of its troughs.
-- Hatchlings: a stage 1 drekki has no diet yet; what it eats most decides it. A trough holding one diet steers it
-  there. To leave its diet open, use troughs of several diets or feed it by hand.
+- Hatchlings: a stage 1 drekki has no diet yet. On Random (the default) what it eats most decides it; a trough holding
+  one diet steers it there. To leave its diet open, use troughs of several diets or feed it by hand. Its owner (or a
+  player with Breed) can instead pick its diet on its screen: it then eats only that diet and grows into it (see "Pup
+  diet pick").
 - Herbivore food lies on a bed of fresh greens in the trough, so a herbivore trough reads green from any side.
 - Placing (proposal 2026-11-16): the open side faces the player, like a furnace's front; sneak-place flips it to face
   away. The facing decides joining. Open: whether a trough placed against the end of a line copies the line's facing.
@@ -263,7 +265,7 @@ Revised 2026-11-16, laid out like a Sophisticated Backpacks screen: the drekki p
 and barding at stage 3; the model; details or traits, with Drekki and Traits tabs), then its pack, then the player's
 inventory and hotbar, so items move between them by click and shift-click. Equipment slots take only their own item.
 Equipment slots have no text label: an empty slot shows its item's icon, dimmed (the hat slot a straw hat). The astral
-line reads "Astral: <name>".
+line reads "Astral: <name>". A pup's diet line is its diet pick instead (Pup diet pick): "Diet:" and five cells.
 
 Health and food: at the top of the Details tab, as vanilla's HUD draws a player's: a row of hearts (full, half, empty; ten to a
 row, so a stage 3 drekki's extra hearts wrap) and a row of ten drumstick shanks for the hunger meter. Max health:
@@ -712,7 +714,7 @@ Rules behind the lists:
 - Harmful foods (rotten flesh, spider eye, pufferfish, poisonous potato) count for their diet and do not hurt it
   (proposal).
 - Eating meat makes the drekki a Carnivore. Eating plants makes it a Herbivore. The diet inside the family is
-  whichever of its two foods it ate most during stage 1.
+  whichever of its two foods it ate most during stage 1. A diet picked on its screen overrides this (Pup diet pick).
 - Locks in the moment stage 2 starts.
 - "Magical" means the vanilla magic damage types: potions, evoker fangs, dragon breath, guardian beams, wither,
   sonic boom. The exact tag list is TBD at build time.
@@ -1335,7 +1337,8 @@ effect (see Mood), so other systems can soften or sharpen it later.
 - The screen shows the line's slots, up to five in a row, a longer line in two rows; the diet is beside the title.
 - A trough saved before 0.4.9 held up to four stacks. On its first tick it keeps one; the rest go into the line's
   slots, and what does not fit drops on the trough. Nothing is lost.
-- A drekki with a set diet uses only troughs of that diet, in a line or alone; a pup (open diet) uses any.
+- A drekki with a set diet uses only troughs of that diet, in a line or alone; a pup on Random uses any; a pup with a
+  diet pick only troughs of its pick (Pup diet pick).
 
 ### Feeding at troughs (proposal 2026-11-16)
 
@@ -1356,8 +1359,9 @@ effect (see Mood), so other systems can soften or sharpen it later.
   trough of its owner. Other players open and fill a trough only with Care at its linked hatchery (No hatchery's grant
   for an unlinked trough).
 - Choice (decided 2026-11-18): it picks a random trough among those it can use, not the nearest; separating diets is
-  the player's job (the trough Ponder shows how). Before the diet locks (stage 1) any trough with food counts; each
-  meal counts toward its diet. After the lock, only troughs holding its own diet count.
+  the player's job (the trough Ponder shows how). Before the diet locks (stage 1) a pup on Random counts any trough with
+  food; each meal counts toward its diet. A pup with a diet pick counts only troughs of its pick. After the lock, only
+  troughs holding its own diet count.
 - A meal is one item. Then it releases the spot, strolls a few blocks off and waits a short pause before it can claim
   again, so a waiting drekki gets the spot.
 - A path that fails for a few seconds marks that trough unreachable for about a minute; it tries the next. With no
@@ -2426,8 +2430,8 @@ Where the decision above was silent, the build chose the simplest rule:
   floor pocket.
 - **Four troughs, not one:** a trough line holds one diet, so a stable whose drekki eat different diets needs one per
   diet: four single troughs at fixed spots, a beam between each pair (no line), each its own filter. A trough serves
-  the diet its line holds; an empty one takes a diet the stable needs that no trough serves; a stable of pups alone
-  asks for Seed food until one holds another.
+  the diet its line holds; an empty one takes a diet the stable needs that no trough serves. A pup on Random makes every
+  diet needed (Pup diet pick, 2026-12-07; this replaced "a stable of pups alone asks for Seed food").
 - **Ownership at a stable:** the hatchery and troughs belong to the colony's owner (kept in step each colony tick). The
   hatchery is shared: each player sees their own drekki on its screen and checks them in with Manage by rank; a drekki
   hatched there is the hatcher's; a pairing is one owner's two drekki; a cancelled breeding's tonic goes to the pair's
@@ -2767,3 +2771,47 @@ guard at its post, dozing, eating, fighting; a Mature courier with no way up han
 the low loft and delivers; Recall through the packet's codec and handler: a neutral stranger refused, the owner who
 manages huts and a second owner without the rank allowed). Not covered by GameTests: a rider, the real window's button
 and hover, the climb and the doors as players see them.
+
+### Pup diet pick (Shane, 2026-12-07)
+
+Asked: "diet selection should probably be a universal feature and not just for colony stable building ... it should
+default to random", and for the stable: "If random we shouldn't just grab seeds." As built:
+
+- **Who and when:** any pup (stage 1), at a hatchery, a Drekki Stable or out with its owner; no MineColonies needed. Its
+  owner, or a player with **Breed** on it (`ranch/Access`, every permission mode), picks it. A loan gives Care and Handle
+  only, so a borrower may not (a borrower who also holds a Breed grant from the owner may: the grant is the owner's
+  choice). The pick can change, or go back to Random, any number of times until the pup grows; then the control is
+  gone and the diet line reads "Diet: <name>" as before. A ghost pup has no control (its screen is read-only).
+- **Random** (the default; every older save, and any value out of range): today's rules. Any trough with food, any food
+  by hand, and what it eats most decides its diet when it grows (a tie at random, no meals at all a random diet).
+- **A pick** (Raw, Cooked, Seed or Root; `look/Diet`): the pup eats only that diet's food. By hand other food is refused
+  with the action bar's "Eats <diet> food only", as a grown drekki's refusal; at troughs it uses only troughs of that diet,
+  as a grown drekki of that diet does (home, out with its owner, and an employed one's meal from its base). When it
+  grows, its diet is the pick, whatever it ate before the pick (its meal counts are ignored), and the pick is cleared.
+- **Trough choice is unchanged:** a hungry drekki lists every free eating spot of every trough it may use and takes one
+  at random, all spots alike. A pup uses only the front spot, so each trough segment is one spot: on Random, the chance
+  that a meal is a diet's is that diet's share of the free usable trough segments (two Raw troughs and one Seed trough:
+  2 in 3 Raw). No diet is favoured by the mod; the layout of troughs and the food in them decide.
+- **The screen** (`client/screen/DrekkiScreen`, `DietIcons`): on a pup's Details tab, in the diet line's place,
+  "Diet:" then five 11 px cells: a die (Random, drawn in the mod's pixel style) and the four trough plaque foods
+  (porkchop, cooked chicken, wheat seeds, carrot). The current choice has the green rim the stance buttons use; hover
+  rims a cell in thread color and shows its name and one line of what it eats ("Eats only raw meat and fish. Raw is its
+  diet when it grows"). A viewer who may not pick sees the cells dimmed and the reason in red on hover ("Picking its
+  diet needs Breed", or for a borrower "Lent: only its owner picks its diet"). The client greys by the groups the server
+  sent when the screen opened (`DrekkiMenu.viewerGroups`); the server decides.
+- **The roster:** a pup's row shows its pick's icon (the die for Random) among the row's icons, its name and food on hover.
+- **Network:** the pick is a `DrekkiMenu` button (vanilla's container button packet, ids 20 to 24): no new packet, and a
+  server without the feature ignores the ids. The pup's screen reads the pick from the drekki's synced trait view (an
+  extra key in an existing synced tag, which an older game ignores). The roster's marks come in a new optional packet
+  (`net/PupDiets`), sent with every hatchery view; a game without it shows no marks.
+- **Saved:** `dietPick` in the drekki's Life (absent = Random); no migration.
+- **Drekki Stable** (`StableFood.needed`): a grown drekki counts for its diet, a pup with a pick for its pick, and a pup
+  on Random makes every diet needed, so the rancher keeps all four troughs stocked, one diet each, by the usual trough
+  filter rule (the trough's own foods first, then any food of that diet the colony has; the request stays open for the
+  player only when the colony has none of that diet). A diet the colony lacks leaves its trough empty with its one open
+  request; the other troughs fill as ever. The old rule "a stable of pups alone asks for Seed food" is gone.
+- Tests: `test/PupDietTests` (the screen opened by the real click, the pick through the server's button packet handler,
+  hand feeding by the real interaction, the trough filter; who may pick; an old save), `test/PupDietStableTests` (colony
+  run: needed diets; the real rancher with no cooked food in the colony fills the other three troughs). In game:
+  `./gradlew runSelfTestDiet` (`client/SelfTestDiet`).
+

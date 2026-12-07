@@ -23,6 +23,8 @@ public final class Life {
     public final long[] astral = new long[7];
     /** meals by Diet index while the diet is open */
     public final int[] meals = new int[4];
+    /** a pup's diet pick (spec, Pup diet pick): 0 Random (what it eats most decides), else Diet index + 1 (life/DietPick) */
+    public int dietPick;
     /** stage 2 travel ticks by biome category id, for the later lock-in */
     public final Map<String, Long> biome = new HashMap<>();
     public double food = FOOD_MAX, mood = MOOD_START;

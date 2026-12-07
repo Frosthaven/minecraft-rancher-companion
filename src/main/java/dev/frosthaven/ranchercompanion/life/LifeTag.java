@@ -14,6 +14,7 @@ public final class LifeTag {
         t.putLong("travel", l.travel);
         t.putLongArray("astral", l.astral);
         t.putIntArray("meals", l.meals);
+        if (l.dietPick != 0) t.putInt("dietPick", l.dietPick);  /* absent: Random (a save from before the pick) */
         CompoundTag b = new CompoundTag();
         l.biome.forEach(b::putLong);
         t.put("biome", b);
@@ -47,6 +48,7 @@ public final class LifeTag {
         System.arraycopy(a, 0, l.astral, 0, Math.min(a.length, l.astral.length));
         int[] m = t.getIntArray("meals");
         System.arraycopy(m, 0, l.meals, 0, Math.min(m.length, l.meals.length));
+        l.dietPick = DietPick.valid(t.getInt("dietPick"));
         l.biome.clear();
         CompoundTag b = t.getCompound("biome");
         for (String k : b.getAllKeys()) l.biome.put(k, b.getLong(k));

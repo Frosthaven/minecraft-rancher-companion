@@ -127,6 +127,14 @@ public final class DrekkiMenu extends AbstractContainerMenu {
         return !Access.may(p, drekki, Access.Group.HANDLE);
     }
 
+    /** this viewer may pick the pup's diet (life/DietPick): its owner, or Breed; a client asks the server's answer from the opening */
+    public boolean mayPickDiet(Player p) {
+        if (p == null || drekki == null || !dev.frosthaven.ranchercompanion.life.DietPick.open(drekki)) return false;
+        if (Access.owner(p, drekki.owner())) return true;
+        if (p.level().isClientSide && viewerGroups >= 0) return (viewerGroups & Access.Group.BREED.bit) != 0;
+        return dev.frosthaven.ranchercompanion.life.DietPick.may(p, drekki);
+    }
+
     /** colony-issued gear (a Drekki Stable's): never picked up from the slot; a shift-click sends it back to its hut */
     public static boolean issued(ItemStack s) { return !s.isEmpty() && s.has(dev.frosthaven.ranchercompanion.item.DrekkiData.COLONY_ISSUED.get()); }
 
@@ -169,6 +177,7 @@ public final class DrekkiMenu extends AbstractContainerMenu {
     @Override
     public boolean clickMenuButton(Player player, int id) {
         if (drekki == null) return false;
+        if (dev.frosthaven.ranchercompanion.life.DietPick.button(player, drekki, id)) return true;  /* a pup's diet pick: the server checks who and when */
         if (id == LEARN || id == PASS) return Access.owner(player, drekki.owner()) && dev.frosthaven.ranchercompanion.trait.Traits.answer(drekki, id == LEARN);  /* the offer is its owner's */
         if (id == BAG) {
             if (!(player instanceof net.minecraft.server.level.ServerPlayer sp) || drekki.bagStorage() == null || !Access.owner(sp, drekki.owner())) return false;  /* the bag's contents: owner only */

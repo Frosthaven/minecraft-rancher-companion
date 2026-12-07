@@ -117,8 +117,7 @@ public final class DrekkiScreen extends AbstractContainerScreen<DrekkiMenu> {
             var sl = menu.slots.get(i);
             g.fill(sl.x, sl.y, sl.x + 16, sl.y + 16, 0x99170e1b);
             spot("gear_slot" + i, sl.x, sl.y, 16, 16);
-            if (Art.in(rx, ry, sl.x, sl.y, 16, 16)) tip = java.util.List.of(Component.translatable("screen.rancher_companion.drekki.gear_locked"),
-                Component.translatable(menu.drekki.lent() ? "screen.rancher_companion.drekki.gear_locked.lent" : "screen.rancher_companion.drekki.gear_locked.owner").withStyle(net.minecraft.ChatFormatting.GRAY));
+            if (Art.in(rx, ry, sl.x, sl.y, 16, 16)) tip = DrekkiTips.gearLocked(menu.drekki.lent());
         }
     }
 
@@ -127,6 +126,7 @@ public final class DrekkiScreen extends AbstractContainerScreen<DrekkiMenu> {
         DrekkiEntity d = menu.drekki;
         tip = null;
         spots.clear();
+        pickX = -1;
         if (menu.gear) spot("accessory", DrekkiMenu.HAT_X, DrekkiMenu.ACCESSORY_Y, 16, 16);  /* the self test right-clicks the bag here */
         int rx = mx - leftPos, ry = my - topPos;
         g.drawString(font, title, 8, 6, Art.THREAD, false);
@@ -185,11 +185,12 @@ public final class DrekkiScreen extends AbstractContainerScreen<DrekkiMenu> {
         int ty = y + 12;
         Component diet = d.stage() == 1 ? Component.translatable("screen.rancher_companion.drekki.diet_open")
             : Component.translatable("screen.rancher_companion.drekki.diet", Diet.of(d.diet()).label);
+        boolean pick = dev.frosthaven.ranchercompanion.life.DietPick.open(d);  /* a pup: its diet pick in the diet line's place (spec, Pup diet pick) */
         ty = text(g, Component.literal(d.lineage().name()), ty, Art.THREAD) + 2;
         /* the astral name in its eye color (Dormant's brown is too dark on the panel: dim instead), its tooltip on hover,
            the same lines as the chat message when it settles */
         ty = astral(g, d, x, ty, rx, ry) + 2;
-        ty = text(g, diet, ty, Art.THREAD) + 2;
+        ty = pick ? dietPick(g, d, x, ty, rx, ry) : text(g, diet, ty, Art.THREAD) + 2;
         if (d.ghost()) return;  /* a ghost has no mood (Shane, 2026-11-26): no line, no buffs; it shows again after rebirth */
         Life.Band band = d.band();
         Component bandName = Component.translatable("mood.rancher_companion." + band.name().toLowerCase());
@@ -197,7 +198,7 @@ public final class DrekkiScreen extends AbstractContainerScreen<DrekkiMenu> {
         g.drawString(font, mood, x, ty, Art.THREAD, false);
         int bx = x + font.width(mood);
         g.drawString(font, bandName, bx, ty, BAND_COLOR[band.ordinal()], false);
-        if (Art.in(rx, ry, x, ty - 1, font.width(mood) + font.width(bandName), 10)) tip = moodTip(d, band);
+        if (Art.in(rx, ry, x, ty - 1, font.width(mood) + font.width(bandName), 10)) tip = DrekkiTips.mood(d, band, BAND_COLOR[band.ordinal()]);
         spot("mood", x, ty - 1, font.width(mood) + font.width(bandName), 10);
         /* who it is out with when that is not its owner ("Lent to Sam", "Lent by Alex", "With Sam"), the line below the mood */
         Component deal = DrekkiDeals.label(d);
@@ -253,19 +254,21 @@ public final class DrekkiScreen extends AbstractContainerScreen<DrekkiMenu> {
         return ty + 10;
     }
 
-    /** the band's name, effects and reasons (spec, Mood: the hover tooltip) */
-    private List<Component> moodTip(DrekkiEntity d, Life.Band band) {
-        List<Component> t = new ArrayList<>();
-        t.add(Component.translatable("mood.rancher_companion." + band.name().toLowerCase()).withStyle(s -> s.withColor(BAND_COLOR[band.ordinal()])));
-        t.add(Component.translatable("mood.rancher_companion." + band.name().toLowerCase() + ".desc").withStyle(ChatFormatting.GRAY));
-        if (d.food() <= 0) t.add(Component.translatable("screen.rancher_companion.drekki.reason.hungry").withStyle(ChatFormatting.RED));
-        var owner = d.leader();
-        if (owner != null && owner.distanceToSqr(d) > 30 * 30) t.add(Component.translatable("screen.rancher_companion.drekki.reason.far").withStyle(ChatFormatting.RED));
-        if (d.petLeft() > 0) t.add(Component.translatable("screen.rancher_companion.drekki.reason.pet").withStyle(ChatFormatting.GREEN));
-        if (d.homeLift()) t.add(Component.translatable("screen.rancher_companion.drekki.reason.home").withStyle(ChatFormatting.GREEN));
-        if (d.soulflameLeft() > 0) t.add(Component.translatable("screen.rancher_companion.drekki.reason.soulflame").withStyle(ChatFormatting.RED));
-        if (d.kin() > 0) t.add(Component.translatable("screen.rancher_companion.drekki.reason.kin", Math.round(Life.kinBonus(d.kin()))).withStyle(ChatFormatting.GREEN));
-        return t;
+    /** where the diet pick's cells start this frame (screen-relative; -1 when not drawn) */
+    private int pickX = -1, pickY;
+
+    /** "Diet:" and the pick's cells (Random and the four diets), the current one rimmed; dimmed with the reason on hover
+     *  for a viewer without Breed. Returns the next line's y */
+    private int dietPick(GuiGraphics g, DrekkiEntity d, int x, int ty, int rx, int ry) {
+        Component label = Component.translatable("screen.rancher_companion.drekki.diet", "");
+        g.drawString(font, label, x, ty, Art.THREAD, false);
+        var me = net.minecraft.client.Minecraft.getInstance().player; boolean live = menu.mayPickDiet(me);
+        pickX = x + font.width(label); pickY = ty - 2;
+        int over = DietIcons.selector(g, pickX, pickY, dev.frosthaven.ranchercompanion.life.DietPick.of(d), live, rx, ry);
+        for (int p = 0; p <= Diet.values().length; p++) spot("diet_pick" + p, pickX + p * DietIcons.STEP, pickY, DietIcons.CELL, DietIcons.CELL);
+        if (over >= 0) tip = DietIcons.tip(over, live ? null : Component.translatable(d.lent() && me != null && me.getUUID().equals(d.keeper())
+            ? "screen.rancher_companion.drekki.diet_pick.lent" : "screen.rancher_companion.drekki.diet_pick.locked"));
+        return ty + 12;
     }
 
     /** the offer's yes and no buttons: 9 x 9, at the right of its row */
@@ -333,22 +336,12 @@ public final class DrekkiScreen extends AbstractContainerScreen<DrekkiMenu> {
         answer(g, NO_X, y - 1, false, rx, ry);
     }
 
-    /** a 9 x 9 button: a check on green (learn) or a cross on red (pass), lighter on hover */
+    /** the offer's yes or no button (DrekkiTips.answer), its label on hover */
     private void answer(GuiGraphics g, int x, int y, boolean yes, int rx, int ry) {
         boolean hover = Art.in(rx, ry, x, y, ANSWER, ANSWER);
         spot(yes ? "offer_yes" : "offer_no", x, y, ANSWER, ANSWER);
-        int edge = yes ? 0xFF2F5A30 : 0xFF6A2630, face = yes ? (hover ? 0xFF5FA85C : 0xFF467F44) : (hover ? 0xFFC0505A : 0xFF8E3A44), mark = 0xFFF4F0E0;
-        g.fill(x, y, x + ANSWER, y + ANSWER, edge);
-        g.fill(x + 1, y + 1, x + ANSWER - 1, y + ANSWER - 1, face);
-        if (yes) {  /* a check: down-right two, then up-right four */
-            for (int i = 0; i < 2; i++) g.fill(x + 2 + i, y + 4 + i, x + 3 + i, y + 5 + i, mark);
-            for (int i = 0; i < 4; i++) g.fill(x + 4 + i, y + 5 - i, x + 5 + i, y + 6 - i, mark);
-        } else for (int i = 0; i < 5; i++) {  /* a cross */
-            g.fill(x + 2 + i, y + 2 + i, x + 3 + i, y + 3 + i, mark);
-            g.fill(x + 6 - i, y + 2 + i, x + 7 - i, y + 3 + i, mark);
-        }
-        if (hover) tip = List.of(Component.translatable("screen.rancher_companion.drekki.offer_" + (yes ? "yes" : "no")).withStyle(yes ? ChatFormatting.GREEN : ChatFormatting.RED),
-            Component.translatable("screen.rancher_companion.drekki.offer_" + (yes ? "yes" : "no") + ".desc").withStyle(ChatFormatting.GRAY));
+        DrekkiTips.answer(g, x, y, ANSWER, yes, hover);
+        if (hover) tip = DrekkiTips.answerTip(yes);
     }
 
     /** the three stance buttons at the foot of the info well, whichever tab is open (spec, Combat; design page, UI tab) */
@@ -413,19 +406,7 @@ public final class DrekkiScreen extends AbstractContainerScreen<DrekkiMenu> {
         spot(away ? "recall" : mentor ? "stop_mentoring" : "check_out", x, y, STANCE, STANCE);
         g.blit(SPR, x, y, SX + (over ? 2 : 0) * STANCE, STANCE_Y, STANCE, STANCE);
         g.blit(SPR, x + 3, y + 3, SX + (away || mentor ? 5 : 4) * 8, ICON_Y, 8, 8);
-        if (!over) return;
-        if (mentor) tip = List.of(Component.translatable("move.rancher_companion.stop_mentoring").withStyle(ChatFormatting.WHITE),
-            Component.translatable("move.rancher_companion.stop_mentoring.desc").withStyle(ChatFormatting.GRAY));
-        else if (!away) tip = List.of(Component.translatable("move.rancher_companion.check_out").withStyle(ChatFormatting.WHITE),
-            Component.translatable("move.rancher_companion.check_out.desc").withStyle(ChatFormatting.GRAY));
-        /* at a job: Employed, its job in cyan, then what the button does (Shane, 2026-11-28) */
-        else if (d.job() > 0) tip = List.of(Component.translatable("screen.rancher_companion.where.employed").withStyle(ChatFormatting.WHITE),
-            dev.frosthaven.ranchercompanion.ranch.Seats.title(d.job()).copy().withStyle(ChatFormatting.AQUA),
-            Component.translatable("move.rancher_companion.recall.desc").withStyle(ChatFormatting.GRAY));
-        else if (d.lent() && !owns(d)) tip = List.of(Component.translatable("screen.rancher_companion.drekki.send_back").withStyle(ChatFormatting.WHITE),
-            Component.translatable("screen.rancher_companion.drekki.send_back.desc").withStyle(ChatFormatting.GRAY));  /* the borrower's Send back */
-        else tip = List.of(Component.translatable("move.rancher_companion.recall").withStyle(ChatFormatting.WHITE),
-            Component.translatable("move.rancher_companion.home.desc").withStyle(ChatFormatting.GRAY));
+        if (over) tip = DrekkiTips.home(d, away, mentor, owns(d));
     }
 
     /** a line wrapped inside the info well, as vanilla wraps text: 10 px a row; returns the next y */
@@ -467,6 +448,12 @@ public final class DrekkiScreen extends AbstractContainerScreen<DrekkiMenu> {
             click();
             return true;
         }
+        if (button == 0 && d != null && !traitsTab && pickX >= 0 && dev.frosthaven.ranchercompanion.life.DietPick.open(d) && menu.mayPickDiet(minecraft.player))
+            for (int p = 0; p <= Diet.values().length; p++)
+                if (Art.in(rx, ry, pickX + p * DietIcons.STEP, pickY, DietIcons.CELL, DietIcons.CELL)) {
+                    if (minecraft.gameMode != null) minecraft.gameMode.handleInventoryButtonClick(menu.containerId, dev.frosthaven.ranchercompanion.life.DietPick.BUTTON + p);
+                    click(); return true;
+                }
         int offerY = d == null || !traitsTab || !owns(d) ? -1 : offerRow(d);
         if (button == 0 && offerY >= 0) for (int b = 0; b < 2; b++)
             if (Art.in(rx, ry, b == 0 ? YES_X : NO_X, offerY - 1, ANSWER, ANSWER)) {

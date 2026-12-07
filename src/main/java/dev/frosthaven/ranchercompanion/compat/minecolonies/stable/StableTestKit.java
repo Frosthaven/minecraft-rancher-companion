@@ -118,6 +118,10 @@ public final class StableTestKit {
         return StableFood.pick(s.lastFoods.getOrDefault(trough, List.of()), StableFood.foods(d), i -> StableFood.inColony(s.getColony(), i));
     }
 
+    /** the diets the stable needs now and the diet each trough serves (Pup diet pick) */
+    public static java.util.Set<dev.frosthaven.ranchercompanion.look.Diet> needed(Object b) { StableBuilding s = (StableBuilding) b; return StableFood.needed((ServerLevel) s.getColony().getWorld(), s); }
+    public static java.util.Map<BlockPos, dev.frosthaven.ranchercompanion.look.Diet> serving(Object b) { StableBuilding s = (StableBuilding) b; return StableFood.serving((ServerLevel) s.getColony().getWorld(), s); }
+
     /** the filter the building keeps for a trough, and whether the colony has each of its foods */
     public static String filterInfo(Object b, BlockPos trough) {
         StableBuilding s = (StableBuilding) b;
