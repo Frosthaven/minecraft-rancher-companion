@@ -19,7 +19,8 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
 /**
  * The Drekki Stable's Phase 3 review fixes that need MineColonies (namespace rancher_colonies, run with -PcolonyTests):
- * another player's hatchery on the stable's spot is never the stable's (finding 1).
+ * another player's hatchery on the stable's spot is never the stable's (finding 1); MineColonies' recipe improvement
+ * never makes colony barding or bags cheaper (finding 3).
  */
 @GameTestHolder("rancher_colonies")
 @PrefixGameTestTemplate(false)
@@ -50,5 +51,17 @@ public final class StableReviewTests {
             SiteTests.cleanUp(t, x);
             t.succeed();
         } finally { ColonyTestKit.delete((com.minecolonies.api.colony.IColony) c); }
+    }
+
+    @GameTest(template = "floor", timeoutTicks = 20, batch = "stable_reduce")
+    public static void colonyCraftersNeverMakeGearCheaper(GameTestHelper t) {
+        if (ColonyJobTests.skip(t)) return;
+        var tag = net.minecraft.tags.ItemTags.create(net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("minecolonies", "reduceable_product_excluded"));
+        java.util.List<net.minecraft.world.item.Item> gear = new java.util.ArrayList<>();
+        dev.frosthaven.ranchercompanion.item.DrekkiItems.BARDING.values().forEach(b -> gear.add(b.get()));
+        dev.frosthaven.ranchercompanion.item.DrekkiItems.BAGS.forEach(b -> gear.add(b.get()));
+        for (var i : gear) t.assertTrue(new net.minecraft.world.item.ItemStack(i).is(tag), i + " is kept out of MineColonies' recipe improvement");
+        t.assertTrue(new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.GLOWSTONE).is(tag), "MineColonies' own entries stay (replace: false)");
+        t.succeed();
     }
 }
