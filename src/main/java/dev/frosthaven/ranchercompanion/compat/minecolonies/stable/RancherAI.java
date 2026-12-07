@@ -85,6 +85,7 @@ public class RancherAI extends AbstractEntityAIInteract<RancherJob, StableBuildi
      *  gear for an employed drekki, worn barding (level 3) */
     private IAIState decide() {
         if (building.hatchery() == null || building.getBuildingLevel() < 1) return chose(START_WORKING, "not built");
+        if (StableTick.at(building.hatcheryAt()) != building) return chose(START_WORKING, "the hatchery on its spot is not the stable's");
         if (nestBlocksBreeding()) return chose(Chore.EGGS, "the nest's egg");
         for (var en : StableFood.serving(level(), building).entrySet()) {
             if (StableFood.held(level(), en.getKey()) >= StableFood.LOW || blocked(en.getKey())) continue;

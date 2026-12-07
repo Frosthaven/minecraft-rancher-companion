@@ -66,6 +66,8 @@ public final class StableTestKit {
     public static GlobalPos at(Object b) { return ((StableBuilding) b).hatcheryAt(); }
     public static int level(Object b) { return ((StableBuilding) b).getBuildingLevel(); }
     public static void tick(Object b) { StableTick.colonyTick((StableBuilding) b); }
+    /** the stable is known by its hatchery (its border, raid hold and rancher apply there) */
+    public static boolean registered(Object b) { return StableTick.at(at(b)) == b; }
 
     /** the Settings tab's color (0 undyed, 1..16 the dyes) */
     public static void color(Object b, int index) {

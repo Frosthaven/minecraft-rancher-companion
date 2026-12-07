@@ -31,6 +31,29 @@ final class StableSite {
         return perms.getOwner();
     }
 
+    /** a block owned by this owner is the stable's: unowned (a blueprint block not claimed yet), the colony owner's, or
+     *  the owner it was claimed for before (Phase 3 review, finding 1: never another player's) */
+    static boolean stables(StableBuilding b, UUID owner) { return owner == null || owner.equals(realOwner(b)) || owner.equals(b.claimedFor); }
+
+    /** the hatchery on the stable's spot is the stable's own (its last-seen record when not loaded; false when none) */
+    static boolean ours(StableBuilding b) { return seen(b) && !foreign(b); }
+
+    /** a hatchery stands on the spot (or is recorded there while not loaded) */
+    private static boolean seen(StableBuilding b) {
+        ServerLevel l = level(b);
+        if (l == null || b.hatchery == null) return false;
+        return l.isLoaded(b.hatchery) ? l.getBlockEntity(b.hatchery) instanceof HatcheryBlockEntity : dev.frosthaven.ranchercompanion.ranch.Hatcheries.get(l.getServer()).get(b.hatcheryAt()) != null;
+    }
+
+    /** another player's hatchery stands on the spot (or is recorded there while not loaded) */
+    static boolean foreign(StableBuilding b) {
+        ServerLevel l = level(b);
+        if (l == null || b.hatchery == null) return false;
+        if (l.isLoaded(b.hatchery)) return l.getBlockEntity(b.hatchery) instanceof HatcheryBlockEntity be && !stables(b, be.owner());
+        var site = dev.frosthaven.ranchercompanion.ranch.Hatcheries.get(l.getServer()).get(b.hatcheryAt());
+        return site != null && !stables(b, site.owner);
+    }
+
     static ServerLevel level(StableBuilding b) { return b.getColony().getWorld() instanceof ServerLevel l ? l : null; }
 
     /** after a build or an upgrade */
