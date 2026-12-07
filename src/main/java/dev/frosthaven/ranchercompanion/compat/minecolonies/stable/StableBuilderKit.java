@@ -29,7 +29,7 @@ public final class StableBuilderKit {
         IBuilding b = ColonyTestKit.hut(l, c, hut, ModBlocks.blockHutBuilder, 5);
         var data = c.getCitizenManager().createAndRegisterCivilianData();
         for (IAssignsJob m : b.getModulesByType(IAssignsJob.class)) { m.assignCitizen(data); break; }
-        c.getCitizenManager().spawnOrCreateCitizen(data, l, hut.offset(1, 0, 1));
+        c.getCitizenManager().spawnOrCreateCitizen(data, l, hut.offset(1, 1, 1));
         return b;
     }
 

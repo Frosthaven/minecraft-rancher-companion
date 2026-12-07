@@ -29,8 +29,8 @@ final class PermissionsWindow {
 
     /** the header button beside the picker: its size */
     static final int BUTTON = 12;
-    static final int W = 280, ROW = 13, ROWS = 5;
-    private static final int NAME_X = 6, SCOPE_X = 60, SCOPE_W = 72, TICK_X = 136, COL = 27, ALL_X = 248, NONE_X = 262, MODE_Y = 18, HEAD_Y = 35, LIST_Y = 47;
+    static final int W = 294, ROW = 13, ROWS = 5;
+    private static final int NAME_X = 6, SCOPE_X = 60, SCOPE_W = 72, TICK_X = 136, COL = 31, ALL_X = 262, NONE_X = 276, MODE_Y = 18, HEAD_Y = 35, LIST_Y = 47;
     private static final int ADD_W = 70, BW = 60, MODE_X = 70;
 
     private final HatcheryScreen s;
@@ -65,7 +65,7 @@ final class PermissionsWindow {
     int[] tickSpot(int i, int g) { return new int[]{tickX(g) + 4, rowY(i - scroll) + 5}; }
     int[] scopeSpot(int i) { return new int[]{x + SCOPE_X + 10, rowY(i - scroll) + 5}; }
     int[] modeSpot() { return new int[]{x + MODE_X + 10, y + MODE_Y + 5}; }
-    int[] columnSpot(int g, boolean all) { return new int[]{colX(g) + (all ? 4 : 16), footY(0) + 3}; }
+    int[] columnSpot(int g, boolean all) { return new int[]{colX(g) + COL / 2, footY(all ? 0 : 1) + 3}; }
     int[] buttonSpot(boolean add) { return add ? new int[]{addX() + 5, btnY() + 5} : new int[]{doneX() + 5, btnY() + 5}; }
 
     private static String key(Access.Group g) { return g.name().toLowerCase(java.util.Locale.ROOT); }
@@ -149,11 +149,13 @@ final class PermissionsWindow {
             int track = ROWS * ROW - 15;
             g.blit(HatcheryScreen.SPR, x + W - 7, rowY(0) + track * scroll / (rows.size() - ROWS), 144, 220, 6, 15);
         }
-        /* a column's All and None: the same small words as a row's, under each group */
+        /* a column's All and None: the same small words as a row's, under each group (All above None) */
         Art.small(g, font, Component.translatable("screen.rancher_companion.perms.every"), x + SCOPE_X + 2, footY(0) + 2, SCOPE_W, Art.DIM);
-        for (Access.Group a : Access.Group.values()) {
-            word(g, font, "all", colX(a.ordinal()) + 2, footY(0) + 2, mx, my, Component.translatable("screen.rancher_companion.perms.all_col", group(a)));
-            word(g, font, "none", colX(a.ordinal()) + 14, footY(0) + 2, mx, my, Component.translatable("screen.rancher_companion.perms.none_col", group(a)));
+        for (Access.Group a : Access.Group.values()) for (int k = 0; k < 2; k++) {
+            String key = k == 0 ? "all" : "none";
+            int ww = Art.smallWidth(font, Component.translatable("screen.rancher_companion.perms." + key));
+            word(g, font, key, colX(a.ordinal()) + (COL - ww) / 2, footY(k) + 2, mx, my,
+                Component.translatable("screen.rancher_companion.perms." + key + "_col", group(a)));
         }
     }
 
@@ -232,7 +234,7 @@ final class PermissionsWindow {
             if (Art.in(mx, my, x + NONE_X - 1, ry, W - 4 - NONE_X, ROW - 2)) { setGroups(gr, 0); return true; }
         }
         for (Access.Group a : Access.Group.values()) {
-            boolean all = Art.in(mx, my, colX(a.ordinal()) + 1, footY(0), 12, 10), none = Art.in(mx, my, colX(a.ordinal()) + 13, footY(0), 14, 10);
+            boolean all = Art.in(mx, my, colX(a.ordinal()), footY(0), COL, 10), none = Art.in(mx, my, colX(a.ordinal()), footY(1), COL, 10);
             if (!all && !none) continue;
             for (Grant gr : new ArrayList<>(rows)) setGroups(gr, all ? gr.groups | a.bit : gr.groups & ~a.bit);
             return true;

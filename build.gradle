@@ -179,6 +179,7 @@ neoForge {
             /* -PftbTests: only the FTB Chunks permission mode tests (FTB Chunks, Teams, Library and Architectury in run/mods) */
             /* -PrealBuilder: the colony run also lets a real builder citizen build the Drekki Stable to level 5 (minutes) */
             if (project.hasProperty('realBuilder')) systemProperty 'rancher_companion.test.real_builder', 'true'
+            if (project.hasProperty('sprint')) systemProperty 'rancher_companion.test.sprint', 'true'
             if (project.hasProperty('stableLevel')) systemProperty 'rancher_companion.test.stable_level', project.property('stableLevel')
             systemProperty "neoforge.enabledGameTestNamespaces", project.hasProperty('colonyTests') ? 'rancher_colonies' : project.hasProperty('ftbTests') ? 'rancher_ftb' : project.mod_id
         }

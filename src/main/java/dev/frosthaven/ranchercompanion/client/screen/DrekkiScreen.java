@@ -420,17 +420,12 @@ public final class DrekkiScreen extends AbstractContainerScreen<DrekkiMenu> {
         return y;
     }
 
-    /** a guest's try at the bag: "Only <owner> can open its bag" on the action bar */
+    /** a guest's try at the bag: "Only <owner> can open its bag" on the action bar (the owner's name from the player list) */
     private void bagRefused(DrekkiEntity d) {
-        if (minecraft != null && minecraft.player != null)
-            minecraft.player.displayClientMessage(Component.translatable("screen.rancher_companion.bag_owner_only", ownerName(d)), true);
-    }
-
-    /** the owner's name from the client's player list ("?" when they are offline) */
-    private String ownerName(DrekkiEntity d) {
         var c = minecraft == null ? null : minecraft.getConnection();
         var info = c == null || d.owner() == null ? null : c.getPlayerInfo(d.owner());
-        return info == null ? "?" : info.getProfile().getName();
+        if (minecraft != null && minecraft.player != null) minecraft.player.displayClientMessage(
+            Component.translatable("screen.rancher_companion.bag_owner_only", info == null ? "?" : info.getProfile().getName()), true);
     }
 
     /** Sophisticated's Open Backpack key over the bag it wears opens that bag (spec, Accessory: bags) */

@@ -32,7 +32,7 @@ public final class StableBuilderTests {
 
     static final BlockPos BUILDER = new BlockPos(6, 1, 26), RACKS = new BlockPos(10, 1, 29);
 
-    @GameTest(template = "field", timeoutTicks = 240000, batch = "stable_real_builder")
+    @GameTest(template = "field", timeoutTicks = 24000, batch = "stable_real_builder")
     public static void aBuilderBuildsAndUpgradesTheStable(GameTestHelper t) {
         if (ColonyJobTests.skip(t)) return;
         if (!Boolean.getBoolean("rancher_companion.test.real_builder")) { t.succeed(); return; }  /* minutes even sprinting: -PrealBuilder */
@@ -43,13 +43,16 @@ public final class StableBuilderTests {
         Object builder = StableBuilderKit.builder(l, c, t.absolutePos(BUILDER));
         StableBuilderKit.stock(l, builder, t.absolutePos(RACKS), 1);
         StableBuilderKit.requestUpgrade(stable, p, builder);
-        l.getServer().tickRateManager().requestGameToSprint(240000);
+        if (Boolean.getBoolean("rancher_companion.test.sprint")) l.getServer().tickRateManager().requestGameToSprint(200000);  /* ends before the timeout */
         int[] level = {1};
         Roster.Entry[] e = {null};
         BlockPos[] tr = {null};
         t.succeedWhen(() -> {
             int now = StableTestKit.level(stable);
-            if (now < level[0]) throw new net.minecraft.gametest.framework.GameTestAssertException("building level " + level[0] + ": " + StableBuilderKit.progress(stable, builder));
+            if (now < level[0]) {
+                if (t.getTick() % 2000 == 0) org.slf4j.LoggerFactory.getLogger("stable builder test").info("tick {}: {}", t.getTick(), StableBuilderKit.progress(stable, builder));
+                throw new net.minecraft.gametest.framework.GameTestAssertException("building level " + level[0] + ": " + StableBuilderKit.progress(stable, builder));
+            }
             BlockPos h = StableTestKit.hatchery(stable);
             if (e[0] == null) {  /* level 1 done: a drekki checked in, an egg in the nest, food in a trough */
                 e[0] = SiteTests.hatch(t, p, h);

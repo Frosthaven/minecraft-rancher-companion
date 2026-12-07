@@ -59,6 +59,7 @@ final class ScreenSpots {
         var picker = s.picker; var naming = s.naming;
         if (what.startsWith("perm_scope")) return s.permissions == null ? null : s.permissions.scopeSpot(what.charAt(10) - '0');
         if (what.equals("perm_mode")) return s.permissions == null ? null : s.permissions.modeSpot();
+        if (what.startsWith("perm_col_")) return s.permissions == null ? null : s.permissions.columnSpot(what.charAt(12) - '0', what.startsWith("perm_col_all"));
         return switch (what) {
             case "kept" -> new int[]{L + BreedTab.C_X + 20, T + BreedTab.TRAITS_Y + 14};
             case "eyes" -> new int[]{L + BreedTab.C_X + 40, T + 87 + 3};
