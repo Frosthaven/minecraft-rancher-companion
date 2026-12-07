@@ -1216,8 +1216,16 @@ Decided 2026-11-04. A player has one drekki checked out at a time; the rest are 
   out of the world. From any hatchery screen the owner moves them to a hatchery or checks one out, at any time. The checked-out drekki is not affected: it is tied to
   no hatchery while out and checks in at any. An egg inside drops as its item and keeps its incubation progress.
   A hatchery taken away without breaking (Carry On picks a block up with its contents; decided 2026-11-26) counts the
-  same: when its owner opens any hatchery screen, drekki filed at a loaded spot with no hatchery there go to "No
-  hatchery".
+  same, and at once (Shane, 2026-12-07; it waited for the owner's next hatchery screen before): every way a hatchery
+  leaves its spot (a break, a builder, /setblock or another mod replacing it, Carry On) runs the one removal
+  (`Ranch.hatcheryBroken`): the drekki at home there go to No hatchery, a drekki out with it as its base loses that base,
+  colony jobs based there end, a breeding there ends, troughs near it linked to it take their owner's nearest other
+  hatchery at once. A broken or replaced hatchery drops its egg; a carried one keeps the egg (and its name and
+  incubation) in the carried block and has it again where it is put down (a new hatchery there: its drekki are not
+  filed back, they stay at No hatchery until moved). A removal no call announces (a mod writing the chunk) is caught by
+  a net every 5 s over the loaded spots where drekki are filed or a hatchery was last seen (`ranch/HatcheryGone`); an
+  unloaded spot is checked once it loads. **For Shane to confirm:** a Create job (a seat) of a drekki whose hatchery
+  goes keeps running, with its base cleared (no home until it is filed again); colony jobs end.
   Proposal: only the owner can break a hatchery.
 - On logout, the checked-out drekki is saved with the player and appears beside them on the next login. It is never
   left in the world while its owner is offline.
@@ -2330,7 +2338,10 @@ Where the decision above was silent, the build chose the simplest rule:
 - Raids: only guard drekki fight. All other stable drekki go home to the stable when a raid starts; raiders ignore
   them.
 - Removal (deconstruct, move, colony deleted, block destroyed): the drekki go to No hatchery (as Carry On), their
-  colony jobs end, eggs and food drop as items.
+  colony jobs end, eggs and food drop as items. The stable's hatchery alone leaving its spot (carried away with Carry
+  On, broken; 2026-12-07) does the same at once for its drekki and jobs; the stable has no hatchery until one is back on
+  its spot (it claims an unowned or colony-owned one there, as after a build), and the Stable tab shows "No hatchery".
+  The stable's colony tick checks its spot as a second net.
 
 ### Part 3: extras
 
@@ -2846,3 +2857,31 @@ last pet), so many players petting add no more mood than one. Tests: `test/PetTe
 feed; a stand-in claim lets only the pet through), `test/PetColonyTests` (a neutral player at a stable),
 `FtbModeTests.aStrangerPetsOnAClaimedChunk` (FTB run: the real claim's cancel).
 
+
+### Fixes from the Haven pack test, 2026-12-07 (as built)
+
+- **E1, a guard wedged by a hut block at a gate:** MineColonies' hut blocks say they are pathfindable (for their
+  citizens), so a job walker's path search took a hut block beside a gate for open ground and cut the corner past it;
+  the guard stood wedged, the gate stayed open, and the tab showed no "No path" (the path still "reached"). Now, for a
+  colony job's walker only (`JobWalker`, `DrekkiGoals.PenNodes`): a block the search calls open that stands taller than
+  a step where the body passes is blocked; a diagonal step is kept only when both corner cells fit its hitbox, and never
+  into or out of a door or gate cell (a gate is met straight on); a walk that cannot reach is never left standing in a
+  door or gate (`ColonyWalk.offGate`); a door or gate it opened is closed once it stands beside it with no path left
+  (before, standing within 0.3 of it kept it open). A post it truly cannot reach and that is beyond a guard's 8 block
+  slack shows "No path" and is caught by the stuck net, as before (`JobNetTests`). Guards' random doze is off in the
+  GameTests (`ColonyTestKit.clearStale`): it made the walk and net tests fail about one run in four; the doze tests doze
+  on purpose. GameTests `JobWalkTests.aGuardPasses{AHutBlock,Stone}{North,South}OfTheGate`, `aGuardWithNoWayInLeavesTheGateClosed`.
+- **E2, the hut tab's candidate line:** "Bring your drekki within 5 blocks of the hut block" (cut at the window edge, a
+  sentence in a window) is now the label "No drekki near"; the distance is on its hover.
+- **E3, the hatchery picker's name:** the default "Drekki Hatchery" and a 16-character name show whole: a name too wide
+  for the button at the game's text size is drawn at the mod's small text size (`Art.nameFit`, as the permissions
+  window's small text); only a name too wide even then ends in "...", with the full name on hover. The list's rows cut
+  with "..." and show the full name on hover too.
+- **C, the trough window's link line:** a label centered on the window's own wood (the strip keeps its height between
+  the food well and the inventory; `tools/screen_textures.py` no longer draws a well there), "Linked to <name>" or "Not
+  linked"; a long name ends in "..." and stays centered, the full name on hover.
+- **B, the Drekki Stable's hut block:** a rancher's work table in the style of MineColonies' hut blocks
+  (`tools/hut_model.py`): a rancher-planks top on rancher-beam legs, a shelf with a straw bale and a feed sack, and on
+  the top a straw nest holding an egg (cubes), a grooming brush, a closed ledger and a small feed trough with an iron
+  scoop. Only this mod's textures, all opaque (solid render: the old flat egg sprite drew a black square). It turns
+  with the block's facing as before; the item uses MineColonies' hut item transforms.

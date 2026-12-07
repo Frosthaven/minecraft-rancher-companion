@@ -36,6 +36,12 @@ public final class StableTick {
         ServerLevel l = StableSite.level(b);
         boolean loaded = l != null && b.getBuildingLevel() >= 1 && l.isLoaded(at.pos());
         if (loaded) StableSite.claim(b, false);
+        /* the net: its hatchery left the spot with no removal (a mod that moves blocks; 2026-12-07, Carry On before the
+           block's own fix): its drekki go to No hatchery and the jobs based there end, as when it breaks */
+        if (loaded && !(l.getBlockState(at.pos()).getBlock() instanceof dev.frosthaven.ranchercompanion.block.HatcheryBlock) && filedAt(l, at)) {
+            StableCompat.LOG.info("[drekki stable] {}: its hatchery at {} is gone without a break: its drekki go to No hatchery", b.getColony().getName(), at.pos().toShortString());
+            Ranch.hatcheryBroken(l, at.pos());
+        }
         /* another player's hatchery on the spot is not the stable's: no border, raid hold or rancher for its drekki
            (Phase 3 review, finding 1) */
         if (!StableSite.ours(b)) { if (BY_HATCHERY.remove(at, b)) RAIDED.remove(at); return; }
@@ -45,6 +51,14 @@ public final class StableTick {
         IssuedGear.tick(b, l.getServer());
         mirror(b, l, at);
         if (StableColor.chosen(b) != b.appliedColor && l.getGameTime() >= b.colorRetry) StableColor.apply(b);
+    }
+
+    /** any drekki filed at this hatchery: at home there, or employed with it as their base */
+    static boolean filedAt(ServerLevel l, GlobalPos at) {
+        Roster r = Ranch.roster(l.getServer());
+        if (!r.at(at).isEmpty()) return true;
+        for (Roster.Entry e : r.inColonies()) if (at.equals(e.base)) return true;
+        return false;
     }
 
     /** the building's copy of the stable's state, for the hut window and as the record an upgrade cannot lose */

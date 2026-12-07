@@ -255,6 +255,7 @@ public final class Ranch {
                 Jobs.dismissFromColony(level.getServer(), e, Component.translatable("message.rancher_companion.colony.stable_gone.ended", label(e.save)));
         r.orphan(home);
         Hatcheries.get(level.getServer()).remove(home);
+        HatcheryGone.relink(level, pos, home);  /* its troughs take a new link now, not on their 5 s check */
     }
 
     /**

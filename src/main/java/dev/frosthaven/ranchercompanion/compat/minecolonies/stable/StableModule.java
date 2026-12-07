@@ -26,7 +26,7 @@ public class StableModule extends AbstractBuildingModule {
     public void serializeToView(RegistryFriendlyByteBuf buf, boolean fullSync) {
         MinecraftServer s = net.neoforged.neoforge.server.ServerLifecycleHooks.getCurrentServer();
         StableBuilding b = (StableBuilding) building;
-        buf.writeBoolean(b.hatcheryAt() != null);
+        buf.writeBoolean(b.hatcheryAt() != null && StableSite.ours(b));  /* none built yet, or none on its spot now (carried away, broken) */
         buf.writeVarInt(s == null ? 0 : StableJobs.hired(s, b).size());
         buf.writeVarInt(StableJobs.slots(b));
         var work = StableCompat.WORK == null ? null : b.getModule(StableCompat.WORK);

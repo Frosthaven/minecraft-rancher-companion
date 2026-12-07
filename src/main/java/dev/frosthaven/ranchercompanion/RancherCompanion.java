@@ -70,6 +70,7 @@ public final class RancherCompanion {
         NeoForge.EVENT_BUS.addListener(net.neoforged.neoforge.event.level.ChunkEvent.Load.class, dev.frosthaven.ranchercompanion.ranch.Follow::onChunkLoad);
         NeoForge.EVENT_BUS.addListener(net.neoforged.neoforge.event.level.ChunkEvent.Load.class, dev.frosthaven.ranchercompanion.trail.Trails::onChunkLoad);
         NeoForge.EVENT_BUS.addListener(ServerTickEvent.Post.class, e -> dev.frosthaven.ranchercompanion.trail.TrailWalks.serverTick(e.getServer()));
+        NeoForge.EVENT_BUS.addListener(ServerTickEvent.Post.class, e -> dev.frosthaven.ranchercompanion.ranch.HatcheryGone.serverTick(e.getServer()));  /* a hatchery gone without a removal */
         NeoForge.EVENT_BUS.addListener(PlayerEvent.PlayerChangeGameModeEvent.class, dev.frosthaven.ranchercompanion.ranch.Follow::onGameMode);
         NeoForge.EVENT_BUS.addListener(net.neoforged.neoforge.event.level.LevelEvent.Save.class, Ranch::onSave);
         var last = net.neoforged.bus.api.EventPriority.LOWEST;  /* after the claim mods, cancelled events too (entity/OwnClicks) */

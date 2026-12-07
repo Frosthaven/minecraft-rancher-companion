@@ -142,10 +142,7 @@ public final class WorkTests {
         /* Carry On's pick-up: the block entity goes first, so the break hook never sees a hatchery */
         t.getLevel().removeBlockEntity(h);
         t.getLevel().setBlock(h, Blocks.AIR.defaultBlockState(), 3);
-        t.assertTrue(e.where == Roster.Where.HOME, "still filed at the old spot: " + e.where);
-        BlockPos moved = LifeTests.H.offset(3, 0, 0);
-        t.setBlock(moved, DrekkiBlocks.HATCHERY.get());
-        HatcheryView.of(p, (HatcheryBlockEntity) t.getBlockEntity(moved));  /* its owner opens the moved hatchery */
+        /* at once now (2026-12-07; before, only when its owner next opened a hatchery screen) */
         t.assertTrue(e.where == Roster.Where.NONE && e.home == null && e.base == null, "to No hatchery: " + e.where + " home " + e.home + " base " + e.base);
         r.remove(e.id);
         t.succeed();
