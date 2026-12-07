@@ -58,7 +58,8 @@ final class BuilderUnstick {
                     if (!stateKnown()) return;
                     /* the whole 10 s in BUILDING_STEP with nothing asked of the colony: any other state (fetching a tool,
                        dumping at its hut, eating, sleeping, waiting) starts the count again */
-                    boolean step = BUILDING_STEP.equals(String.valueOf(cd.getJob().getWorkerAI().getState())) && hut.getOpenRequests(cd.getId()).isEmpty();
+                    boolean step = BUILDING_STEP.equals(String.valueOf(cd.getJob().getWorkerAI().getState())) && hut.getOpenRequests(cd.getId()).isEmpty()
+                        && atWork(e);  /* a sick, eating or sleeping citizen keeps its job's state but walks off: not stuck */
                     Seen s = step ? seen(SEEN.get(e.getUUID()), e.blockPosition(), progress, now) : new Seen(e.blockPosition(), progress, now);
                     SEEN.put(e.getUUID(), s);
                     if (workFrom == null || !stalled(s, now) || e.blockPosition().equals(workFrom)) continue;
@@ -71,17 +72,54 @@ final class BuilderUnstick {
                         SEEN.put(e.getUUID(), new Seen(at, progress, now));
                         continue;
                     }
-                    StableCompat.LOG.info("[drekki stable] {}'s builder stalled at {} for {} s, no block placed (stable {}, progress {}), its work spot {} ({} across, {} up): moved to {}",
+                    String ord = order(b, hut.getWorkOrder().getTargetLevel());
+                    Moves m = MOVES.get(e.getUUID());
+                    if (m == null || !m.order.equals(ord) || !m.stable.equals(b.getPosition())) { flush(c.getName(), m); MOVES.put(e.getUUID(), m = new Moves(b.getPosition(), ord)); }
+                    m.count++;
+                    /* the first move of a work order at INFO, the rest at DEBUG and counted (one line when the order ends) */
+                    (m.count == 1 ? LOG_INFO : LOG_DEBUG).log("[drekki stable] {}'s builder stalled at {} for {} s, no block placed (stable {}, progress {}), its work spot {} ({} across, {} up): moved to {}",
                         c.getName(), at.toShortString(), (now - s.since) / 20, order(b, hut.getWorkOrder().getTargetLevel()), progress == null ? "-" : progress.toShortString(),
                         workFrom.toShortString(), String.format("%.1f", Math.sqrt(dx * dx + dz * dz)), workFrom.getY() - at.getY(), to.toShortString());
                     e.teleportTo(to.getX() + 0.5, to.getY(), to.getZ() + 0.5);
                     SEEN.put(e.getUUID(), new Seen(to, progress, now));
                 }
             }
+            /* a work order of this stable that ended (the level reached, or removed): its moves counted in one line */
+            MOVES.entrySet().removeIf(en -> en.getValue().stable.equals(b.getPosition()) && !ordered(c, b, en.getValue().order) && flush(c.getName(), en.getValue()));
         } catch (ReflectiveOperationException | RuntimeException | LinkageError ex) {
             broken = true;
             StableCompat.LOG.warn("[drekki stable] builder unstick off: {}", ex.toString());
         }
+    }
+
+    /** a builder's moves during one work order */
+    static final class Moves {
+        final BlockPos stable; final String order; int count;
+        Moves(BlockPos stable, String order) { this.stable = stable; this.order = order; }
+    }
+    static final java.util.Map<java.util.UUID, Moves> MOVES = new java.util.HashMap<>();
+    private interface Line { void log(String f, Object... a); }
+    private static final Line LOG_INFO = StableCompat.LOG::info, LOG_DEBUG = StableCompat.LOG::debug;
+
+    /** the moves' count line (from the second move on); true */
+    static boolean flush(String colony, Moves m) {
+        if (m != null && m.count > 1) StableCompat.LOG.info("[drekki stable] {}'s builder was moved {} times for stable {} at {}", colony, m.count, m.order, m.stable.toShortString());
+        return true;
+    }
+
+    /** some builder of the colony still has this stable's work order with this description */
+    static boolean ordered(IColony c, StableBuilding b, String ord) {
+        for (var building : c.getServerBuildingManager().getBuildings().values())
+            if (building instanceof AbstractBuildingStructureBuilder hut && hut.hasWorkOrder() && hut.getWorkOrder() != null
+                && b.getPosition().equals(hut.getWorkOrder().getLocation()) && ord.equals(order(b, hut.getWorkOrder().getTargetLevel()))) return true;
+        return false;
+    }
+
+    /** the citizen's own AI is at its job (not sick, eating, sleeping, fleeing or idle) */
+    static boolean atWork(Entity e) {
+        if (!(e instanceof com.minecolonies.core.entity.citizen.EntityCitizen ec) || ec.getCitizenAI() == null) return true;
+        String st = String.valueOf(ec.getCitizenAI().getState());
+        return st.equals("WORK") || st.equals("WORKING");
     }
 
     /** "level 1 to 2", or "removal" for a deconstruction (target level 0) */

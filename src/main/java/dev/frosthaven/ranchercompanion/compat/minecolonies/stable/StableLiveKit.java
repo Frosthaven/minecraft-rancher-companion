@@ -60,7 +60,14 @@ public final class StableLiveKit {
 
     /** every citizen fed (the scene has no restaurant; hunger would send them off to look for one) */
     public static void feed() {
-        for (var d : ((IColony) live.colony()).getCitizenManager().getCitizens()) if (d.getSaturation() < 15) d.setSaturation(20);
+        for (var d : ((IColony) live.colony()).getCitizenManager().getCitizens()) {
+            if (d.getSaturation() < 15) d.setSaturation(20);
+            /* nor a hospital: MineColonies' random sickness held the level 5 builder off its work for minutes (2026-12-07) */
+            if (d.getCitizenDiseaseHandler().isSick()) {
+                d.getCitizenDiseaseHandler().cure();
+                StableCompat.LOG.info("[selftest] cured {} (MineColonies' random sickness; the scene has no hospital)", d.getName());
+            }
+        }
     }
 
     public static int level() { return ((IBuilding) live.stable()).getBuildingLevel(); }
