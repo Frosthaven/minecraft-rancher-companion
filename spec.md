@@ -1222,9 +1222,14 @@ Decided 2026-11-04. A player has one drekki checked out at a time; the rest are 
   leaves its spot (a break, a builder, /setblock or another mod replacing it, Carry On) runs the one removal
   (`Ranch.hatcheryBroken`): the drekki at home there go to No hatchery, a drekki out with it as its base loses that base,
   colony jobs based there end, a breeding there ends, troughs near it linked to it take their owner's nearest other
-  hatchery at once. A broken or replaced hatchery drops its egg; a carried one keeps the egg (and its name and
-  incubation) in the carried block and has it again where it is put down (a new hatchery there: its drekki are not
-  filed back, they stay at No hatchery until moved). A removal no call announces (a mod writing the chunk) is caught by
+  hatchery at once. A broken or replaced hatchery drops its egg, and a breeding's tonic (final pass review, finding 2:
+  the tonic was lost); a carried one keeps the egg (and its name and incubation) and the tonic in the carried block and
+  has them again where it is put down (a new hatchery there: its drekki are not filed back, they stay at No hatchery
+  until moved; its breeding's parents are gone, so its next second ends the breeding and the tonic drops there, as for a
+  parent that left). A base lost this way stays lost: a restart does not give the drekki another (final pass review,
+  finding 3). The 0.7 load step that gives a drekki out with no base its owner's main hatchery skips it: the roster
+  saves `baseCleared` on such a drekki (no `base` key), and only a drekki with neither key gets the step, which is every
+  such drekki in a save from 0.9.7 or before, so those load exactly as they did. Filed or based again, the flag goes. A removal no call announces (a mod writing the chunk) is caught by
   a net every 5 s over the loaded spots where drekki are filed or a hatchery was last seen (`ranch/HatcheryGone`); an
   unloaded spot is checked once it loads. **For Shane to confirm:** a Create job (a seat) of a drekki whose hatchery
   goes keeps running, with its base cleared (no home until it is filed again); colony jobs end.

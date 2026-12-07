@@ -57,6 +57,9 @@ public final class Roster extends SavedData {
         public UUID carry;
         /** the hatchery it last lived at, kept while it is out: its kin are the drekki of the same one (spec, Mood: Kinship) */
         public GlobalPos base;
+        /** its base was taken by that hatchery's removal (orphan) and none came since: saved as "baseCleared", so the
+         *  0.7 load migration (a drekki with no base gets its owner's main hatchery) passes it by (review finding 3) */
+        boolean baseCleared;
         /** OUT and told to stay: where it stays; null while it follows (spec, Stay and follow). WORK: where it last was */
         public GlobalPos stay;
         /** WORK: its job (Seats.CONDUCTOR, STOCK_KEEPER, or EMPLOYED when not known); 0 otherwise */
@@ -123,7 +126,7 @@ public final class Roster extends SavedData {
         if (java.util.Objects.equals(e.base, to)) return;
         if (e.base != null) bases.merge(e.base, -1, (a, b) -> a + b <= 0 ? null : a + b);
         e.base = to;
-        if (to != null) bases.merge(to, 1, Integer::sum);
+        if (to != null) { bases.merge(to, 1, Integer::sum); e.baseCleared = false; }
     }
 
     private void index(Entry e) {
@@ -246,7 +249,7 @@ public final class Roster extends SavedData {
 
     /** a broken hatchery: its drekki go to No hatchery, kept as data */
     public void orphan(GlobalPos home) {
-        for (Entry e : byId.values()) { if (e.livesAt(home)) { e.where = Where.NONE; e.home = null; setDirty(); } if (home.equals(e.base)) base(e, null); }
+        for (Entry e : byId.values()) { if (e.livesAt(home)) { e.where = Where.NONE; e.home = null; setDirty(); } if (home.equals(e.base)) { base(e, null); e.baseCleared = true; setDirty(); } }
     }
 
     public static Roster load(CompoundTag tag, HolderLookup.Provider reg) {
@@ -273,13 +276,16 @@ public final class Roster extends SavedData {
             GlobalPos base = c.contains("base") ? GlobalPos.CODEC.parse(NbtOps.INSTANCE, c.get("base")).result().orElse(home) : home;
             e.base = null;
             r.base(e, base);
+            e.baseCleared = base == null && c.getBoolean("baseCleared");
             r.byId.put(e.id, e);
             r.index(e);
         }
         /* a drekki employed or checked out before kinship (0.7.0) kept no base: its owner's hatchery, the one most of
-           their checked-in drekki live at (a train driver had no kin at all, Shane, 2026-11-27) */
+           their checked-in drekki live at (a train driver had no kin at all, Shane, 2026-11-27). Not one whose base a
+           hatchery's removal took (saved "baseCleared" since 0.10.0): it stays without one (review finding 3). A save
+           from 0.9.7 or before has no such flag, so its drekki load exactly as they did there */
         for (Entry e : r.byId.values()) {
-            if (e.base != null || e.where == Where.HOME || e.where == Where.TOMB) continue;
+            if (e.base != null || e.baseCleared || e.where == Where.HOME || e.where == Where.TOMB) continue;
             Map<GlobalPos, Integer> homes = new java.util.HashMap<>();
             for (Entry o : r.byId.values()) if (o.owner.equals(e.owner) && o.where == Where.HOME && o.home != null) homes.merge(o.home, 1, Integer::sum);
             homes.entrySet().stream().max(Map.Entry.comparingByValue()).ifPresent(h -> r.base(e, h.getKey()));
@@ -309,6 +315,7 @@ public final class Roster extends SavedData {
             if (e.home != null) GlobalPos.CODEC.encodeStart(NbtOps.INSTANCE, e.home).result().ifPresent(h -> c.put("home", h));
             if (e.stay != null) GlobalPos.CODEC.encodeStart(NbtOps.INSTANCE, e.stay).result().ifPresent(h -> c.put("stay", h));
             if (e.base != null) GlobalPos.CODEC.encodeStart(NbtOps.INSTANCE, e.base).result().ifPresent(h -> c.put("base", h));
+            else if (e.baseCleared) c.putBoolean("baseCleared", true);
             list.add(c);
         }
         tag.put("drekki", list);
