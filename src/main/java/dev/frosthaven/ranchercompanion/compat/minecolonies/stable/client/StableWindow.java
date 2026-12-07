@@ -23,6 +23,9 @@ public class StableWindow extends AbstractModuleWindow<StableModuleView> {
 
     private static Component t(String key, Object... args) { return Component.translatable("screen.rancher_companion.stable." + key, args); }
 
+    /** the view update the rows were last asked for */
+    private int asked = -1;
+
     @Override
     public void onOpened() {
         super.onOpened();
@@ -36,11 +39,12 @@ public class StableWindow extends AbstractModuleWindow<StableModuleView> {
     }
 
     private void fill() {
+        if (asked != moduleView.version) { asked = moduleView.version; moduleView.ask(); }  /* the viewer's own rows, by their own packet */
         findPaneOfTypeByID("title", Text.class).setText(t("title"));
         findPaneOfTypeByID("slots", Text.class).setText(t("slots", moduleView.used, moduleView.slots));
         findPaneOfTypeByID("rancher", Text.class).setText(t(moduleView.rancher ? "rancher_yes" : "rancher_no"));
         var mine = moduleView.mine();
-        findPaneOfTypeByID("count", Text.class).setText(moduleView.hasHatchery ? t("count_mine", moduleView.rows.size(), mine.size()) : t("no_hatchery"));
+        findPaneOfTypeByID("count", Text.class).setText(moduleView.hasHatchery ? t("count_mine", moduleView.total, mine.size()) : t("no_hatchery"));
         ScrollingList list = findPaneOfTypeByID("drekki", ScrollingList.class);
         list.setDataProvider(new ScrollingList.DataProvider() {
             @Override public int getElementCount() { return mine.size(); }

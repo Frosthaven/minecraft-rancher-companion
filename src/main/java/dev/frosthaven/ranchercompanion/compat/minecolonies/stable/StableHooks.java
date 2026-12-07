@@ -30,6 +30,7 @@ final class StableHooks {
             return inColony(b.getColony(), spot);
         };
         Stables.holdHome = d -> !d.isOut() && d.home() != null && d.job() == 0 && StableTick.RAIDED.contains(GlobalPos.of(d.level().dimension(), d.home()));
+        dev.frosthaven.ranchercompanion.net.DrekkiNet.onStableRowsAsk = StableModule::ask;
         NeoForge.EVENT_BUS.addListener(StableHooks::onServerTick);
         NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.event.server.ServerStoppedEvent e) -> StableTick.clear());
         NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.event.TagsUpdatedEvent e) -> RancherGear.forgetMaterials());

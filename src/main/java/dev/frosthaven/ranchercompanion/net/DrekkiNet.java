@@ -20,6 +20,10 @@ public final class DrekkiNet {
     public static java.util.function.BiConsumer<ServerPlayer, ColonyRoster.Ask> onColonyRosterAsk = (p, a) -> {};
     /** set by the client: the town hall's Drekki list arrived */
     public static java.util.function.Consumer<ColonyRoster> onColonyRoster = r -> {};
+    /** set by the MineColonies compat: a Stable tab asks for the viewer's own drekki there */
+    public static java.util.function.BiConsumer<ServerPlayer, StableRows.Ask> onStableRowsAsk = (p, a) -> {};
+    /** set by the client: the viewer's own drekki at a stable arrived */
+    public static java.util.function.Consumer<StableRows> onStableRows = r -> {};
     /** set by the client: the player's grants, given and held (the permissions window, Access's client copy) */
     public static java.util.function.Consumer<GrantSync> onGrants = g -> {};
     /** client: a hatchery's permission mode and the viewer's groups there (set by the client) */
@@ -47,6 +51,8 @@ public final class DrekkiNet {
             if (ctx.player() instanceof ServerPlayer p) onColonyRosterAsk.accept(p, a);
         }));
         opt.playToClient(ColonyRoster.TYPE, ColonyRoster.CODEC, (list, ctx) -> ctx.enqueueWork(() -> onColonyRoster.accept(list)));
+        opt.playToServer(StableRows.Ask.TYPE, StableRows.Ask.CODEC, (a, ctx) -> ctx.enqueueWork(() -> { if (ctx.player() instanceof ServerPlayer p) onStableRowsAsk.accept(p, a); }));
+        opt.playToClient(StableRows.TYPE, StableRows.CODEC, (rows, ctx) -> ctx.enqueueWork(() -> onStableRows.accept(rows)));
         /* hatchery permissions (spec, Permissions: Part 1): optional both ways, as the picker */
         opt.playToClient(GrantSync.TYPE, GrantSync.CODEC, (g, ctx) -> ctx.enqueueWork(() -> onGrants.accept(g)));
         opt.playToClient(HatcheryModes.TYPE, HatcheryModes.CODEC, (m, ctx) -> ctx.enqueueWork(() -> onModes.accept(m)));

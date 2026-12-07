@@ -66,6 +66,19 @@ public final class StableTestKit {
     public static GlobalPos at(Object b) { return ((StableBuilding) b).hatcheryAt(); }
     public static int level(Object b) { return ((StableBuilding) b).getBuildingLevel(); }
     public static void tick(Object b) { StableTick.colonyTick((StableBuilding) b); }
+    /** the Stable tab's view as every colony member gets it: {total drekki, bytes left after the fields} */
+    public static int[] view(Object b) {
+        StableBuilding s = (StableBuilding) b;
+        var buf = new net.minecraft.network.RegistryFriendlyByteBuf(io.netty.buffer.Unpooled.buffer(), s.getColony().getWorld().registryAccess());
+        s.getModule(StableCompat.STABLE).serializeToView(buf, true);
+        buf.readBoolean(); buf.readVarInt(); buf.readVarInt(); buf.readBoolean();
+        int total = buf.readVarInt();
+        return new int[] {total, buf.readableBytes()};
+    }
+
+    /** the rows one viewer's own packet carries */
+    public static int rows(Object b, java.util.UUID player) { return StableModule.rows(((StableBuilding) b).getColony().getWorld().getServer(), (StableBuilding) b, player).size(); }
+
     /** the stable is known by its hatchery (its border, raid hold and rancher apply there) */
     public static boolean registered(Object b) { return StableTick.at(at(b)) == b; }
 
