@@ -14,19 +14,32 @@ import net.minecraft.world.entity.Entity;
  * end node was often the top of the level 1 plank wall or a roof edge that the walk itself then never got onto, and the
  * builder jumped under it for good (levels 2 and up, measured 2026-12-07: the east wall top and the west eave, the
  * builder bouncing right under the spot). Once a second: a stable's builder placing blocks (BUILDING_STEP, no open
- * requests) that has stood within 1.5 blocks of one place for 10 s of game time, more than 4 blocks from its work spot
- * (MineColonies counts it arrived within 4 and places from up to 5), is moved onto the spot when its hitbox fits there
- * with ground under it, else onto the nearest such spot within 2 (one log line with the level).
+ * requests) that has neither moved 1.5 blocks nor advanced its work order's progress for 10 s of game time (no block
+ * placed, however near its spot) is moved onto the spot when its hitbox fits there with ground under it, else onto the
+ * nearest such spot within 2 (one log line with the level, the distances and where it went).
  * Reaches MineColonies' worker AI field "workFrom" by reflection; any change there turns this off with one log line.
  */
 final class BuilderUnstick {
     private BuilderUnstick() {}
 
-    private record Seen(BlockPos at, long since) {}
+    /** where the builder stood and where its work order's progress was, since when */
+    record Seen(BlockPos at, BlockPos progress, long since) {}
     private static final Map<UUID, Seen> SEEN = new HashMap<>();
     private static boolean broken;
     /** game ticks (20 a second on a normal server; the same at any tick rate) */
     static final long STUCK_TICKS = 200;
+
+    /**
+     * Stalled: it has not moved (1.5 blocks) and its work order's progress spot has not changed for STUCK_TICKS: no block
+     * placed in that time, however near its spot it stands (a builder working from 2 to 4 blocks away moves the progress
+     * on, so it never counts). Returns the record to keep (a new one when it moved or placed).
+     */
+    static Seen seen(Seen s, BlockPos at, BlockPos progress, long now) {
+        if (s == null || s.at.distSqr(at) > 2.25 || !java.util.Objects.equals(s.progress, progress)) return new Seen(at, progress, now);
+        return s;
+    }
+
+    static boolean stalled(Seen s, long now) { return now - s.since >= STUCK_TICKS; }
 
     /** every builder of this stable's colony whose work order is this stable */
     static void tick(StableBuilding b) {
@@ -37,22 +50,31 @@ final class BuilderUnstick {
             for (var building : c.getServerBuildingManager().getBuildings().values()) {
                 if (!(building instanceof AbstractBuildingStructureBuilder hut) || !hut.hasWorkOrder() || hut.getWorkOrder() == null
                     || !b.getPosition().equals(hut.getWorkOrder().getLocation())) continue;
+                BlockPos progress = hut.getProgress() == null ? null : hut.getProgress().getA();
                 for (var cd : hut.getAllAssignedCitizen()) {
                     Entity e = cd.getEntity().orElse(null);
                     if (e == null || cd.getJob() == null || cd.getJob().getWorkerAI() == null) continue;
                     BlockPos workFrom = workFrom(cd.getJob().getWorkerAI());
-                    Seen s = SEEN.get(e.getUUID());
-                    if (s == null || s.at.distSqr(e.blockPosition()) > 2.25 || workFrom == null) { SEEN.put(e.getUUID(), new Seen(e.blockPosition(), now)); continue; }
-                    if (now - s.since < STUCK_TICKS || atSpot(e.blockPosition(), workFrom)) continue;
+                    Seen s = seen(SEEN.get(e.getUUID()), e.blockPosition(), progress, now);
+                    SEEN.put(e.getUUID(), s);
+                    if (workFrom == null || !stalled(s, now) || e.blockPosition().equals(workFrom)) continue;
                     /* only while it places blocks with nothing asked of the colony (not eating, sleeping, fetching or waiting) */
                     if (!stateKnown()) return;
                     if (!BUILDING_STEP.equals(String.valueOf(cd.getJob().getWorkerAI().getState())) || !hut.getOpenRequests(cd.getId()).isEmpty()) continue;
                     BlockPos to = clear(e, workFrom);
-                    if (to == null) continue;  /* no room by its spot: it stays (the next second tries again) */
-                    StableCompat.LOG.info("[drekki stable] {}'s builder stood at {} for {} s (stable level {} to {}), its work spot {} out of reach: moved there",
-                        c.getName(), e.blockPosition().toShortString(), (now - s.since) / 20, b.getBuildingLevel(), b.getBuildingLevel() + 1, workFrom.toShortString());
+                    BlockPos at = e.blockPosition();
+                    int dx = at.getX() - workFrom.getX(), dz = at.getZ() - workFrom.getZ();
+                    if (to == null) {
+                        StableCompat.LOG.info("[drekki stable] {}'s builder stalled at {}, its work spot {} ({} across, {} up): no clear spot there, left", c.getName(),
+                            at.toShortString(), workFrom.toShortString(), String.format("%.1f", Math.sqrt(dx * dx + dz * dz)), workFrom.getY() - at.getY());
+                        SEEN.put(e.getUUID(), new Seen(at, progress, now));
+                        continue;
+                    }
+                    StableCompat.LOG.info("[drekki stable] {}'s builder stalled at {} for {} s, no block placed (stable level {} to {}, progress {}), its work spot {} ({} across, {} up): moved to {}",
+                        c.getName(), at.toShortString(), (now - s.since) / 20, b.getBuildingLevel(), b.getBuildingLevel() + 1, progress == null ? "-" : progress.toShortString(),
+                        workFrom.toShortString(), String.format("%.1f", Math.sqrt(dx * dx + dz * dz)), workFrom.getY() - at.getY(), to.toShortString());
                     e.teleportTo(to.getX() + 0.5, to.getY(), to.getZ() + 0.5);
-                    SEEN.put(e.getUUID(), new Seen(to, now));
+                    SEEN.put(e.getUUID(), new Seen(to, progress, now));
                 }
             }
         } catch (ReflectiveOperationException | RuntimeException | LinkageError ex) {
@@ -60,9 +82,6 @@ final class BuilderUnstick {
             StableCompat.LOG.warn("[drekki stable] builder unstick off: {}", ex.toString());
         }
     }
-
-    /** arrived as MineColonies counts it: within 4 blocks of its work spot */
-    static boolean atSpot(BlockPos at, BlockPos spot) { return at.distSqr(spot) <= 16; }
 
     static final String BUILDING_STEP = "BUILDING_STEP";
     private static Boolean known;

@@ -188,4 +188,13 @@ public final class StableTestKit {
 
     /** BuilderUnstick's landing spot for this entity near this spot (the spot itself when its hitbox fits with ground) */
     public static BlockPos unstickSpot(net.minecraft.world.entity.Entity e, BlockPos spot) { return BuilderUnstick.clear(e, spot); }
+
+    /** BuilderUnstick's stall rule over a run of checks: each check (a position, the progress spot, the game time);
+     *  true when the last check finds it stalled */
+    public static boolean unstickStalled(java.util.List<Object[]> checks) {
+        BuilderUnstick.Seen s = null;
+        long last = 0;
+        for (Object[] c : checks) { s = BuilderUnstick.seen(s, (BlockPos) c[0], (BlockPos) c[1], (Long) c[2]); last = (Long) c[2]; }
+        return s != null && BuilderUnstick.stalled(s, last);
+    }
 }

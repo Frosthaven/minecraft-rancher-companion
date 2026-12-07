@@ -301,6 +301,9 @@ Integrations with other mods are optional and stay that way, as in arachnowhat's
   to 5 (materials on racks by its hut; the server at 100 ticks a second while it waits), checks the drekki, egg, a trough's
   food and the color at each level, and the rancher gets its food only from the warehouse through a courier citizen, at
   levels 1 and 5, then Part 3 (crafter windows, gear, repair, petting, the happiness window, a real deconstruction).
+  Start each full run from a fresh copy of `run/saves/showcase` as `run/saves/selftest` (each run founds a colony at a
+  new site and an aborted one leaves its stable, colony and drekki behind; the base flow's hatch then fails). `stable/
+  BuilderUnstick` moves a builder that cannot reach its work spot (a `[drekki stable] ... moved there` line per move).
   Its status line every 10 s names the work order's spot in the blueprint and its stage, the world's block there, the
   layer's blocks not placed yet and the builder's inventory. About 30 minutes; `-Prancher_from=N` builds the levels below N at once, `-Prancher_extras` builds all five at once and
   runs Part 3 only, `-Prancher_extras -Prancher_crafters` only the crafter windows. Colony GameTests run side by side and their colonies' claims overlap: a test that

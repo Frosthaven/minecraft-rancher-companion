@@ -192,4 +192,26 @@ public final class LateReviewTests {
             .thenExecute(() -> ColonyJobTests.done(t, k))
             .thenSucceed();
     }
+
+    /** the builder unstick's stall rule: under a spot 3 up, not moving, no block placed for 10 s: stalled (and a clear
+     *  landing next to the spot); working from 3 blocks away on its level with the progress moving on: never stalled */
+    @GameTest(template = "field", timeoutTicks = 100, batch = "late_unstick_rule")
+    public static void theBuilderUnstickActsOnAStallNotOnWork(GameTestHelper t) {
+        JobWalkTests.ground(t);
+        BlockPos under = t.absolutePos(MID), spot = under.offset(-1, 3, 0);
+        for (int y = 0; y < 3; y++) t.setBlock(MID.offset(-1, y, 0), Blocks.OAK_PLANKS);  /* a 3-high wall, its top the spot */
+        java.util.List<Object[]> stuck = new java.util.ArrayList<>(), working = new java.util.ArrayList<>();
+        BlockPos p0 = new BlockPos(1, 5, 4);
+        for (long tick = 0; tick <= 220; tick += 20) {
+            stuck.add(new Object[]{under, p0, tick});  /* bouncing in place under the spot, no block placed */
+            working.add(new Object[]{under.offset(3, 0, 0), new BlockPos(1 + (int) (tick / 20), 5, 4), tick});  /* 3 away, a block placed each second */
+        }
+        t.assertTrue(StableTestKit.unstickStalled(stuck), "under a spot 3 up, nothing placed for 11 s: stalled");
+        t.assertFalse(StableTestKit.unstickStalled(working), "3 blocks from its spot on its level, placing: never stalled");
+        t.assertFalse(StableTestKit.unstickStalled(stuck.subList(0, 9)), "8 s: not yet");
+        var z = t.spawn(EntityType.VILLAGER, MID.offset(3, 0, 0));
+        BlockPos to = StableTestKit.unstickSpot(z, spot);
+        t.assertTrue(to != null && to.distSqr(spot) <= 8, "a clear landing on or by the wall top: " + to);
+        t.succeed();
+    }
 }
