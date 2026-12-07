@@ -101,10 +101,9 @@ public final class TroughLinkTests {
         old.claim(p.getUUID());
         old.onLoad();
         GlobalPos home = at(t, a);
-        t.succeedWhen(() -> {
-            t.assertTrue(home.equals(old.link()), "a trough from before the links links on its load");
-            t.assertTrue(home.equals(first.link()), "the unlinked one links once a hatchery exists");
-        });
+        /* on its load, not by the 5 s retry: checked well before 100 ticks */
+        t.runAfterDelay(5, () -> t.assertTrue(home.equals(old.link()), "a trough from before the links links on its load"));
+        t.succeedWhen(() -> t.assertTrue(home.equals(first.link()) && home.equals(old.link()), "the unlinked one links once a hatchery exists"));
     }
 
     @GameTest(template = "field", timeoutTicks = 300)

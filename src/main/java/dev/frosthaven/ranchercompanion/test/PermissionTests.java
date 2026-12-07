@@ -108,7 +108,7 @@ public final class PermissionTests {
         grant(t, p, q, Grant.ALL, at(t, a), Access.Group.ALL_BITS);
         Ranch.act(q, a, Ranch.Action.CHECK_OUT, home.id);
         Ranch.act(q, a, Ranch.Action.RELEASE, home.id);
-        Ranch.act(q, a, Ranch.Action.CHECK_IN, null);
+        Ranch.act(q, a, Ranch.Action.CHECK_IN, out.id);  /* calling the owner's checked-out drekki back: owner only */
         DrekkiEntity live = Ranch.liveOf(out.id), atHome = Ranch.liveOf(home.id);
         t.assertTrue(live != null && atHome != null, "setup: both live");
         t.assertFalse(Ranch.returnHome(q, live), "Return home (a call back) is its owner's");
@@ -118,8 +118,19 @@ public final class PermissionTests {
         Sites.edit(q, new HatcheryEdit(a, HatcheryEdit.TRANSFER, null, out.id, ""));
         t.assertTrue(r.get(home.id) != null && home.livesAt(at(t, a)), "still at its hatchery, never checked out or released");
         t.assertTrue(out.where == Roster.Where.OUT && r.out(p.getUUID()) == out && r.out(q.getUUID()) == null, "the one out stays with its owner");
+        /* the guest's edits from the owner's hatchery screen: no change to either list */
         GrantEdits.apply(q, new GrantEdit(a, GrantEdit.GROUPS, q.getUUID(), "", 0));
-        t.assertTrue(Grants.get(t.getLevel().getServer()).of(p.getUUID(), q.getUUID()).groups == Access.Group.ALL_BITS, "only the owner edits permissions");
+        GrantEdits.apply(q, new GrantEdit(a, GrantEdit.SCOPE, q.getUUID(), "", Grant.NONE));
+        GrantEdits.apply(q, new GrantEdit(a, GrantEdit.ADD, null, p.getGameProfile().getName(), 0));
+        Grant still = Grants.get(t.getLevel().getServer()).of(p.getUUID(), q.getUUID());
+        t.assertTrue(still.groups == Access.Group.ALL_BITS && still.scope == Grant.ALL && Grants.get(t.getLevel().getServer()).given(q.getUUID()).isEmpty(),
+            "only the owner edits permissions");
+        /* controls: the same calls work for the owner, so the refusals above are the owner-only rule */
+        screen(p, a);
+        Sites.edit(p, new HatcheryEdit(a, HatcheryEdit.TRANSFER, null, out.id, ""));
+        t.assertTrue(out.livesAt(at(t, a)), "control: the owner's own Transfer here brings the one out home");
+        GrantEdits.apply(p, new GrantEdit(a, GrantEdit.GROUPS, q.getUUID(), "", 0));
+        t.assertTrue(Grants.get(t.getLevel().getServer()).of(p.getUUID(), q.getUUID()).groups == 0, "control: the owner's edit applies");
         SiteTests.cleanUp(t, p);
         t.succeed();
     }
@@ -144,6 +155,7 @@ public final class PermissionTests {
         screen(q, a);
         grant(t, p, q, Grant.THIS, here, 0);
         DrekkiEntity dp = Ranch.liveOf(pup.id);
+        q.setGameMode(net.minecraft.world.level.GameType.SURVIVAL);  /* so a meal from the hand is used up */
         for (boolean on : new boolean[]{false, true}) {
             String state = on ? " (granted)" : " (not granted)";
             /* Care: hand feeding */
@@ -152,7 +164,7 @@ public final class PermissionTests {
             dp.syncLife();  /* the synced bar the hand-feed check reads */
             q.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.CARROT, 4));
             dp.interact(q, InteractionHand.MAIN_HAND);
-            t.assertTrue((dp.life.food > 0) == on, "Care feeds by hand" + state);  /* the mock player is in creative: the item stays */
+            t.assertTrue((dp.life.food > 0) == on && (q.getMainHandItem().getCount() == 3) == on, "Care feeds by hand, one carrot used" + state);
             /* Handle: renaming */
             Grants.get(t.getLevel().getServer()).groups(p.getUUID(), q.getUUID(), on ? HANDLE.bit : 0);
             Sites.edit(q, new HatcheryEdit(a, HatcheryEdit.NAME_DREKKI, null, x.id, on ? "Biscuit" : "Nope"));

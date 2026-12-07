@@ -2283,8 +2283,20 @@ Where the decision above was silent, the build chose the simplest rule:
   comes only when a link is made. An unlinked trough follows No hatchery's grants. An unlinked trough looks for a
   hatchery when it loads and every 5 seconds; a link to a hatchery that is gone is dropped and redone the same way. Dye
   recipes also clear tuning (their result is a fresh item). A tuned item's tooltip names its hatchery.
+- Review fixes (2026-12-06, decided by Claude for Shane): a bag's contents are its owner's only (the bag window, the
+  Sophisticated backpack and the open-bag key); a guest with Handle may put a bag on and take one off only while it is
+  empty, and the drekki screen says "Only <owner> can open its bag". Taking food out of a trough is its owner's (Care
+  opens it and adds food). A cancelled breeding's tonic goes to the hatchery's owner (now, or at their next login),
+  never to the granted player who cancelled. Trough lines join only troughs of the same owner and the same hatchery
+  link. A lead goes on a drekki only from its owner, or from a player with Handle while it is out. A drekki away with
+  no base hatchery is owner only (no scope covers it). On claimed land (FTB Chunks, MineColonies) a click on a drekki,
+  hatchery or trough goes through when our own answer allows it, in every permission mode. Add player looks a name up
+  off the server thread and accepts only a player who has joined this world.
 - Network: grants travel in optional packets (GrantSync, GrantEdit); the trough window's hatchery line is read only when
-  the server sends it, so games a release apart still join and open troughs.
+  the server sends it. This does NOT make the release join-compatible with 0.9.7: the new data component type
+  (`trough_tune`) and recipe serializer (`trough_untune`) are synced registry entries, so a 0.9.7 game cannot join a
+  server with Parts 1 and 1b, nor the other way round (Part 1 review). Say so before shipping, as the Release notes in
+  CLAUDE.md ask.
 
 ### Part 2: the Drekki Stable (MineColonies building, levels 1 to 5)
 
