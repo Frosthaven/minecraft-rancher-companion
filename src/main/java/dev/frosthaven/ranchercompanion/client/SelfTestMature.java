@@ -147,6 +147,7 @@ final class SelfTestMature {
         quiet("pup_to_the_ground", 40, SelfTestTraits::pupHere);
         roam();
         sec("mature", SelfTestMature::mature);
+        sec("sitmount", () -> SelfTestSitMount.steps(ground));  /* mounting a sitting or sleeping drekki (2026-12-07) */
         quiet("back_to_the_pad", 40, () -> { SelfTestTraits.o = pad; cmd("forceload remove " + (ground.getX() - 16) + " " + (ground.getZ() - 16) + " " + (ground.getX() + 352) + " " + (ground.getZ() + 48));
             tp(pad.getX() + 0.5, pad.getY(), pad.getZ() + 0.5); pupHere(); });
         quiet("mature_rules_back", 10, () -> { cmd("gamerule doMobSpawning true"); cmd("gamerule doDaylightCycle true"); RancherCompanion.LOG.info("[selftest] roam and Mature section done"); });
