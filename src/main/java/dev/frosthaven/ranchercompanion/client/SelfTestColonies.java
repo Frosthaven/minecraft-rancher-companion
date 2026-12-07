@@ -243,9 +243,14 @@ final class SelfTestColonies {
         step("col_courier_hired", 40, () -> { useOn(warehouse, Direction.UP); }, () -> ColonyClientKit.anyWindow());
         step("col_courier_needs_bag", 30, () -> ColonyClientKit.openTab(warehouse), () -> ColonyClientKit.tab() != null && ColonyClientKit.why().contains("bag"));
         hold("col_courier_needs_bag");
-        quiet("cap_col_bag", 1, () -> Caption.show("A courier carries in its bag", "A satchel or saddlebag, empty at the hire: its load is the bag's contents, open to its owner."));
+        quiet("cap_col_bag", 1, () -> Caption.show("A courier carries in its bag", "A satchel on a Fledgling, a saddlebag on a Mature, empty at the hire: its load is the bag's contents, open to its owner."));
         quiet("col_satchel", 20, () -> { close(); on(() -> { var d = Ranch.liveOf(hired);
             d.setAccessory(new net.minecraft.world.item.ItemStack(dev.frosthaven.ranchercompanion.item.DrekkiItems.BAGS.get(0).get())); Ranch.touch(d); return null; }); });
+        step("col_courier_satchel_reopened", 40, () -> useOn(warehouse, Direction.UP), () -> ColonyClientKit.anyWindow());
+        step("col_courier_needs_saddlebag", 30, () -> ColonyClientKit.openTab(warehouse), () -> ColonyClientKit.tab() != null && ColonyClientKit.why().contains("saddlebag"));
+        hold("col_courier_needs_saddlebag");
+        quiet("col_saddlebag", 20, () -> { close(); on(() -> { var d = Ranch.liveOf(hired);
+            d.setAccessory(new net.minecraft.world.item.ItemStack(dev.frosthaven.ranchercompanion.item.DrekkiItems.BAGS.get(1).get())); Ranch.touch(d); return null; }); });
         step("col_courier_reopened", 40, () -> useOn(warehouse, Direction.UP), () -> ColonyClientKit.anyWindow());
         step("col_courier_tab", 30, () -> ColonyClientKit.openTab(warehouse), () -> ColonyClientKit.tab() != null && ColonyClientKit.why().isEmpty());
         step("col_courier_on", 40, () -> ColonyClientKit.pressHire(), () -> { var e = work(); return e != null && e.role == ColonyRules.COURIER; });

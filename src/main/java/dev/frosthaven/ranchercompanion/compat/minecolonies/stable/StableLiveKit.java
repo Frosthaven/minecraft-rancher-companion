@@ -175,7 +175,7 @@ public final class StableLiveKit {
             ids[i] = e.id;
         }
         hireAt(l, p, ids[0], tower, null);
-        hireAt(l, p, ids[1], ((IBuilding) live.warehouse()).getPosition(), new ItemStack(dev.frosthaven.ranchercompanion.item.DrekkiItems.BAGS.get(0).get()));
+        hireAt(l, p, ids[1], ((IBuilding) live.warehouse()).getPosition(), new ItemStack(dev.frosthaven.ranchercompanion.item.DrekkiItems.BAGS.get(1).get()));  /* a Mature courier: a saddlebag */
         var courier = dev.frosthaven.ranchercompanion.ranch.Ranch.liveOf(ids[1]);
         if (courier != null) { courier.setAccessory(ItemStack.EMPTY); dev.frosthaven.ranchercompanion.ranch.Ranch.touch(courier); }  /* its bag taken off by its owner */
         var home = dev.frosthaven.ranchercompanion.ranch.Ranch.liveOf(ids[2]);

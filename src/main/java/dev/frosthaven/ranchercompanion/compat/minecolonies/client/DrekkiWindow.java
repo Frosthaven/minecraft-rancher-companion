@@ -95,7 +95,7 @@ public class DrekkiWindow extends AbstractModuleWindow<DrekkiModuleView> {
         /* its name, or its bloodline for an unnamed one, as the hatchery shows it */
         cand.setText(mine.hasCustomName() ? mine.getCustomName() : Component.literal(dev.frosthaven.ranchercompanion.look.Lineage.of(mine.line()).name()));
         String reason = ColonyRules.why(moduleView.role, mine.stage(), mine.astral(), mine.astral2(), mine.ghost());
-        if (reason == null && moduleView.role == ColonyRules.COURIER && mine.bag() == 0) reason = "colony.courier_bag";  /* its bag carries the load */
+        if (reason == null && moduleView.role == ColonyRules.COURIER) reason = ColonyRules.courierBag(mine.stage(), mine.bag());  /* its bag carries the load: a satchel on a Fledgling, a saddlebag on a Mature */
         /* a label each (no sentences in a window); the server's refusal on a click says the whole reason in chat */
         Component whyText = !manage ? Component.translatable("screen.rancher_companion.colony.why.no_permission")
             : reason != null ? Component.translatable("screen.rancher_companion.colony.why." + reason.substring("colony.".length()))

@@ -162,8 +162,10 @@ public final class ColonyJobs {
         Hut kind = kind(b);
         String why = ColonyRules.why(ColonyRules.role(kind), d.stage(), d.astral(), d.astral2(), d.ghost());
         if (why != null) return new Object[]{why};
-        /* a courier carries in its bag (Shane, 2026-11-28), and starts with it empty: it empties its bag into the warehouse */
-        if (kind == Hut.WAREHOUSE && d.bagStorage() == null) return new Object[]{"colony.courier_bag"};
+        /* a courier carries in its bag (Shane, 2026-11-28): a satchel on a Fledgling, a saddlebag on a Mature (2026-12-07),
+           and starts with it empty: it empties its bag into the warehouse */
+        String bag = kind == Hut.WAREHOUSE ? ColonyRules.courierBag(d.stage(), d.bagStorage() == null ? 0 : d.bag()) : null;
+        if (bag != null) return new Object[]{bag};
         if (kind == Hut.WAREHOUSE && !dev.frosthaven.ranchercompanion.compat.minecolonies.couriers.CourierWork.empty(d.bagStorage())) return new Object[]{"colony.courier_bag_empty"};
         Object[] stable = dev.frosthaven.ranchercompanion.compat.minecolonies.stable.StableJobs.whyNot(s, c, e);  /* its home a stable of this colony, a slot free */
         if (stable != null) return stable;

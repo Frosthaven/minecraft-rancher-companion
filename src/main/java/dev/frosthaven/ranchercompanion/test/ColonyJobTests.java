@@ -118,7 +118,7 @@ public final class ColonyJobTests {
         var c = ColonyTestKit.colony(l, t.absolutePos(new BlockPos(1, 1, 1)), p);
         BlockPos hutPos = t.absolutePos(HUT);
         var hut = warehouse ? ColonyTestKit.warehouse(l, c, hutPos, 1) : ColonyTestKit.guardTower(l, c, hutPos, 1);
-        if (warehouse) ColonyTestKit.satchel(d);  /* a courier carries in its bag */
+        if (warehouse) ColonyTestKit.courierBag(d);  /* a courier carries in its bag */
         for (int i = 0; i < built - 2; i++) ColonyTestKit.home(l, c, t.absolutePos(HOMES[i]), 1);
         stable(t, c);
         return new Colony(c, hut, hutPos, d, p);
@@ -482,11 +482,11 @@ public final class ColonyJobTests {
             k.d().setAccessory(net.minecraft.world.item.ItemStack.EMPTY);
             ColonyTestKit.hire(k.p(), k.hutPos(), k.d());
             t.assertTrue(e.where == Roster.Where.OUT, "no bag: no hire");
-            ColonyTestKit.satchel(k.d());
+            ColonyTestKit.courierBag(k.d());
             ColonyTestKit.load(k.d(), new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.APPLE, 2));
             ColonyTestKit.hire(k.p(), k.hutPos(), k.d());
             t.assertTrue(e.where == Roster.Where.OUT, "a bag with things in it: no hire");
-            ColonyTestKit.satchel(k.d());  /* a fresh, empty one */
+            ColonyTestKit.courierBag(k.d());  /* a fresh, empty one */
             ColonyTestKit.night(k.d());
             ColonyTestKit.hire(k.p(), k.hutPos(), k.d());
             t.assertTrue(e.where == Roster.Where.WORK, "an empty bag: hired");

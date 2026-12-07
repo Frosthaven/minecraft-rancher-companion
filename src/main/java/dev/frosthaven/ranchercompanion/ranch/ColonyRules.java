@@ -85,6 +85,15 @@ public final class ColonyRules {
         return "colony.no_job";
     }
 
+    /** the bag a courier of this stage must wear to be hired (Shane, 2026-12-07): a Fledgling a satchel, a Mature a
+     *  saddlebag of any tier; the reason key, or null. bag: its Gear.BAGS index (0 none, 1 the satchel). A courier hired
+     *  before this rule keeps its job: only the hire asks */
+    public static String courierBag(int stage, int bag) {
+        if (bag <= 0) return "colony.courier_bag";
+        if (stage >= 3 && bag == 1) return "colony.courier_saddlebag";
+        return null;
+    }
+
     /** a Drekki Stable's job slots at this level: 2 at level 1, one more per level; none before it is built */
     public static int stableSlots(int level) { return level < 1 ? 0 : Math.min(level, 5) + 1; }
 

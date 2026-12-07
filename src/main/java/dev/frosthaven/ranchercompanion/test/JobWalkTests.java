@@ -191,7 +191,7 @@ public final class JobWalkTests {
             ColonyJobTests.stable(t, c);
             String built = WalkTestKit.build(k.hut(), "Medieval Oak", "craftsmanship/storage/warehouse1.blueprint");
             t.assertTrue(built == null, "the warehouse was built: " + built);
-            ColonyTestKit.satchel(d);
+            ColonyTestKit.courierBag(d);
             BlockPos inside = WalkTestKit.free(d, hutPos);  /* by its hut block, inside the hall */
             d.moveTo(inside.getX() + 0.5, inside.getY(), inside.getZ() + 0.5);
             ColonyTestKit.hire(p, hutPos, d);

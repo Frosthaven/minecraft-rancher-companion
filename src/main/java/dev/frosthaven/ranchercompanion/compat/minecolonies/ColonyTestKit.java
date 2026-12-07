@@ -114,7 +114,10 @@ public final class ColonyTestKit {
         return sb + "built " + built(c);
     }
 
-    /** a satchel on it (a courier carries in its bag) */
+    /** the bag its stage needs as a courier: a satchel on a Fledgling, a saddlebag on a Mature */
+    public static void courierBag(DrekkiEntity d) { d.setAccessory(new net.minecraft.world.item.ItemStack(dev.frosthaven.ranchercompanion.item.DrekkiItems.BAGS.get(d.stage() >= 3 ? 1 : 0).get())); }
+
+    /** a satchel on it (a Fledgling courier's bag) */
     public static void satchel(DrekkiEntity d) { d.setAccessory(new net.minecraft.world.item.ItemStack(dev.frosthaven.ranchercompanion.item.DrekkiItems.BAGS.get(0).get())); }
 
     /** items in its bag (as a load it fetched, or a player's) */

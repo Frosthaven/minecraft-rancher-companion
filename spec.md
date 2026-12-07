@@ -446,8 +446,8 @@ with one log line if a MineColonies update breaks the hook.
   MineColonies gives each request to the best fit, so drekki and citizen couriers share the work, and a warehouse with no
   citizen courier still gets its deliveries done. An idle drekki courier wins the next request over the citizens' service
   (its fit is 3 per request in its queue, theirs at least 1), so it takes work from its first minute; a busy one leaves
-  the next to the citizens. A courier needs a satchel or saddlebag (its bag) and carries in it: without one it waits
-  ("needs a satchel or saddlebag") and cannot be hired; it is hired only with an empty bag, and keeps its bag and what is
+  the next to the citizens. A courier needs a bag and carries in it: a Fledgling a satchel, a Mature a saddlebag of any
+  tier (Shane, 2026-12-07; see "Courier bags by stage"); without the right one it cannot be hired; it is hired only with an empty bag, and keeps its bag and what is
   in it on and off the job (the bag opens as usual). The services take requests only while one of the warehouse's drekki
   couriers is at work (loaded, seen working within a minute, not stuck with a load the full warehouse refuses); with
   none at work, the queued requests go back to the colony's other couriers (as MineColonies fails an inactive courier's
@@ -2814,4 +2814,21 @@ default to random", and for the stable: "If random we shouldn't just grab seeds.
   hand feeding by the real interaction, the trough filter; who may pick; an old save), `test/PupDietStableTests` (colony
   run: needed diets; the real rancher with no cooked food in the colony fills the other three troughs). In game:
   `./gradlew runSelfTestDiet` (`client/SelfTestDiet`).
+
+### Courier bags by stage (Shane, 2026-12-07)
+
+"Fledglings should be able to be couriers as long as they have a satchel. Mature need saddlebags to be couriers." As
+built (`ranch/ColonyRules.courierBag`, asked by the hire, `ColonyJobs.whyNot`, and the hut's Drekki tab):
+
+- A Fledgling courier needs a Drekki Satchel on; a Mature courier a Saddlebag (any tier). A Mature wearing a satchel is
+  refused: the tab's label reads "Needs a saddlebag" (its hover says why), the refused click says it in chat. No bag:
+  "Needs a bag", as before. The bag must still be empty at the hire.
+- Only the hire asks. A Mature hired as a courier with a satchel before this rule keeps its job until it is dismissed
+  (the colony's sweeps never asked about the bag), and a Fledgling courier that grows up at work keeps its satchel and
+  its job; neither can be hired again that way.
+- The rancher's equip ladder already matches (`stable/RancherGear.bagFor`): a satchel at Fledgling, a saddlebag at
+  Mature (iron from stable level 3, gold at 4, diamond at 5). It fills only an empty bag slot of an employed courier.
+- Other jobs: guards have no bag rule; Create's seat jobs (conductor, stock keeper's seat: `compat/create`) have none.
+  Unchanged.
+- Tests: `test/CourierBagTests` (colony run, through the hut window's hire path).
 
