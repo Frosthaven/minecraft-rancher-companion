@@ -2520,4 +2520,8 @@ An adversarial review of Part 2 found 16 problems; all are fixed (commits "Revie
   optional config `rancher_companion.minecolonies.mixins.json`, `required: false`) loads ours after its read: the bonus
   and the older "Drekki Companions" line now survive a restart and show in the citizen's window. Without MineColonies
   the mod starts as before (the mixin's target is missing: one WARN line, as Create's optional mixin has).
-
+- **Found in the real game (2026-12-07):** a courier drekki must wear a bag to be hired, so the rancher's bag equip
+  only refills a courier whose bag its owner took off. A builder's deconstruction of a stable asks for a hoe (MineColonies
+  treats straw bedding as a hoe block). The rancher job had no entry in MineColonies' voice table (its random sound threw
+  on every try): it speaks with the farmer's voices. The colour reads the blueprint of the level built (a builder's
+  upgrade left the new level's leather undyed before).
