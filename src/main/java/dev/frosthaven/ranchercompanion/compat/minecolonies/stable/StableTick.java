@@ -43,7 +43,7 @@ public final class StableTick {
         if (b.getColony().getRaiderManager().isRaided()) RAIDED.add(at); else RAIDED.remove(at);
         if (!loaded) return;
         mirror(b, l, at);
-        if (StableColor.chosen(b) != b.appliedColor) StableColor.apply(b);
+        if (StableColor.chosen(b) != b.appliedColor && l.getGameTime() >= b.colorRetry) StableColor.apply(b);
     }
 
     /** the building's copy of the stable's state, for the hut window and as the record an upgrade cannot lose */

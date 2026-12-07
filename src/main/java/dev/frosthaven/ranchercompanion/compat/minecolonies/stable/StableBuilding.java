@@ -41,6 +41,8 @@ public class StableBuilding extends AbstractBuilding {
     final List<BlockPos> troughs = new ArrayList<>();
     /** the color last applied (StableColor index), -1 for none yet */
     int appliedColor = -1;
+    /** a color not yet on every block (some not loaded) is tried again from this game time (not saved) */
+    long colorRetry;
     /** the real owner the stable's hatchery and troughs were last claimed for (kept when the colony is abandoned) */
     @Nullable UUID claimedFor;
     /** the stable's drekki at colony jobs when last looked (a change sends the Stable tab anew) */
