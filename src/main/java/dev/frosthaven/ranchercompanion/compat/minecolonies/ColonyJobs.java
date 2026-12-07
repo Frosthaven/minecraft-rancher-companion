@@ -118,6 +118,7 @@ public final class ColonyJobs {
         if (b == null) { Ranch.say(p, "colony.no_job"); return; }
         /* the tab opened: its counts sent anew (MineColonies resends a hut's view only when that hut changes) */
         if (a.op() == ColonyAct.REFRESH) { DrekkiModule m = b.getModule(ColonyCompat.DREKKI); if (m != null) m.markDirty(); b.markDirty(); return; }
+        if (a.op() == ColonyAct.RECALL) { recall(p, c, b, a.id()); return; }
         if (!mayManage(c, p.getUUID())) { Ranch.say(p, "colony.no_permission"); return; }
         if (a.op() == ColonyAct.HIRE) hire(p, c, b, a.entity());
         else if (a.op() == ColonyAct.DISMISS) dismiss(p, c, b, a.id());
@@ -190,6 +191,18 @@ public final class ColonyJobs {
         if (!e.owner.equals(p.getUUID())) Ranch.say(p, "colony.dismissed", name);
     }
 
+    /** Recall: a player who may dismiss here (MANAGE_HUTS), or the drekki's owner, brings it to the hut at once and
+     *  starts its job's second over (spec, Employed drekki walking, the stuck net and Recall) */
+    static void recall(ServerPlayer p, IColony c, IBuilding b, UUID id) {
+        Entry e = Ranch.roster(p.server).get(id);
+        if (e == null || e.where != Roster.Where.WORK || e.colony != c.getID() || e.post == null || !e.post.pos().equals(b.getPosition())) return;
+        if (!mayManage(c, p.getUUID()) && !e.owner.equals(p.getUUID())) { Ranch.say(p, "colony.no_permission"); return; }
+        DrekkiEntity d = Ranch.liveOf(id);
+        Component name = Ranch.label(e.save);
+        if (d == null || d.level() != p.level() || !ColonyWalk.recall(d, e, c, b)) { Ranch.say(p, "colony.recall_failed", name); return; }
+        Ranch.say(p, "colony.recalled", name);
+    }
+
     /** the town hall's Drekki list: every drekki at work in the colony, A to Z by name; for its members only */
     static void roster(ServerPlayer p, dev.frosthaven.ranchercompanion.net.ColonyRoster.Ask a) {
         IColony c = IColonyManager.getInstance().getColonyByDimension(a.colony(), p.level().dimension());
@@ -220,7 +233,7 @@ public final class ColonyJobs {
 
     /** the hut's tab shows its hired list anew */
     static void changed(Entry e) {
-        if (e.post == null) return;
+        if (e == null || e.post == null) return;
         var server = net.neoforged.neoforge.server.ServerLifecycleHooks.getCurrentServer();
         if (server == null) return;
         IBuilding b = hut(colonyOf(server, e), e.post.pos());
@@ -237,8 +250,9 @@ public final class ColonyJobs {
         }
         STATUS.remove(e.id);
         ColonyGuards.STATES.remove(e.id);
+        ColonyWalk.forget(e.id);
         DrekkiEntity d = Ranch.liveOf(e.id);
-        if (d != null) { d.setSleepingLoop(false); d.setTarget(null); d.getNavigation().stop(); }
+        if (d != null) { d.setSleepingLoop(false); d.setTarget(null); d.closeJobDoors(); d.getNavigation().stop(); }
         failing.remove(e.id);
     }
 
@@ -249,8 +263,13 @@ public final class ColonyJobs {
         if (e == null || e.post == null || !e.post.dimension().equals(d.level().dimension())) return;
         IColony c = colonyOf(d.getServer(), e);
         IBuilding b = hut(c, e.post.pos());
-        if (b != null && e.role == ColonyRules.GUARD) { ColonyGuards.work(d, e, c, b); return; }
-        if (b != null && e.role == ColonyRules.COURIER) { dev.frosthaven.ranchercompanion.compat.minecolonies.couriers.CourierWork.work(d, e, c, b); return; }
+        if (b != null && (e.role == ColonyRules.GUARD || e.role == ColonyRules.COURIER)) {
+            ColonyWalk.begin(d);
+            if (e.role == ColonyRules.GUARD) ColonyGuards.work(d, e, c, b);
+            else dev.frosthaven.ranchercompanion.compat.minecolonies.couriers.CourierWork.work(d, e, c, b);
+            if (d.isAlive() && Ranch.liveOf(e.id) == d) ColonyWalk.check(d, e, c, b);  /* the stuck net */
+            return;
+        }
         BlockPos at = e.post.pos();
         if (d.blockPosition().distSqr(at) > 12 * 12 && d.getNavigation().isDone()) d.getNavigation().moveTo(at.getX() + 0.5, at.getY(), at.getZ() + 0.5, 1.0);
         STATUS.putIfAbsent(e.id, "colony.status.on_duty");
@@ -315,7 +334,7 @@ public final class ColonyJobs {
 
     /** the server stopped: nothing of this game stays for the next (a single-player world opened again) */
     static void onStopped(net.neoforged.neoforge.event.server.ServerStoppedEvent ev) {
-        failing.clear(); STATUS.clear();
+        failing.clear(); STATUS.clear(); ColonyWalk.clear();
         CitizenPets.clear();
         ColonyGuards.clear();
         dev.frosthaven.ranchercompanion.compat.minecolonies.couriers.CourierWork.clear();

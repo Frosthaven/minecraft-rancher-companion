@@ -395,6 +395,26 @@ public final class CourierWork {
         return out;
     }
 
+    /** where its task sends it now (the rack, then the hut), or null without a task */
+    public static BlockPos target(UUID id) {
+        Task t = TASKS.get(id);
+        return t == null ? null : t.leg == 0 ? t.start : t.target;
+    }
+
+    /** a drekki courier has this request in hand */
+    public static boolean holds(Object token) { return TASKS.values().stream().anyMatch(t -> t.token.equals(token)); }
+
+    /** the stuck net or Recall: its task dropped. Moved for being stuck, it stays in the queue for another try; with no
+     *  way to its target it goes to the colony's other couriers (not back to a drekki that cannot walk there) */
+    public static boolean giveUp(Entry e, IColony c, IBuilding warehouse, boolean handBack) {
+        Task t = TASKS.remove(e.id);
+        if (t == null || !handBack || warehouse == null) return false;
+        List<IToken<?>> ours = new ArrayList<>();
+        for (var r : resolvers(warehouse)) { r.queue.remove(t.token); ours.add(r.getId()); }
+        try { c.getRequestManager().reassignRequest(t.token, ours); } catch (IllegalArgumentException ignored) {}
+        return true;
+    }
+
     // ---- leaving the job -------------------------------------------------------------------------------------------
 
     /** off the job: its task goes back to its warehouse's queue (or, with no drekki courier left there, to the colony's

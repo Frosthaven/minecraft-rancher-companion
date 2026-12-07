@@ -69,7 +69,7 @@ public class DrekkiModule extends AbstractBuildingModule implements com.minecolo
             ComponentSerialization.TRUSTED_STREAM_CODEC.encode(buf, Ranch.label(e.save));
             UUIDUtil.STREAM_CODEC.encode(buf, e.owner);
             buf.writeUtf(s == null ? "" : s.getProfileCache() == null ? "" : s.getProfileCache().get(e.owner).map(com.mojang.authlib.GameProfile::getName).orElse(""), 64);
-            buf.writeUtf(ColonyJobs.STATUS.getOrDefault(e.id, "colony.status.on_duty"), 128);
+            buf.writeUtf(ColonyWalk.noPath(e.id) ? "colony.status.no_path" : ColonyJobs.STATUS.getOrDefault(e.id, "colony.status.on_duty"), 128);
         }
     }
 }

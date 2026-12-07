@@ -250,6 +250,11 @@ Integrations with other mods are optional and stay that way, as in arachnowhat's
   under the pointer and to no pane below it: a view we add to a MineColonies window must be only as large as what it
   holds (0.9.3's town hall views covered the whole window: no scrolling in the page's lists, no clicks on the left
   bookmarks while Drekki showed; 0.9.4, steps `col_hall_people_lists`, `col_hall_drekki_lists`, `col_hall_bookmarks`).
+- **Walking** (spec "Employed drekki walking, the stuck net and Recall"): `entity/JobWalker` (a colony job's drekki only:
+  doors and fence gates opened and closed behind inside its colony's land, ladders it fits; `DrekkiGoals.PenNavigation` /
+  `PenNodes` call it), `ColonyWalk` (the job walk: never to a dead end, "No path" on the tab; the stuck net, 30 s of game
+  time, `[drekki job] ... moved to its hut`; Recall). Tests `test/JobWalkTests`, `test/JobNetTests` (colony run); a test
+  colony that fails must still be deleted (`JobWalkTests.cleanup`), or the next batches fail on its claim.
 - After a MineColonies update: compile, both test runs, and the in-game scene; check the `[colony jobs]` lines.
 - **The Drekki Stable** (`compat/minecolonies/stable/`, spec "Part 2 as built"): `StableCompat` registers the hut block,
   item, building, job and modules at construction (module producers made inside the building entry's supplier, the

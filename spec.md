@@ -2697,3 +2697,65 @@ fixed (commits "Review fix:"). The rules that change:
   open requests) that stood within 1.5 blocks of one place for 10 s of game time, not on its spot, is moved onto it (one
   log line with the level). It reads MineColonies' worker AI field `workFrom` by reflection and turns itself off with one
   log line if that changes.
+
+### Employed drekki walking, the stuck net and Recall (2026-12-07)
+
+Pom Pom on the live server (0.9.7, MineColonies 1.1.1368): "One big thing that seems to keep happening is the Drekki
+getting stuck in the colony in places. It's like their pathing isn't working so well. My courier drekki has gotten stuck
+in the corner in the building numerous times. And I had to make my guard drekki stand in place to guard instead of patrol
+because she kept getting stuck behind fences she couldn't jump over. ... so far the colonists don't seem to have this
+issue."
+
+**Cause.** A drekki at a colony job walked with the pen navigation every drekki has: it never opens a closed door
+(`setCanOpenDoors(false)`), and a closed fence gate is a fence to it (vanilla's evaluator). Its job walk (`ColonyGuards.walk`)
+asked for a path once a second and walked whatever came back: a path that cannot reach is cut at the node nearest the
+target, which is the near side of a fence, a closed door, a wall corner. It walked there, stood, and asked again: the
+same dead end, forever. The search was also the pen's: 16 blocks and 256 nodes, short for a colony. Citizens open doors and
+gates (`EntityAIInteractToggleAble`) and have a stuck handler that moves them in the end. The hitbox was not a cause: a
+Fledgling and a Mature are 0.6 wide, as a citizen. Reproduced in GameTests (`test/JobWalkTests`; with the fix switched off
+each fails with the drekki standing at the end of a path that does not reach): a guard behind a closed oak or Domum
+Ornamentum gate, a guard whose gate is on the far side of a fence ring, a manual patrol through a gate, a Mature and a
+Fledgling courier and a Domum Ornamentum door behind a closed door down a one-wide passage, and a courier inside
+MineColonies' Medieval Oak warehouse (level 1, built by Structurize's placer) that never left the hall.
+
+**Walking (employed drekki only: at a colony job, `entity/JobWalker`).**
+- It opens wooden doors (any door a hand opens: vanilla's and Domum Ornamentum's) and fence gates on its path within 2
+  blocks, and closes each once it is off its path and clear of it (not while someone stands in it). Only inside its
+  colony's claimed land; elsewhere a closed door or gate stays shut to its path. Iron doors and MineColonies' big gates
+  stay shut.
+- It climbs ladders its hitbox fits (Shane, 2026-12-07: guard towers have ladders): up and down a ladder column, onto a
+  ladder's top from beside it, off the top as off any ledge. It never places or breaks a block (unlike MineColonies' stuck
+  handler) and never climbs vines or scaffolding.
+- Its path search reaches 48 blocks with four times the nodes.
+- Its walk (`compat/minecolonies/ColonyWalk.go`) never walks to a dead end: a path that cannot reach the target is
+  taken only when it ends near enough to do the job from there (a guard 8 blocks: it sees and fights from there; a
+  courier its reach of 4), or when the target is beyond one search (the path's first stretch). A dead end that would
+  hang on a ladder (a Mature too tall for the room on a tower top) is cut back to the ladder's foot. Otherwise it stands
+  where it is and the hut's Drekki tab shows "No path" (hover: what to do). A guard's patrol point it cannot reach is
+  skipped for the next one.
+- Nothing changes for a hatchery's drekki, a follower, a Create job (it sits on its seat and does not walk), a wild or a
+  hostile one: no door, gate or ladder.
+
+**The stuck net.** An employed drekki asked to walk that stays within 2 blocks of one spot for 30 s of game time is moved:
+a courier that had a way, onto a free spot by its target; else to a free spot by its hut (the hatchery's placement
+rule). One log line: `[drekki job] <name> was stuck at x,y,z for 30 s: moved to its hut` (or `target`). A courier with no
+way to its target hands the request to the colony's other couriers (its own log line), so it does not take it again; a
+drekki with no way that is by its hut already stays there with "No path". 30 s: MineColonies' citizens start their own
+unstick steps after 5 s without progress and are moved to their goal only after 120 s or more; vanilla drops a path after
+5 s without movement and the walk plans again every 5 s, so 30 s is six tries. It never counts while it is not asked to
+walk (at its post, waiting at the hut, "guard position" mode), asleep or dozing, eating, fighting, ridden or riding, nor
+across an unloaded spell (a gap of more than 2 s starts it over).
+
+**Recall.** Each drekki on a hut's Drekki tab has Recall above Dismiss (hover: what it does). Who: whoever may Dismiss there
+(a colony rank that manages huts) and the drekki's owner. It brings the drekki to a free spot by the hut at once and starts
+its job over (a courier's task back in the queue, a guard's patrol and doze reset, "No path" cleared). The server checks
+everything again; it is a new action of the optional `ColonyAct` packet (an older server ignores it). Not loaded, in
+another dimension, or no room by the hut: a chat line says it cannot be recalled now.
+
+**Tests.** `test/JobWalkTests` (the reproductions above, a guard up a ladder to its post, a Mature that does not fit the
+tower top waiting at the ladder's foot without "No path" and without the net, only an employed drekki planning through a
+gate and up a ladder), `test/JobNetTests` (the net moves a boxed guard at 30 s and not before, with "No path"; it leaves a
+guard at its post, dozing, eating, fighting; a Mature courier with no way up hands its request back, a Fledgling climbs to
+the low loft and delivers; Recall through the packet's codec and handler: a neutral stranger refused, the owner who
+manages huts and a second owner without the rank allowed). Not covered by GameTests: a rider, the real window's button
+and hover, the climb and the doors as players see them.

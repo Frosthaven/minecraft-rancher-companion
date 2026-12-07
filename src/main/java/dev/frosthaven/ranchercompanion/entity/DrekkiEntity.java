@@ -101,6 +101,9 @@ public class DrekkiEntity extends PathfinderMob implements net.minecraft.world.e
     private boolean caughtUp;
     /** on its way to a trough or eating: following waits while its owner is near (EatGoal) */
     boolean eating;
+    public boolean eating() { return eating; }
+    /** the doors and gates it opened on a colony job's walk, shut now (JobWalker) */
+    public void closeJobDoors() { if (getNavigation() instanceof DrekkiGoals.PenNavigation n) n.closeDoors(); }
     /** a heal of its own (regeneration): Hearty does not learn from it */
     public boolean selfHeal;
 

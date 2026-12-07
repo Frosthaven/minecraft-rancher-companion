@@ -1,5 +1,7 @@
 package dev.frosthaven.ranchercompanion.compat.minecolonies;
 
+import com.minecolonies.api.colony.IColony;
+
 import com.minecolonies.api.colony.buildings.ModBuildings;
 import com.minecolonies.api.colony.buildings.registry.BuildingEntry;
 import dev.frosthaven.ranchercompanion.net.DrekkiNet;
@@ -50,7 +52,8 @@ public final class ColonyCompat {
             ColonyRules.guardFair = ColonyGuards::fair;
             NeoForge.EVENT_BUS.addListener(ColonyGuards::onCitizenHurt);
             dev.frosthaven.ranchercompanion.compat.minecolonies.couriers.CourierWork.status = ColonyJobs.STATUS::put;
-            dev.frosthaven.ranchercompanion.compat.minecolonies.couriers.CourierWork.walk = ColonyGuards::walk;
+            dev.frosthaven.ranchercompanion.compat.minecolonies.couriers.CourierWork.walk = (d, to, reach, speed) -> ColonyWalk.go(d, to, reach, speed, reach + 1);  /* its reach is its slack: it hands over within 4 */
+            dev.frosthaven.ranchercompanion.entity.JobWalker.mayOpen = (d, p) -> { IColony c = ColonyGuards.colonyOf(d); return c != null && c.isCoordInColony(d.level(), p); };  /* doors and gates of its colony's land only */
             DrekkiNet.onColonyAct = ColonyJobs::act;
             DrekkiNet.onColonyRosterAsk = ColonyJobs::roster;
             NeoForge.EVENT_BUS.addListener(ColonyJobs::onServerTick);

@@ -183,11 +183,12 @@ final class ColonyGuards {
         } else if (MINE.equals(task) && g.getMinePos() != null) {
             if (s.goal == null || d.blockPosition().distSqr(s.goal) < 9 || d.getNavigation().isDone() && d.getRandom().nextInt(8) == 0)
                 s.goal = g.getMinePos().offset(d.getRandom().nextInt(17) - 8, 0, d.getRandom().nextInt(17) - 8);
-            walk(d, clamp(hut, g, s.goal), 2, 1.0);
+            if (walk(d, clamp(hut, g, s.goal), 2, 1.0) == ColonyWalk.Go.NO_PATH) s.goal = null;  /* no way there: another spot next second */
             ColonyJobs.STATUS.put(e.id, "colony.status.patrolling_mine");
         } else {
             if (s.goal == null || d.blockPosition().distSqr(s.goal) < 9 || d.getNavigation().isDone() && d.getRandom().nextInt(6) == 0) s.goal = nextPatrol(d, g, b, l);
-            walk(d, s.goal, 2, 1.0);
+            var go = walk(d, s.goal, 2, 1.0);
+            if (go == ColonyWalk.Go.NO_PATH || go == ColonyWalk.Go.NEAREST) s.goal = null;  /* a point it cannot reach: on to the next one */
             ColonyJobs.STATUS.put(e.id, "colony.status.patrolling");
         }
     }
@@ -240,11 +241,9 @@ final class ColonyGuards {
         return to.distSqr(hut) <= (double) range * range ? to : hut;
     }
 
-    /** walks there unless within reach (the run speed when far) */
-    static void walk(DrekkiEntity d, BlockPos to, int reach, double speed) {
-        if (to == null || d.blockPosition().distSqr(to) <= reach * reach) return;
-        if (!((ServerLevel) d.level()).isPositionEntityTicking(to)) return;
-        if (d.getNavigation().isDone() || d.tickCount % 100 == 0)
-            d.getNavigation().moveTo(to.getX() + 0.5, to.getY(), to.getZ() + 0.5, d.blockPosition().distSqr(to) > 24 * 24 ? speed * 1.3 : speed);
-    }
+    /** a guard sees and fights from here: a spot it cannot reach is good enough within this many blocks */
+    static final int SLACK = 8;
+
+    /** walks there unless within reach (the run speed when far; ColonyWalk) */
+    static ColonyWalk.Go walk(DrekkiEntity d, BlockPos to, int reach, double speed) { return ColonyWalk.go(d, to, reach, speed, SLACK); }
 }
