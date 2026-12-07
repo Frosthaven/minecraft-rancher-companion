@@ -2590,3 +2590,43 @@ Replaces "check out and call back are owner only, never granted" and "a stable t
 - **UI fixes:** the trough window has its own strip for the link line (the window 12 taller), a long name cut with an
   ellipsis and shown whole on hover; the hatchery screen's permissions button is 19 wide (the glyph centered), the
   picker gives up the width so the tabs stay.
+
+### Part 3 review fixes (2026-12-07)
+
+An adversarial review of Part 3 found 11 problems and errors in the combat report; all are fixed (commits "Review fix:";
+finding 5, the tonic slot at a stable, under the six-group rules). The ones that change rules:
+
+- **Colony gear stays in the colony (finding 2, Shane's decision):** barding and bags the rancher puts on carry a
+  `colony_issued` data component (`item/DrekkiData.COLONY_ISSUED`: the stable's hut and colony, the drekki and its hire
+  time; in stock: no drekki). When the job ends by any way (dismissed, sent home or checked in from the job, transferred,
+  released, dead, the stable removed) the gear goes off the drekki into the stable's hut. A player never keeps it: an issued
+  item in a player's inventory or on the cursor turns back into the hut on the next tick, a thrown or dropped one at once,
+  and players cannot pick one up at the hut (where it waits when the hut is full). A bag's contents go to the drekki's
+  owner (now or at the next login), never to the hut. A player who takes issued gear off a drekki opts that drekki out:
+  the rancher does not equip it again until it is hired anew (kept on the building by hire time). When the stable is gone
+  (the hut broken, the colony deleted) the mark is cleared and the gear is plain gear where it is (MineColonies drops a
+  broken hut's inventory). Code: `compat/minecolonies/stable/IssuedGear` (through `ColonyJobs.release`, the
+  `ColonyRules.onRelease` hook; no ranch code changed).
+- **A stable's pen keeps to the building (finding 4):** bedding and wandering of a stable's drekki stay inside the
+  building's corners as MineColonies keeps them (its blueprint's footprint, read from the building, so a blueprint of
+  another size moves them; `ranch/Stables.penBox`). Straw Bedding outside the building is free for colony couriers.
+- **Another player's hatchery on the stable's spot (finding 1):** the stable is known by its hatchery (border, raid hold,
+  rancher, mentoring) only while the hatchery is its own (unowned, the colony owner's or claimed before); its removal,
+  and the later breaks of unloaded blocks, leave another player's hatchery and troughs and their drekki alone.
+- **The Stable tab (finding 6):** the building view every colony member gets carries only the counts; a viewer's own
+  drekki come by an optional StableRows packet to that viewer alone.
+- **Crafters (finding 3):** every barding and bag is in `minecolonies:reduceable_product_excluded`, so MineColonies'
+  recipe improvement never makes colony gear cheaper than the player's recipe.
+- **Smaller fixes:** the happiness read mixin catches a changed MineColonies API and logs once (7); each barding tier's
+  repair items are found once, cleared on a tag reload (8); a color counts as applied only when every block was reached
+  and the blueprint loaded, else it is tried again in 30 s (9); pending removed-stable spots are saved only when one goes
+  (11).
+- **Tests (finding 10):** the combat measurements are a logger (`test/CombatBalanceLog`, `required = false`); the level 2
+  repair test needs the rancher seen working (it equips a guard) before "no repair" counts; new GameTests for the equip
+  request flow (the rancher asks for the exact barding; the delivery is a stand-in for the courier), drekki happiness over
+  a whole citizen reload through the mixin, a builder's REMOVE order, every way colony gear goes back, the opt-out, the
+  pen's corners with a courier taking bedding outside them, and the view's privacy (`test/IssuedGearTests`,
+  `test/StableReviewTests`, `ColonyJobTests.aCourierSleepsOnBeddingByTheWarehouseAtNight` without its wall). The self
+  test's `hatch_refused_without_roof` passes only on the server's "needs a ceiling" refusal with the egg still in the nest.
+- **Combat report:** corrected (the Knight's double count confirmed from source, the Ranger's flat +0.4, the damage that
+  skips barding, Live Wire's surge) and its measured section rerun 8 times with the logs kept beside it.

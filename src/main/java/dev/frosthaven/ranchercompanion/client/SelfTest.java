@@ -251,7 +251,8 @@ public final class SelfTest {
             quiet("open_day" + d[0], 25, () -> useOn(hatch, Direction.NORTH));
             step("egg_tooltip_" + d[1], 15, () -> { if (hs() != null) hover(hs().eggCenter()); }, () -> tooltip(d[1]));
         }
-        step("hatch_refused_without_roof", 30, () -> { close(); useOn(hatch, Direction.UP); }, () -> pup() == null);
+        step("hatch_refused_without_roof", 30, () -> { close(); HatchRefusal.reset(); useOn(hatch, Direction.UP); },
+            () -> pup() == null && "message.rancher_companion.hatch.ceiling".equals(HatchRefusal.last()) && mc().level.getBlockEntity(hatch) instanceof HatcheryBlockEntity be && be.hasEgg());
         quiet("roof", 20, () -> { close(); cmd("fill " + at(hatch.offset(-1, 4, -1)) + " " + at(hatch.offset(1, 4, 1)) + " oak_planks"); cmd("time set 1000"); });
         step("hatch", 40, () -> { close(); useOn(hatch, Direction.UP); }, () -> pup() != null && pup().stage() == 1 && hs() != null);
         step("check_out", 30, () -> { if (hs() != null) { hs().press("row0"); hs().press("out"); } }, () -> where(HatcheryView.WITH_YOU));

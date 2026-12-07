@@ -1,6 +1,7 @@
 package dev.frosthaven.ranchercompanion.compat.minecolonies.stable;
 
 import com.minecolonies.api.colony.buildings.modules.AbstractBuildingModule;
+import dev.frosthaven.ranchercompanion.net.StableRows;
 import dev.frosthaven.ranchercompanion.ranch.ColonyRules;
 import dev.frosthaven.ranchercompanion.ranch.Ranch;
 import dev.frosthaven.ranchercompanion.ranch.Roster;
@@ -10,38 +11,51 @@ import java.util.List;
 import java.util.Locale;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.chat.Component;
-import net.minecraft.network.chat.ComponentSerialization;
 import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ServerPlayer;
 
 /**
- * Server: the hut's Stable tab (spec, Part 2): the stable's drekki (checked in there, and those at colony jobs from
- * there) with their owner's id and where each is (the window shows a viewer their own and a count of the rest), A to Z; its job slots used and in all; whether a rancher works there.
- * The rank mapping is the same for every stable, so the tab writes it from its lang.
+ * Server: the hut's Stable tab (spec, Part 2): how many drekki the stable has (checked in there, and those at colony jobs
+ * from there), its job slots used and in all, whether a rancher works there. MineColonies sends one building view to
+ * every colony member, so it carries only the count; each viewer's own drekki and where each is come by a StableRows
+ * packet to that viewer alone, A to Z (Phase 3 review, finding 6). The rank mapping is the same for every stable, so the
+ * tab writes it from its lang.
  */
 public class StableModule extends AbstractBuildingModule {
     @Override
     public void serializeToView(RegistryFriendlyByteBuf buf, boolean fullSync) {
         MinecraftServer s = net.neoforged.neoforge.server.ServerLifecycleHooks.getCurrentServer();
         StableBuilding b = (StableBuilding) building;
-        var at = b.hatcheryAt();
-        List<Roster.Entry> rows = new ArrayList<>();
-        if (s != null && at != null) {
-            rows.addAll(Ranch.roster(s).at(at));
-            rows.addAll(StableJobs.hired(s, b));
-        }
-        rows.sort(java.util.Comparator.comparing((Roster.Entry e) -> Ranch.label(e.save).getString().toLowerCase(Locale.ROOT)).thenComparing(e -> e.id));
-        buf.writeBoolean(at != null);
+        buf.writeBoolean(b.hatcheryAt() != null);
         buf.writeVarInt(s == null ? 0 : StableJobs.hired(s, b).size());
         buf.writeVarInt(StableJobs.slots(b));
         var work = StableCompat.WORK == null ? null : b.getModule(StableCompat.WORK);
         buf.writeBoolean(work != null && !work.getAssignedCitizen().isEmpty());
-        buf.writeVarInt(rows.size());
-        for (Roster.Entry e : rows) {  /* by owner id, no names: each viewer's window lists only their own (Part 2 review, finding 16) */
-            ComponentSerialization.TRUSTED_STREAM_CODEC.encode(buf, Ranch.label(e.save));
-            buf.writeUUID(e.owner);
-            ComponentSerialization.TRUSTED_STREAM_CODEC.encode(buf, where(e));
-        }
+        buf.writeVarInt(s == null ? 0 : all(s, b).size());
         StablePerms.write(s, b, buf);  /* the hatchery's tiers: the tab's read-only grid */
+    }
+
+    /** the stable's drekki: checked in there, and at colony jobs from there */
+    static List<Roster.Entry> all(MinecraftServer s, StableBuilding b) {
+        List<Roster.Entry> rows = new ArrayList<>();
+        var at = b.hatcheryAt();
+        if (at == null) return rows;
+        rows.addAll(Ranch.roster(s).at(at));
+        rows.addAll(StableJobs.hired(s, b));
+        return rows;
+    }
+
+    /** this player's own drekki at the stable, A to Z */
+    static List<StableRows.Row> rows(MinecraftServer s, StableBuilding b, java.util.UUID player) {
+        List<Roster.Entry> mine = new ArrayList<>(all(s, b).stream().filter(e -> player.equals(e.owner)).toList());
+        mine.sort(java.util.Comparator.comparing((Roster.Entry e) -> Ranch.label(e.save).getString().toLowerCase(Locale.ROOT)).thenComparing(e -> e.id));
+        return mine.stream().map(e -> new StableRows.Row(Ranch.label(e.save), where(e))).toList();
+    }
+
+    /** the Stable tab's ask: answered to the asking player only */
+    static void ask(ServerPlayer p, StableRows.Ask a) {
+        if (!(com.minecolonies.api.colony.IColonyManager.getInstance().getBuilding(p.level(), a.hut()) instanceof StableBuilding b)) return;
+        net.neoforged.neoforge.network.PacketDistributor.sendToPlayer(p, new StableRows(a.hut(), rows(p.server, b, p.getUUID())));
     }
 
     /** where the drekki is, as the tab says it */

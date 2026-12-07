@@ -23,19 +23,24 @@ final class StableRemoval {
 
     static void remove(StableBuilding b, String why) {
         GlobalPos at = b.hatcheryAt();
+        ServerLevel l = StableSite.level(b);
+        /* only the stable's own blocks are broken and orphaned, never another player's (Phase 3 review, finding 1) */
+        boolean ours = !StableSite.foreign(b);
+        java.util.Set<java.util.UUID> owners = new java.util.HashSet<>(java.util.Arrays.asList(StableSite.realOwner(b), b.claimedFor));
+        owners.remove(null);
         StableTick.BY_HATCHERY.remove(at);
         if (at != null) StableTick.RAIDED.remove(at);
-        ServerLevel l = StableSite.level(b);
         if (l == null || at == null) return;
-        List<Roster.Entry> employed = employedFrom(l.getServer(), at);
+        List<Roster.Entry> employed = ours ? employedFrom(l.getServer(), at) : List.of();
         /* blocks not loaded now are broken when they load (StablePending: Part 2 review, finding 12) */
         for (BlockPos p : b.troughs) {
-            if (!l.isLoaded(p)) StablePending.add(l.getServer(), GlobalPos.of(l.dimension(), p));
-            else if (l.getBlockState(p).getBlock() instanceof dev.frosthaven.ranchercompanion.block.TroughBlock) l.destroyBlock(p, true);
+            if (!l.isLoaded(p)) StablePending.add(l.getServer(), GlobalPos.of(l.dimension(), p), owners);
+            else if (l.getBlockEntity(p) instanceof dev.frosthaven.ranchercompanion.block.TroughBlockEntity t && StableSite.stables(b, t.owner())) l.destroyBlock(p, true);
         }
-        if (l.isLoaded(at.pos()) && l.getBlockState(at.pos()).getBlock() instanceof dev.frosthaven.ranchercompanion.block.HatcheryBlock) l.destroyBlock(at.pos(), true);
+        if (!ours) StableCompat.LOG.info("[drekki stable] {} at {} {}: the hatchery there is another player's and stays", b.getColony().getName(), at.pos().toShortString(), why);
+        else if (l.isLoaded(at.pos()) && l.getBlockState(at.pos()).getBlock() instanceof dev.frosthaven.ranchercompanion.block.HatcheryBlock) l.destroyBlock(at.pos(), true);
         else {
-            if (!l.isLoaded(at.pos())) StablePending.add(l.getServer(), at);
+            if (!l.isLoaded(at.pos())) StablePending.add(l.getServer(), at, owners);
             Ranch.hatcheryBroken(l, at.pos());  /* not loaded, or gone already: its drekki to No hatchery all the same */
         }
         end(l.getServer(), employed, why);
@@ -43,13 +48,15 @@ final class StableRemoval {
         b.egg = net.minecraft.world.item.ItemStack.EMPTY;
         b.food.clear();
         b.markDirty();
-        StableCompat.LOG.info("[drekki stable] {} at {} {}: its drekki went to No hatchery", b.getColony().getName(), at.pos().toShortString(), why);
+        if (ours) StableCompat.LOG.info("[drekki stable] {} at {} {}: its drekki went to No hatchery", b.getColony().getName(), at.pos().toShortString(), why);
     }
 
     /** a builder deconstructing the stable breaks its hatchery: the colony jobs of drekki based there end first */
     static void hatcheryLeaving(Level world, BlockPos pos) {
         if (!(world instanceof ServerLevel l)) return;
         GlobalPos at = GlobalPos.of(l.dimension(), pos.immutable());
+        StableBuilding b = StableTick.at(at);
+        if (b == null) return;  /* not a stable's own hatchery (another player's on the spot: Phase 3 review, finding 1) */
         List<Roster.Entry> employed = employedFrom(l.getServer(), at);
         StableTick.BY_HATCHERY.remove(at);
         Ranch.hatcheryBroken(l, pos);

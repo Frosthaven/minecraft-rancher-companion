@@ -10,8 +10,8 @@ import net.neoforged.neoforge.common.NeoForge;
 
 /**
  * The stable's answers to the plain ranch's hooks (ranch/Stables), and once a second its drekki kept to its rules
- * (spec, Part 2): a stable with a rancher at work mentors its hatchery; its drekki wander only inside the colony's
- * border (a drekki found outside it, a trail walk too, is brought home); while the colony is raided, its unemployed
+ * (spec, Part 2): a stable with a rancher at work mentors its hatchery; its pen (bedding and wandering) keeps to the
+ * building's corners; its drekki wander only inside the colony's border (a drekki found outside it, a trail walk too, is brought home); while the colony is raided, its unemployed
  * drekki at home stay by the hatchery and out of fights (raiders target only what hits them).
  */
 final class StableHooks {
@@ -29,9 +29,21 @@ final class StableHooks {
             if (b == null) return true;  /* not known yet (no colony tick since the start): the plain hatchery's pen */
             return inColony(b.getColony(), spot);
         };
+        Stables.penBox = at -> { StableBuilding b = StableTick.at(at); return b == null ? null : area(b); };
         Stables.holdHome = d -> !d.isOut() && d.home() != null && d.job() == 0 && StableTick.RAIDED.contains(GlobalPos.of(d.level().dimension(), d.home()));
+        dev.frosthaven.ranchercompanion.net.DrekkiNet.onStableRowsAsk = StableModule::ask;
+        IssuedGear.register();
         NeoForge.EVENT_BUS.addListener(StableHooks::onServerTick);
         NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.event.server.ServerStoppedEvent e) -> StableTick.clear());
+        NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.event.TagsUpdatedEvent e) -> RancherGear.forgetMaterials());
+    }
+
+    /** the building's corners as MineColonies keeps them (its blueprint's footprint, read from the building: a blueprint
+     *  of another size moves them); null while it has none (MineColonies answers the hut's own spot twice then) */
+    static net.minecraft.world.level.levelgen.structure.BoundingBox area(StableBuilding b) {
+        var c = b.getCorners();
+        if (c.getA().equals(c.getB())) return null;
+        return net.minecraft.world.level.levelgen.structure.BoundingBox.fromCorners(c.getA(), c.getB());
     }
 
     /** inside the colony's border, asked only for a loaded spot (the claim lookup loads chunks) */

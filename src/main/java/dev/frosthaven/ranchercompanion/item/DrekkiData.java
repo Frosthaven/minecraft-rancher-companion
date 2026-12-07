@@ -58,6 +58,22 @@ public final class DrekkiData {
     }
     public static final DeferredHolder<DataComponentType<?>, DataComponentType<TroughTune>> TROUGH_TUNE = COMPONENTS.registerComponentType("trough_tune",
         b -> b.persistent(TroughTune.CODEC).networkSynchronized(TroughTune.STREAM));
+    /** colony-issued gear (Phase 3 review, finding 2): barding or a bag a Drekki Stable's rancher put on a drekki at a colony
+     *  job. Its stable (the hut's spot and colony), and the drekki and hire it was put on for (none, 0: in the hut's stock).
+     *  It goes back into that hut whenever it leaves the drekki, never into a player's inventory */
+    public record ColonyIssued(net.minecraft.core.GlobalPos hut, int colony, UUID drekki, long hiredAt) {
+        public static final UUID NONE = new UUID(0, 0);
+        public static final Codec<ColonyIssued> CODEC = com.mojang.serialization.codecs.RecordCodecBuilder.create(i -> i.group(
+            net.minecraft.core.GlobalPos.CODEC.fieldOf("hut").forGetter(ColonyIssued::hut), Codec.INT.fieldOf("colony").forGetter(ColonyIssued::colony),
+            UUIDUtil.CODEC.fieldOf("drekki").forGetter(ColonyIssued::drekki), Codec.LONG.fieldOf("hired_at").forGetter(ColonyIssued::hiredAt)).apply(i, ColonyIssued::new));
+        public static final net.minecraft.network.codec.StreamCodec<io.netty.buffer.ByteBuf, ColonyIssued> STREAM = net.minecraft.network.codec.StreamCodec.composite(
+            net.minecraft.core.GlobalPos.STREAM_CODEC, ColonyIssued::hut, ByteBufCodecs.VAR_INT, ColonyIssued::colony, UUIDUtil.STREAM_CODEC, ColonyIssued::drekki,
+            ByteBufCodecs.VAR_LONG, ColonyIssued::hiredAt, ColonyIssued::new);
+        /** the same gear back in the hut's stock: no drekki, no hire */
+        public ColonyIssued stocked() { return new ColonyIssued(hut, colony, NONE, 0); }
+    }
+    public static final DeferredHolder<DataComponentType<?>, DataComponentType<ColonyIssued>> COLONY_ISSUED = COMPONENTS.registerComponentType("colony_issued",
+        b -> b.persistent(ColonyIssued.CODEC).networkSynchronized(ColonyIssued.STREAM));
     /** a bred egg's child (spec, Breeding): its line, horn and inherited traits, and the parents' names for the tooltip */
     public static final DeferredHolder<DataComponentType<?>, DataComponentType<net.minecraft.nbt.CompoundTag>> BRED = COMPONENTS.registerComponentType("bred",
         b -> b.persistent(net.minecraft.nbt.CompoundTag.CODEC).networkSynchronized(ByteBufCodecs.COMPOUND_TAG));

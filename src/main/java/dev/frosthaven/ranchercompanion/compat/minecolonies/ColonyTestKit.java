@@ -78,6 +78,14 @@ public final class ColonyTestKit {
         return "near " + near.size() + ", has bed " + near.contains(bed) + ", in colony " + c.isCoordInColony(l, bed) + ", ticking " + l.isPositionEntityTicking(bed);
     }
 
+    /** this bedding is in the pen of the hatchery here (any stage), the pens walked anew */
+    public static boolean inStablePen(ServerLevel l, BlockPos hatchery, BlockPos bed) {
+        if (!(l.getBlockEntity(hatchery) instanceof dev.frosthaven.ranchercompanion.block.HatcheryBlockEntity h)) return false;
+        h.forgetPens();
+        for (int stage = 1; stage <= 3; stage++) { var b = h.bedding(stage); if (b != null && b.contains(bed.asLong())) return true; }
+        return false;
+    }
+
     public static void night(DrekkiEntity d) { dev.frosthaven.ranchercompanion.compat.minecolonies.couriers.CourierWork.NIGHT_FOR_TESTS.add(d.drekkiId()); }
 
     public static String status(DrekkiEntity d) {

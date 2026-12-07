@@ -413,13 +413,13 @@ public final class ColonyJobTests {
         Colony k = colony(t, "Night", Astral.SOLAR, 3, true, 5);
         ColonyTestKit.night(k.d());  /* its night (the tests share one clock) */
         ColonyTestKit.hire(k.p(), k.hutPos(), k.d());  /* hired from the stable first: its hatchery goes next */
-        /* the test stable's pen is beside the warehouse, and its bedding is never a courier's: the hatchery is walled in
-           (breaking it would end the job: Part 2 review, finding 2) so the new bed lies outside its pen */
-        for (int dx = -2; dx <= 2; dx++) for (int dz = -2; dz <= 2; dz++) for (int dy = 0; dy <= 3; dy++)
-            if (Math.abs(dx) == 2 || Math.abs(dz) == 2 || dy == 3) t.setBlock(LifeTests.H.offset(dx, dy, dz), net.minecraft.world.level.block.Blocks.STONE);
+        /* the open stable beside the warehouse: its pen keeps to the building's corners, so bedding outside them is a
+           courier's (Phase 3 review, finding 4; a wall round the hatchery hid that before) */
         BlockPos bedRel = HUT.offset(3, 0, -2), bed = t.absolutePos(bedRel);
         t.setBlock(bedRel, dev.frosthaven.ranchercompanion.block.DrekkiBlocks.STRAW_BEDDING.get());
         dev.frosthaven.ranchercompanion.trail.Trails.get(t.getLevel()).putBed(bed);
+        dev.frosthaven.ranchercompanion.compat.minecolonies.stable.StableTestKit.corners(t.getLevel(), t.absolutePos(LifeTests.H), t.absolutePos(new BlockPos(5, 0, 5)), t.absolutePos(new BlockPos(10, 6, 8)));
+        t.assertFalse(ColonyTestKit.inStablePen(t.getLevel(), t.absolutePos(LifeTests.H), bed), "bedding outside the stable's corners is not in its pen");
         t.succeedWhen(() -> {
             t.assertTrue(k.d().isSleepingLoop() && k.d().blockPosition().equals(bed), "asleep on the bedding by the warehouse (at " + k.d().blockPosition().toShortString() + ", sleeping " + k.d().isSleepingLoop() + "; " + ColonyTestKit.bedInfo(k.c(), t.getLevel(), k.hutPos(), bed) + "; " + ColonyTestKit.status(k.d()) + ")");
             done(t, k);

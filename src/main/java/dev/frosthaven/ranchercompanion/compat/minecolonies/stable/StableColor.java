@@ -67,7 +67,8 @@ public final class StableColor {
     }
 
     /** the stable's own blocks to color: its tagged hatchery and troughs and the tufted leather its blueprint places
-     *  (never a player's own hatchery, trough or leather inside the bounds: Part 2 review, finding 14) */
+     *  (never a player's own hatchery, trough or leather inside the bounds: Part 2 review, finding 14); null when the
+     *  blueprint did not load (its leather is not known) */
     static java.util.List<BlockPos> own(StableBuilding b, ServerLevel l) {
         java.util.List<BlockPos> out = new java.util.ArrayList<>();
         java.util.UUID owner = StableSite.realOwner(b);
@@ -77,26 +78,30 @@ public final class StableColor {
         String path = b.getBlueprintPath() == null ? StableCompat.PATH + "1.blueprint" : b.getBlueprintPath();
         path = path.replaceAll("\\d(?=\\.blueprint$)", Integer.toString(b.getBuildingLevel()));
         var bp = com.ldtteam.structurize.storage.StructurePacks.getBlueprint(b.getStructurePack(), path, l.registryAccess());
-        if (bp == null) return out;
+        if (bp == null) return null;
         bp.setRotationMirror(b.getRotationMirror(), l);
         BlockPos zero = b.getPosition().subtract(bp.getPrimaryBlockOffset());
         for (var info : bp.getBlockInfoAsList()) if (tufted(info.getState().getBlock()) >= 0) out.add(zero.offset(info.getPos()));
         return out;
     }
 
-    /** recolors the stable's own blocks to the chosen color */
+    /** recolors the stable's own blocks to the chosen color; the color counts as applied only when every block was
+     *  reached (a block not loaded, or a blueprint that did not load, leaves it for the next colony tick: Phase 3
+     *  review, finding 9) */
     static void apply(StableBuilding b) {
         ServerLevel l = StableSite.level(b);
         if (l == null || b.getBuildingLevel() < 1) return;
         int c = chosen(b);
         int n = 0;
-        for (BlockPos p : own(b, l)) {
-            if (!l.isLoaded(p)) continue;
+        var own = own(b, l);
+        boolean all = own != null;
+        for (BlockPos p : own == null ? java.util.List.<BlockPos>of() : own) {
+            if (!l.isLoaded(p)) { all = false; continue; }
             BlockState s = l.getBlockState(p), to = recolored(s, c);
             if (to != s) { l.setBlock(p, to, Block.UPDATE_ALL); n++; }
         }
-        b.appliedColor = c;
-        b.markDirty();
+        if (all && b.appliedColor != c) { b.appliedColor = c; b.markDirty(); }
+        if (!all) b.colorRetry = l.getGameTime() + 600;  /* the blueprint is read again in 30 s, not every colony tick */
         if (n > 0) StableCompat.LOG.info("[drekki stable] {}: {} blocks recolored to color {}", b.getColony().getName(), n, c);
     }
 }

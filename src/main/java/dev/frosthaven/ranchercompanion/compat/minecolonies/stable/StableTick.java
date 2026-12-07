@@ -33,13 +33,18 @@ public final class StableTick {
     static void colonyTick(StableBuilding b) {
         GlobalPos at = b.hatcheryAt();
         if (at == null) return;
+        ServerLevel l = StableSite.level(b);
+        boolean loaded = l != null && b.getBuildingLevel() >= 1 && l.isLoaded(at.pos());
+        if (loaded) StableSite.claim(b, false);
+        /* another player's hatchery on the spot is not the stable's: no border, raid hold or rancher for its drekki
+           (Phase 3 review, finding 1) */
+        if (!StableSite.ours(b)) { if (BY_HATCHERY.remove(at, b)) RAIDED.remove(at); return; }
         BY_HATCHERY.put(at, b);
         if (b.getColony().getRaiderManager().isRaided()) RAIDED.add(at); else RAIDED.remove(at);
-        ServerLevel l = StableSite.level(b);
-        if (l == null || b.getBuildingLevel() < 1 || !l.isLoaded(at.pos())) return;
-        StableSite.claim(b, false);
+        if (!loaded) return;
+        IssuedGear.tick(b, l.getServer());
         mirror(b, l, at);
-        if (StableColor.chosen(b) != b.appliedColor) StableColor.apply(b);
+        if (StableColor.chosen(b) != b.appliedColor && l.getGameTime() >= b.colorRetry) StableColor.apply(b);
     }
 
     /** the building's copy of the stable's state, for the hut window and as the record an upgrade cannot lose */
