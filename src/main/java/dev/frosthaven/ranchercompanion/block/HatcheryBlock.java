@@ -139,10 +139,16 @@ public class HatcheryBlock extends HorizontalDirectionalBlock implements EntityB
     @Override
     protected void onRemove(BlockState state, Level level, BlockPos pos, BlockState newState, boolean moved) {
         if (!state.is(newState.getBlock()) && !level.isClientSide) {
-            /* the egg drops with a broken one; a carried one (Carry On takes the block entity first, then the block) keeps
-               its egg in the carried block, and its drekki still go to No hatchery now (2026-12-07: a stable's stayed) */
-            if (level.getBlockEntity(pos) instanceof HatcheryBlockEntity be && be.hasEgg())
-                Containers.dropItemStack(level, pos.getX() + 0.5, pos.getY() + 0.8, pos.getZ() + 0.5, be.takeEgg());
+            /* the egg and a breeding's tonic drop with a broken one (review finding 2: the tonic was lost with the block
+               entity); a carried one (Carry On takes the block entity first, then the block) keeps both in the carried
+               block, and its drekki still go to No hatchery now (2026-12-07: a stable's stayed) */
+            if (level.getBlockEntity(pos) instanceof HatcheryBlockEntity be) {
+                if (be.hasEgg()) Containers.dropItemStack(level, pos.getX() + 0.5, pos.getY() + 0.8, pos.getZ() + 0.5, be.takeEgg());
+                if (be.breeding()) {
+                    ItemStack tonic = be.stopBreeding();
+                    if (!tonic.isEmpty()) Containers.dropItemStack(level, pos.getX() + 0.5, pos.getY() + 0.8, pos.getZ() + 0.5, tonic);
+                }
+            }
             Ranch.hatcheryBroken((net.minecraft.server.level.ServerLevel) level, pos);
         }
         super.onRemove(state, level, pos, newState, moved);
