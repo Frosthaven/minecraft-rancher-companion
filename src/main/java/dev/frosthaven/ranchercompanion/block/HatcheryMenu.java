@@ -70,7 +70,9 @@ public final class HatcheryMenu extends AbstractContainerMenu {
         this.pos = pos;
         this.view = view;
         addSlot(new Slot(tonic, 0, TONIC_X, TONIC_Y) {
-            @Override public boolean mayPlace(ItemStack s) { return s.is(TONICS) && !pairing(inv.player) && !remote(inv.player) && may(inv.player, dev.frosthaven.ranchercompanion.ranch.Access.Group.BREED); }
+            /* the tonic is the player's own item until a pairing takes it: Breed here, or at a shared hatchery any member
+               (Pairing.pair asks Breed of the pair's two drekki; Part 3 review, finding 5) */
+            @Override public boolean mayPlace(ItemStack s) { return s.is(TONICS) && !pairing(inv.player) && !remote(inv.player) && mayTonic(inv.player); }
             @Override public int getMaxStackSize() { return 1; }
             @Override public boolean isActive() { return breeding && !pairing(inv.player) && !remote(inv.player); }
         });
@@ -85,6 +87,18 @@ public final class HatcheryMenu extends AbstractContainerMenu {
             @Override public boolean isActive() { return !breeding && !remote(pl); }
         });
     }
+
+    /** the tonic slot: Breed at this hatchery, or a member of a shared one (drekki of their own here) */
+    private boolean mayTonic(Player p) {
+        if (may(p, dev.frosthaven.ranchercompanion.ranch.Access.Group.BREED)) return true;
+        if (p.level().isClientSide) return sharedMember;
+        var at = dev.frosthaven.ranchercompanion.ranch.Roster.at(p.level(), pos);
+        return p instanceof net.minecraft.server.level.ServerPlayer sp && dev.frosthaven.ranchercompanion.ranch.Stables.shared.test(at)
+            && dev.frosthaven.ranchercompanion.ranch.GrantEdits.member(sp, at);
+    }
+
+    /** the client's copy: the viewer is a member of this shared hatchery (HatcheryModes) */
+    public boolean sharedMember;
 
     /** the nest's egg is the viewer's to take (its owner's: Part 2 review, finding 6); the client asks the server's view */
     private boolean mayEgg(Player p) {

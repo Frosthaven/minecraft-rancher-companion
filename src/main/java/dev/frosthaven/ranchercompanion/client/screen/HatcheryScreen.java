@@ -210,6 +210,7 @@ public final class HatcheryScreen extends AbstractContainerScreen<HatcheryMenu> 
         tip = null;
         super.render(g, mx, my, pt);
         menu.groups = access.groupsHere();  /* the nest and tonic slots */
+        menu.sharedMember = access.stable() && access.member();
         if (openPermissionsNext && modesHere() != null) { openPermissionsNext = false; if (access.permsShown() && permissions == null) permissions = new PermissionsWindow(this); }
         if (sites != null) picker.list(g, font, naming != null || permissions != null ? -1 : mx, naming != null || permissions != null ? -1 : my, pt);
         if (permissions != null) {  /* the name popup (Add player) draws over it */

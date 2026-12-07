@@ -86,6 +86,9 @@ final class BreedTab {
         if (!s.view.pairBlock().isEmpty()) return Component.translatable("message.rancher_companion." + s.view.pairBlock());
         if (fit().size() < 2) return Component.translatable("screen.rancher_companion.breed.need_two");
         if (a == null || b == null) return Component.translatable("screen.rancher_companion.breed.pick_two");
+        Row ra = s.row(a), rb = s.row(b);  /* a pair is one owner's two drekki (spec, Owner decides how far access goes, rule 6) */
+        if (ra != null && rb != null && (ra.mine() != rb.mine() || !ra.mine() && !ra.note().getString().equals(rb.note().getString())))
+            return Component.translatable("screen.rancher_companion.breed.one_owner");
         if (heirloom() && !union().contains(keep)) return Component.translatable("message.rancher_companion.pair.keep");
         return null;
     }
@@ -266,6 +269,9 @@ final class BreedTab {
         if (s.tonic().isEmpty()) return Component.translatable("screen.rancher_companion.breed.gear_none");
         if (!heirloom()) return Component.translatable("screen.rancher_companion.breed.gear_nothing");
         if (a == null || b == null) return Component.translatable("screen.rancher_companion.breed.pick_two");
+        Row ra = s.row(a), rb = s.row(b);  /* a pair is one owner's two drekki (spec, Owner decides how far access goes, rule 6) */
+        if (ra != null && rb != null && (ra.mine() != rb.mine() || !ra.mine() && !ra.note().getString().equals(rb.note().getString())))
+            return Component.translatable("screen.rancher_companion.breed.one_owner");
         return null;
     }
 

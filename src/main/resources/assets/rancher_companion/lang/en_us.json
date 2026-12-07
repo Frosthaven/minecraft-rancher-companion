@@ -924,5 +924,6 @@
   "rancher_companion.ponder.trough_links.text_4": "A tuned trough links to that hatchery wherever you place it, unless it joins a line of yours",
   "rancher_companion.ponder.trough_links.text_5": "A trough that joins a line of yours takes that line's link, tuned or not. Another player's trough never joins",
   "rancher_companion.ponder.trough_links.text_6": "To change a placed trough's link, break it, tune it and place it again. Crafting a trough alone clears its tuning",
-  "rancher_companion.ponder.trough_links.text_7": "A drekki out with you eats at any of your troughs. Other players need Care at the hatchery to open and fill it"
+  "rancher_companion.ponder.trough_links.text_7": "A drekki out with you eats at any of your troughs. Other players need Care at the hatchery to open and fill it",
+  "message.rancher_companion.pair.one_owner": "A pair is one owner's two drekki"
 }

@@ -99,6 +99,7 @@ public final class Pairing {
         /* the hatchery owner's own pair, picked by its owner or a player granted Breed there (Ranch.act asked) */
         /* at a Drekki Stable: one owner's pair, any owner (rank decides Breed there; Part 2) */
         java.util.UUID pairOwner = Stables.shared.test(home) && ea != null ? ea.owner : be.owner();
+        if (ea != null && eb != null && !ea.owner.equals(eb.owner)) { Ranch.say(p, "pair.one_owner"); return; }  /* one owner's pair */
         if (ea == null || eb == null || ea == eb || !ea.owner.equals(pairOwner) || !eb.owner.equals(pairOwner)
             || !Access.may(p, ea, Access.Group.BREED) || !Access.may(p, eb, Access.Group.BREED)) return;
         String why = blocked(r, home, be);
