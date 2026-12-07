@@ -89,6 +89,7 @@ final class SelfTestStable {
                 () -> Integer.valueOf(lv).equals(on(() -> StableSelfKit.level(stable))) && mc().level.getBlockEntity(h) instanceof dev.frosthaven.ranchercompanion.block.HatcheryBlockEntity);
             hold("stable_level" + lv + "_exterior");
             step("stable_level" + lv + "_interior", 30, () -> { Caption.hide(); insideShot(h, lv); }, () -> true);
+            if (lv == 1) { SelfTestHut.steps(c, hut); if (Boolean.getBoolean("rancher_companion.selftest.hutonly")) return; }  /* the hut block close up, in the stall, as an item, beside a MineColonies hut; -Prancher_hutonly stops there */
         }
         quiet("stable_creative", 10, () -> cmd("gamemode creative"));
         /* the hut's window: MineColonies' main page, our Stable tab, the Settings tab with the color */

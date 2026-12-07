@@ -268,7 +268,8 @@ Integrations with other mods are optional and stay that way, as in arachnowhat's
   hatchery, troughs and tufted leather inside a stable: never replaced, no blueprint block entity data), `StableColor`
   (the Settings tab's color), `StableFood` + `RancherAI`/`RancherJob` (the rancher's chores and requests), `StableJobs`
   (job slots, replaces the old colony limit), `StableRemoval`, `StableModule`/`StableModuleView`/`client/StableWindow`
-  (`gui/layoutdrekkistable.xml`). Blueprints: `uv run --with nbtlib python -I tools/stable_blueprints.py` writes
+  (`gui/layoutdrekkistable.xml`). The hut block's model (a rancher's work table) comes from `tools/hut_model.py`
+  (`python3 -I tools/hut_model.py`; pictures: `./gradlew runSelfTestStable -Prancher_hutonly`, client/SelfTestHut). Blueprints: `uv run --with nbtlib python -I tools/stable_blueprints.py` writes
   `blueprints/rancher_companion/haven_drekki_ranch/stable/drekkistable1..5.blueprint` (pack "Haven Drekki Ranch"; each
   name one trailing digit, no other digits). The run fails (`tools/stable_checks.py`) on a block that is not vanilla, ours,
   the rack or Structurize's placeholder, on air in the ground row, on hay or barrels stacked two high with room on top (a

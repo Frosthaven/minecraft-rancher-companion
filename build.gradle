@@ -125,6 +125,7 @@ neoForge {
             programArguments.addAll '--quickPlaySingleplayer', 'selftest'
             jvmArgument '-Drancher_companion.selftest=true'
             jvmArgument '-Drancher_companion.selftest.stable=true'
+            if (project.hasProperty('rancher_hutonly')) jvmArgument '-Drancher_companion.selftest.hutonly=true'
             if (project.hasProperty('rancher_nocaptions')) jvmArgument '-Drancher_companion.selftest.nocaptions=true'
             jvmArgument "-Drancher_companion.selftest.hold=${project.findProperty('rancher_hold') ?: '40'}"
         }
@@ -139,6 +140,8 @@ neoForge {
             if (project.hasProperty('rancher_extras')) jvmArgument '-Drancher_companion.selftest.extras=true'
             if (project.hasProperty('rancher_crafters')) jvmArgument '-Drancher_companion.selftest.crafters=true'
             if (project.hasProperty('rancher_from')) jvmArgument "-Drancher_companion.selftest.from=${project.property('rancher_from')}"
+            if (project.hasProperty('rancher_to')) jvmArgument "-Drancher_companion.selftest.to=${project.property('rancher_to')}"
+            if (project.hasProperty('rancher_nopart3')) jvmArgument '-Drancher_companion.selftest.nopart3=true'
         }
         // Drekki tonics and potions in Lootr chests (client/SelfTestLootr; Lootr in run/mods)
         selfTestLootr {

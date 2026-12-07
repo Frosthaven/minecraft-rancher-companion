@@ -108,12 +108,13 @@ final class SelfTestStableLive {
                 return null; }));
             hire(h);
             courierRound(h, "instant");
-            SelfTestStableExtras.steps(c);
+            if (!Boolean.getBoolean("rancher_companion.selftest.nopart3")) SelfTestStableExtras.steps(c);  /* -Prancher_nopart3: the courier round only */
             return;
         }
         int from = Integer.getInteger("rancher_companion.selftest.from", 1);  /* -Prancher_from=N: levels below N built at once */
         if (from > 1) quiet("live_instant_below", 40, () -> on(() -> { for (int lv = 1; lv < from; lv++) StableTestKit.build(StableLiveKit.live().stable(), lv); return null; }));
-        for (int level = from; level <= 5; level++) {
+        int to = Integer.getInteger("rancher_companion.selftest.to", 5);  /* -Prancher_to=N: stop after level N (its pictures) */
+        for (int level = from; level <= to; level++) {
             int lv = level;
             quiet("live_order" + lv, 20, () -> { on(() -> { StableLiveKit.requestLevel(sp().serverLevel(), sp(), racks.offset(0, 0, 2 * lv), lv); return null; }); cmd("tick rate 100"); });
             if (lv == from || lv == 3)  /* the builder at work, mid-build */
@@ -149,6 +150,7 @@ final class SelfTestStableLive {
                     if (why != null) RancherCompanion.LOG.warn("[selftest] live level {}: {}", lv, why); return why == null; });
             }
         }
+        if (to < 5) return;
         courierRound(h, "l5");
         quiet("live_end", 40, () -> { cmd("tick rate 20"); RancherCompanion.LOG.info("[selftest] live end: {}", (String) on(() -> StableSelfKit.rancherInfo(StableLiveKit.live().stable()))); });
         SelfTestStableExtras.steps(c);
