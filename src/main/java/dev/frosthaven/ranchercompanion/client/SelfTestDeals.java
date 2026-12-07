@@ -41,6 +41,22 @@ final class SelfTestDeals {
 
     private static UUID taken;
 
+    /** the shown roster's row index of the drekki lent out, or -1 */
+    private static int lentRow() {
+        if (hs() == null) return -1;
+        var rows = hs().view().rows();
+        for (int i = 0; i < rows.size(); i++) if (rows.get(i).note().getString().startsWith("Lent to")) return i;
+        return -1;
+    }
+
+    /** the shown roster's row index of the drekki to take over, or -1 */
+    private static int takeRow() {
+        if (hs() == null || taken == null) return -1;
+        var rows = hs().view().rows();
+        for (int i = 0; i < rows.size(); i++) if (rows.get(i).id().equals(taken)) return i;
+        return -1;
+    }
+
     private static HatcheryScreen hs() { return mc().screen instanceof HatcheryScreen s ? s : null; }
     private static void hold(String n) { quiet(n + "_hold", HOLD, () -> {}); }
 
@@ -99,6 +115,15 @@ final class SelfTestDeals {
             for (Roster.Entry e : Ranch.roster(p.server).of(p.getUUID())) if (e.lent) { DrekkiEntity d = Ranch.liveOf(e.id); if (d != null) { p.teleportTo(d.getX() + 1.5, d.getY(), d.getZ() + 1.5); DrekkiInteract.openScreen(p, d, false); } }
         }), () -> ds() != null && ds().getMenu().drekki != null && ds().getMenu().drekki.lent());
         hold("lend_drekki_owner");
+        /* the owner calls it home from the roster: the lent row's house icon (review 3b, finding 2) */
+        quiet("lend_roster_reopen_close", 10, SelfTest::close);
+        step("lend_roster_again", 30, () -> useOn(hatch, Direction.NORTH), () -> hs() != null && lentRow() >= 0 && hs().spot("rowcall" + lentRow()) != null);
+        step("lend_roster_call_back_hover", 10, () -> HatcheryScreen.testMouse = hs().spot("rowcall" + lentRow()), () -> hs() != null && hs().shownTip() != null);
+        hold("lend_roster_call_back_hover");
+        step("lend_roster_called_back", 30, () -> { HatcheryScreen.testMouse = null; hs().press("rowcall" + lentRow()); },
+            () -> { var sv = mc().getSingleplayerServer(); UUID me = mc().player.getUUID();
+                return sv != null && Boolean.TRUE.equals(sv.submit(() -> Ranch.roster(sv).of(me).stream().noneMatch(e -> e.lent)).join()); });
+        hold("lend_roster_called_back");
         quiet("lend_call_back", 20, () -> { SelfTest.close(); server(p -> {
             for (Roster.Entry e : Ranch.roster(p.server).of(p.getUUID())) if (e.lent) { DrekkiEntity d = Ranch.liveOf(e.id); if (d != null) Checkout.returnHome(p, d); }
         }); });
@@ -119,6 +144,10 @@ final class SelfTestDeals {
             if (d != null) { p.teleportTo(d.getX() + 1.5, d.getY(), d.getZ() + 1.5); DrekkiInteract.openScreen(p, d, false); }
         }), () -> ds() != null && ds().getMenu().drekki != null && ds().getMenu().drekki.lent());
         hold("lend_drekki_borrower");
+        /* the borrower's gear slots: dimmed, nothing comes off (review 3b, finding 5) */
+        step("lend_borrower_gear_locked", 10, () -> SelfTest.hoverSpot("gear_slot0"), () -> ds() != null && ds().shownTip() != null);
+        hold("lend_borrower_gear_locked");
+        quiet("lend_borrower_mouse", 1, () -> DrekkiScreen.testMouse = null);
         quiet("borrow_end", 20, () -> { SelfTest.close(); server(p -> {
             Roster.Entry e = out(p);
             if (e != null && e.lent) { DrekkiEntity d = Ranch.liveOf(e.id); if (d != null) d.discard(); Ranch.roster(p.server).remove(e.id); }
@@ -136,12 +165,19 @@ final class SelfTestDeals {
             Grants.get(p.server).groups(ALEX, p.getUUID(), Access.Group.ALL_BITS);
             GrantEdits.sync(p.server, p.getUUID());
             taken = e.id;
+            Roster.Entry mineOut = out(p);  /* Take ownership brings it out to the taker: the player's own one goes in first */
+            if (mineOut != null) Ranch.act(p, hatch, Ranch.Action.CHECK_IN, null);
         }));
         step("own_take_screen", 30, () -> server(p -> { DrekkiEntity d = Ranch.liveOf(taken); if (d != null) DrekkiInteract.openScreen(p, d, false); }),
             () -> ds() != null && ds().getMenu().drekki != null && ALEX.equals(ds().getMenu().drekki.owner()));
         step("own_take_hover", 10, () -> SelfTest.hoverSpot("deal"), () -> ds() != null && ds().shownTip() != null);
         hold("own_take_hover");
-        step("own_taken", 30, () -> { DrekkiScreen.testMouse = null; SelfTest.clickSpot("deal"); },
+        /* Take ownership on the roster: the row's key icon (review 3b, finding 3); it comes out with the taker (finding 10) */
+        quiet("own_screen_close", 10, () -> { DrekkiScreen.testMouse = null; SelfTest.close(); });
+        step("own_roster", 30, () -> useOn(hatch, Direction.NORTH), () -> hs() != null && takeRow() >= 0 && hs().spot("rowtake" + takeRow()) != null);
+        step("own_roster_take_hover", 10, () -> HatcheryScreen.testMouse = hs().spot("rowtake" + takeRow()), () -> hs() != null && hs().shownTip() != null);
+        hold("own_roster_take_hover");
+        step("own_taken", 30, () -> { HatcheryScreen.testMouse = null; hs().press("rowtake" + takeRow()); },
             () -> { var sv = mc().getSingleplayerServer(); UUID me = mc().player.getUUID();
                 return sv != null && Boolean.TRUE.equals(sv.submit(() -> { var e = Ranch.roster(sv).get(taken); return e != null && e.owner.equals(me); }).join()); });
         quiet("own_end", 20, () -> { SelfTest.close(); server(p -> {

@@ -15,17 +15,20 @@ import net.minecraft.network.chat.Component;
  * player list, the tier editor and the Drekki Stable tab's read-only view. Labels only: every explanation is hover text.
  */
 public final class TickGrid {
-    /** one row: its label, its scope's words (null: no scope column), its ticked groups (Access.Group bits) */
-    public record Row(Component label, Component scope, int bits) {}
+    /** one row: its label, its scope's words (null: no scope column), its ticked groups (Access.Group bits), the groups
+     *  it can never get (grayed, untickable: the open tier's Take out and Owner rights) */
+    public record Row(Component label, Component scope, int bits, int locked) {
+        public Row(Component label, Component scope, int bits) { this(label, scope, bits, 0); }
+    }
 
     /** what a click hit: a row's tick (group), its All or None, its scope, or a column's All or None (row -1) */
     record Hit(int row, int kind, int group) {}
     static final int TICK = 0, ROW_ALL = 1, ROW_NONE = 2, SCOPE = 3, COL_ALL = 4, COL_NONE = 5;
 
-    /* the name column holds a 16-character player name at full size (16 x 6 px); the scope box holds "All my hatcheries"
-       at three quarters size; the six columns share SPAN with even gaps between their heads; W fits a 1280-wide game at
-       GUI scale 3 (426) */
-    static final int ROW = 13, NAME_X = 6, NAME_W = 96, SCOPE_X = NAME_X + NAME_W + 4, SCOPE_W = 72, TICK_X = SCOPE_X + SCOPE_W + 4, SPAN = 192;
+    /* the name column holds a 16-character player name at full size (16 x 6 px); the scope box holds "Only Drekki
+       Hatchery" (a stable's own name) at three quarters size, longer hatchery names end in "..."; the six columns share
+       SPAN with even gaps between their heads; W fits a 1280-wide game at GUI scale 3 (426) */
+    static final int ROW = 13, NAME_X = 6, NAME_W = 96, SCOPE_X = NAME_X + NAME_W + 4, SCOPE_W = 86, TICK_X = SCOPE_X + SCOPE_W + 4, SPAN = 180;
     static final int ALL_X = TICK_X + SPAN + 3, NONE_X = ALL_X + 16, W = NONE_X + 28;  /* None, then the scroll bar, then the edge */
     /** the grid's height for this many rows: heads, rows, the column All and None */
     static int height(int rows) { return 12 + rows * ROW + 24; }
@@ -100,9 +103,10 @@ public final class TickGrid {
         }
         for (Access.Group a : Access.Group.values()) {
             int cx = tickX(x, a.ordinal());
-            boolean hover = Art.in(mx, my, cx, ry, 10, 10);
-            Art.checkbox(g, cx, ry + 1, (r.bits() & a.bit) != 0, hover && editable, editable);
-            if (hover) tip.accept(groupTip(a));
+            boolean hover = Art.in(mx, my, cx, ry, 10, 10), locked = (r.locked() & a.bit) != 0;
+            Art.checkbox(g, cx, ry + 1, (r.bits() & a.bit) != 0, hover && editable && !locked, editable && !locked);
+            if (hover) tip.accept(locked ? List.of(Component.translatable("screen.rancher_companion.access." + key(a)).withStyle(ChatFormatting.WHITE),
+                Component.translatable("screen.rancher_companion.perms.open_locked").withStyle(ChatFormatting.GRAY)) : groupTip(a));
         }
         if (!editable) return;
         word(g, font, "all", x + ALL_X, ry + 3, mx, my, tip, Component.translatable("screen.rancher_companion.perms.all_row", r.label()));
@@ -122,7 +126,8 @@ public final class TickGrid {
         for (int i = 0; i < shown && i + first < rows.size(); i++) {
             int ry = rowY(y, i);
             if (rows.get(i + first).scope() != null && Art.in(mx, my, x + SCOPE_X, ry, SCOPE_W, ROW - 2)) return new Hit(i + first, SCOPE, -1);
-            for (Access.Group a : Access.Group.values()) if (Art.in(mx, my, tickX(x, a.ordinal()), ry, 10, 10)) return new Hit(i + first, TICK, a.ordinal());
+            for (Access.Group a : Access.Group.values()) if (Art.in(mx, my, tickX(x, a.ordinal()), ry, 10, 10))
+                return (rows.get(i + first).locked() & a.bit) != 0 ? null : new Hit(i + first, TICK, a.ordinal());
             if (Art.in(mx, my, x + ALL_X - 1, ry, NONE_X - ALL_X, ROW - 2)) return new Hit(i + first, ROW_ALL, -1);
             if (Art.in(mx, my, x + NONE_X - 1, ry, W - 4 - NONE_X, ROW - 2)) return new Hit(i + first, ROW_NONE, -1);
         }

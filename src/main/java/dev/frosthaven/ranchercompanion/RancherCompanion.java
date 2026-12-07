@@ -100,6 +100,7 @@ public final class RancherCompanion {
         if (RideTestServer.ON) NeoForge.EVENT_BUS.addListener(net.neoforged.neoforge.event.tick.ServerTickEvent.Post.class, RideTestServer::tick);
         NeoForge.EVENT_BUS.addListener(ServerTickEvent.Post.class, Showcase::onServerTick);
         NeoForge.EVENT_BUS.addListener(ServerStartedEvent.class, ShowcaseBuild::onStarted);
+        NeoForge.EVENT_BUS.addListener(ServerStartedEvent.class, e -> dev.frosthaven.ranchercompanion.ranch.Keep.endOrphanHolds(e.getServer()));  /* holds a crash left */
         NeoForge.EVENT_BUS.addListener(ServerTickEvent.Post.class, ShowcaseBuild::onTick);
         container.registerConfig(net.neoforged.fml.config.ModConfig.Type.SERVER, DrekkiConfig.SPEC);
         modBus.addListener(net.neoforged.fml.event.config.ModConfigEvent.Loading.class, e -> FoodDiets.invalidate());

@@ -175,7 +175,7 @@ public final class StableTests {
             for (Access.Group g : Access.Group.values()) {
                 /* Part 2 review, finding 6: ranks give Care on any drekki; Handle, Breed, Manage of a given drekki stay its owner's */
                 t.assertTrue(Access.may(officer, e, g) == (g == CARE || g == MANAGE), "an officer on the stable owner's drekki: the first tier's defaults (Care, Manage), " + g);
-                t.assertTrue(Access.may(friend, e, g) == (g == CARE), "a friend may Care only: " + g);
+                t.assertTrue(Access.may(friend, e, g) == (g == CARE || g == MANAGE), "a friend may Care and Manage by default: " + g);
                 t.assertFalse(Access.may(stranger, e, g), "a neutral player may nothing: " + g);
             }
             Ranch.act(officer, h, Ranch.Action.RELEASE, e.id);

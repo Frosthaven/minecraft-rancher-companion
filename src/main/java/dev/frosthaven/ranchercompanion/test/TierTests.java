@@ -63,7 +63,18 @@ public final class TierTests {
             t.assertTrue(e.livesAt(here) && e.holder == null, "the tier loses Take out: it comes home");
             var saved = Hatcheries.load(Hatcheries.get(s).save(new CompoundTag(), t.getLevel().registryAccess()), t.getLevel().registryAccess()).get(here);
             t.assertTrue(AccessModes.tiers(saved, AccessModes.CHUNK)[0] == CARE.bit && AccessModes.tiers(saved, AccessModes.CHUNK)[1] == 0, "the tiers survive a save");
-            t.assertTrue(AccessModes.tiers(null, AccessModes.COLONY)[0] == (CARE.bit | MANAGE.bit), "the defaults: Care and Manage for the first tier");
+            t.assertTrue(AccessModes.tiers(null, AccessModes.COLONY)[0] == (CARE.bit | MANAGE.bit) && AccessModes.tiers(null, AccessModes.COLONY)[1] == (CARE.bit | MANAGE.bit)
+                && AccessModes.tiers(null, AccessModes.COLONY)[2] == 0, "the defaults: Care and Manage for the first two tiers, nothing for everyone else");
+            /* everyone else never gets Take out or Owner rights: an All on that row, sent through the server's handler from
+               the screen opened by the owner's click, keeps the rest only */
+            Ranch.TEST_SCREENS.add(p.getUUID());
+            p.closeContainer();
+            Ranch.openHatchery(p, a);
+            dev.frosthaven.ranchercompanion.net.DrekkiNet.onGrantEdit(p, new GrantEdit(a, GrantEdit.TIER, null, "", AccessModes.OPEN_TIER << 8 | Access.Group.ALL_BITS));
+            Ranch.TEST_SCREENS.remove(p.getUUID());
+            int open = AccessModes.tiers(Hatcheries.get(s).get(here), AccessModes.CHUNK)[AccessModes.OPEN_TIER];
+            t.assertTrue((open & (TAKE_OUT.bit | Access.Group.OWNER.bit)) == 0 && (open & CARE.bit) != 0 && (open & MANAGE.bit) != 0,
+                "everyone else: the rest ticked, never Take out or Owner rights (" + open + ")");
             Keep.recheck(s);
             SiteTests.cleanUp(t, p);
             t.succeed();

@@ -39,13 +39,23 @@ public final class AccessModes {
     /** the tiers of a follow mode, top first (the tier editor's rows) */
     public static final int TIERS = 3;
 
-    /** the safe default (spec, Part 2 review finding 6): the first tier Care and Manage, the second Care, the rest nothing */
-    public static final int[] DEFAULT_TIERS = {Access.Group.CARE.bit | Access.Group.MANAGE.bit, Access.Group.CARE.bit, 0};
+    /** the safe default (spec, Part 2 review finding 6; Shane's main use, two friends raising drekki from one stable): the
+     *  first and second tiers Care and Manage (a Friend checks in their own drekki and eggs), the rest nothing */
+    public static final int[] DEFAULT_TIERS = {Access.Group.CARE.bit | Access.Group.MANAGE.bit, Access.Group.CARE.bit | Access.Group.MANAGE.bit, 0};
+
+    /** the open tier (everyone else, a stranger) never gets Take out or Owner rights: they would let anyone take or release
+     *  the owner's drekki */
+    public static final int OPEN_TIER = 2, OPEN_FORBIDDEN = Access.Group.TAKE_OUT.bit | Access.Group.OWNER.bit;
+
+    /** the groups a tier may hold */
+    public static int allowed(int tier) { return tier == OPEN_TIER ? Access.Group.ALL_BITS & ~OPEN_FORBIDDEN : Access.Group.ALL_BITS; }
 
     /** what each tier gets at this hatchery in its mode (the hatchery owner's edits, else the defaults) */
     public static int[] tiers(Hatcheries.Site site, int mode) {
         int[] t = site == null || mode <= MANUAL || mode >= COUNT ? null : site.tiers[mode];
-        return t != null ? t.clone() : DEFAULT_TIERS.clone();
+        int[] out = t != null ? t.clone() : DEFAULT_TIERS.clone();
+        if (out.length > OPEN_TIER) out[OPEN_TIER] &= allowed(OPEN_TIER);  /* a saved open tier from before: never more than allowed */
+        return out;
     }
 
     private static final Mode[] MODES = new Mode[COUNT];
@@ -88,7 +98,7 @@ public final class AccessModes {
         Hatcheries h = Hatcheries.get(s);
         Hatcheries.Site site = h.site(at);
         int[] t = tiers(site, id);
-        t[tier] = bits & Access.Group.ALL_BITS;
+        t[tier] = bits & allowed(tier);
         site.tiers[id] = t;
         h.setDirty();
         return true;

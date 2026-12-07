@@ -2667,8 +2667,8 @@ fixed (commits "Review fix:"). The rules that change:
   straight back to its hut. The tick sweep also looks inside container items in the inventory (a backpack, a shulker box).
   Limit: a container worn in a Curios slot is not swept, and the hut's own MineColonies screen still lets a player take
   issued gear out (the sweep returns it on the same tick).
-- **Holds after a crash (finding 6):** with no logout event, the once-a-second recheck ends a loan, or a hold without Owner
-  rights, whose holder is not online.
+- **Holds after a crash (finding 6):** a crash sends no logout: at the server's start every loan, and every hold without
+  Owner rights, whose holder is offline ends as the logout would have (`Keep.endOrphanHolds`).
 - **Privacy (finding 7):** another owner's drekki at a hatchery are listed only to a player on that owner's own list with
   more than Care, and to the player it is out with; a tier (a Friend with Care) sees the count only.
 - **The Stable tab's Permissions button (finding 8)** says "Too far from the stable's hatchery" beyond 8 blocks instead of
@@ -2686,3 +2686,14 @@ fixed (commits "Review fix:"). The rules that change:
   in `HatcheryView`, so a 0.10.0 game still reads a 0.9.7 server's hatchery screen.
 - **Limit (no fix):** the blueprint checker cannot predict where MineColonies' builder stands for the cupola (y 12 to 14);
   the live builder scene is the proof for each blueprint change.
+- **Default tiers (Shane, 2026-12-07):** in Follow colony and Follow chunk the second tier (Friends, Allies) gets Care and
+  Manage by default, as the first, so two friends can raise drekki from one stable (each checks in their own drekki and
+  eggs); everyone else gets nothing. A hatchery whose owner edited its tiers keeps its edit.
+- **Everyone else never gets Take out or Owner rights:** those two boxes are grayed on that row (the reason on hover), its
+  All ticks only the rest, and the server drops them from a TIER edit and from any saved open tier.
+- **A builder that cannot reach its spot:** MineColonies picks a builder's work spot by "solid below, air above" with no
+  path check; on a stable that is often the top of the level 1 plank wall or a roof edge, and the builder jumped under it
+  for good (the level 2 upgrade, 2026-12-07). `stable/BuilderUnstick`: a stable's builder placing blocks (BUILDING_STEP, no
+  open requests) that stood within 1.5 blocks of one place for 10 s of game time, not on its spot, is moved onto it (one
+  log line with the level). It reads MineColonies' worker AI field `workFrom` by reflection and turns itself off with one
+  log line if that changes.

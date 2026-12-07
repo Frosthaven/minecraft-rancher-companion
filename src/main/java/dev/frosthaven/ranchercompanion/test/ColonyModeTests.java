@@ -46,7 +46,7 @@ public final class ColonyModeTests {
             for (Access.Group g : Access.Group.values()) {
                 /* the default tiers (spec, Owner decides how far access goes): managers Care and Manage on the hatchery owner's drekki */
                 t.assertTrue(Access.may(officer, e, g) == (g == CARE || g == MANAGE), "an officer on the owner's drekki: the first tier's defaults, " + g);
-                t.assertTrue(Access.may(friend, e, g) == (g == CARE), "a friend: Care only, " + g);
+                t.assertTrue(Access.may(friend, e, g) == (g == CARE || g == MANAGE), "a friend: Care and Manage by default, " + g);
                 t.assertFalse(Access.may(neutral, e, g), "a neutral player: nothing, " + g);
             }
             Ranch.act(officer, a, Ranch.Action.CHECK_OUT, e.id);

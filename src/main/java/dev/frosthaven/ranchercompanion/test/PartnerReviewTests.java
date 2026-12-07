@@ -208,7 +208,7 @@ public final class PartnerReviewTests {
         done(t, p, q);
     }
 
-    /** finding 6: a hold whose holder is gone with no logout (a crash): the next recheck sends it home */
+    /** finding 6: a hold saved with its holder gone and no logout (a crash): the server's start sends it home */
     @GameTest(template = "field", timeoutTicks = 200)
     public static void aHoldWithItsHolderGoneEndsWithoutALogout(GameTestHelper t) {
         BlockPos a = SiteTests.stable(t, A);
@@ -219,7 +219,7 @@ public final class PartnerReviewTests {
         if (d != null) d.discard();
         r.move(e, Where.OUT, null);
         r.hold(e, UUID.randomUUID(), true);  /* as saved before a crash: lent to a player who is not online */
-        Keep.recheck(t.getLevel().getServer());
+        Keep.endOrphanHolds(t.getLevel().getServer());  /* what the server's start runs */
         t.assertTrue(e.livesAt(at(t, a)) && e.holder == null && !e.lent, "home with no logout event: " + e.where);
         done(t, p);
     }

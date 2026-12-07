@@ -109,6 +109,19 @@ public final class DrekkiScreen extends AbstractContainerScreen<DrekkiMenu> {
         g.pose().popPose();
     }
 
+    /** gear slots no gear comes off for this viewer (a borrower; Owner rights without Handle): dimmed, the reason on hover */
+    private void lockedGear(GuiGraphics g, int rx, int ry) {
+        var me = net.minecraft.client.Minecraft.getInstance().player;
+        if (me == null || menu.locked() || !menu.gearLocked(me)) return;
+        for (int i = 0; i < menu.gearSlots(); i++) {
+            var sl = menu.slots.get(i);
+            g.fill(sl.x, sl.y, sl.x + 16, sl.y + 16, 0x99170e1b);
+            spot("gear_slot" + i, sl.x, sl.y, 16, 16);
+            if (Art.in(rx, ry, sl.x, sl.y, 16, 16)) tip = java.util.List.of(Component.translatable("screen.rancher_companion.drekki.gear_locked"),
+                Component.translatable(menu.drekki.lent() ? "screen.rancher_companion.drekki.gear_locked.lent" : "screen.rancher_companion.drekki.gear_locked.owner").withStyle(net.minecraft.ChatFormatting.GRAY));
+        }
+    }
+
     @Override
     protected void renderLabels(GuiGraphics g, int mx, int my) {
         DrekkiEntity d = menu.drekki;
@@ -130,6 +143,7 @@ public final class DrekkiScreen extends AbstractContainerScreen<DrekkiMenu> {
         var dealTip = deals.draw(g, font, d, rx, ry);
         if (dealTip != null) tip = dealTip;
         spot("deal", DrekkiDeals.X, DrekkiDeals.Y, DrekkiDeals.S, DrekkiDeals.S);
+        lockedGear(g, rx, ry);
         if (!d.ghost()) {
             if (showsMoves(d)) moves(g, d, rx, ry);
             if (showsHome(d)) homeButton(g, d, d.job() > 0 || d.move() > 0, rx, ry);

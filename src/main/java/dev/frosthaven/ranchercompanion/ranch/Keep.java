@@ -152,9 +152,6 @@ public final class Keep {
     /** once a second and after each permission edit: a holder whose Take out ended (and who has no Owner rights) loses it */
     public static void recheck(MinecraftServer s) {
         for (Entry e : List.copyOf(Ranch.roster(s).held())) {
-            boolean online = s.getPlayerList().getPlayer(e.holder) != null;
-            /* after a crash no logout came: a loan, or a hold without Owner rights, ends while its holder is away */
-            if (!online && (e.lent || !ownerRights(s, e.holder, e))) { goHome(s, e, "logged_off"); continue; }
             if (e.lent) continue;  /* a loan ends by its owner, its borrower or a logout */
             if (!takeOut(s, e.holder, e) && !ownerRights(s, e.holder, e)) goHome(s, e, "grant_gone");
         }
@@ -171,6 +168,15 @@ public final class Keep {
         goHome(p.server, e, "called_back");
         if (!Access.owner(p, e.owner)) Ranch.msg(p, "keep.called", Ranch.label(e.save));
         return true;
+    }
+
+    /**
+     * At the server's start: a loan, or a hold without Owner rights, saved while its holder was online (a crash or a kill
+     * sent no logout) ends, as the logout would have (review 3b, finding 6). Holders are all offline at a start.
+     */
+    public static void endOrphanHolds(MinecraftServer s) {
+        for (Entry e : List.copyOf(Ranch.roster(s).held()))
+            if (s.getPlayerList().getPlayer(e.holder) == null && (e.lent || !ownerRights(s, e.holder, e))) goHome(s, e, "logged_off");
     }
 
     /** Take ownership (Owner rights): the drekki becomes the player's in every respect and comes OUT with them (it leaves

@@ -108,6 +108,9 @@ public final class DrekkiMenu extends AbstractContainerMenu {
 
     private int invStart() { return saddled ? 4 : gear ? 3 : 1; }
 
+    /** how many gear slots come before the inventory (hat, barding, accessory, saddle) */
+    public int gearSlots() { return invStart(); }
+
     /** a ghost's screen is read-only (spec, Ghost drekki): no gear on or off, no stance */
     public boolean locked() { return drekki != null && drekki.ghost(); }
 
@@ -120,6 +123,7 @@ public final class DrekkiMenu extends AbstractContainerMenu {
         if (locked()) return true;
         if (drekki == null || Access.owner(p, drekki.owner())) return false;
         if (drekki.lent() && p.getUUID().equals(drekki.keeper())) return true;
+        if (p.level().isClientSide && viewerGroups >= 0) return (viewerGroups & Access.Group.HANDLE.bit) == 0;  /* the server's answer (a tier too) */
         return !Access.may(p, drekki, Access.Group.HANDLE);
     }
 

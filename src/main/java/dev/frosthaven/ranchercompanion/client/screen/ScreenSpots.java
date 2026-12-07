@@ -21,6 +21,7 @@ final class ScreenSpots {
     static int[] press(HatcheryScreen s, String what) {
         int L = s.getGuiLeft(), T = s.getGuiTop();
         var picker = s.picker; var mentorSettings = s.mentorSettings;
+        if (what.startsWith("rowcall") || what.startsWith("rowtake")) return rowIcon(s, what);
         if (what.startsWith("perm_tick")) return s.permissions == null ? null : s.permissions.tickSpot(what.charAt(9) - '0', what.charAt(11) - '0');  /* perm_tick<row>_<group> */
         if (what.equals("perm_mode")) return s.permissions == null ? null : s.permissions.modeSpot();
         if (what.equals("perm_switch")) return s.permissions == null ? null : s.permissions.switchSpot();
@@ -54,10 +55,23 @@ final class ScreenSpots {
         };
     }
 
+    /** a shown roster row's Return home (rowcall<i>) or Take ownership (rowtake<i>) icon, or null when it has none */
+    private static int[] rowIcon(HatcheryScreen s, String what) {
+        int i = Integer.parseInt(what.substring(7)), at = i + s.roster.scroll;
+        var rows = s.view.rows();
+        if (at >= rows.size()) return null;
+        var r = rows.get(at);
+        boolean call = what.startsWith("rowcall");
+        if (call ? !s.roster.callShown(r) : !s.roster.takeShown(r)) return null;
+        int x = s.getGuiLeft() + LIST_X + LIST_W - 36 - (!call && s.roster.callShown(r) ? 12 : 0);
+        return new int[]{x + 4, s.getGuiTop() + LIST_Y + i * ROW_H + 6};
+    }
+
     /** the spot of a named control, for hovering, or null */
     static int[] spot(HatcheryScreen s, String what) {
         int L = s.getGuiLeft(), T = s.getGuiTop();
         var picker = s.picker; var naming = s.naming;
+        if (what.startsWith("rowcall") || what.startsWith("rowtake")) return rowIcon(s, what);
         if (what.startsWith("perm_scope")) return s.permissions == null ? null : s.permissions.scopeSpot(what.charAt(10) - '0');
         if (what.equals("perm_mode")) return s.permissions == null ? null : s.permissions.modeSpot();
         if (what.equals("perm_switch")) return s.permissions == null ? null : s.permissions.switchSpot();

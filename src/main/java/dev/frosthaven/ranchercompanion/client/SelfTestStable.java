@@ -54,7 +54,7 @@ final class SelfTestStable {
      */
     static void wideShot(BlockPos h) {
         cmd("gamemode spectator");
-        look(h.offset(19, 12, 32), 0, h.offset(-2, 4, 8), 0);
+        look(h.offset(13, 10, 25), 0, h.offset(-2, 4, 8), 0);
     }
 
     /** inside the stall from its front east corner, toward the back west: the troughs, the hatchery and the level's room */
@@ -119,20 +119,21 @@ final class SelfTestStable {
         quiet("stable_guard_ready", 30, () -> on(() -> { var e = Ranch.roster(sp().server).out(sp().getUUID()); var d = Ranch.liveOf(e.id);
             d.setLook(3, d.line(), d.diet(), Astral.LUNAR, d.horn()); d.applyStageHealth(true); Ranch.touch(d);
             d.teleportTo(tower.getX() + 2.5, tower.getY(), tower.getZ() + 1.5); return null; }));
-        quiet("stable_at_tower", 40, () -> look(tower.offset(3, 0, 0), 1.6, tower, 0.5));
-        step("stable_hire_refused", 40, () -> { close(); var e = mine(); if (e != null && Ranch.liveOf(e.id) != null)
+        quiet("stable_at_tower", 40, () -> look(tower.offset(6, 0, 4), 2.5, tower, 0.5));
+        step("stable_hire_refused", 40, () -> { close(); mc().options.hideGui = false; var e = mine();  /* the refusal is an action bar line: the HUD on for this picture */ if (e != null && Ranch.liveOf(e.id) != null)
                 net.neoforged.neoforge.network.PacketDistributor.sendToServer(new dev.frosthaven.ranchercompanion.net.ColonyAct(tower, dev.frosthaven.ranchercompanion.net.ColonyAct.HIRE,
                     mc().level.getEntitiesOfClass(DrekkiEntity.class, new net.minecraft.world.phys.AABB(tower).inflate(8), d -> mc().player.getUUID().equals(d.owner())).stream().findFirst().map(DrekkiEntity::getId).orElse(-1),
                     dev.frosthaven.ranchercompanion.net.ColonyAct.NONE)); },
             () -> { var e = mine(); return e != null && e.where == Roster.Where.OUT; });
         hold("stable_hire_refused");
+        quiet("stable_hire_refused_hud", 1, () -> { if (Boolean.getBoolean("rancher_companion.selftest.nocaptions")) mc().options.hideGui = true; });
         /* checked in at the stable (Transfer here's check in, by rank: the owner manages), out again from there, hired */
         quiet("cap_stable_hired", 1, () -> Caption.show("A guard from the stable", "Checked in at the stable, out again with you, and hired at the tower: one of the stable's job slots (2 at level 1, up to 6)."));
         quiet("stable_check_in", 40, () -> { look(h.offset(2, 0, 3), 1.6, h, 0.5); on(() -> { var e = Ranch.roster(sp().server).out(sp().getUUID());
             var d = Ranch.liveOf(e.id); if (d != null) d.teleportTo(h.getX() + 1.5, h.getY(), h.getZ() + 2.5);
             Ranch.act(sp(), h, Ranch.Action.CHECK_IN, null); Ranch.act(sp(), h, Ranch.Action.CHECK_OUT, e.id); return null; }); });
         quiet("stable_back_to_tower", 40, () -> { on(() -> { var e = Ranch.roster(sp().server).out(sp().getUUID()); var d = e == null ? null : Ranch.liveOf(e.id);
-            if (d != null) d.teleportTo(tower.getX() + 2.5, tower.getY(), tower.getZ() + 1.5); return null; }); look(tower.offset(3, 0, 0), 1.6, tower, 0.5); });
+            if (d != null) d.teleportTo(tower.getX() + 2.5, tower.getY(), tower.getZ() + 1.5); return null; }); look(tower.offset(6, 0, 4), 2.5, tower, 0.5); });
         step("stable_hired_guard", 40, () -> { var d = mc().level.getEntitiesOfClass(DrekkiEntity.class, new net.minecraft.world.phys.AABB(tower).inflate(8), x -> mc().player.getUUID().equals(x.owner())).stream().findFirst().orElse(null);
                 if (d != null) net.neoforged.neoforge.network.PacketDistributor.sendToServer(new dev.frosthaven.ranchercompanion.net.ColonyAct(tower, dev.frosthaven.ranchercompanion.net.ColonyAct.HIRE, d.getId(), dev.frosthaven.ranchercompanion.net.ColonyAct.NONE)); },
             () -> Boolean.TRUE.equals(on(() -> Ranch.roster(sp().server).inColonies().stream().anyMatch(e -> e.owner.equals(sp().getUUID())))));

@@ -90,8 +90,9 @@ public final class ModeTests {
             g.groups(p.getUUID(), granted.getUUID(), Access.Group.ALL_BITS);  /* This hatchery, everything */
             t.assertTrue(AccessModes.set(t.getLevel(), a, p.getUUID(), AccessModes.CHUNK), "the owner chooses it");
             t.assertTrue(Access.may(s, member.getUUID(), p.getUUID(), here, MANAGE) && Access.may(member, e, CARE) && Access.may(member, e, MANAGE)
-                && !Access.may(member, e, Access.Group.HANDLE) && Access.may(ally, e, CARE) && !Access.may(ally, e, MANAGE) && !Access.may(stranger, e, CARE),
-                "the default tiers: members Care and Manage, allies Care, others nothing");
+                && !Access.may(member, e, Access.Group.HANDLE) && Access.may(ally, e, CARE) && Access.may(ally, e, MANAGE) && !Access.may(ally, e, Access.Group.HANDLE)
+                && !Access.may(stranger, e, CARE),
+                "the default tiers: members and allies Care and Manage (a friend checks in their own drekki), others nothing");
             t.assertFalse(Access.mayEgg(member, p.getUUID(), here), "an egg is never a tier's: the owner's egg stays theirs");
             t.assertFalse(Access.may(granted, e, CARE), "a This hatchery grant does not count in a follow mode");
             g.scope(p.getUUID(), granted.getUUID(), Grant.ALL, here);

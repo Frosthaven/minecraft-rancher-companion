@@ -1,6 +1,7 @@
 package dev.frosthaven.ranchercompanion.test;
 
 import static dev.frosthaven.ranchercompanion.ranch.Access.Group.CARE;
+import static dev.frosthaven.ranchercompanion.ranch.Access.Group.MANAGE;
 
 import dev.frosthaven.ranchercompanion.compat.ftb.FtbTestKit;
 import dev.frosthaven.ranchercompanion.ranch.Access;
@@ -18,7 +19,7 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 /**
  * Follow chunk permissions (spec, Permission modes per hatchery) with FTB Chunks and Teams loaded (namespace
  * rancher_ftb, run with -PftbTests): offered only on a chunk its owner's team claimed; the claim team's members all
- * four groups, its allies Care, others nothing; the owner-only rule; unclaimed, back to Manual.
+ * four groups, its allies Care and Manage, others nothing; the owner-only rule; unclaimed, back to Manual.
  */
 @GameTestHolder("rancher_ftb")
 @PrefixGameTestTemplate(false)
@@ -48,9 +49,9 @@ public final class FtbModeTests {
         t.assertTrue(AccessModes.set(l, a, p.getUUID(), AccessModes.CHUNK), "the owner sets it");
         t.assertTrue(Access.may(l.getServer(), member.getUUID(), p.getUUID(), Roster.at(l, a), Access.Group.MANAGE), "a member: Manage of the hatchery");
         for (Access.Group g : Access.Group.values()) {
-            /* the default tiers: team members Care and Manage on the owner's drekki, allies Care */
+            /* the default tiers: team members and allies Care and Manage on the owner's drekki */
             t.assertTrue(Access.may(member, e, g) == (g == CARE || g == Access.Group.MANAGE), "a member on the owner's drekki: the first tier's defaults, " + g);
-            t.assertTrue(Access.may(ally, e, g) == (g == CARE), "an ally: Care only, " + g);
+            t.assertTrue(Access.may(ally, e, g) == (g == CARE || g == MANAGE), "an ally: Care and Manage by default, " + g);
             t.assertFalse(Access.may(stranger, e, g), "a stranger: nothing, " + g);
         }
         Ranch.act(member, a, Ranch.Action.RELEASE, e.id);

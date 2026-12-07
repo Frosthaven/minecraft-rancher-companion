@@ -1,6 +1,7 @@
 package dev.frosthaven.ranchercompanion.client.screen;
 
 import dev.frosthaven.ranchercompanion.net.GrantEdit;
+import dev.frosthaven.ranchercompanion.ranch.Access;
 import dev.frosthaven.ranchercompanion.ranch.AccessModes;
 import dev.frosthaven.ranchercompanion.ranch.Grant;
 import java.util.ArrayList;
@@ -71,7 +72,8 @@ final class PermissionsWindow {
         List<TickGrid.Row> out = new ArrayList<>();
         if (tiers()) {
             int[] t = tierBits();
-            for (int i = 0; i < AccessModes.TIERS; i++) out.add(new TickGrid.Row(Component.translatable("screen.rancher_companion.perms.tier." + mode() + "." + i), null, t[i]));
+            for (int i = 0; i < AccessModes.TIERS; i++) out.add(new TickGrid.Row(Component.translatable("screen.rancher_companion.perms.tier." + mode() + "." + i), null, t[i],
+                Access.Group.ALL_BITS & ~AccessModes.allowed(i)));
         } else for (Grant g : given) out.add(new TickGrid.Row(Component.literal(g.name), scopeLabel(g), g.groups));
         return out;
     }
@@ -190,7 +192,7 @@ final class PermissionsWindow {
             int[] t = tierBits();
             for (int i = 0; i < AccessModes.TIERS; i++) {
                 if (hit.row() >= 0 && hit.row() != i) continue;
-                int now = TickGrid.apply(hit, t[i]);
+                int now = TickGrid.apply(hit, t[i]) & AccessModes.allowed(i);  /* All ticks only what the tier may hold */
                 if (now != t[i]) send(GrantEdit.TIER, null, "", i << 8 | now);
             }
             return;
