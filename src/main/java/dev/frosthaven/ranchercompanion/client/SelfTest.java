@@ -23,7 +23,6 @@ import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
-import org.lwjgl.glfw.GLFW;
 
 /**
  * The pup release's in-game test (-Drancher_companion.selftest=true): in single player or on a server where the player
@@ -208,10 +207,7 @@ public final class SelfTest {
         return s != null && s.view().rows().stream().anyMatch(r -> r.where() == where);
     }
 
-    static void hover(int[] gui) {
-        var w = mc().getWindow();
-        GLFW.glfwSetCursorPos(w.getWindow(), gui[0] * w.getGuiScale(), gui[1] * w.getGuiScale());
-    }
+    static void hover(int[] gui) { SelfTestMouse.hover(gui); }
 
     private static void build() {
         BlockPos p0 = mc().player.blockPosition();  /* the site, known when the steps are built (later steps use it) */
