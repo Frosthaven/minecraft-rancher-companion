@@ -228,6 +228,9 @@ public final class DrekkiGoals {
         /** the doors and gates it opened, shut (moved by the stuck net or Recall, or off the job) */
         void closeDoors() { if (mob instanceof DrekkiEntity d) doors.closeAll(d); }
 
+        /** it holds a door or gate open that it opened on its walk */
+        boolean holdsDoors() { return !doors.opened.isEmpty(); }
+
         /** tests: this door or gate opened by its walk */
         void openForTest(BlockPos p) { if (mob instanceof DrekkiEntity d) doors.open(d, p); }
     }

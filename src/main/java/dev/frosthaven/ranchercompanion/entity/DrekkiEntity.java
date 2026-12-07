@@ -104,6 +104,11 @@ public class DrekkiEntity extends PathfinderMob implements net.minecraft.world.e
     public boolean eating() { return eating; }
     /** the doors and gates it opened on a colony job's walk, shut now (JobWalker) */
     public void closeJobDoors() { if (getNavigation() instanceof DrekkiGoals.PenNavigation n) n.closeDoors(); }
+    /** in a door or gate cell, or holding one open that its colony job's walk opened: no doze here (review finding 4) */
+    public boolean atJobDoor() {
+        BlockPos at = blockPosition();
+        return JobWalker.gateCell(level(), at.getX(), at.getY(), at.getZ()) || getNavigation() instanceof DrekkiGoals.PenNavigation n && n.holdsDoors();
+    }
 
     /** tests: a door or gate opened as its job walk opens one */
     public void openJobDoorForTest(net.minecraft.core.BlockPos p) { if (getNavigation() instanceof DrekkiGoals.PenNavigation n) n.openForTest(p); }

@@ -63,7 +63,7 @@ public final class ColonyTestKit {
 
     /** jobs left by earlier test runs (the test world keeps its roster; colony ids come back): gone at once */
     /** guards doze only when a test asks (WalkTestKit.doze); a game started for a test keeps it so until it closes */
-    public static void noRandomDoze() { ColonyGuards.randomDoze = false; }
+    public static void noRandomDoze() { ColonyGuards.randomDoze = false; ColonyGuards.alwaysDoze = false; }  /* a failed doze test leaves no forced doze behind */
 
     public static void clearStale(net.minecraft.server.MinecraftServer s) {
         noRandomDoze();

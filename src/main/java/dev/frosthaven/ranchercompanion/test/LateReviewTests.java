@@ -214,4 +214,38 @@ public final class LateReviewTests {
         t.assertTrue(to != null && to.distSqr(spot) <= 8, "a clear landing on or by the wall top: " + to);
         t.succeed();
     }
+
+    /** final pass review, finding 4: with every doze roll dozing, a guard standing in a gate it opened does not doze there
+     *  (a doze stops its walk where it is: the gate stayed open for the whole doze); sent on, once through and the gate
+     *  shut behind it, it dozes */
+    @GameTest(template = "field", timeoutTicks = 600, batch = "late_doze")
+    public static void aGuardDozesNeverInAGateItHolds(GameTestHelper t) {
+        if (ColonyJobTests.skip(t)) return;
+        ColonyJobTests.Colony k = ColonyJobTests.colony(t, "Dozer", Astral.LUNAR, 3, false, 5);
+        JobWalkTests.cleanup(t, k, 600);
+        JobWalkTests.ground(t);
+        BlockPos gate = MID, beyond = MID.offset(7, 0, 0);
+        t.setBlock(gate, Blocks.OAK_FENCE_GATE.defaultBlockState().setValue(net.minecraft.world.level.block.FenceGateBlock.FACING, Direction.EAST));
+        WalkTestKit.guardAt(k.hut(), t.absolutePos(gate));
+        ColonyTestKit.hire(k.p(), k.hutPos(), k.d());
+        JobNetTests.put(t, k.d(), gate);
+        k.d().openJobDoorForTest(t.absolutePos(gate));
+        WalkTestKit.alwaysDoze(k.d(), true);
+        boolean[] dozedInGate = {false};
+        t.onEachTick(() -> { if (k.d().isSleepingLoop() && k.d().atJobDoor()) dozedInGate[0] = true; });
+        t.runAtTickTime(80, () -> {
+            t.assertTrue(k.d().atJobDoor() && t.getBlockState(gate).getValue(net.minecraft.world.level.block.FenceGateBlock.OPEN), "setup: it stands in the gate it opened: " + WalkTestKit.info(k.d()));
+            t.assertFalse(dozedInGate[0] || k.d().isSleepingLoop(), "no doze in the gate it holds open (rolls at every work second)");
+            WalkTestKit.guardAt(k.hut(), t.absolutePos(beyond));  /* sent on through it */
+            WalkTestKit.alwaysDoze(k.d(), true);
+        });
+        t.runAtTickTime(596, () -> WalkTestKit.alwaysDoze(k.d(), false));  /* off again (and at every colony test's start: ColonyTestKit.clearStale) */
+        t.succeedWhen(() -> {
+            t.assertTrue(t.getTick() > 100 && k.d().isSleepingLoop(), "through the gate, it dozes: " + WalkTestKit.info(k.d()));
+            t.assertFalse(dozedInGate[0], "never in the gate");
+            t.assertFalse(t.getBlockState(gate).getValue(net.minecraft.world.level.block.FenceGateBlock.OPEN), "the gate is shut behind it");
+            WalkTestKit.alwaysDoze(k.d(), false);
+            ColonyJobTests.done(t, k);
+        });
+    }
 }

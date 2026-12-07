@@ -441,7 +441,9 @@ with one log line if a MineColonies update breaks the hook.
   attacked within 32 blocks is helped; never players, citizens, other drekki or colony members' pets and summons (its
   fireballs pass through them). Retreat below 20% health to the hut when the hut says so and the colony has the Retreat
   research, back to work at 50%. Dozing on duty: every 10 s with nothing to fight, 1 in 20, less with Sleep Less, for
-  about 2 minutes; a hit, a hostile within 16 blocks or a raid wakes it.
+  about 2 minutes; a hit, a hostile within 16 blocks or a raid wakes it. Never in a door or gate cell, nor while it holds
+  open a door or gate its walk opened (final pass review, finding 4: a doze stops its walk where it is, and a gate stayed
+  open for the whole doze); that roll is skipped and the next comes 10 s later.
 - **Couriers at work:** a warehouse gets two drekki courier services (deliveries and pickups) beside MineColonies' own;
   MineColonies gives each request to the best fit, so drekki and citizen couriers share the work, and a warehouse with no
   citizen courier still gets its deliveries done. An idle drekki courier wins the next request over the citizens' service

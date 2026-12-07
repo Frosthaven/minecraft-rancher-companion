@@ -71,6 +71,12 @@ public final class WalkTestKit {
         dev.frosthaven.ranchercompanion.net.DrekkiNet.handleColonyAct(p, got);  /* the registered handler's own check and call */
     }
 
+    /** every doze roll of every guard dozes, its next roll at its next work second (off: random again, or none in tests) */
+    public static void alwaysDoze(DrekkiEntity d, boolean on) {
+        ColonyGuards.alwaysDoze = on;
+        if (on) ColonyGuards.state(d.drekkiId()).nextDoze = 20;
+    }
+
     /** dozing on duty for this many ticks (its guard state, as its doze sets it) */
     public static void doze(DrekkiEntity d, int ticks) {
         d.getNavigation().stop();
