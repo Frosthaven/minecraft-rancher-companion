@@ -52,7 +52,9 @@ final class SelfTestDeals {
     }
 
     private static ServerPlayer fake(ServerPlayer near, UUID id, String name) {
-        ServerPlayer f = FakePlayerFactory.get(near.serverLevel(), new GameProfile(id, name));
+        GameProfile profile = new GameProfile(id, name);
+        if (near.server.getProfileCache() != null) near.server.getProfileCache().add(profile);  /* its name in the labels, as a real player's */
+        ServerPlayer f = FakePlayerFactory.get(near.serverLevel(), profile);
         f.moveTo(near.getX() + 2, near.getY(), near.getZ() + 2);
         return f;
     }
@@ -145,6 +147,7 @@ final class SelfTestDeals {
         quiet("own_end", 20, () -> { SelfTest.close(); server(p -> {
             DrekkiEntity d = Ranch.liveOf(taken); if (d != null) d.discard(); Ranch.roster(p.server).remove(taken);
             Grants.get(p.server).groups(ALEX, p.getUUID(), 0); GrantEdits.sync(p.server, p.getUUID());
+            p.teleportTo(hatch.getX() + 1.5, hatch.getY(), hatch.getZ() + 5.5);  /* back by the hatchery for the trough steps */
         }); });
     }
 }

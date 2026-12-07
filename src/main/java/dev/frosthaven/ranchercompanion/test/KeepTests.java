@@ -161,7 +161,14 @@ public final class KeepTests {
         q.containerMenu = new HatcheryMenu(1, q.getInventory(), b, null);
         Sites.edit(q, new HatcheryEdit(b, HatcheryEdit.TRANSFER, null, f.id, ""));
         t.assertTrue(f.livesAt(at(t, b)), "Owner rights: Transfer here to the grantee's hatchery");
-        t.assertTrue(Keep.takeOwnership(q, f) && f.owner.equals(q.getUUID()) && Ranch.liveOf(f.id).owner().equals(q.getUUID()), "Owner rights: take ownership");
+        /* Take ownership as the drekki screen sends it: the entity's UUID (the client has no roster id), its screen open */
+        DrekkiEntity fd = Ranch.liveOf(f.id);
+        q.containerMenu = new dev.frosthaven.ranchercompanion.entity.DrekkiMenu(2, q.getInventory(), fd);
+        dev.frosthaven.ranchercompanion.ranch.Lends.apply(q, new dev.frosthaven.ranchercompanion.net.LendAct(java.util.UUID.randomUUID(), dev.frosthaven.ranchercompanion.net.LendAct.TAKE, ""));
+        t.assertTrue(f.owner.equals(p.getUUID()), "a deal for another entity than the open screen's is ignored");
+        q.containerMenu = new dev.frosthaven.ranchercompanion.entity.DrekkiMenu(3, q.getInventory(), fd);
+        dev.frosthaven.ranchercompanion.ranch.Lends.apply(q, new dev.frosthaven.ranchercompanion.net.LendAct(fd.getUUID(), dev.frosthaven.ranchercompanion.net.LendAct.TAKE, ""));
+        t.assertTrue(f.owner.equals(q.getUUID()) && Ranch.liveOf(f.id).owner().equals(q.getUUID()), "Owner rights: take ownership from the drekki screen");
         Ranch.act(q, a, Ranch.Action.CHECK_OUT, e.id);  /* not at a: e lives at b now */
         Ranch.act(q, b, Ranch.Action.CHECK_OUT, e.id);
         t.assertTrue(q.getUUID().equals(e.holder), "setup: out with the full partner");

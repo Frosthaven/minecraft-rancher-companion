@@ -170,9 +170,9 @@ final class SelfTestPerms {
             longWas = be.name(); be.setName(net.minecraft.network.chat.Component.literal("The Great Northern Drekki Hatchery of the Silver Hills")); } return null; }));
         step("trough_window_long_name", 20, () -> useOn(spot, Direction.UP),
             () -> mc().screen instanceof TroughScreen ts && ts.getMenu().link != null && ts.getMenu().link.getString().contains("Silver Hills"));
-        step("trough_window_long_name_hover", 10, () -> SelfTest.hover(((TroughScreen) mc().screen).linkSpot()), () -> mc().screen instanceof TroughScreen);
+        step("trough_window_long_name_hover", 10, () -> TroughScreen.testMouse = ((TroughScreen) mc().screen).linkSpot(), () -> mc().screen instanceof TroughScreen);
         hold("trough_window_long_name_hover");
-        quiet("trough_long_name_end", 10, () -> { SelfTest.close(); onServer(s -> { if (s.overworld().getBlockEntity(hatch) instanceof HatcheryBlockEntity be) be.setName(longWas); return null; }); });
+        quiet("trough_long_name_end", 10, () -> { TroughScreen.testMouse = null; SelfTest.close(); onServer(s -> { if (s.overworld().getBlockEntity(hatch) instanceof HatcheryBlockEntity be) be.setName(longWas); return null; }); });
 
         /* troughs tuned at the hatchery: they glow, in the hotbar and the inventory */
         quiet("trough_tune_give", 10, () -> { hotbar(1, "rancher_companion:trough 4"); select(1); });

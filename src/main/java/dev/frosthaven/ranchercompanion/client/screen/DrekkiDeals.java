@@ -13,8 +13,8 @@ import net.minecraft.resources.ResourceLocation;
 import net.neoforged.neoforge.network.PacketDistributor;
 
 /**
- * The drekki screen's deals (spec, Owner decides how far access goes): under the name, who it is out with when that is
- * not its owner ("Lent to Sam" for the owner, "Lent by Alex" for the borrower, "With Sam" for a Take out), as a label;
+ * The drekki screen's deals (spec, Owner decides how far access goes): who it is out with when that is not its owner
+ * ("Lent to Sam" for the owner, "Lent by Alex" for the borrower, "With Sam" for a Take out), a label under the mood line;
  * one button left of Return home: Lend (its owner, the drekki at home or out with them; the player's name through the
  * name popup) or Take ownership (a player with Owner rights). The server decides each (ranch/Lends, ranch/Keep).
  */
@@ -48,11 +48,9 @@ final class DrekkiDeals {
         return Component.translatable("screen.rancher_companion.drekki.with", borrower ? me().getGameProfile().getName() : d.dealName("kn"));
     }
 
-    /** draws the label and the button (screen-relative), returns the hover tip or null */
+    /** draws the button (screen-relative), returns the hover tip or null */
     List<Component> draw(GuiGraphics g, Font font, DrekkiEntity d, int rx, int ry) {
         List<Component> tip = null;
-        Component l = label(d);
-        if (l != null) Art.small(g, font, l, 8, 15, 124, Art.GLOW);
         boolean lend = lendShown(d), take = !lend && takeShown(d);
         if (!lend && !take) return null;
         boolean over = Art.in(rx, ry, X, Y, S, S);
@@ -69,16 +67,16 @@ final class DrekkiDeals {
 
     /** a click on the button (screen-relative): Lend opens the name popup, Take ownership asks the server */
     boolean click(DrekkiEntity d, double rx, double ry) {
-        if (d == null || d.drekkiId() == null || !Art.in(rx, ry, X, Y, S, S)) return false;
+        if (d == null || !Art.in(rx, ry, X, Y, S, S)) return false;  /* the client knows its entity UUID, not its roster id */
         if (lendShown(d)) {
             int x = screen.getGuiLeft() + (220 - NameDialog.W) / 2, y = screen.getGuiTop() + 40;
             lending = NameDialog.plain(x, y, Component.translatable("screen.rancher_companion.drekki.lend_title"), name -> {
                 lending = null;
-                if (name != null && !name.isBlank()) PacketDistributor.sendToServer(new LendAct(d.drekkiId(), LendAct.LEND, name.trim()));
+                if (name != null && !name.isBlank()) PacketDistributor.sendToServer(new LendAct(d.getUUID(), LendAct.LEND, name.trim()));
             });
             return true;
         }
-        if (takeShown(d)) { PacketDistributor.sendToServer(new LendAct(d.drekkiId(), LendAct.TAKE, "")); return true; }
+        if (takeShown(d)) { PacketDistributor.sendToServer(new LendAct(d.getUUID(), LendAct.TAKE, "")); return true; }
         return false;
     }
 

@@ -185,6 +185,9 @@ public final class DrekkiScreen extends AbstractContainerScreen<DrekkiMenu> {
         g.drawString(font, bandName, bx, ty, BAND_COLOR[band.ordinal()], false);
         if (Art.in(rx, ry, x, ty - 1, font.width(mood) + font.width(bandName), 10)) tip = moodTip(d, band);
         spot("mood", x, ty - 1, font.width(mood) + font.width(bandName), 10);
+        /* who it is out with when that is not its owner ("Lent to Sam", "Lent by Alex", "With Sam"), the line below the mood */
+        Component deal = DrekkiDeals.label(d);
+        if (deal != null && ty + 21 <= WELL_BOTTOM - STANCE - 2) Art.small(g, font, deal, x, ty + 12, INFO_W, Art.GLOW);
         /* buffs after the band: Recently pet, Kinship */
         int ix = bx + font.width(bandName) + 3;
         if (d.petLeft() > 0) {

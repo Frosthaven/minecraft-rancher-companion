@@ -44,6 +44,9 @@ public final class TroughScreen extends AbstractContainerScreen<TroughMenu> {
         }
     }
 
+    /** the self test's cursor (screen coordinates), as HatcheryScreen's */
+    public static int[] testMouse;
+
     /** the full link line while the mouse is over a cut one */
     private Component linkTip;
 
@@ -52,6 +55,7 @@ public final class TroughScreen extends AbstractContainerScreen<TroughMenu> {
 
     @Override
     public void render(GuiGraphics g, int mx, int my, float pt) {
+        if (testMouse != null) { mx = testMouse[0]; my = testMouse[1]; }
         super.render(g, mx, my, pt);
         if (linkTip != null) g.renderTooltip(font, linkTip, mx, my);
         else renderTooltip(g, mx, my);

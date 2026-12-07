@@ -23,7 +23,7 @@ public final class TickGrid {
     static final int TICK = 0, ROW_ALL = 1, ROW_NONE = 2, SCOPE = 3, COL_ALL = 4, COL_NONE = 5;
 
     static final int ROW = 13, NAME_X = 6, SCOPE_X = 54, SCOPE_W = 64, TICK_X = 122, COL = 28;
-    static final int ALL_X = TICK_X + 6 * COL + 3, NONE_X = ALL_X + 16, W = NONE_X + 18;
+    static final int ALL_X = TICK_X + 6 * COL + 3, NONE_X = ALL_X + 16, W = NONE_X + 28;  /* None, then the scroll bar, then the edge */
     /** the grid's height for this many rows: heads, rows, the column All and None */
     static int height(int rows) { return 12 + rows * ROW + 24; }
 

@@ -22,8 +22,8 @@ public final class Lends {
 
     /** a drekki screen's deal, from that drekki's open screen */
     public static void apply(ServerPlayer p, LendAct a) {
-        if (!(p.containerMenu instanceof DrekkiMenu m) || m.drekki == null || !a.drekki().equals(m.drekki.drekkiId())) return;
-        Entry e = Ranch.roster(p.server).get(a.drekki());
+        if (!(p.containerMenu instanceof DrekkiMenu m) || m.drekki == null || m.drekki.drekkiId() == null || !a.drekki().equals(m.drekki.getUUID())) return;
+        Entry e = Ranch.roster(p.server).get(m.drekki.drekkiId());
         if (e == null) return;
         if (a.op() == LendAct.TAKE) { if (Keep.takeOwnership(p, e)) p.closeContainer(); return; }
         if (a.op() == LendAct.LEND && lend(p, e, a.text().trim())) p.closeContainer();

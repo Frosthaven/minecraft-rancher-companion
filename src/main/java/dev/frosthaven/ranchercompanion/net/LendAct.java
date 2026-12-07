@@ -11,7 +11,7 @@ import net.minecraft.resources.ResourceLocation;
 /**
  * The drekki screen's deals (client to server; spec, Owner decides how far access goes): LEND it to a player by name
  * (text; its owner only), or TAKE ownership of it (Owner rights). Sent from the open drekki screen of that drekki
- * (roster id). Optional: sent only to a server that has it.
+ * (its entity UUID: the roster id is the server's alone). Optional: sent only to a server that has it.
  */
 public record LendAct(UUID drekki, int op, String text) implements CustomPacketPayload {
     public static final int LEND = 0, TAKE = 1;
