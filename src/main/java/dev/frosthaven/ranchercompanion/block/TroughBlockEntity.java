@@ -37,10 +37,10 @@ public class TroughBlockEntity extends BlockEntity {
 
     /** who placed it; a trough placed before 0.4.0 has none until a player uses it */
     public java.util.UUID owner() { return owner; }
-    public void claim(java.util.UUID player) { if (owner == null) { owner = player; setChanged(); } }
+    public void claim(java.util.UUID player) { if (owner == null) { owner = player; changed(); } }
 
     public net.minecraft.core.GlobalPos link() { return link; }
-    public void setLink(net.minecraft.core.GlobalPos at) { link = at; setChanged(); }
+    public void setLink(net.minecraft.core.GlobalPos at) { link = at; changed(); }
 
     /** loaded: a trough without a live link takes its owner's nearest hatchery (troughs from before the links, too) */
     @Override
@@ -145,6 +145,9 @@ public class TroughBlockEntity extends BlockEntity {
     public CompoundTag getUpdateTag(HolderLookup.Provider reg) {
         CompoundTag tag = new CompoundTag();
         ContainerHelper.saveAllItems(tag, items, true, reg);
+        /* its owner and link too, so a client lets a click on it through a claim's cancel (OwnClicks); an older game reads them as its own load does */
+        if (owner != null) tag.putUUID("Owner", owner);
+        if (link != null) net.minecraft.core.GlobalPos.CODEC.encodeStart(net.minecraft.nbt.NbtOps.INSTANCE, link).result().ifPresent(t -> tag.put("Link", t));
         return tag;
     }
 

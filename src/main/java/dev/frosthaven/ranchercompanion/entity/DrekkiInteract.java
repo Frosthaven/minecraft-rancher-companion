@@ -141,8 +141,20 @@ public final class DrekkiInteract {
         ev.setCanceled(true);
     }
 
+    /** who may put a lead on it: its owner, or Handle on one that is out */
+    public static boolean mayLead(Player p, DrekkiEntity d) { return Access.owner(p, d.owner()) || d.isOut() && Access.may(p, d, Access.Group.HANDLE); }
+
     /** a name tag runs before the mob's own interaction, so who may name it (Handle) is checked on the event */
     public static void onEntityInteract(net.neoforged.neoforge.event.entity.player.PlayerInteractEvent.EntityInteract ev) {
+        /* a lead: vanilla leashes any mob before its own interaction runs, so a stranger led a home drekki away (Part 1
+           review). Its owner may, and a player with Handle on one that is out (it still goes back to its owner) */
+        if (ev.getTarget() instanceof DrekkiEntity ld && ld.owned() && ev.getItemStack().is(Items.LEAD) && !ld.isLeashed()
+            && !mayLead(ev.getEntity(), ld)) {
+            if (!ld.level().isClientSide) ev.getEntity().displayClientMessage(Component.translatable("message.rancher_companion.not_yours", Ranch.ownerName(ld)), true);
+            ev.setCanceled(true);
+            ev.setCancellationResult(InteractionResult.sidedSuccess(ld.level().isClientSide));
+            return;
+        }
         if (!(ev.getTarget() instanceof DrekkiEntity d) || !d.owned() || !ev.getItemStack().is(Items.NAME_TAG)) return;
         if (Access.may(ev.getEntity(), d, Access.Group.HANDLE)) {
             if (!d.level().isClientSide) d.level().getServer().execute(() -> Ranch.touch(d));  /* after the tag applies */
