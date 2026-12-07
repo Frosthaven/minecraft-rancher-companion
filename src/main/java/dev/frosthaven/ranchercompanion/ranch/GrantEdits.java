@@ -26,14 +26,7 @@ public final class GrantEdits {
         GlobalPos here = Roster.at(p.level(), e.pos());
         UUID owner = p.getUUID();
         switch (e.op()) {
-            case GrantEdit.ADD -> {
-                var who = find(p.server, e.text().trim());
-                if (who == null) { Ranch.say(p, "grants.unknown", e.text().trim()); return; }
-                if (who.getId().equals(owner)) { Ranch.say(p, "grants.self"); return; }
-                g.add(owner, who.getId(), who.getName(), here);
-                Ranch.say(p, "grants.added", who.getName());
-                sync(p.server, who.getId());
-            }
+            case GrantEdit.ADD -> { add(p, e.text().trim(), here); return; }
             case GrantEdit.SCOPE -> { g.scope(owner, e.player(), e.value(), here); sync(p.server, e.player()); }
             case GrantEdit.GROUPS -> { g.groups(owner, e.player(), e.value()); sync(p.server, e.player()); }
             default -> { return; }
@@ -41,12 +34,40 @@ public final class GrantEdits {
         sync(p.server, owner);
     }
 
-    /** a player by name: online, else the server's profile cache (anyone who has joined) */
-    private static com.mojang.authlib.GameProfile find(MinecraftServer s, String name) {
-        if (name.isEmpty()) return null;
-        ServerPlayer on = s.getPlayerList().getPlayerByName(name);
-        if (on != null) return on.getGameProfile();
-        return s.getProfileCache() == null ? null : s.getProfileCache().get(name).orElse(null);
+    /** the last Add player per owner (game time): one lookup a second at most */
+    private static final java.util.Map<UUID, Long> LAST_ADD = new java.util.HashMap<>();
+
+    /** Add player (Part 1 review): a player online at once; else the profile cache asked off the server thread (its
+     *  lookup can go to Mojang and block), and the answer taken only for a player who has joined this world (their
+     *  playerdata file exists), back on the server thread */
+    static void add(ServerPlayer p, String name, GlobalPos here) {
+        if (name.isEmpty() || name.length() > 16) { Ranch.say(p, "grants.unknown", name); return; }
+        long now = p.server.getTickCount();
+        Long last = LAST_ADD.get(p.getUUID());
+        if (last != null && now - last < 20 && now >= last) return;
+        LAST_ADD.put(p.getUUID(), now);
+        ServerPlayer on = p.server.getPlayerList().getPlayerByName(name);
+        if (on != null) { added(p, on.getGameProfile(), here); return; }
+        var cache = p.server.getProfileCache();
+        if (cache == null) { Ranch.say(p, "grants.unknown", name); return; }
+        cache.getAsync(name).thenAccept(found -> p.server.execute(() -> {
+            var who = found.filter(prof -> joined(p.server, prof.getId())).orElse(null);
+            if (who == null) Ranch.say(p, "grants.unknown", name); else added(p, who, here);
+        }));
+    }
+
+    /** this player has played in this world */
+    static boolean joined(MinecraftServer s, UUID id) {
+        return java.nio.file.Files.exists(s.getWorldPath(net.minecraft.world.level.storage.LevelResource.PLAYER_DATA_DIR).resolve(id + ".dat"));
+    }
+
+    private static void added(ServerPlayer p, com.mojang.authlib.GameProfile who, GlobalPos here) {
+        if (p.hasDisconnected()) return;
+        if (who.getId().equals(p.getUUID())) { Ranch.say(p, "grants.self"); return; }
+        Grants.get(p.server).add(p.getUUID(), who.getId(), who.getName(), here);
+        Ranch.say(p, "grants.added", who.getName());
+        sync(p.server, who.getId());
+        sync(p.server, p.getUUID());
     }
 
     /** the owner opens their hatchery: players left with nothing ticked leave the list */
