@@ -71,6 +71,7 @@ final class StableHooks {
             GlobalPos at = en.getKey();
             ServerLevel l = s.getLevel(at.dimension());
             if (l == null || !l.isLoaded(at.pos())) continue;
+            BuilderUnstick.tick(en.getValue());  /* a builder jumping under a work spot it cannot walk to */
             keep(l, en.getValue(), at);
         }
     }

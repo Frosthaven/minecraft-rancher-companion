@@ -71,7 +71,9 @@ public final class StableSelfKit {
             + ", corners " + b.getCorners().getA().toShortString() + " / " + b.getCorners().getB().toShortString() + ", hut " + b.getPosition().toShortString()).orElse("");
         return nav + "; entity " + data.getEntity().map(e -> e.blockPosition().toShortString()).orElse("none") + ", job " + (job == null ? "none" : job.getClass().getSimpleName())
             + ", state " + (ai == null ? "none" : ai.getState()) + ", serving " + StableFood.serving(l, b) + ", hut carrots "
-            + com.minecolonies.api.util.InventoryUtils.hasItemInProvider(b, s -> s.is(net.minecraft.world.item.Items.CARROT)) + ", requests " + requests(b, data.getId());
+            + com.minecolonies.api.util.InventoryUtils.hasItemInProvider(b, s -> s.is(net.minecraft.world.item.Items.CARROT)) + ", requests " + requests(b, data.getId())
+            + ", why " + (ai instanceof RancherAI r ? r.said() : "-") + ", held " + StableFood.serving(l, b).keySet().stream().map(q -> q.toShortString() + "=" + StableFood.held(l, q)).toList()
+            + ", carrots in colony " + StableFood.inColony(b.getColony(), net.minecraft.world.item.Items.CARROT);
     }
 
     /** MineColonies' own path search (as a citizen walks) from one spot to another, run at once: "ok" when it reaches

@@ -78,6 +78,22 @@ public final class StableBuilderKit {
     /** the upgrade asked for, as the hut window's button: a work order for the builder */
     public static void requestUpgrade(Object stable, ServerPlayer p, Object builder) { ((IBuilding) stable).requestUpgrade(p, ((IBuilding) builder).getPosition()); }
 
+    /** the worker AI's own walk targets (MineColonies keeps them in fields: workFrom, walkTo, gotoPos, currentWorkingLocation)
+     *  and the blocks at and under each, for a builder that stands still */
+    static String spots(Object ai, net.minecraft.world.level.Level l) {
+        java.util.List<String> out = new java.util.ArrayList<>();
+        for (Class<?> c = ai.getClass(); c != null && c != Object.class; c = c.getSuperclass())
+            for (var f : c.getDeclaredFields()) {
+                if (f.getType() != BlockPos.class || !java.util.Set.of("workFrom", "walkTo", "gotoPos", "currentWorkingLocation").contains(f.getName())) continue;
+                try {
+                    f.setAccessible(true);
+                    BlockPos q = (BlockPos) f.get(ai);
+                    out.add(f.getName() + " " + (q == null ? "-" : q.toShortString() + " on " + l.getBlockState(q.below()).getBlock() + " in " + l.getBlockState(q).getBlock()));
+                } catch (ReflectiveOperationException | RuntimeException ex) { out.add(f.getName() + " ?"); }
+            }
+        return out.toString();
+    }
+
     /** the colony's work orders and the builder's state, for a failure message */
     public static String progress(Object stable, Object builder) {
         IBuilding s = (IBuilding) stable, b = (IBuilding) builder;
@@ -98,7 +114,9 @@ public final class StableBuilderKit {
             if (bp != null) {
                 BlockPos wp = s.getPosition().offset(lp.subtract(bp.getPrimaryBlockOffset()));
                 var want = bp.getBlockState(lp);
-                at += " world " + wp.toShortString() + " has " + lvl.getBlockState(wp) + " wants " + want;
+                at += " world " + wp.toShortString() + " has " + lvl.getBlockState(wp) + " wants " + want + " (matches " + (want != null && StablePlacement.matches(lvl.getBlockState(wp), want))
+                    + ", entities " + lvl.getEntities((net.minecraft.world.entity.Entity) null, new net.minecraft.world.phys.AABB(wp).inflate(1)).stream().map(e -> e.getType().toShortString() + "@" + e.blockPosition().toShortString()).toList()
+                    + ", players " + lvl.players().stream().map(e -> e.blockPosition().toShortString()).toList() + ")";
                 java.util.List<String> off = new java.util.ArrayList<>();  /* the layer's blocks the world does not hold yet */
                 for (int x = 0; x < bp.getSizeX() && off.size() < 10; x++) for (int z = 0; z < bp.getSizeZ() && off.size() < 10; z++) {
                     BlockPos q = new BlockPos(x, lp.getY(), z);
@@ -119,6 +137,15 @@ public final class StableBuilderKit {
             for (int i = 0; i < inv.getSlots(); i++) if (!inv.getStackInSlot(i).isEmpty()) items.add(inv.getStackInSlot(i).getCount() + " " + net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(inv.getStackInSlot(i).getItem()).getPath());
             held = ", carries " + items;
         }
-        return "stable L" + s.getBuildingLevel() + ", orders " + orders + ", builder " + ai + " asks " + asks + at + held;
+        String why = "";  /* why a citizen idles: its own AI's state, food, sleep, sickness, the time and the weather */
+        if (citizen != null) {
+            var lvl = s.getColony().getWorld();
+            why = ", citizen ai " + citizen.getEntity().map(e -> e instanceof com.minecolonies.core.entity.citizen.EntityCitizen ec ? String.valueOf(ec.getCitizenAI().getState()) : "?").orElse("-")
+                + " sat " + Math.round(citizen.getSaturation() * 10) / 10.0 + " asleep " + citizen.isAsleep() + " idleAtJob " + citizen.isIdleAtJob() + " job " + citizen.getJobStatus()
+                + " status " + (citizen.getStatus() == null ? "-" : citizen.getStatus().getTranslationKey()) + " hp " + citizen.getEntity().map(e -> Math.round(e.getHealth())).orElse(-1)
+                + "; time " + (lvl.getDayTime() % 24000) + " rain " + lvl.isRaining() + " tickrate " + lvl.getServer().tickRateManager().tickrate();
+        }
+        if (citizen != null && citizen.getJob() != null && citizen.getJob().getWorkerAI() != null) why += "; spots " + spots(citizen.getJob().getWorkerAI(), s.getColony().getWorld());
+        return "stable L" + s.getBuildingLevel() + ", orders " + orders + ", builder " + ai + " asks " + asks + at + held + why;
     }
 }

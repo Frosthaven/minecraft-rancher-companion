@@ -113,6 +113,11 @@ public final class StableLiveKit {
         StableBuilding b = (StableBuilding) live.stable();
         var h = b.getItemHandlerCap();
         for (int i = 0; h != null && i < h.getSlots(); i++) if (h.getStackInSlot(i).is(Items.CARROT)) h.extractItem(i, 64, false);
+        /* and the courier's: carrots left from the first round's delivery would fill the trough without the warehouse */
+        for (var cd : ((IBuilding) live.courierHut()).getAllAssignedCitizen()) {
+            var ci = cd.getInventory();
+            for (int i = 0; i < ci.getSlots(); i++) if (ci.getStackInSlot(i).is(Items.CARROT)) ci.extractItem(i, 64, false);
+        }
         var m = b.getModule(StableCompat.WORK);
         if (m == null || m.getAssignedCitizen().isEmpty()) return;
         var inv = m.getAssignedCitizen().get(0).getInventory();

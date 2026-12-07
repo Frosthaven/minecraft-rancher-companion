@@ -73,6 +73,9 @@ public class RancherAI extends AbstractEntityAIInteract<RancherJob, StableBuildi
     /** the last choice, logged when it changes (what the rancher does is otherwise invisible in a log) */
     private String said = "";
 
+    /** the self test's log: the last choice and what is left alone for now (a target it could not reach) */
+    String said() { return said + ", left alone " + unreachable.keySet(); }
+
     private IAIState chose(IAIState s, String why) {
         if (!why.equals(said)) { said = why; StableCompat.LOG.debug("[rancher] {} at {}: {}", worker.getCitizenData().getName(), building.getPosition().toShortString(), why); }
         tries = 0;
