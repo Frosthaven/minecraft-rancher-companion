@@ -87,4 +87,23 @@ public final class ReviewFixTests {
         PartnerReviewTests.done(t, p);
     }
 
+    /** finding 5: the diet pick's cells show only when the game's connection has the pup_diets channel (a server with
+     *  the feature); a pup's screen against an older server shows the plain diet line. The screen asks DietPick.shown
+     *  with its connection; here the connection is a real one, its channels negotiated or not */
+    @GameTest(template = "field", timeoutTicks = 100)
+    public static void theDietPickShowsOnlyWithAServerThatHasIt(GameTestHelper t) {
+        BlockPos a = SiteTests.stable(t, A);
+        ServerPlayer p = PartnerReviewTests.named(t, "DietChannel", a);
+        DrekkiEntity pup = Ranch.liveOf(SiteTests.hatch(t, p, a).id);
+        t.assertTrue(DietPick.open(pup), "setup: a pup, its pick open");
+        t.assertFalse(DietPick.shown(pup, p.connection), "no pup_diets channel (an older server): no cells");
+        t.assertFalse(DietPick.shown(pup, null), "no connection: no cells");
+        net.neoforged.neoforge.network.registration.ChannelAttributes.getOrCreateAdHocChannels(p.connection.getConnection())
+            .add(dev.frosthaven.ranchercompanion.net.PupDiets.TYPE.id());
+        t.assertTrue(DietPick.shown(pup, p.connection), "with the channel: the cells");
+        pup.setLook(2, pup.line(), pup.diet(), pup.astral(), pup.horn());
+        t.assertFalse(DietPick.shown(pup, p.connection), "grown: the plain diet line");
+        PartnerReviewTests.done(t, p);
+    }
+
 }

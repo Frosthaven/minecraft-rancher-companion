@@ -185,7 +185,7 @@ public final class DrekkiScreen extends AbstractContainerScreen<DrekkiMenu> {
         int ty = y + 12;
         Component diet = d.stage() == 1 ? Component.translatable("screen.rancher_companion.drekki.diet_open")
             : Component.translatable("screen.rancher_companion.drekki.diet", Diet.of(d.diet()).label);
-        boolean pick = dev.frosthaven.ranchercompanion.life.DietPick.open(d);  /* a pup: its diet pick in the diet line's place (spec, Pup diet pick) */
+        boolean pick = dev.frosthaven.ranchercompanion.life.DietPick.shown(d, minecraft.getConnection());  /* a pup: its diet pick in the diet line's place (spec, Pup diet pick) */
         ty = text(g, Component.literal(d.lineage().name()), ty, Art.THREAD) + 2;
         /* the astral name in its eye color (Dormant's brown is too dark on the panel: dim instead), its tooltip on hover,
            the same lines as the chat message when it settles */
@@ -448,7 +448,7 @@ public final class DrekkiScreen extends AbstractContainerScreen<DrekkiMenu> {
             click();
             return true;
         }
-        if (button == 0 && d != null && !traitsTab && pickX >= 0 && dev.frosthaven.ranchercompanion.life.DietPick.open(d) && menu.mayPickDiet(minecraft.player))
+        if (button == 0 && d != null && !traitsTab && pickX >= 0 && dev.frosthaven.ranchercompanion.life.DietPick.shown(d, minecraft.getConnection()) && menu.mayPickDiet(minecraft.player))
             for (int p = 0; p <= Diet.values().length; p++)
                 if (Art.in(rx, ry, pickX + p * DietIcons.STEP, pickY, DietIcons.CELL, DietIcons.CELL)) {
                     if (minecraft.gameMode != null) minecraft.gameMode.handleInventoryButtonClick(menu.containerId, dev.frosthaven.ranchercompanion.life.DietPick.BUTTON + p);

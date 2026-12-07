@@ -2824,7 +2824,9 @@ default to random", and for the stable: "If random we shouldn't just grab seeds.
 - **Network:** the pick is a `DrekkiMenu` button (vanilla's container button packet, ids 20 to 24): no new packet, and a
   server without the feature ignores the ids. The pup's screen reads the pick from the drekki's synced trait view (an
   extra key in an existing synced tag, which an older game ignores). The roster's marks come in a new optional packet
-  (`net/PupDiets`), sent with every hatchery view; a game without it shows no marks.
+  (`net/PupDiets`), sent with every hatchery view; a game without it shows no marks. The screen shows the five cells only
+  when its connection has that packet's channel (`DietPick.shown`): against an older server it shows the plain line
+  "Diet: Open" (final pass review, finding 5: the cells were drawn there and did nothing).
 - **Saved:** `dietPick` in the drekki's Life (absent = Random); no migration.
 - **Drekki Stable** (`StableFood.needed`): a grown drekki counts for its diet, a pup with a pick for its pick, and a pup
   on Random makes every diet needed, so the rancher keeps all four troughs stocked, one diet each, by the usual trough

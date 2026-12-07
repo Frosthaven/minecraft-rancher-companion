@@ -37,6 +37,13 @@ public final class DietPick {
     /** the pick can still change: a pup (its diet is fixed when it grows), not a ghost */
     public static boolean open(DrekkiEntity d) { return d.stage() == 1 && !d.ghost(); }
 
+    /** the drekki screen shows the pick's cells: the pick is open and the server has the feature, which a game knows by
+     *  its pup_diets channel (review finding 5: against an older server the cells were drawn and did nothing); else the
+     *  plain diet line. The client asks with its connection to the server */
+    public static boolean shown(DrekkiEntity d, net.neoforged.neoforge.common.extensions.ICommonPacketListener server) {
+        return open(d) && server != null && server.hasChannel(dev.frosthaven.ranchercompanion.net.PupDiets.TYPE);
+    }
+
     /** its owner, or a player with Breed on it (a loan gives Care and Handle only: Access.lendGives) */
     public static boolean may(Player p, DrekkiEntity d) { return p != null && Access.may(p, d, Access.Group.BREED); }
 
