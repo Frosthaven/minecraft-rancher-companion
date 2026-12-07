@@ -23,6 +23,7 @@ final class ScreenSpots {
         var picker = s.picker; var mentorSettings = s.mentorSettings;
         if (what.startsWith("perm_tick")) return s.permissions == null ? null : s.permissions.tickSpot(what.charAt(9) - '0', what.charAt(11) - '0');  /* perm_tick<row>_<group> */
         if (what.equals("perm_mode")) return s.permissions == null ? null : s.permissions.modeSpot();
+        if (what.equals("perm_switch")) return s.permissions == null ? null : s.permissions.switchSpot();
         if (what.startsWith("perm_col_")) return s.permissions == null ? null : s.permissions.columnSpot(what.charAt(12) - '0', what.startsWith("perm_col_all"));  /* perm_col_all<g>, perm_col_non<g> */
         return switch (what) {
             case "out", "transfer" -> new int[]{L + OUT_X + 5, T + BAR_Y + 5};
@@ -59,6 +60,9 @@ final class ScreenSpots {
         var picker = s.picker; var naming = s.naming;
         if (what.startsWith("perm_scope")) return s.permissions == null ? null : s.permissions.scopeSpot(what.charAt(10) - '0');
         if (what.equals("perm_mode")) return s.permissions == null ? null : s.permissions.modeSpot();
+        if (what.equals("perm_switch")) return s.permissions == null ? null : s.permissions.switchSpot();
+        if (what.equals("perm_info")) return s.permissions == null ? null : s.permissions.infoSpot();
+        if (what.startsWith("perm_head")) return s.permissions == null ? null : s.permissions.headSpot(what.charAt(9) - '0');  /* perm_head<g> */
         if (what.startsWith("perm_col_")) return s.permissions == null ? null : s.permissions.columnSpot(what.charAt(12) - '0', what.startsWith("perm_col_all"));
         return switch (what) {
             case "kept" -> new int[]{L + BreedTab.C_X + 20, T + BreedTab.TRAITS_Y + 14};

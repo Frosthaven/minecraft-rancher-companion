@@ -52,6 +52,9 @@ public final class DrekkiScreen extends AbstractContainerScreen<DrekkiMenu> {
     private final java.util.Map<String, int[]> spots = new java.util.HashMap<>();
 
     public int[] spot(String key) { return spots.get(key); }
+    /** the self test: the Lend popup is open; a name typed into it */
+    public boolean lending() { return deals.lending != null; }
+    public void typeLend(String name) { deals.lendTo(name, false); }
     /** the tooltip drawn last frame, null for none (the self test reads it) */
     public List<Component> shownTip() { return tip; }
 
@@ -412,14 +415,6 @@ public final class DrekkiScreen extends AbstractContainerScreen<DrekkiMenu> {
         return y;
     }
 
-    /** a guest's try at the bag: "Only <owner> can open its bag" on the action bar (the owner's name from the player list) */
-    private void bagRefused(DrekkiEntity d) {
-        var c = minecraft == null ? null : minecraft.getConnection();
-        var info = c == null || d.owner() == null ? null : c.getPlayerInfo(d.owner());
-        if (minecraft != null && minecraft.player != null) minecraft.player.displayClientMessage(
-            Component.translatable("screen.rancher_companion.bag_owner_only", info == null ? "?" : info.getProfile().getName()), true);
-    }
-
     /** Sophisticated's Open Backpack key over the bag it wears opens that bag (spec, Accessory: bags) */
     @Override
     public boolean keyPressed(int keyCode, int scanCode, int modifiers) {
@@ -427,7 +422,7 @@ public final class DrekkiScreen extends AbstractContainerScreen<DrekkiMenu> {
         if (menu.gear && menu.drekki != null && hoveredSlot != null && hoveredSlot.index == 2 && hoveredSlot.hasItem() && menu.getCarried().isEmpty()
             && dev.frosthaven.ranchercompanion.item.Bags.sophisticated()
             && dev.frosthaven.ranchercompanion.compat.sophisticated.client.SophKeys.isOpenKey(keyCode, scanCode)) {
-            if (!owns(menu.drekki)) { bagRefused(menu.drekki); return true; }
+            if (!owns(menu.drekki)) { DrekkiDeals.bagRefused(menu.drekki); return true; }
             if (minecraft != null && minecraft.gameMode != null) minecraft.gameMode.handleInventoryButtonClick(menu.containerId, DrekkiMenu.BAG);
             return true;
         }
@@ -448,7 +443,7 @@ public final class DrekkiScreen extends AbstractContainerScreen<DrekkiMenu> {
         /* right-click the bag it wears to open it, as a placed shulker box opens (spec, Accessory: bags); a left click still takes it */
         if (button == 1 && menu.gear && d != null && menu.getCarried().isEmpty() && menu.slots.get(2).hasItem()
             && Art.in(rx, ry, DrekkiMenu.HAT_X, DrekkiMenu.ACCESSORY_Y, 16, 16)) {
-            if (!owns(d)) { bagRefused(d); return true; }  /* its bag's contents are its owner's (the server refuses too) */
+            if (!owns(d)) { DrekkiDeals.bagRefused(d); return true; }  /* its bag's contents are its owner's (the server refuses too) */
             if (minecraft != null && minecraft.gameMode != null) minecraft.gameMode.handleInventoryButtonClick(menu.containerId, DrekkiMenu.BAG);
             click();
             return true;

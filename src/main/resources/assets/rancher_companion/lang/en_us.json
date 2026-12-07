@@ -935,5 +935,11 @@
   "screen.rancher_companion.colony.why.no_job": "No job here",
   "screen.rancher_companion.colony.why.courier_bag": "Put a bag on it first",
   "screen.rancher_companion.colony.why.limit": "No free stable job slot",
-  "screen.rancher_companion.colony.why.hut_full": "This hut is full"
+  "screen.rancher_companion.colony.why.hut_full": "This hut is full",
+  "screen.rancher_companion.perms.show_list": "Your list",
+  "screen.rancher_companion.perms.show_tiers": "Tiers",
+  "screen.rancher_companion.perms.info.stable": "Drekki Stable",
+  "screen.rancher_companion.perms.info.stable.1": "Tiers: your drekki and this stable",
+  "screen.rancher_companion.perms.info.stable.2": "Your list counts here too, This hatchery as well",
+  "screen.rancher_companion.perms.info.stable.3": "Members' drekki: their own lists"
 }

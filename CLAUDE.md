@@ -77,19 +77,25 @@ hatching, the roster, check in and out, the small carrier, petting, names, the t
   runSelfTestTour -Prancher_hold=100` (Sites, the new screens and tonics, Soft Landing, then Graves); put Create,
   haven-create-ui-ux, Unlocked Typing and MonoLib in `run/mods`, and take them out again before `runGameTestServer`
   (Create's sync packet fails the GameTest server).
-- Permissions (spec "Permissions, trough links and the Drekki Stable", Parts 1 and 1b): `ranch/Access` is the one
-  question, "may this player do this group (Care, Handle, Manage, Breed) on this hatchery or drekki"; a drekki follows
-  its home (`Access.place`). Every grouped action asks it; owner-only actions (check out, call back, release, edit
-  permissions) use `Access.owner`. `Access.addSource` lets a later compat answer first for its own places (a Drekki
-  Stable's colony ranks), without class references here. `ranch/Grants` (saved data, per owner: `Grant` scope and group
-  bits), `ranch/GrantEdits` (the window's edits, GrantSync to both players; packets `net/GrantSync`, `net/GrantEdit`, both
-  optional). The client asks its held copy (`Access.held`) only to gray controls: `client/screen/ScreenAccess` (the
-  hatchery screen's reasons and the header button), `client/screen/PermissionsWindow`. `block/TroughLinks`: a trough's
-  hatchery (nearest when placed, a tuned item's, auto-link on load and every 5 s), feeding by link, Care on a trough;
-  `item/TroughUntuneRecipe` clears tuning. GameTests `test/PermissionTests`, `test/TroughLinkTests`; real game:
-  `./gradlew runSelfTestPerms` (`client/SelfTestPerms`: the window, a trough's chat line and window, a tuned item).
+- Permissions (spec "Permissions, trough links and the Drekki Stable", Parts 1 and 1b, and "Owner decides how far access
+  goes"): `ranch/Access` is the one question, "may this player do this group (Care, Handle, Manage, Breed, Take out, Owner
+  rights) on this hatchery, drekki or egg"; a drekki follows its home (`Access.place`). Editing permissions and starting a
+  Lend use `Access.owner`. `ranch/Keep`: where a drekki out with a holder may be filed (`mayFile`), its return home
+  (`goHome`, on logout and when Take out ends: `onLogout`, `recheck` each second and after each edit), Take ownership.
+  `ranch/Lends` + `net/LendAct`: Lend from the drekki screen. `Roster.Entry.holder`/`lent`; `Roster.out(player)` is by
+  the player it is out with. `ranch/Checkout` (check out and in, release, Return home, recall), `ranch/Follow` (the drekki
+  with the player it is out with: bringBack, keepUp, Stay and Follow), `ranch/Jobs`, `ranch/Nest`, `ranch/Carriers`
+  (split from `Ranch`). `ranch/Grants` (saved data, per owner: `Grant` scope and group bits), `ranch/GrantEdits` (the
+  window's edits: the owner, or a member of a shared hatchery for their own list; tier edits), packets `net/GrantSync`,
+  `net/GrantEdit`, both optional. The client asks its held copy (`Access.held`) only to gray controls:
+  `client/screen/ScreenAccess`, `client/screen/PermissionsWindow` on `client/screen/TickGrid` (the one grid: players,
+  tiers, the stable tab's read-only view), `client/screen/DrekkiDeals` (Lend, Take ownership, the lent label).
+  `block/TroughLinks`: a trough's hatchery (a joined line of its owner's first, then a tuned item's, then the nearest;
+  auto-link on load and every 5 s), feeding by link, Care on a trough; `item/TroughUntuneRecipe` clears tuning. GameTests
+  `test/PermissionTests`, `test/KeepTests`, `test/TierTests`, `test/TroughLinkTests`, `test/TroughLineTests`,
+  `test/StableShareTests` (colony run); real game: `./gradlew runSelfTestPerms` (`client/SelfTestPerms`).
 - Permission modes (spec "Permission modes per hatchery"): `ranch/AccessModes` (Manual, Follow colony, Follow chunk on the
-  hatchery's record; compats register a `Mode`; a mode falls back to Manual when its condition ends), `net/HatcheryModes`
+  hatchery's record, with each follow mode's tiers; compats register a `Mode` that sorts players into tiers; a mode falls back to Manual when its condition ends), `net/HatcheryModes`
   (the mode and the viewer's groups, sent with each hatchery view, optional); `GrantEdit.MODE` sets it. Follow colony:
   `compat/minecolonies/ColonyMode`; Follow chunk: `compat/ftb/ChunkMode` (FTB Chunks and Teams, compile only, loaded only
   with `ftbchunks`). GameTests: `test/ModeTests` (a stand-in mode, normal run), `test/ColonyModeTests` (colony run),

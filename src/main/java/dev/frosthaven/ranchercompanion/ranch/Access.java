@@ -89,7 +89,8 @@ public final class Access {
      * Follow chunk; spec, Owner decides how far access goes, rules 5 and 6):
      * <ul>
      * <li>the hatchery owner's things (the hatchery itself and the hatchery owner's own drekki): the groups the hatchery
-     *     owner ticked for the player's tier (AccessModes.tiers), plus the owner's All my hatcheries grant. An egg is never
+     *     owner ticked for the player's tier (AccessModes.tiers), plus the owner's All my hatcheries grant (at a Drekki
+     *     Stable, a shared place, the stable owner's own list counts whole, This hatchery too, as every member's does). An egg is never
      *     the tier's: taking or hatching one needs the egg's owner or a manual grant (the safe default of Part 2's review);</li>
      * <li>another member's drekki there: that member's own list (All my hatcheries, or This hatchery = this place), plus
      *     Care when the player's tier has Care.</li>
@@ -108,7 +109,7 @@ public final class Access {
         if (tier < 0) return gr != null && gr.allows(place, g);  /* Manual */
         Hatcheries.Site site = Hatcheries.get(s).get(place);
         if (site != null && owner.equals(site.owner))
-            return about != EGG && (tier & g.bit) != 0 || gr != null && gr.scope == Grant.ALL && gr.allows(place, g);
+            return about != EGG && (tier & g.bit) != 0 || gr != null && (gr.scope == Grant.ALL || site.modeFixed) && gr.allows(place, g);
         return g == Group.CARE && (tier & g.bit) != 0 && about != EGG || gr != null && gr.allows(place, g);
     }
 

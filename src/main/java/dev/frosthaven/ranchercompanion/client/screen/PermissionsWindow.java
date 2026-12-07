@@ -55,8 +55,16 @@ final class PermissionsWindow {
     private int offered() { var m = s.modesHere(); return m == null ? 1 : m.offered(); }
     private boolean fixed() { var m = s.modesHere(); return m != null && m.fixed(); }
     private boolean owner() { return s.access.isOwner(); }
-    /** the tier editor shows: the owner's window in a follow mode */
-    private boolean tiers() { return owner() && mode() != AccessModes.MANUAL; }
+    /** at a Drekki Stable its owner switches between the tiers and their own list (both count there) */
+    private boolean ownList;
+
+    /** the tier editor shows: the owner's window in a follow mode (at a stable, unless they switched to their list) */
+    private boolean tiers() { return owner() && mode() != AccessModes.MANUAL && !(fixed() && ownList); }
+
+    /** the switch's place, right of the title: the owner's window at a stable */
+    private boolean switchShown() { return owner() && fixed(); }
+    private int switchX() { return x + W - 8 - 64; }
+    int[] switchSpot() { return new int[]{switchX() + 10, y + 8}; }
     private int[] tierBits() { var m = s.modesHere(); return m == null || m.tiers().length < AccessModes.TIERS ? AccessModes.DEFAULT_TIERS : m.tiers(); }
 
     private List<TickGrid.Row> rows() {
@@ -83,6 +91,7 @@ final class PermissionsWindow {
     int[] tickSpot(int i, int g) { return TickGrid.tickSpot(x, y + GRID_Y, i - scroll, g); }
     int[] scopeSpot(int i) { return TickGrid.scopeSpot(x, y + GRID_Y, i - scroll); }
     int[] modeSpot() { return new int[]{x + MODE_X + 10, y + MODE_Y + 5}; }
+    int[] headSpot(int g) { return new int[]{x + TickGrid.TICK_X + g * TickGrid.COL + TickGrid.COL / 2, y + GRID_Y + 3}; }
     int[] infoSpot() { return new int[]{infoX() + 4, y + MODE_Y + 5}; }
     int[] columnSpot(int g, boolean all) { return TickGrid.columnSpot(x, y + GRID_Y, ROWS, g, all); }
     int[] buttonSpot(boolean add) { return add ? new int[]{addX() + 5, btnY() + 5} : new int[]{doneX() + 5, btnY() + 5}; }
@@ -96,6 +105,11 @@ final class PermissionsWindow {
         g.renderOutline(x, y, W, h, Art.EDGE);
         Component title = Component.translatable(owner() ? "screen.rancher_companion.perms" : "screen.rancher_companion.perms.yours");
         g.drawString(font, title, x + 8, y + 7, Art.THREAD, false);
+        if (switchShown()) {
+            boolean hs = Art.in(mx, my, switchX(), y + 1, 64, Art.BTN_H);
+            Component l = Component.translatable(ownList ? "screen.rancher_companion.perms.show_tiers" : "screen.rancher_companion.perms.show_list");
+            Art.button(g, HatcheryScreen.SPR, font, switchX(), y + 1, 64, hs ? Art.Btn.HOVER : Art.Btn.NORMAL, l);
+        }
         modeBox(g, font, mx, my);
         List<TickGrid.Row> rows = rows();
         Component nameHead = Component.translatable(tiers() ? "screen.rancher_companion.perms.tier" : "screen.rancher_companion.perms.player");
@@ -134,7 +148,7 @@ final class PermissionsWindow {
 
     /** which grants count here, as a short list on the info mark */
     private List<Component> infoTip() {
-        String k = "screen.rancher_companion.perms.info." + (!owner() ? "member" : mode() == AccessModes.MANUAL ? "manual" : "follow");
+        String k = "screen.rancher_companion.perms.info." + (!owner() ? "member" : mode() == AccessModes.MANUAL ? "manual" : fixed() ? "stable" : "follow");
         List<Component> t = new ArrayList<>();
         t.add(Component.translatable(k).withStyle(ChatFormatting.WHITE));
         for (int i = 1; i <= 3; i++) t.add(Component.translatable(k + "." + i).withStyle(ChatFormatting.GRAY));
@@ -156,6 +170,7 @@ final class PermissionsWindow {
 
     /** a click: the mode, a grid cell, Add player; Done or outside closes it (true) */
     boolean click(double mx, double my) {
+        if (switchShown() && Art.in(mx, my, switchX(), y + 1, 64, Art.BTN_H)) { ownList = !ownList; scroll = 0; HatcheryScreen.click(); return false; }
         if (Art.in(mx, my, x + MODE_X, y + MODE_Y, modeW(), TickGrid.ROW - 2)) {
             if (owner() && !fixed() && nextMode() != mode()) send(GrantEdit.MODE, null, "", nextMode());
             return false;

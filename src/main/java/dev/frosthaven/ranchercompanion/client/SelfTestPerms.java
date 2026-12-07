@@ -84,13 +84,25 @@ final class SelfTestPerms {
         if (colonies) {
             stepUntil("perms_mode_colony", 20, 5, () -> hs().press("perm_mode"), () -> hs() != null && hs().permissionMode() == 1);
             hold("perms_mode_colony");
+            tierEdit("perms_tier_colony", hatch, dev.frosthaven.ranchercompanion.ranch.AccessModes.COLONY);
         }
         if (ftb) {
             stepUntil("perms_mode_chunk", 20, 5, () -> hs().press("perm_mode"), () -> hs() != null && hs().permissionMode() == 2);
             hold("perms_mode_chunk");
+            tierEdit("perms_tier_chunk", hatch, dev.frosthaven.ranchercompanion.ranch.AccessModes.CHUNK);
         }
         stepUntil("perms_mode_back_manual", 20, 5, () -> hs().press("perm_mode"), () -> hs() != null && hs().permissionMode() == 0);
         quiet("perms_mode_close", 10, SelfTest::close);
+    }
+
+    /** the tier editor: a click on the second tier's Take out tick reaches the server's tiers */
+    private static void tierEdit(String name, BlockPos hatch, int mode) {
+        stepUntil(name, 20, 5, () -> hs().press("perm_tick1_4"), () -> {
+            Integer bits = onServer(s -> dev.frosthaven.ranchercompanion.ranch.AccessModes.tiers(
+                dev.frosthaven.ranchercompanion.ranch.Hatcheries.get(s).get(GlobalPos.of(mc().level.dimension(), hatch)), mode)[1]);
+            return bits != null && (bits & Access.Group.TAKE_OUT.bit) != 0;
+        });
+        hold(name);
     }
 
     static void steps(BlockPos o, BlockPos hatch) {
@@ -138,6 +150,7 @@ final class SelfTestPerms {
         });
         hold("perms_column_all_manage");
         modes(o, hatch);
+        SelfTestDeals.steps(hatch);
         quiet("perms_close", 10, () -> { HatcheryScreen.testMouse = null; SelfTest.close(); });
 
         /* a trough placed by hand: its chat line names the hatchery, and so does its window */

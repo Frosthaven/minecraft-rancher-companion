@@ -82,6 +82,16 @@ final class DrekkiDeals {
         return false;
     }
 
-    /** the self test types a name into the open popup and keeps it */
-    void lendTo(String name) { if (lending != null) { lending.set(name); lending.keep(); } }
+    /** the self test: a name typed into the open popup (kept or not) */
+    void lendTo(String name, boolean keep) { if (lending != null) { lending.set(name); if (keep) lending.keep(); } }
+
+    /** a guest's try at the bag: "Only <owner> can open its bag" on the action bar (the owner's name from the player list) */
+    static void bagRefused(DrekkiEntity d) {
+        var minecraft = Minecraft.getInstance();
+        var c = minecraft == null ? null : minecraft.getConnection();
+        var info = c == null || d.owner() == null ? null : c.getPlayerInfo(d.owner());
+        if (minecraft != null && minecraft.player != null) minecraft.player.displayClientMessage(
+            Component.translatable("screen.rancher_companion.bag_owner_only", info == null ? "?" : info.getProfile().getName()), true);
+    }
+
 }

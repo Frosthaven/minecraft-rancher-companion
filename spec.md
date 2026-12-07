@@ -2535,3 +2535,58 @@ An adversarial review of Part 2 found 16 problems; all are fixed (commits "Revie
   treats straw bedding as a hoe block). The rancher job had no entry in MineColonies' voice table (its random sound threw
   on every try): it speaks with the farmer's voices. The color reads the blueprint of the level built (a builder's
   upgrade left the new level's leather undyed before).
+
+### Owner decides how far access goes (Shane, 2026-12-06 late, and 2026-12-07)
+
+Replaces "check out and call back are owner only, never granted" and "a stable takes no grants".
+
+- **Six groups**, all grantable: Care, Handle, Manage, Breed, **Take out** (check out, call back: Check in of an out
+  drekki, recall from a job, Return home; carriers), **Owner rights** (release, move or check in at any hatchery, the
+  grantee's own too, take ownership). A row's All ticks all six: a full partner has no limit a real owner lacks.
+- Still the owner's only: editing the permission list (the off switch) and starting a Lend.
+- **The invariant:** nobody keeps, releases, moves away or takes ownership of a drekki without Owner rights or being
+  its owner. A player with Take out and no Owner rights checks a drekki in only at a hatchery of its owner, at its own
+  base, or at a Drekki Stable its owner uses; it goes home (its base hatchery, else its owner, else No hatchery) when
+  that player logs off or loses Take out (a grant edit, a tier edit, a rank lost; checked each second).
+- **Lend:** the owner lends one drekki to any player online, by name (no grant needed), from the hatchery or while it is
+  out with them. One borrower per drekki; an owner may lend several. The borrower has Care and Handle on it, nothing
+  else (no check in but at its base, no release, breeding, lending on, carrier or job). It comes home when the owner
+  calls it back, the borrower sends it back (Return home on their screen), or the borrower logs off. An owner who goes
+  offline leaves the loan running. The roster says "Lent to <player>"; the drekki's screen says "Lent to" / "Lent by".
+- **Follow colony / Follow chunk:** the hatchery owner edits what each tier gets (Managers, Friends, Everyone else; or
+  Team, Allies, Everyone else) across the six groups, in the permissions window. Defaults: first tier Care and Manage,
+  second Care, third nothing. A tier's groups apply to the hatchery owner's own drekki and to the hatchery itself;
+  another member's drekki there follow that member's own list (the tier gives only Care there).
+- **Shared stable:** every member edits their own list for their own drekki there ("This hatchery" = the stable). Two
+  partners who grant each other all six work both sets of drekki. A breeding pair is one owner's two drekki (the
+  Breeding tab says "One owner's pair"); a pup belongs to the egg's owner as before.
+- **No word dumps:** inside a window nothing longer than a label. The follow-mode mapping and the stable tab are the
+  same tick grid as the player list; explanations are hover text (the info mark beside the mode box, each column head).
+- **Trough lines:** a trough placed so it joins a line of its owner's takes the line's link, over the nearest hatchery
+  and over a tuned item (the chat line names it). Another owner's trough never joins. Between two of the owner's lines
+  with different links it joins the longer (a tie: the one it was placed against) and does not merge them (Claude's
+  choice). An unlinked line leaves it unlinked. Lines stay at most 10 long; troughs already standing with different
+  links are not merged.
+
+### Owner decides how far access goes: as built (2026-12-07)
+
+- **One question:** `ranch/Access` answers every group; `ranch/Keep` adds where a held drekki may be filed
+  (`mayFile`), the forced return (`goHome`), the logout and grant checks (`onLogout`, `recheck`) and Take ownership.
+  `Roster.Entry.holder` / `lent` record who a drekki is out with; `Roster.out(player)` is the drekki out with that
+  player (own, taken out or borrowed). The entity's synced deal (holder, names, lent) drives its follow goal and the
+  screens; everything a drekki does "for its owner" in the world (following, fighting beside, eating while they stand,
+  the far-away mood drain) now follows the player it is out with.
+- **Tiers** are stored per hatchery and follow mode (`Hatcheries.Site.tiers`); `AccessModes.Mode.tier` sorts a player.
+  An egg is never a tier's to take or hatch (only its owner or a manual grant): the safe default of Part 2's review.
+  Changed from Part 2's review: the default Manage tick now also covers Manage of the hatchery owner's own drekki
+  (transfer between the owner's hatcheries, mentor pick) for the first tier, since the tier is one tick.
+- **Choices where the brief was silent:** a borrower must have no drekki out (refused: "<player> already has a drekki
+  with them"); a lend from a drekki in a carrier is refused (let it out first); a holder without Owner rights, or a
+  borrower, cannot set it to a Create job seat (it sits there, no job); hiring for a colony job needs it out with its
+  owner; Take ownership is refused while it breeds, mentors, works, is a ghost, or is out with someone else; Owner rights
+  alone do not give the other groups. The six column heads read Care, Handle, Manage, Breed, Out, Owner (Out is Take out;
+  the full names on hover). Lend and Take ownership sit on the drekki's screen (a fourth button at the foot of the info
+  well); the roster shows the lent state.
+- **UI fixes:** the trough window has its own strip for the link line (the window 12 taller), a long name cut with an
+  ellipsis and shown whole on hover; the hatchery screen's permissions button is 19 wide (the glyph centered), the
+  picker gives up the width so the tabs stay.
