@@ -73,6 +73,7 @@ final class SelfTestWalk {
         BlockPos gateMid = c.offset(16, 0, 17), gate = gateMid.offset(-4, 0, 0), towerMid = c.offset(18, 0, 5), post = towerMid.offset(1, 4, 0), closed = c.offset(16, 0, 10);
         quiet("cap_walk_gate", 1, () -> Caption.show("Gates, doors and ladders", "A hired drekki opens wooden doors and fence gates on its way and closes them behind it; it climbs ladders it fits."));
         quiet("walk_gate_setup", 20, () -> { close(); on(() -> { ColonyTestKit.noRandomDoze(); ring(gateMid, 4, true);  /* a random doze stalled these steps */  /* 9 by 9: room for a Mature inside */
+            DrekkiEntity g = guard.get(); if (g != null && g.drekkiId() != null) WalkTestKit.wake(dev.frosthaven.ranchercompanion.ranch.Ranch.liveOf(g.drekkiId()));  /* a doze begun earlier in the scene ends */
             WalkTestKit.guardAt(ColonyTestKit.building((com.minecolonies.api.colony.IColony) colony.get(), tower), gateMid); return null; });
             above(gateMid, 12, 10); });
         stepUntil("walk_guard_passes_gate", 20, 60, () -> {}, () -> { DrekkiEntity d = guard.get();  /* at most 60 s */
@@ -88,15 +89,20 @@ final class SelfTestWalk {
             + " facing " + (towerMid.getX() - 1.5) + " " + (towerMid.getY() + 2) + " " + (towerMid.getZ() + 0.5)); });
         stepUntil("walk_guard_climbs_ladder", 2, 600, () -> {}, () -> { DrekkiEntity d = guard.get(); return d != null && d.onClimbable() && d.getY() > towerMid.getY() + 1; });
         stepUntil("walk_guard_on_tower", 20, 60, () -> {}, () -> { DrekkiEntity d = guard.get(); return d != null && d.getY() >= post.getY() - 0.1 && d.blockPosition().distSqr(post) <= 9; });
-        /* a post inside a ring with no gate: no way there, the tab says No path */
-        quiet("walk_nopath_setup", 20, () -> on(() -> { ring(closed, 2, false);
-            WalkTestKit.guardAt(ColonyTestKit.building((com.minecolonies.api.colony.IColony) colony.get(), tower), closed); return null; }));
+        /* a post on a 14-high pillar with no ladder: no way there, and the nearest spot it reaches (the ground, or the
+           ladder tower's top) is farther than a guard's 8 blocks of slack, so the tab says No path and keeps saying it */
+        quiet("walk_nopath_setup", 20, () -> on(() -> { ServerLevel l = level();
+            for (int x = -1; x <= 1; x++) for (int z = -1; z <= 1; z++) for (int y = 0; y < 14; y++) l.setBlock(closed.offset(x, y, z), Blocks.STONE.defaultBlockState(), 3);
+            WalkTestKit.guardAt(ColonyTestKit.building((com.minecolonies.api.colony.IColony) colony.get(), tower), closed.above(14)); return null; }));
         stepUntil("walk_nopath_state", 20, 60, () -> {}, () -> { DrekkiEntity d = guard.get();
             return d != null && "colony.status.no_path".equals(on(() -> WalkTestKit.tabStatus(d))); });
         quiet("walk_nopath_sync", 100, () -> {});  /* the building's view reaches the game (the tab reads it) */
         quiet("walk_to_tower", 20, () -> { cmd("gamemode creative"); cmd("tp @s " + (tower.getX() + 2.5) + " " + tower.getY() + " " + (tower.getZ() + 0.5) + " 90 20"); });
         step("walk_tab_window", 40, () -> useOn(tower, Direction.UP), ColonyClientKit::anyWindow);
-        step("walk_tab_no_path", 30, () -> { Caption.hide(); ColonyClientKit.openTab(tower); }, () -> ColonyClientKit.tab() != null && ColonyClientKit.hiredShown() == 1);
+        step("walk_tab_no_path", 30, () -> { Caption.hide(); ColonyClientKit.openTab(tower); }, () -> ColonyClientKit.tab() != null && ColonyClientKit.hiredShown() == 1
+            && ColonyClientKit.paneText("detail").contains("No path"));
+        step("walk_tab_no_path_hover", 20, () -> { int[] s = ColonyClientKit.spotOf("detail"); if (s != null) SelfTest.hover(s); },
+            () -> ColonyClientKit.tab() != null && ColonyClientKit.paneText("detail").contains("No path"));
         /* far away (as a guard lost past a wall), its post back at the tower: Recall brings it to the hut at once */
         quiet("walk_far", 20, () -> { close(); on(() -> { DrekkiEntity d = guard.get(); WalkTestKit.guardAt(ColonyTestKit.building((com.minecolonies.api.colony.IColony) colony.get(), tower), tower.offset(3, 0, 0));
             BlockPos far = tower.offset(40, 0, 30);
@@ -110,6 +116,11 @@ final class SelfTestWalk {
         stepUntil("walk_recalled", 20, 20, () -> { DrekkiEntity d = guard.get(); if (d != null && d.drekkiId() != null)  /* as the button sends it */
                 net.neoforged.neoforge.network.PacketDistributor.sendToServer(new dev.frosthaven.ranchercompanion.net.ColonyAct(tower, dev.frosthaven.ranchercompanion.net.ColonyAct.RECALL, 0, d.drekkiId())); },
             () -> { DrekkiEntity d = guard.get(); return d != null && d.blockPosition().distSqr(tower) <= 64; });
+        /* the tab again: No path gone with the recall (its post by the tower now) */
+        quiet("walk_tab_close", 40, () -> { SelfTest.hover(new int[]{2, 2}); close(); });
+        step("walk_tab_window_cleared", 40, () -> useOn(tower, Direction.UP), ColonyClientKit::anyWindow);
+        step("walk_tab_no_path_cleared", 30, () -> ColonyClientKit.openTab(tower), () -> ColonyClientKit.tab() != null && ColonyClientKit.hiredShown() == 1
+            && !ColonyClientKit.paneText("detail").isEmpty() && !ColonyClientKit.paneText("detail").contains("No path"));
         quiet("walk_guard_end", 10, () -> { SelfTest.hover(new int[]{2, 2}); close(); });
     }
 

@@ -155,7 +155,8 @@ hatching, the roster, check in and out, the small carrier, petting, names, the t
   once-a-second net that brings a lost follower back (off on the GameTest server, whose mock owners stay online).
   `-Drancher_companion.selftest.mature=true` with `selftest.new` runs `client/SelfTestMature` (`./gradlew
   runSelfTestMature`; `-Prancher_sections=a+b` picks sections): the real sprint, swim, boat, horse
-  and strider rides, and riding with the real keys.
+  and strider rides, and riding with the real keys. Section `sitmount` (`client/SelfTestSitMount`): a drekki told to Stay
+  sits, stands when mounted (`DrekkiEntity.sitsDown`) and sits again off its back.
   `client/RideTest` + `RideTestServer` are the ride on a dedicated server (`./gradlew runRideTestServer` in
   `run/ridetest-server`, then `runRideTestClient`; the server needs `eula.txt`, an offline `server.properties` on port
   25577, the player in `ops.json` and a world where they have a drekki checked out, e.g. a copy of `run/saves/selftest`).

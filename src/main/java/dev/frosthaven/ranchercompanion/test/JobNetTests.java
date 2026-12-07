@@ -73,8 +73,8 @@ public final class JobNetTests {
         });
     }
 
-    /** the same box, but it legitimately stands still: at its post (the box is its post), dozing, eating, fighting.
-     *  Each for longer than NET_SECONDS: never moved */
+    /** the same box, but it legitimately stands still: at its post (the box is its post), dozing, eating, fighting, ridden.
+     *  Each for longer than NET_SECONDS: never moved. Ridden: a rider on its back */
     static void stillFor(GameTestHelper t, String what) {
         if (ColonyJobTests.skip(t)) return;
         ColonyJobTests.Colony k = ColonyJobTests.colony(t, "Still", Astral.LUNAR, 3, false, 5);
@@ -90,6 +90,8 @@ public final class JobNetTests {
             case "doze" -> () -> { if (!k.d().isSleepingLoop()) WalkTestKit.doze(k.d(), ticks + 100); };
             case "eat" -> () -> eating(k.d(), true);
             case "fight" -> () -> fight(t, k.d());
+            case "ridden" -> () -> { if (!k.d().isVehicle()) { var rider = net.minecraft.world.entity.EntityType.ARMOR_STAND.create(t.getLevel());
+                rider.moveTo(k.d().getX(), k.d().getY(), k.d().getZ()); t.getLevel().addFreshEntity(rider); rider.startRiding(k.d(), true); } };
             default -> () -> {};
         };
         fighting = false;
@@ -116,6 +118,34 @@ public final class JobNetTests {
 
     @GameTest(template = "field", timeoutTicks = 1000, batch = "net_fight")
     public static void theNetLeavesAFightingGuard(GameTestHelper t) { stillFor(t, "fight"); }
+
+    @GameTest(template = "field", timeoutTicks = 1000, batch = "net_ridden")
+    public static void theNetLeavesARiddenGuard(GameTestHelper t) { stillFor(t, "ridden"); }
+
+    /** No path set while its post is shut off, cleared on the tab once a way opens (its next search, at most 20 s) */
+    @GameTest(template = "field", timeoutTicks = 1000, batch = "net_nopath_clears")
+    public static void noPathClearsWhenAWayOpens(GameTestHelper t) {
+        if (ColonyJobTests.skip(t)) return;
+        ColonyJobTests.Colony k = ColonyJobTests.colony(t, "Clear", Astral.LUNAR, 3, false, 5);
+        JobWalkTests.cleanup(t, k, 1000);
+        JobWalkTests.ground(t);
+        WalkTestKit.guardAt(k.hut(), t.absolutePos(POST));
+        ColonyTestKit.hire(k.p(), k.hutPos(), k.d());
+        box(t, BOXED);
+        put(t, k.d(), BOXED);
+        int[] setAt = {-1};
+        t.onEachTick(() -> {
+            if (setAt[0] < 0 && "colony.status.no_path".equals(WalkTestKit.tabStatus(k.d()))) {
+                setAt[0] = (int) t.getTick();
+                for (int y = 0; y <= 1; y++) for (int dz = -1; dz <= 1; dz++) t.setBlock(BOXED.offset(-2, y, dz), Blocks.AIR);  /* its west wall gone */
+            }
+        });
+        t.succeedWhen(() -> {
+            t.assertTrue(setAt[0] >= 0, "the tab said No path while shut in: " + WalkTestKit.info(k.d()));
+            t.assertTrue(!"colony.status.no_path".equals(WalkTestKit.tabStatus(k.d())), "No path cleared once a way opened: " + WalkTestKit.info(k.d()));
+            ColonyJobTests.done(t, k);
+        });
+    }
 
     /** the eating flag its trough walk sets (EatGoal) */
     static void eating(DrekkiEntity d, boolean on) {
@@ -170,7 +200,8 @@ public final class JobNetTests {
     // ---- Recall -------------------------------------------------------------------------------------------------------
 
     /** Recall through the packet: a stranger without the hut rank is refused, the owner brings it back (its job state
-     *  reset), and a second player's drekki answers its own owner even without the rank */
+     *  reset), a hut manager who is not its owner brings it back, and a second player's drekki answers its own owner
+     *  even without the rank */
     @GameTest(template = "field", timeoutTicks = 300, batch = "recall")
     public static void recallBringsItBackForTheRightPlayers(GameTestHelper t) {
         if (ColonyJobTests.skip(t)) return;
@@ -190,6 +221,14 @@ public final class JobNetTests {
             WalkTestKit.recall(k.p(), k.hutPos(), k.d().drekkiId());
             t.assertTrue(byHut(t, k) && k.d().atColonyWork(), "its owner (who manages huts) recalled it, still at work: " + WalkTestKit.info(k.d()));
             t.assertTrue(!"colony.status.no_path".equals(WalkTestKit.tabStatus(k.d())), "its job state starts over (" + WalkTestKit.tabStatus(k.d()) + ")");
+            /* a player whose rank may manage huts (who may Dismiss it today) recalls another player's drekki */
+            ServerPlayer boss = ColonyJobTests.player(t, "Boss");
+            ColonyTestKit.rank(k.c(), boss, "officer");
+            put(t, k.d(), BOXED);
+            t.assertFalse(byHut(t, k), "setup: boxed in again");
+            near(t, boss);
+            WalkTestKit.recall(boss, k.hutPos(), k.d().drekkiId());
+            t.assertTrue(byHut(t, k) && k.d().atColonyWork(), "a hut manager who is not its owner recalled it: " + WalkTestKit.info(k.d()));
             /* a second player's guard at a barracks-less tower: the hut holds one, so it goes to a second tower */
             ServerPlayer q = ColonyJobTests.player(t, "Second");
             ColonyTestKit.rank(k.c(), q, "officer");

@@ -77,6 +77,13 @@ public final class WalkTestKit {
         if (on) ColonyGuards.state(d.drekkiId()).nextDoze = 20;
     }
 
+    /** awake now, its doze over (a doze the scene did not ask for) */
+    public static void wake(DrekkiEntity d) {
+        if (d == null) return;
+        d.setSleepingLoop(false);
+        ColonyGuards.state(d.drekkiId()).sleepUntil = 0;
+    }
+
     /** dozing on duty for this many ticks (its guard state, as its doze sets it) */
     public static void doze(DrekkiEntity d, int ticks) {
         d.getNavigation().stop();

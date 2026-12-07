@@ -2745,6 +2745,12 @@ fixed (commits "Review fix:"). The rules that change:
 
 ### Employed drekki walking, the stuck net and Recall (2026-12-07)
 
+Released first as the hotfix **0.9.8** from `main` (0.9.7 plus this walking fix and "a drekki told to Stay stands when
+mounted", backported in their 0.9.7 form, network and saves compatible with 0.9.7). `main` was merged into this branch
+afterwards with this branch's code kept, so 0.10.0 is a fast-forward of `main`; its extra checks came along (the net
+leaves a ridden guard, No path clears once a way opens, a hut manager recalls another player's drekki; the colony
+scene's No path on a 14-high pillar and its label cleared after Recall).
+
 Pom Pom on the live server (0.9.7, MineColonies 1.1.1368): "One big thing that seems to keep happening is the Drekki
 getting stuck in the colony in places. It's like their pathing isn't working so well. My courier drekki has gotten stuck
 in the corner in the building numerous times. And I had to make my guard drekki stand in place to guard instead of patrol

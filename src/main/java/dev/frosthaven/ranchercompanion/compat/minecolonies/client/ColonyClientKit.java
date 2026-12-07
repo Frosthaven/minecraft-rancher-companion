@@ -84,4 +84,10 @@ public final class ColonyClientKit {
         y += (mc.getWindow().getGuiScaledHeight() - w.getHeight()) / 2;
         return new int[]{x, y};
     }
+
+    /** the text of a Text pane in the open BlockUI window ("" when none) */
+    public static String paneText(String id) {
+        if (!(window() instanceof com.ldtteam.blockui.views.BOWindow w)) return "";
+        return w.findPaneByID(id) instanceof com.ldtteam.blockui.controls.Text t && t.getText() != null ? t.getText().getString() : "";
+    }
 }
