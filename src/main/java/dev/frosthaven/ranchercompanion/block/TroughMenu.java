@@ -51,6 +51,11 @@ public final class TroughMenu extends AbstractContainerMenu {
                 @Override
                 public boolean mayPlace(ItemStack s) { return accepts(s); }
 
+                /** taking food out is the trough owner's: Care only opens it and adds food (Part 1 review). The client
+                 *  does not know the owner; the server's refusal puts the slot back */
+                @Override
+                public boolean mayPickup(Player p) { return level.isClientSide || level.getBlockEntity(at) instanceof TroughBlockEntity t && TroughLinks.mayTake(p, t); }
+
                 @Override
                 public void setChanged() {
                     super.setChanged();
@@ -93,6 +98,8 @@ public final class TroughMenu extends AbstractContainerMenu {
     @Override
     public boolean stillValid(Player player) {
         /* the line as it was when the screen opened: a trough broken or joined since closes it */
-        return player.distanceToSqr(pos.getCenter()) <= 64 && (level.isClientSide || TroughBlock.line(level, pos).equals(line));
+        /* and Care still held: a guest whose grant was taken away loses the window (no message) */
+        return player.distanceToSqr(pos.getCenter()) <= 64 && (level.isClientSide || TroughBlock.line(level, pos).equals(line)
+            && level.getBlockEntity(pos) instanceof TroughBlockEntity be && TroughLinks.mayCare(player, be, false));
     }
 }

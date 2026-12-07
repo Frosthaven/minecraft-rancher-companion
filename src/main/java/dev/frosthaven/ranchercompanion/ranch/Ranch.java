@@ -136,12 +136,17 @@ public final class Ranch {
     private static HatcheryBlockEntity hatchery(ServerPlayer p, BlockPos pos) {
         if (!(p.level().getBlockEntity(pos) instanceof HatcheryBlockEntity be)) return null;
         if (be.owner() == null) be.claim(p.getUUID());  /* a hatchery placed before 0.3.0 has no owner: the first user claims it */
-        if (!Access.owner(p, be.owner()) && !Access.any(p.server, p.getUUID(), be.owner(), Roster.at(p.level(), pos))
-            && !Access.any(p.server, p.getUUID(), be.owner(), null)) {
+        if (!mayView(p, be)) {
             msg(p, "hatchery.not_yours", GrantEdits.name(p.server, be.owner()));
             return null;
         }
         return be;
+    }
+
+    /** the opening rule of a hatchery's screen, without a message: its owner, or a group here or at No hatchery */
+    public static boolean mayView(Player p, HatcheryBlockEntity be) {
+        if (be.owner() == null || Access.owner(p, be.owner()) || p.getServer() == null) return true;
+        return Access.any(p.getServer(), p.getUUID(), be.owner(), Roster.at(p.level(), be.getBlockPos())) || Access.any(p.getServer(), p.getUUID(), be.owner(), null);
     }
 
     /** a group at this hatchery, else the action bar says whose it is and what is missing */

@@ -178,7 +178,9 @@ public final class HatcheryMenu extends AbstractContainerMenu {
 
     @Override
     public boolean stillValid(Player p) {
-        return p.level().getBlockEntity(pos) instanceof HatcheryBlockEntity && p.distanceToSqr(pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5) <= 64;
+        if (!(p.level().getBlockEntity(pos) instanceof HatcheryBlockEntity be) || p.distanceToSqr(pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5) > 64) return false;
+        /* on the server: a guest left with no group here (nor at No hatchery) loses the screen, as the opening asks */
+        return p.level().isClientSide || be.owner() == null || dev.frosthaven.ranchercompanion.ranch.Ranch.mayView(p, be);
     }
 
     @Override

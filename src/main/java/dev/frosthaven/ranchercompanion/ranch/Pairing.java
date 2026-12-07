@@ -117,8 +117,16 @@ public final class Pairing {
     public static void cancel(ServerPlayer p, BlockPos pos, HatcheryBlockEntity be) {
         if (!be.breeding()) return;
         ItemStack tonic = stop(Ranch.roster(p.server), be, true);
-        if (!tonic.isEmpty()) p.getInventory().placeItemBackInInventory(tonic);  /* a cancel gives the tonic back */
+        if (!tonic.isEmpty()) giveBack(p.server, be.owner() != null ? be.owner() : p.getUUID(), tonic);  /* to the hatchery's owner, never to a granted canceller */
         Ranch.say(p, "breed.cancelled");
+    }
+
+    /** a cancelled breeding's tonic goes back to the hatchery's owner: now (inventory, or at their feet when full), else
+     *  at their next login (Notices). A player granted Breed cancels for the owner and gets nothing (Part 1 review) */
+    static void giveBack(net.minecraft.server.MinecraftServer s, UUID owner, ItemStack tonic) {
+        net.minecraft.nbt.ListTag l = new net.minecraft.nbt.ListTag();
+        l.add(tonic.save(s.registryAccess()));
+        Notices.parcel(s, owner, l);
     }
 
     /** ends a breeding; returns the tonic it held */

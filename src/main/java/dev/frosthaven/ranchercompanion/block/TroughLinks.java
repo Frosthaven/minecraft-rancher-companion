@@ -41,6 +41,15 @@ public final class TroughLinks {
         return site != null && owner.equals(site.owner);
     }
 
+    /** a loaded spot that holds no hatchery any more (moved with Carry On, which leaves the saved record; Part 1 review):
+     *  its record goes, and links to it are redone */
+    static boolean gone(MinecraftServer s, GlobalPos at) {
+        ServerLevel l = s.getLevel(at.dimension());
+        if (l == null || !l.isLoaded(at.pos()) || l.getBlockState(at.pos()).getBlock() instanceof HatcheryBlock) return false;
+        Hatcheries.get(s).remove(at);
+        return true;
+    }
+
     /** the owner's nearest hatchery in this level, or null */
     public static GlobalPos nearest(ServerLevel level, UUID owner, BlockPos pos) {
         GlobalPos best = null;
@@ -55,7 +64,8 @@ public final class TroughLinks {
 
     /** an owned trough without a live link (none yet, or its hatchery gone) takes its owner's nearest hatchery */
     public static void refresh(TroughBlockEntity be) {
-        if (!(be.getLevel() instanceof ServerLevel level) || be.owner() == null || valid(level.getServer(), be.owner(), be.link())) return;
+        if (!(be.getLevel() instanceof ServerLevel level) || be.owner() == null) return;
+        if (valid(level.getServer(), be.owner(), be.link()) && !gone(level.getServer(), be.link())) return;
         GlobalPos to = nearest(level, be.owner(), be.getBlockPos());
         if (!java.util.Objects.equals(to, be.link())) be.setLink(to);
     }
@@ -64,7 +74,9 @@ public final class TroughLinks {
      *  line says which */
     static void placed(ServerPlayer p, TroughBlockEntity be, ItemStack stack) {
         DrekkiData.TroughTune tune = stack.get(DrekkiData.TROUGH_TUNE.get());
-        GlobalPos to = tune != null && valid(p.server, be.owner(), tune.at()) ? tune.at() : nearest(p.serverLevel(), be.owner(), be.getBlockPos());
+        /* a tune to a hatchery in another dimension does not hold: the trough's own nearest instead (Part 1 review) */
+        boolean tuned = tune != null && tune.at().dimension().equals(p.level().dimension()) && valid(p.server, be.owner(), tune.at());
+        GlobalPos to = tuned ? tune.at() : nearest(p.serverLevel(), be.owner(), be.getBlockPos());
         be.setLink(to);
         if (to != null) p.sendSystemMessage(Component.translatable("message.rancher_companion.trough.linked", Sites.hatcheryName(p.server, to)));
     }
@@ -97,11 +109,18 @@ public final class TroughLinks {
     }
 
     /** Care at the trough's hatchery (No hatchery while unlinked): open it and add food. Its owner always may */
-    public static boolean mayCare(Player p, TroughBlockEntity be) {
+    public static boolean mayCare(Player p, TroughBlockEntity be) { return mayCare(p, be, true); }
+
+    /** the same, with the action bar's "Ask <owner> for Care here" only when told */
+    public static boolean mayCare(Player p, TroughBlockEntity be, boolean say) {
         if (Access.may(p, be.owner(), be.link(), Access.Group.CARE)) return true;
-        if (p instanceof ServerPlayer sp) Ranch.denied(sp, be.owner(), Access.Group.CARE);
+        if (say && p instanceof ServerPlayer sp) Ranch.denied(sp, be.owner(), Access.Group.CARE);
         return false;
     }
+
+    /** taking food out of a trough: its owner only (Care opens it and adds food; Part 1 review). An unowned trough
+     *  from before 0.4.0 is anyone's, as before */
+    public static boolean mayTake(Player p, TroughBlockEntity be) { return be.owner() == null || Access.owner(p, be.owner()); }
 
     /** this drekki may eat here (the owner's check is the caller's): checked out, any; at a hatchery, a trough linked
      *  to it or unlinked */
