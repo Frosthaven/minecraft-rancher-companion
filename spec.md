@@ -2202,3 +2202,67 @@ Pups grow, eat, feel and learn; growth stops at stage 2 (Fledgling) until a late
   changes); kin are counted per hatchery as records change; the learner is found by its roster id.
 - Tests: a smoke test of every learnable trait (its learning trigger and, where it works now, its effect), and
   screenshots of each changed screen, tooltip and Ponder scene.
+
+## Hotfix 0.9.8 (2026-12-07)
+
+0.9.7 plus two fixes, backported from 0.10.0's work. Nothing else of 0.10.0 comes along: no Drekki Stable, no
+permissions, no trough links, no new registry entry. Network and saves stay compatible with 0.9.7 both ways (CLAUDE.md,
+Release).
+
+### Employed drekki walking, the stuck net and Recall
+
+Player report (live server, 0.9.7, MineColonies 1.1.1368): "One big thing that seems to keep happening is the Drekki
+getting stuck in the colony in places. It's like their pathing isn't working so well. My courier drekki has gotten stuck
+in the corner in the building numerous times. And I had to make my guard drekki stand in place to guard instead of patrol
+because she kept getting stuck behind fences she couldn't jump over. ... so far the colonists don't seem to have this
+issue."
+
+**Cause.** A drekki at a colony job walked with the pen navigation every drekki has: it never opens a closed door, and a
+closed fence gate is a fence to it. Its job walk asked for a path once a second and walked whatever came back: a path
+that cannot reach is cut at the node nearest the target (the near side of a fence, a closed door, a wall corner). It
+walked there, stood, and asked again: the same dead end, forever. The search was also the pen's: 16 blocks, 256 nodes.
+Citizens open doors and gates and have a stuck handler. The hitbox was not a cause (a Fledgling and a Mature are 0.6
+wide, as a citizen).
+
+**Rules (employed drekki only: at a colony job, `entity/JobWalker`).**
+- It opens wooden doors (vanilla's and Domum Ornamentum's), fence gates and wooden trapdoors over a ladder shaft on its
+  path, only inside its colony's claimed land, and closes each behind it (never on someone standing in it, and when it
+  unloads). Iron doors stay shut.
+- It climbs ladders its job path needs, if its hitbox fits. It never places a ladder and never breaks a block. No
+  climbing outside a colony job.
+- Its job walk searches 48 blocks with four times the nodes (a fight's chase keeps the normal search). No diagonal step
+  cuts a corner it does not fit or passes through a door or gate; a block the search calls open but that stands in the
+  way (a MineColonies hut block) is blocked.
+- The walk (`compat/minecolonies/ColonyWalk`) never walks into a dead end. A path that cannot reach is taken only when it
+  ends near enough to do the job (a guard 8 blocks, a courier 4) or the target is beyond one search. Otherwise it stands
+  and the hut's Drekki tab shows "No path" (hover: what to do); it searches again after 5, 10, 20 s and the label clears
+  when a way opens. A guard's patrol point it cannot reach is skipped.
+- Nothing changes for any other drekki (a hatchery's, a follower, a Create job, a wild or hostile one).
+
+**The stuck net.** An employed drekki asked to walk that stays within 2 blocks of one spot for 30 s of game time is moved:
+a courier that had a way onto its target, else next to its hut. One log line: `[drekki job] <name> was stuck at x,y,z for
+30 s: moved to its hut` (or `target`). A courier with no way hands its request to the colony's other couriers. Never
+while it is not asked to walk ("guard position" mode, at its post), asleep or dozing, eating, fighting, ridden or riding,
+nor across an unloaded spell. After the net gives up on a far target, that target is "No path" for 3 minutes.
+
+**Recall.** Each drekki on a hut's Drekki tab has Recall above Dismiss. Who: the drekki's owner, and whoever may Dismiss it
+there in 0.9.7 (a colony rank that manages huts). It brings the drekki next to the hut at once and starts its job over.
+Not loaded, in another dimension, or no room by the hut: a chat line says it cannot be recalled now.
+
+**Compatibility.** Recall is action 4 of the existing optional `ColonyAct` packet (fields unchanged). A 0.9.7 server
+matches none of its actions: an owner without a hut rank gets "Your colony rank cannot manage huts", a manager gets no
+reply, nothing moves. A 0.9.8 server sends "No path" as a status key in the hut view's existing string; a 0.9.7 game
+shows the raw key. Nothing new is saved: the walk, the net and the opened doors live in memory only.
+
+**Tests.** GameTests `test/JobWalkTests`, `test/JobNetTests`, `test/JobWalkReviewTests` (colony run); with the fix
+switched off every reproduction fails. Real game: the walk steps of the colony scene (`client/SelfTestWalk`).
+
+### A drekki told to Stay stands when mounted
+
+Player report: "I can mount a drekki and slide all over".
+
+**Cause.** The client's sit pose rule was "told to Stay, or riding something": a drekki told to Stay kept its sit pose
+under a rider and slid along on folded legs.
+
+**Rule.** A drekki under a player rider stands (`DrekkiEntity.sitsDown`). The Stay order is kept: off its back it sits
+again. GameTest `MatureTests.aSittingDrekkiStandsWhenMounted`; real game: the `sitmount` section of `runSelfTestMature`.

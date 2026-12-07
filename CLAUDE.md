@@ -119,7 +119,8 @@ hatching, the roster, check in and out, the small carrier, petting, names, the t
   once-a-second net that brings a lost follower back (off on the GameTest server, whose mock owners stay online).
   `-Drancher_companion.selftest.mature=true` with `selftest.new` runs `client/SelfTestMature` (`./gradlew
   runSelfTestMature`; `-Prancher_sections=a+b` picks sections): the real sprint, swim, boat, horse
-  and strider rides, and riding with the real keys.
+  and strider rides, and riding with the real keys. Section `sitmount` (`client/SelfTestSitMount`, 0.9.8): a drekki
+  told to Stay sits, stands when mounted (`DrekkiEntity.sitsDown`: not under a player rider) and sits again off its back.
   `client/RideTest` + `RideTestServer` are the ride on a dedicated server (`./gradlew runRideTestServer` in
   `run/ridetest-server`, then `runRideTestClient`; the server needs `eula.txt`, an offline `server.properties` on port
   25577, the player in `ops.json` and a world where they have a drekki checked out, e.g. a copy of `run/saves/selftest`).
@@ -217,6 +218,14 @@ Integrations with other mods are optional and stay that way, as in arachnowhat's
   holds (0.9.3's town hall views covered the whole window: no scrolling in the page's lists, no clicks on the left
   bookmarks while Drekki showed; 0.9.4, steps `col_hall_people_lists`, `col_hall_drekki_lists`, `col_hall_bookmarks`).
 - After a MineColonies update: compile, both test runs, and the in-game scene; check the `[colony jobs]` lines.
+- **Walking** (0.9.8 hotfix; spec "Hotfix 0.9.8"): `entity/JobWalker` (a colony job's drekki only: wooden doors, fence
+  gates and trapdoors opened inside its colony's land and closed behind it, ladders it fits; `DrekkiGoals.PenNavigation`
+  / `PenNodes` call it), `ColonyWalk` (the job walk: never to a dead end, "No path" on the tab; the stuck net, 30 s of game
+  time, `[drekki job] ... moved to its hut`; Recall, `ColonyAct.RECALL`). Tests `test/JobWalkTests`, `test/JobNetTests`,
+  `test/JobWalkReviewTests` (colony run; the `rancher_colonies:field` template); a test colony that fails must still be
+  deleted (`JobWalkTests.cleanup`), or the next batches fail on its claim. Guards doze at random only outside tests
+  (`ColonyTestKit.noRandomDoze`). Real game: the walk steps of `runSelfTestColonies` (`client/SelfTestWalk`, pictures
+  `walk_*`); a hidden display sends no cursor event, so hovers go through `client/SelfTestMouse`.
 
 ## Testing, fastest loop first
 
