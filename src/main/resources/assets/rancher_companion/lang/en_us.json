@@ -836,7 +836,7 @@
   "screen.rancher_companion.stable.tab": "Stable",
   "screen.rancher_companion.stable.title": "Drekki Stable",
   "screen.rancher_companion.stable.slots": "Job slots: %s of %s used",
-  "screen.rancher_companion.stable.rancher_yes": "Rancher: at work (raises the drekki here)",
+  "screen.rancher_companion.stable.rancher_yes": "Rancher: at work",
   "screen.rancher_companion.stable.rancher_no": "Rancher: none hired yet",
   "screen.rancher_companion.stable.count": "Drekki here: %s",
   "screen.rancher_companion.stable.no_hatchery": "Not built yet: no hatchery",

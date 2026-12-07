@@ -59,20 +59,28 @@ public class RancherAI extends AbstractEntityAIInteract<RancherJob, StableBuildi
 
     private ServerLevel level() { return (ServerLevel) world; }
 
+    /** the last choice, logged when it changes (what the rancher does is otherwise invisible in a log) */
+    private String said = "";
+
+    private IAIState chose(IAIState s, String why) {
+        if (!why.equals(said)) { said = why; StableCompat.LOG.debug("[rancher] {} at {}: {}", worker.getCitizenData().getName(), building.getPosition().toShortString(), why); }
+        return s;
+    }
+
     /** the next chore: eggs on the ground first, a trough that runs low, then a hatchling or a hurt drekki */
     private IAIState decide() {
-        if (building.hatchery() == null || building.getBuildingLevel() < 1) return START_WORKING;
-        if (!looseEggs().isEmpty() || nestBlocksBreeding()) return Chore.EGGS;
+        if (building.hatchery() == null || building.getBuildingLevel() < 1) return chose(START_WORKING, "not built");
+        if (!looseEggs().isEmpty() || nestBlocksBreeding()) return chose(Chore.EGGS, "eggs");
         for (var en : StableFood.serving(level(), building).entrySet()) {
             if (StableFood.held(level(), en.getKey()) >= StableFood.LOW) continue;
             ask(en.getKey(), en.getValue());
-            if (has(food(en.getKey(), en.getValue()))) { trough = en.getKey(); return Chore.FILL; }
+            if (has(food(en.getKey(), en.getValue()))) { trough = en.getKey(); return chose(Chore.FILL, "fill " + en.getKey().toShortString() + " " + en.getValue()); }
         }
         patient = needsCare();
-        if (patient != null) return Chore.TEND;
-        if (!walkToBuilding()) return START_WORKING;
+        if (patient != null) return chose(Chore.TEND, "tend " + patient.getName().getString());
+        if (!walkToBuilding()) return chose(START_WORKING, "to the hut");
         setDelay(40);
-        return START_WORKING;
+        return chose(START_WORKING, "nothing to do (" + StableFood.serving(level(), building) + ")");
     }
 
     /** a food this trough takes now: its diet's, and its filter's first while it holds any */
@@ -113,7 +121,7 @@ public class RancherAI extends AbstractEntityAIInteract<RancherJob, StableBuildi
             if (!walkToBuilding()) return getState();
             if (!InventoryUtils.transferXOfFirstSlotInProviderWithIntoNextFreeSlotInItemHandler(building, p, 64, worker.getInventoryCitizen())) return START_WORKING;
         }
-        if (!walkToWorkPos(trough)) return getState();
+        if (!walkToWorkPos(front(trough))) return getState();
         int slot = InventoryUtils.findFirstSlotInItemHandlerWith(worker.getInventoryCitizen(), p);
         if (slot < 0) return START_WORKING;
         ItemStack s = worker.getInventoryCitizen().getStackInSlot(slot);
@@ -123,6 +131,12 @@ public class RancherAI extends AbstractEntityAIInteract<RancherJob, StableBuildi
         incrementActionsDoneAndDecSaturation();
         trough = null;
         return START_WORKING;
+    }
+
+    /** where to stand to use a trough or the hatchery: on its open side (the block itself cannot be walked to) */
+    private BlockPos front(BlockPos p) {
+        var st = world.getBlockState(p);
+        return st.hasProperty(net.minecraft.world.level.block.HorizontalDirectionalBlock.FACING) ? p.relative(st.getValue(net.minecraft.world.level.block.HorizontalDirectionalBlock.FACING)) : p.above();
     }
 
     /** a hungry hatchling or a hurt drekki at home there, that the hut has food for */
@@ -178,7 +192,7 @@ public class RancherAI extends AbstractEntityAIInteract<RancherJob, StableBuildi
             return START_WORKING;
         }
         if (nestBlocksBreeding()) {
-            if (!walkToWorkPos(building.hatchery())) return getState();
+            if (!walkToWorkPos(front(building.hatchery()))) return getState();
             if (level().getBlockEntity(building.hatchery()) instanceof HatcheryBlockEntity be && be.hasEgg()
                 && InventoryUtils.addItemStackToItemHandler(building.getItemHandlerCap(), be.eggWithProgress())) be.takeEgg();
         }

@@ -88,6 +88,16 @@ hatching, the roster, check in and out, the small carrier, petting, names, the t
   hatchery (nearest when placed, a tuned item's, auto-link on load and every 5 s), feeding by link, Care on a trough;
   `item/TroughUntuneRecipe` clears tuning. GameTests `test/PermissionTests`, `test/TroughLinkTests`; real game:
   `./gradlew runSelfTestPerms` (`client/SelfTestPerms`: the window, a trough's chat line and window, a tuned item).
+- Permission modes (spec "Permission modes per hatchery"): `ranch/AccessModes` (Manual, Follow colony, Follow chunk on the
+  hatchery's record; compats register a `Mode`; a mode falls back to Manual when its condition ends), `net/HatcheryModes`
+  (the mode and the viewer's groups, sent with each hatchery view, optional); `GrantEdit.MODE` sets it. Follow colony:
+  `compat/minecolonies/ColonyMode`; Follow chunk: `compat/ftb/ChunkMode` (FTB Chunks and Teams, compile only, loaded only
+  with `ftbchunks`). GameTests: `test/ModeTests` (a stand-in mode, normal run), `test/ColonyModeTests` (colony run),
+  `test/FtbModeTests` (namespace `rancher_ftb`: `./gradlew runGameTestServer -PftbTests` with the four jars of
+  `run/mods-ftb/` (FTB Chunks, Teams, Library, Architectury, the pack's versions) in `run/mods`; fake players, as FTB's
+  packets fail on a mock player's connection). `entity/OwnClicks` lets a click through a claim's cancel by our answer.
+- `ranch/Stables`: the Drekki Stable's hooks into the plain ranch (a shared hatchery, the rancher as mentor, the colony
+  border for the pen, the raid hold), answered by `compat/minecolonies/stable`.
 - `entity/DrekkiGoals` (follow the owner with the catch-up teleport, stroll and sleep in the pen, pen-bound
   navigation) and `entity/DrekkiInteract` (petting, hats, owner-only name tags and carriers).
 - `block/TombstoneBlock` + `TombstoneBlockEntity` + `TombstoneMenu`, `ranch/Tombs` (placing it at a death, the owner's
@@ -231,6 +241,23 @@ Integrations with other mods are optional and stay that way, as in arachnowhat's
   holds (0.9.3's town hall views covered the whole window: no scrolling in the page's lists, no clicks on the left
   bookmarks while Drekki showed; 0.9.4, steps `col_hall_people_lists`, `col_hall_drekki_lists`, `col_hall_bookmarks`).
 - After a MineColonies update: compile, both test runs, and the in-game scene; check the `[colony jobs]` lines.
+- **The Drekki Stable** (`compat/minecolonies/stable/`, spec "Part 2 as built"): `StableCompat` registers the hut block,
+  item, building, job and modules at construction (module producers made inside the building entry's supplier, the
+  same order on both sides; `[drekki stable] registered (modules ...)` in the log), `StableBuilding` keeps the stable's
+  state, `StableSite` (claim, tags, restore), `StableTick` (colony tick, the index by hatchery, raids), `StableHooks`
+  (the `ranch/Stables` answers, once a second the border and raid hold), `StablePlacement` (Structurize's rule for our
+  hatchery, troughs and tufted leather inside a stable: never replaced, no blueprint block entity data), `StableColour`
+  (the Settings tab's colour), `StableFood` + `RancherAI`/`RancherJob` (the rancher's chores and requests), `StableJobs`
+  (job slots, replaces the old colony limit), `StableRemoval`, `StableModule`/`StableModuleView`/`client/StableWindow`
+  (`gui/layoutdrekkistable.xml`). Blueprints: `uv run --with nbtlib python -I tools/stable_blueprints.py` writes
+  `blueprints/rancher_companion/haven_drekki_ranch/stable/drekkistable1..5.blueprint` (pack "Haven Drekki Ranch"; each
+  name one trailing digit, no other digits). GameTests `test/StableTests` (colony run; builds levels 1 to 5 through
+  Structurize's placer with `StableTestKit.build`) and `test/StableBuilderTests` (a real builder citizen and work orders,
+  materials counted from the blueprints into racks; the server sprints). In-game: `./gradlew runSelfTestStable` (`client/SelfTestStable`,
+  the MineColonies jars in `run/mods`): every level outside and inside, the window's tabs, two colours, a refused and a
+  made hire, the rancher filling a trough. Crafter recipes (Blacksmith, Fletcher) in `data/rancher_companion/crafterrecipes`.
+- After a MineColonies or Structurize update: check `PlacementHandlers` still caches one handler per block
+  (StablePlacement relies on it) and the hut block entity type still takes the `BlockEntityTypeAddBlocksEvent`.
 
 ## Testing, fastest loop first
 

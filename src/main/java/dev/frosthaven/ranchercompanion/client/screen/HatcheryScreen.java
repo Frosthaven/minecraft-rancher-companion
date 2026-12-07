@@ -345,6 +345,9 @@ public final class HatcheryScreen extends AbstractContainerScreen<HatcheryMenu> 
     /** the permissions window is open (the self test) */
     public boolean permissionsOpen() { return permissions != null; }
 
+    /** the permission mode the server says this hatchery is in (AccessModes), -1 before it says */
+    public int permissionMode() { var m = modesHere(); return m == null ? -1 : m.mode(); }
+
     /** the players the permissions window lists, -1 while it is closed */
     public int permissionRows() { return permissions == null ? -1 : PermissionsWindow.given.size(); }
 

@@ -66,6 +66,8 @@ public final class SelfTest {
     private static final boolean PERMS = Boolean.getBoolean("rancher_companion.selftest.perms");
     /* MineColonies jobs (client/SelfTestColonies; MineColonies and its libraries in run/mods) */
     private static final boolean COLONIES = Boolean.getBoolean("rancher_companion.selftest.colonies");
+    /* the Drekki Stable (client/SelfTestStable; MineColonies and its libraries in run/mods) */
+    private static final boolean STABLE = Boolean.getBoolean("rancher_companion.selftest.stable");
 
     /** patience: for a check that waits on the server (movement, AI), how many more 20-tick tries before it fails */
     private record Step(String name, int delay, Runnable act, BooleanSupplier check, boolean shot, int patience) {}
@@ -264,6 +266,7 @@ public final class SelfTest {
         if (SITES) { SelfTestSites.steps(o, hatch); return; }
         if (PERMS) { SelfTestPerms.steps(o, hatch); return; }
         if (COLONIES) { SelfTestColonies.steps(o, hatch); return; }
+        if (STABLE) { SelfTestStable.steps(o, hatch); return; }
         if (LOOTR) { SelfTestLootr.steps(o); return; }
         if (GRAVES) { SelfTestGraves.steps(o); return; }
         if (REBIRTH) { SelfTestRebirth.steps(hatch); return; }

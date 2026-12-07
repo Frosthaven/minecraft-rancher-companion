@@ -6,7 +6,8 @@ Fixed in every level (an upgrade keeps them; compat/minecolonies/stable/StablePl
 block, the hatchery (tag "hatchery") and four troughs (tag "trough"), each trough its own line (a beam between), so
 drekki of up to four diets eat there. Frame: the hatchery at x 0, y 0, z 0, facing south (the stable opens south);
 y -1 is the foundation (tag "groundlevel"), which replaces the ground's top block. Each level is larger than the last
-(the stall, the yard, then a tack room, a bedding barn and a gate arch), every opening is 3 wide and 2 or more high, and
+(the stall, the yard, then a tack room, a bedding barn and a gate arch), every opening is 3 wide and 2 or more high with
+no door or gate to close (a closed gate kept the colony's rancher out), and
 nothing leaves a drekki a hole to fall into or a trap: the troughs stand against the back wall with a beam between them.
 
 The blueprints carry no data of our blocks (the builder loads a blueprint's block entity data onto what it places);
@@ -82,10 +83,6 @@ class Plan:
     def fence_line(self, a, b):
         self.box(a, b, st("rancher_fence"))
 
-    def gate(self, xs, z, facing="south"):
-        for x in xs:
-            self.set((x, 0, z), st("rancher_fence_gate", facing=facing, open=False, in_wall=False, powered=False))
-
     def lantern(self, p):
         self.set(p, st("minecraft:lantern", hanging=True, waterlogged=False))
 
@@ -108,8 +105,7 @@ class Plan:
         self.box((-half, 0, 1), (half, 0, depth), AIR)
         for x in range(-half, half + 1):
             for z in range(1, depth + 1):
-                if (x + z) % 3 != 0:  # straw over most of the floor, the plank floor showing between
-                    self.set((x, 0, z), BEDDING)
+                self.set((x, 0, z), BEDDING)  # a straw floor, as the maintainer's stable
         self.box((-w, 0, -1), (w, 1, -1), PLANKS)
         self.box((-w, 2, -1), (w, 3, -1), LEATHER)
         for x in (-w, w):
@@ -129,8 +125,8 @@ class Plan:
             self.lantern((x, 3, 2))
 
     def yard(self, half, z0, z1, gate_z):
-        """the fenced yard in front: grass, a dirt path from the stall's way in to the gate, rancher fence all round,
-        a 3-wide gate"""
+        """the fenced yard in front: grass, a dirt path from the stall's way in to the yard's, rancher fence all round,
+        a 3-wide way in (no gate: a rancher coming from the colony walks in, as the drekki walk out to its path)"""
         w = half + 1
         self.ground(-w, w, z0, z1)
         self.box((-half, 0, z0), (half, 2, z1 - 1), AIR)
@@ -139,7 +135,7 @@ class Plan:
         for x in (-w, w):
             self.fence_line((x, 0, z0), (x, 0, z1))
         self.fence_line((-w, 0, gate_z), (w, 0, gate_z))
-        self.gate([-1, 0, 1], gate_z)
+        self.box((-1, 0, gate_z), (1, 2, gate_z), AIR)  # a 3-wide way in with no gate: citizens and drekki pass, nothing to close
         self.set((0, -1, gate_z), PATH)
         for x in (-1, 1):
             self.set((x, -1, gate_z), PATH)

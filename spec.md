@@ -423,7 +423,8 @@ with one log line if a MineColonies update breaks the hook.
   or why it cannot be hired.
 - **Who:** any player whose colony rank may manage huts hires their own drekki and dismisses anyone's. Checked by
   rank only (an operator's bypass does not count), at the click and again every 5 seconds.
-- **Colony limit:** one drekki per 5 built buildings (level 1 or more; postboxes and stashes do not count).
+- **Colony limit:** one drekki per 5 built buildings (level 1 or more; postboxes and stashes do not count). Replaced on
+  2026-12-06 by the Drekki Stables' job slots (Part 2 as built): only a drekki based at a stable of the colony is hired.
 - **Hut limit:** half the hut's own capacity, rounded up: a guard tower 1; a barracks tower 1, 1, 2, 2, 3 by level; a
   warehouse its level (MineColonies gives it 2 couriers per level).
 - **Guards:** Mature, with a nighttime eye (Lunar, Underworld or Deep), any of its eyes. **Couriers:** Fledgling or
@@ -2375,3 +2376,78 @@ In every mode the owner-only actions stay with the drekki's own owner, and the "
 grants (which belong to no one hatchery) keep working as manual grants. When a mode's condition ends (the colony is
 deleted, the chunk is unclaimed) the hatchery falls back to Manual. In a follow mode the window shows the mapping in
 place of the player list. FTB Chunks / FTB Teams and MineColonies stay optional: no hard dependency.
+
+### Permission modes as built (2026-12-06)
+
+- The mode is kept on the hatchery's record (Hatcheries.Site: mode, the colony id or claim team id it follows, fixed).
+  The owner picks it in a box at the top of the permissions window; a click moves to the next offered mode. Follow
+  colony permissions is offered while MineColonies' claim covers the hatchery's spot; Follow chunk permissions while
+  FTB Chunks says the chunk is claimed by a team the owner belongs to. Without the mod, a saved follow mode reads as
+  Manual (and is saved as Manual).
+- "Keep working as manual grants" was read as: in a follow mode the owner's **All my hatcheries** grants still count at
+  that hatchery (as well as the mapping); **This hatchery** grants do not; **No hatchery** grants work as before (they
+  are about drekki with no home). A Drekki Stable (fixed) takes no grants at all: the colony's ranks are its only list.
+- A condition that ends (the colony deleted, the hatchery no longer on its land, the chunk unclaimed or claimed by
+  another team, the owner leaving the team) puts the hatchery back to Manual the next time its rules are asked; an
+  unloaded colony spot keeps its mode (MineColonies' claim lookup loads chunks).
+- The client greys the hatchery screen by the server's answer in a follow mode (a HatcheryModes packet with the
+  viewer's groups there, sent with every hatchery view; optional); the reason reads "Your colony rank does not give
+  <group> here" or "Only the claim's FTB team gives <group> here".
+- Claim mods cancel a visitor's clicks: on the server our own answer lets a click on a drekki, hatchery or trough
+  through in every mode; the client lets such clicks through and the server decides.
+- The window's polish (Shane, 2026-12-06): the group columns carry their full names (Care, Handle, Manage, Breed, small
+  text, the actions on hover); a column's All and None are the same small words as a row's, under each column; the
+  window is 280 wide.
+
+### Part 2 as built (2026-12-06)
+
+Where the decision above was silent, the build chose the simplest rule:
+
+- **Hut and recipe:** "Drekki Stable" (`rancher_companion:blockhutdrekkistable`, building `rancher_companion:drekkistable`,
+  job `rancher_companion:rancher`). Recipe: rancher planks around MineColonies' build tool (top) and a hatchery
+  (middle), as MineColonies' own huts are made. Only with MineColonies loaded (the recipe and loot table carry a
+  mod_loaded condition). In our creative tab.
+- **Blueprints:** pack "Haven Drekki Ranch" (`tools/stable_blueprints.py`): level 1 an open stall (hatchery, four troughs,
+  straw floor, tufted leather back wall, shingle roof, lanterns) and a fenced yard with a 3-wide gate; level 2 closed
+  tufted leather sides, racks; level 3 a tack room to the west, footprints; level 4 a bedding barn to the east, a bigger
+  yard; level 5 a gate arch and a second footprint row. 15x12 at level 1 to 32x20 at level 5. Every opening is 3 wide
+  with no door or gate to close (a closed yard gate kept the rancher out in the real game).
+- **Four troughs, not one:** a trough line holds one diet, so a stable whose drekki eat different diets needs one per
+  diet: four single troughs at fixed spots, a beam between each pair (no line), each its own filter. A trough serves
+  the diet its line holds; an empty one takes a diet the stable needs that no trough serves; a stable of pups alone
+  asks for Seed food until one holds another.
+- **Ownership at a stable:** the hatchery and troughs belong to the colony's owner (kept in step each colony tick). The
+  hatchery is shared: each player sees their own drekki on its screen and checks them in with Manage by rank; a drekki
+  hatched there is the hatcher's; a pairing is one owner's two drekki; a cancelled breeding's tonic goes to the pair's
+  owner. Mentor: none is set at a stable ("the rancher raises the drekki"), the mentor settings stay and apply while a
+  rancher is hired.
+- **State kept with the building:** the hatchery and trough positions, the colour applied, the drekki checked in, the egg,
+  each trough's food and its last foods (refreshed each colony tick). The placement rule keeps the blocks, so nothing is
+  restored in practice; as a net, drekki the building last saw there that a broken hatchery sent to No hatchery come back
+  after the next build. The egg and food are not restored (they dropped as items when broken: no duplicates).
+- **Food requests:** one open request per diet ("Root food for the Drekki Stable's trough"), 32 at a time when a trough
+  is below 32. The foods asked: the trough's filter while a warehouse holds any of them, else every food of that diet
+  (FoodDiets' lists); MineColonies passes a request nobody can fill to the player.
+- **Chores:** eggs left on the ground inside the stable go into the hut (the nest's egg too, when a breeding's day is out
+  and waits for the nest); a hatchling below half food or any drekki more than one heart hurt gets a meal by hand from
+  the hut (a meal heals), and a hatchling a pet.
+- **Raids:** "go home" is for the drekki checked in at the stable: while the colony is raided they take no strolls, trails
+  or fights and walk back within 5 blocks of the hatchery. A drekki out with its owner is the owner's.
+- **Border:** the stable's pen leaves out chunks outside the colony; a drekki found outside (a trail, a push) is brought
+  back to the hatchery once a second.
+- **Job slots:** hiring asks that the drekki's base (the hatchery it is filed under while out) is a stable of that colony
+  with a free slot (2 at level 1, one more per level). A stable that loses its slots or goes ends the newest hires after
+  the 60 s grace. Drekki employed before the stables (based at a plain hatchery) keep their jobs; only the hut's cap
+  applies to them. The Drekki tab and the town hall show the stables' slots; the refusal comes from the server.
+- **Removal:** broken, picked up, moved or the colony deleted: the hatchery and troughs are broken with drops (the blocks,
+  the egg, the food); a builder's deconstruction ends the jobs as it breaks the hatchery. Drekki go to No hatchery;
+  colony jobs of drekki based there end the same moment.
+- **Colour:** a Settings tab value (Undyed and the 16 dyes, cycling as MineColonies' settings do); recolours tufted leather
+  blocks and slabs, the hatchery and the troughs inside the building's bounds after each build and when changed.
+- **Crafters:** the Blacksmith gets netherite barding only (smithing, as its netherite armour, from level 4): every other
+  barding tier's own recipe has leather, which the Blacksmith does not take (MineColonies' rule; a pre-taught recipe
+  would bypass it, if Shane wants the metal tiers there). The Fletcher gets leather barding, the satchel and every
+  saddlebag (netherite from level 4). A colony-made saddlebag starts empty.
+- **Not in this phase (hooks left):** barding repair from level 3 (RancherAI's TEND state is where it goes), equipping
+  drekki (StableJobs.hired lists the stable's employed drekki), colonists petting stable drekki and the happiness bonus
+  (ColonyJobs.citizenPet / happiness already exist for employed drekki), the combat investigation.

@@ -58,6 +58,8 @@ public final class StableTick {
                 if (!last.equals(b.lastFoods.get(p))) { b.lastFoods.put(p, last); changed = true; }
             }
         }
+        int hired = StableJobs.hired(l.getServer(), b).size();  /* the Stable tab lists them too */
+        if (hired != b.hiredSeen) { b.hiredSeen = hired; changed = true; }
         if (changed) b.markDirty();
     }
 

@@ -34,6 +34,8 @@ public class StableBuilding extends AbstractBuilding {
     final List<BlockPos> troughs = new ArrayList<>();
     /** the colour last applied (StableColour index), -1 for none yet */
     int appliedColour = -1;
+    /** the stable's drekki at colony jobs when last looked (a change sends the Stable tab anew) */
+    int hiredSeen = -1;
     /** the state kept with the building: the drekki checked in, the egg, each trough's food */
     final List<UUID> drekki = new ArrayList<>();
     ItemStack egg = ItemStack.EMPTY;

@@ -109,6 +109,14 @@ neoForge {
             jvmArgument '-Drancher_companion.selftest.colonies=true'
             jvmArgument "-Drancher_companion.selftest.hold=${project.findProperty('rancher_hold') ?: '40'}"
         }
+        // the Drekki Stable in the real game (client/SelfTestStable; MineColonies and its libraries in run/mods)
+        selfTestStable {
+            client()
+            programArguments.addAll '--quickPlaySingleplayer', 'selftest'
+            jvmArgument '-Drancher_companion.selftest=true'
+            jvmArgument '-Drancher_companion.selftest.stable=true'
+            jvmArgument "-Drancher_companion.selftest.hold=${project.findProperty('rancher_hold') ?: '40'}"
+        }
         // Drekki tonics and potions in Lootr chests (client/SelfTestLootr; Lootr in run/mods)
         selfTestLootr {
             client()
@@ -169,6 +177,9 @@ neoForge {
             /* -PcolonyTests: only the MineColonies job tests (with MineColonies and its libraries in run/mods); the rest
                cannot run with MineColonies loaded (it sends the mock test players a login packet they refuse) */
             /* -PftbTests: only the FTB Chunks permission mode tests (FTB Chunks, Teams, Library and Architectury in run/mods) */
+            /* -PrealBuilder: the colony run also lets a real builder citizen build the Drekki Stable to level 5 (minutes) */
+            if (project.hasProperty('realBuilder')) systemProperty 'rancher_companion.test.real_builder', 'true'
+            if (project.hasProperty('stableLevel')) systemProperty 'rancher_companion.test.stable_level', project.property('stableLevel')
             systemProperty "neoforge.enabledGameTestNamespaces", project.hasProperty('colonyTests') ? 'rancher_colonies' : project.hasProperty('ftbTests') ? 'rancher_ftb' : project.mod_id
         }
         // The showcase world: straight into the saved world, with the showcase driver on (tools/showcase.py builds it).

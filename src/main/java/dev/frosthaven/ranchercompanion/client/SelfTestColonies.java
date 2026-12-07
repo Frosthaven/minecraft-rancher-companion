@@ -71,7 +71,8 @@ final class SelfTestColonies {
 
     static void steps(BlockPos o, BlockPos hatch) {
         BlockPos c = o.offset(70, 0, 0), hall = c, tower = c.offset(0, 0, 10), warehouse = c.offset(12, 0, 0),
-            home1 = c.offset(12, 0, 10), home2 = c.offset(6, 0, 16), bed = warehouse.offset(3, 0, 3);
+            home1 = c.offset(12, 0, 10), home2 = c.offset(6, 0, 16), bed = warehouse.offset(3, 0, 3),
+            stableHatch = c.offset(-2, 0, 18), stableHut = c.offset(-2, 0, 21);  /* the colony's Drekki Stable: only its drekki take colony jobs (Part 2) */
         quiet("col_intro", 80, () -> Caption.show("MineColonies jobs", "Drekki hired as colony guards and couriers through a Drekki tab in the guard tower, barracks tower and warehouse."));
         quiet("col_build", 60, () -> {
             close();
@@ -86,6 +87,8 @@ final class SelfTestColonies {
                 dev.frosthaven.ranchercompanion.compat.minecolonies.ColonyTestKit.warehouse(l, col, warehouse, 1);
                 dev.frosthaven.ranchercompanion.compat.minecolonies.ColonyTestKit.home(l, col, home1, 1);
                 dev.frosthaven.ranchercompanion.compat.minecolonies.ColonyTestKit.home(l, col, home2, 1);
+                dev.frosthaven.ranchercompanion.compat.minecolonies.stable.StableTestKit.stable(l, col, stableHut, 1, stableHatch, java.util.List.of());
+                l.setBlockAndUpdate(stableHatch.above(4), net.minecraft.world.level.block.Blocks.OAK_PLANKS.defaultBlockState());
                 return null;
             });
         });
@@ -93,7 +96,9 @@ final class SelfTestColonies {
             (String) on(() -> dev.frosthaven.ranchercompanion.compat.minecolonies.ColonyTestKit.describe((com.minecolonies.api.colony.IColony) colony))));
         /* the pup out with the player becomes a Mature with a Lunar eye: a guard */
         quiet("col_guard_ready", 20, () -> on(() -> { DrekkiEntity d = pup(); if (d == null) d = mine(); var s = Ranch.liveOf(Ranch.roster(sp().server).out(sp().getUUID()).id);
-            s.setLook(3, s.line(), s.diet(), Astral.LUNAR, s.horn()); s.applyStageHealth(true); Ranch.touch(s); return null; }));
+            s.setLook(3, s.line(), s.diet(), Astral.LUNAR, s.horn()); s.applyStageHealth(true); Ranch.touch(s);
+            var r = Ranch.roster(sp().server); r.setBase(r.get(s.drekkiId()), Roster.at(sp().serverLevel(), stableHatch));  /* its home the colony's stable */
+            return null; }));
         /* the scene is about the jobs: the drekki is brought along beside the player (following after a teleport is the tour's) */
         quiet("col_walk", 60, () -> cmd("tp @s " + (tower.getX() + 3.5) + " " + tower.getY() + " " + (tower.getZ() + 0.5) + " 90 20"));
         quiet("col_bring_guard", 40, () -> on(() -> { var e = Ranch.roster(sp().server).out(sp().getUUID()); var d = e == null ? null : Ranch.liveOf(e.id);
@@ -102,7 +107,7 @@ final class SelfTestColonies {
         quiet("cap_col_tab", 1, () -> Caption.show("The guard tower's window", "MineColonies' own hut window: the Drekki tab sits among its tabs."));
         step("col_tower_window", 40, () -> useOn(tower, Direction.UP), () -> ColonyClientKit.anyWindow() && ColonyClientKit.tabListed(tower));
         hold("col_tower_window");
-        quiet("cap_col_hire", 1, () -> Caption.show("The Drekki tab", "The colony's count (one drekki per 5 built buildings, here 5 of them), the hut's, and your drekki beside the hut with Hire."));
+        quiet("cap_col_hire", 1, () -> Caption.show("The Drekki tab", "The stables' job slots (2 per stable at level 1, one more per level), the hut's, and your drekki beside the hut with Hire."));
         step("col_tab", 30, () -> ColonyClientKit.openTab(tower), () -> ColonyClientKit.tab() != null && ColonyClientKit.why().isEmpty());
         hold("col_tab");
         step("col_hired", 40, () -> ColonyClientKit.pressHire(), () -> { var e = work(); return e != null && e.role == ColonyRules.GUARD && ColonyClientKit.hiredShown() == 1; });
@@ -213,12 +218,12 @@ final class SelfTestColonies {
         /* on Drekki our lists take the wheel and the bookmarks on the left stay clickable (0.9.3: our page covered them) */
         step("col_hall_drekki_lists", 10, () -> {}, () -> ColonyClientKit.paneAt(174, 150).equals("drekkiPage") && ColonyClientKit.paneAt(350, 160).equals("drekkiRight"));
         step("col_hall_bookmarks", 10, () -> {}, () -> { String at = ColonyClientKit.paneAt(70, 128); dev.frosthaven.ranchercompanion.RancherCompanion.LOG.info("[selftest] bookmark spot: pane '{}'", at); return !at.isEmpty() && !at.startsWith("drekki"); });
-        quiet("cap_col_dismiss", 1, () -> Caption.show("Dismiss", "Anyone whose colony rank may manage huts can dismiss any hired drekki: it goes home to its hatchery."));
+        quiet("cap_col_dismiss", 1, () -> Caption.show("Dismiss", "Anyone whose colony rank may manage huts can dismiss any hired drekki: it goes home to its stable."));
         step("col_dismissed", 40, () -> { close(); var e = work(); if (e != null) { hired = e.id; net.neoforged.neoforge.network.PacketDistributor.sendToServer(new dev.frosthaven.ranchercompanion.net.ColonyAct(tower, dev.frosthaven.ranchercompanion.net.ColonyAct.DISMISS, 0, e.id)); } },
             () -> on(() -> { var e = Ranch.roster(sp().server).get(hired); return e != null && e.where == Roster.Where.HOME; }));
         /* the same drekki, given a Solar eye, back out with the player: a courier */
-        quiet("col_back_home", 80, () -> cmd("tp @s " + (hatch.getX() + 2.5) + " " + hatch.getY() + " " + (hatch.getZ() + 2.5)));
-        step("col_checked_out_again", 40, () -> on(() -> { Ranch.act(sp(), hatch, Ranch.Action.CHECK_OUT, hired); return null; }),
+        quiet("col_back_home", 80, () -> cmd("tp @s " + (stableHatch.getX() + 2.5) + " " + stableHatch.getY() + " " + (stableHatch.getZ() + 2.5)));
+        step("col_checked_out_again", 40, () -> on(() -> { Ranch.act(sp(), stableHatch, Ranch.Action.CHECK_OUT, hired); return null; }),
             () -> on(() -> { var e = Ranch.roster(sp().server).get(hired); return e != null && e.where == Roster.Where.OUT && Ranch.liveOf(e.id) != null; }));
         quiet("col_courier_ready", 20, () -> on(() -> {
             var d = Ranch.liveOf(hired);

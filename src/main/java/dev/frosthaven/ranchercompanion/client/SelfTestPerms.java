@@ -67,6 +67,32 @@ final class SelfTestPerms {
         return onServer(s -> { Grant g = Grants.get(s).of(me, who); return g == null ? null : new Grant(g.who, g.name, g.scope, g.hatchery, g.groups); });
     }
 
+    /** the permission modes (spec, Permission modes per hatchery): with MineColonies loaded the hatchery's spot becomes a
+     *  colony's land and Follow colony permissions shows its mapping; with FTB Chunks the player claims the chunk and
+     *  Follow chunk permissions shows its own; back to Manual at the end */
+    static void modes(BlockPos o, BlockPos hatch) {
+        boolean colonies = net.neoforged.fml.ModList.get().isLoaded("minecolonies"), ftb = net.neoforged.fml.ModList.get().isLoaded("ftbchunks");
+        step("perms_mode_manual", 10, () -> HatcheryScreen.testMouse = hs().spot("perm_mode"), () -> hs() != null && hs().permissionMode() == 0);
+        hold("perms_mode_manual");
+        if (!colonies && !ftb) return;
+        quiet("perms_mode_land", 40, () -> { HatcheryScreen.testMouse = null; SelfTest.close(); server((p, here) -> {
+            if (colonies) dev.frosthaven.ranchercompanion.compat.minecolonies.stable.StableSelfKit.colony(p.serverLevel(), hatch.offset(-6, 0, -6), p);
+            if (ftb) dev.frosthaven.ranchercompanion.compat.ftb.FtbTestKit.claim(p, hatch);
+        }, hatch); });
+        step("perms_mode_reopen", 30, () -> { useOn(hatch, Direction.NORTH); }, () -> hs() != null && hs().sites() != null);
+        step("perms_mode_window", 20, () -> hs().press("perms"), () -> hs() != null && hs().permissionsOpen());
+        if (colonies) {
+            stepUntil("perms_mode_colony", 20, 5, () -> hs().press("perm_mode"), () -> hs() != null && hs().permissionMode() == 1);
+            hold("perms_mode_colony");
+        }
+        if (ftb) {
+            stepUntil("perms_mode_chunk", 20, 5, () -> hs().press("perm_mode"), () -> hs() != null && hs().permissionMode() == 2);
+            hold("perms_mode_chunk");
+        }
+        stepUntil("perms_mode_back_manual", 20, 5, () -> hs().press("perm_mode"), () -> hs() != null && hs().permissionMode() == 0);
+        quiet("perms_mode_close", 10, SelfTest::close);
+    }
+
     static void steps(BlockPos o, BlockPos hatch) {
         quiet("perms_setup", 30, () -> {
             SelfTest.close();
@@ -103,6 +129,15 @@ final class SelfTestPerms {
         });
         step("perms_scope_tip", 10, () -> HatcheryScreen.testMouse = hs().spot("perm_scope0"), () -> hs().shownTip() != null);
         hold("perms_scope_tip");
+        /* a column's All and None are words, as a row's are: All under Manage ticks Manage for both players */
+        step("perms_column_word_tip", 10, () -> HatcheryScreen.testMouse = hs().spot("perm_col_all2"), () -> hs().shownTip() != null);
+        hold("perms_column_word_tip");
+        stepUntil("perms_column_all_manage", 20, 5, () -> { HatcheryScreen.testMouse = null; hs().press("perm_col_all2"); }, () -> {
+            Grant a = grant(ALEX), b = grant(SAM);
+            return a != null && b != null && (a.groups & Access.Group.MANAGE.bit) != 0 && (b.groups & Access.Group.MANAGE.bit) != 0;
+        });
+        hold("perms_column_all_manage");
+        modes(o, hatch);
         quiet("perms_close", 10, () -> { HatcheryScreen.testMouse = null; SelfTest.close(); });
 
         /* a trough placed by hand: its chat line names the hatchery, and so does its window */
