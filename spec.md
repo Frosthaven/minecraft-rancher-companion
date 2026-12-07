@@ -2225,7 +2225,8 @@ Pups grow, eat, feel and learn; growth stops at stage 2 (Fledgling) until a late
   same tooltip as the chat message when it settles.
 - Food (fixed 2026-11-18): the shank bar rounds up to half a shank, so an empty shank shows exactly when it eats at a
   trough (a whole shank missing). Hand feeding works whenever the bar is not full (half a shank or more missing) or the drekki is hurt. Food it will not take says why on the
-  action bar ("Not hungry", "Eats Seed food only") instead of opening the screen.
+  action bar ("Not hungry", "Eats Seed food only") instead of opening the screen. Food of another diet is always "Eats
+  ... food only", full or not (final pass review, finding 6: a full, hurt pup with a pick heard "Not hungry").
 - Patchwork is learned when an item wears through (its durability runs out), not when the last item of a stack is
   used up (fixed 2026-11-18: the game's item-destroyed event fires for both).
 - Tooltips on the mod's screens use the game's text size: a title line, then each line wrapped at the narrowest width

@@ -71,7 +71,9 @@ public final class DrekkiInteract {
         /* hand feeding (spec, Hunger: the player's hand at any time): its owner, with food it eats, while it has any room.
            (while its shank bar is not full). Food it will not take now says why on the action bar instead of opening the screen */
         if (care && hand == InteractionHand.MAIN_HAND && !d.ghost() && !handFeeds(d, stack) && foodDiet(d, stack) != null) {
-            if (!d.level().isClientSide) player.displayClientMessage(d.food() > dev.frosthaven.ranchercompanion.life.Life.FOOD_MAX - 0.5
+            /* the diet first, then fullness (review finding 6: a full, hurt pup offered another diet's food heard "Not
+               hungry", though it takes its own food while hurt) */
+            if (!d.level().isClientSide) player.displayClientMessage(eatsDiet(d, stack)
                 ? Component.translatable("message.rancher_companion.not_hungry")
                 : Component.translatable("message.rancher_companion.wrong_diet", Diet.of(dev.frosthaven.ranchercompanion.life.DietPick.wants(d)).label), true);  /* a pup with a pick: its pick's */
             return InteractionResult.sidedSuccess(d.level().isClientSide);
@@ -194,6 +196,11 @@ public final class DrekkiInteract {
     public static boolean handFeeds(DrekkiEntity d, ItemStack stack) {
         /* the bar is not full (half a shank or more missing), or it is hurt: a food from the hand also heals */
         if (d.food() > dev.frosthaven.ranchercompanion.life.Life.FOOD_MAX - 0.5 && d.getHealth() >= d.getMaxHealth()) return false;
+        return eatsDiet(d, stack);
+    }
+
+    /** a food of the diet it eats now: its own diet's, a pup's pick's, any diet's for a Random pup */
+    private static boolean eatsDiet(DrekkiEntity d, ItemStack stack) {
         var diet = foodDiet(d, stack);
         int want = dev.frosthaven.ranchercompanion.life.DietPick.wants(d);  /* -1: a Random pup eats any */
         return diet != null && (want < 0 || diet.ordinal() == want);

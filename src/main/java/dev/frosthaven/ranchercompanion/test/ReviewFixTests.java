@@ -106,4 +106,64 @@ public final class ReviewFixTests {
         PartnerReviewTests.done(t, p);
     }
 
+    /** a mock player whose action bar lines are kept */
+    static ServerPlayer listening(GameTestHelper t, String name, BlockPos near, List<Component> bar) {
+        var server = t.getLevel().getServer();
+        GameProfile profile = new GameProfile(UUID.randomUUID(), name);
+        var cookie = net.minecraft.server.network.CommonListenerCookie.createInitial(profile, false);
+        ServerPlayer p = new ServerPlayer(server, t.getLevel(), profile, cookie.clientInformation()) {
+            @Override public boolean isSpectator() { return false; }
+            @Override public boolean isCreative() { return true; }
+            @Override public void displayClientMessage(Component c, boolean actionBar) { if (actionBar) bar.add(c); super.displayClientMessage(c, actionBar); }
+        };
+        var connection = new net.minecraft.network.Connection(net.minecraft.network.protocol.PacketFlow.SERVERBOUND);
+        new io.netty.channel.embedded.EmbeddedChannel(connection);
+        server.getPlayerList().placeNewPlayer(connection, p, cookie);
+        Ranch.TEST_SCREENS.add(p.getUUID());
+        PartnerReviewTests.stand(t, p, near);
+        return p;
+    }
+
+    /** a plain click with this food by packets: the action bar line's key, or "" */
+    static String offer(ServerPlayer p, DrekkiEntity d, ItemStack food, List<Component> bar) {
+        bar.clear();
+        p.closeContainer();
+        p.setItemInHand(InteractionHand.MAIN_HAND, food.copy());
+        PetTests.packetClick(p, d, false);
+        return bar.isEmpty() || !(bar.get(bar.size() - 1).getContents() instanceof TranslatableContents tc) ? "" : tc.getKey();
+    }
+
+    /** finding 6: food of another diet is refused for its diet first, even when it is full; a full pup with a pick that is
+     *  hurt (it would take its own food) and a full grown drekki both hear "Eats ... food only"; its own food on a full,
+     *  unhurt one is "Not hungry". By the real click (the server's interaction packet handler) */
+    @GameTest(template = "field", timeoutTicks = 100)
+    public static void theWrongDietIsSaidBeforeNotHungry(GameTestHelper t) {
+        BlockPos a = SiteTests.stable(t, A);
+        List<Component> bar = new ArrayList<>();
+        ServerPlayer p = listening(t, "DietWords", a, bar);
+        Roster.Entry e = SiteTests.hatch(t, p, a);
+        DrekkiEntity pup = Ranch.liveOf(e.id);
+        t.assertTrue(PartnerReviewTests.clickDrekki(p, pup) != null, "setup: its screen");
+        PupDietTests.pick(p, Diet.RAW.ordinal() + 1);
+        t.assertTrue(DietPick.wants(pup) == Diet.RAW.ordinal(), "setup: picked Raw");
+        String wrong = "message.rancher_companion.wrong_diet", full = "message.rancher_companion.not_hungry";
+        pup.life.food = Life.FOOD_MAX; pup.syncLife();
+        pup.setHealth(pup.getMaxHealth() - 4);
+        String said = offer(p, pup, new ItemStack(Items.WHEAT_SEEDS), bar);
+        t.assertTrue(wrong.equals(said), "a full, hurt pup picked Raw, offered seeds: the diet (" + said + ")");
+        pup.setHealth(pup.getMaxHealth());
+        said = offer(p, pup, new ItemStack(Items.WHEAT_SEEDS), bar);
+        t.assertTrue(wrong.equals(said), "full and unhurt, offered seeds: the diet (" + said + ")");
+        said = offer(p, pup, new ItemStack(Items.BEEF), bar);
+        t.assertTrue(full.equals(said), "full and unhurt, offered its own food: not hungry (" + said + ")");
+        /* grown, of the Seed diet */
+        pup.setLook(2, pup.line(), Diet.SEED.ordinal(), pup.astral(), pup.horn());
+        pup.life.food = Life.FOOD_MAX; pup.syncLife();
+        said = offer(p, pup, new ItemStack(Items.BEEF), bar);
+        t.assertTrue(wrong.equals(said), "a full grown Seed drekki offered beef: the diet (" + said + ")");
+        said = offer(p, pup, new ItemStack(Items.WHEAT_SEEDS), bar);
+        t.assertTrue(full.equals(said), "and offered seeds: not hungry (" + said + ")");
+        PartnerReviewTests.done(t, p);
+    }
+
 }
