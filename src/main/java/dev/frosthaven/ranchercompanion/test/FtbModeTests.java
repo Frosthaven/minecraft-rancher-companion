@@ -1,0 +1,62 @@
+package dev.frosthaven.ranchercompanion.test;
+
+import static dev.frosthaven.ranchercompanion.ranch.Access.Group.CARE;
+
+import dev.frosthaven.ranchercompanion.compat.ftb.FtbTestKit;
+import dev.frosthaven.ranchercompanion.ranch.Access;
+import dev.frosthaven.ranchercompanion.ranch.AccessModes;
+import dev.frosthaven.ranchercompanion.ranch.Ranch;
+import dev.frosthaven.ranchercompanion.ranch.Roster;
+import net.minecraft.core.BlockPos;
+import net.minecraft.gametest.framework.GameTest;
+import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.server.level.ServerPlayer;
+import net.neoforged.fml.ModList;
+import net.neoforged.neoforge.gametest.GameTestHolder;
+import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
+
+/**
+ * Follow chunk permissions (spec, Permission modes per hatchery) with FTB Chunks and Teams loaded (namespace
+ * rancher_ftb, run with -PftbTests): offered only on a chunk its owner's team claimed; the claim team's members all
+ * four groups, its allies Care, others nothing; the owner-only rule; unclaimed, back to Manual.
+ */
+@GameTestHolder("rancher_ftb")
+@PrefixGameTestTemplate(false)
+public final class FtbModeTests {
+    private FtbModeTests() {}
+
+    static ServerPlayer player(GameTestHelper t, String name) {
+        ServerPlayer p = FtbTestKit.player(t.getLevel(), name);
+        p.moveTo(t.absoluteVec(new BlockPos(18, 1, 18).getCenter()));
+        p.setGameMode(net.minecraft.world.level.GameType.SURVIVAL);
+        return p;
+    }
+
+    @GameTest(template = "field", timeoutTicks = 200)
+    public static void aClaimedChunksTeamAnswers(GameTestHelper t) {
+        if (!ModList.get().isLoaded("ftbchunks") || !FtbTestKit.on()) { t.succeed(); return; }
+        var l = t.getLevel();
+        ServerPlayer p = player(t, "ClaimOwner"), member = player(t, "ClaimMember"), ally = player(t, "ClaimAlly"), stranger = player(t, "ClaimStranger");
+        BlockPos a = SiteTests.stable(t, new BlockPos(16, 1, 16));
+        Roster.Entry e = SiteTests.hatch(t, p, a);
+        t.assertTrue((AccessModes.offered(l, a, p.getUUID()) & 1 << AccessModes.CHUNK) == 0, "unclaimed: Follow chunk is not offered");
+        String party = FtbTestKit.party(p, member, ally);
+        t.assertTrue(party == null, "a party with a member and an ally: " + party);
+        String claim = FtbTestKit.claim(p, a);
+        t.assertTrue(claim == null, "the owner's team claims the chunk: " + claim);
+        t.assertTrue((AccessModes.offered(l, a, p.getUUID()) & 1 << AccessModes.CHUNK) != 0, "claimed by the owner's team: offered");
+        t.assertTrue(AccessModes.set(l, a, p.getUUID(), AccessModes.CHUNK), "the owner sets it");
+        for (Access.Group g : Access.Group.values()) {
+            t.assertTrue(Access.may(member, e, g), "a member: " + g);
+            t.assertTrue(Access.may(ally, e, g) == (g == CARE), "an ally: Care only, " + g);
+            t.assertFalse(Access.may(stranger, e, g), "a stranger: nothing, " + g);
+        }
+        Ranch.act(member, a, Ranch.Action.RELEASE, e.id);
+        Ranch.act(member, a, Ranch.Action.CHECK_OUT, e.id);
+        t.assertTrue(Ranch.roster(l.getServer()).get(e.id) != null && e.where == Roster.Where.HOME, "owner-only stays the owner's in this mode");
+        FtbTestKit.unclaim(p, a);
+        t.assertTrue(AccessModes.mode(l.getServer(), Roster.at(l, a)) == AccessModes.MANUAL && !Access.may(member, e, CARE), "unclaimed: back to Manual");
+        SiteTests.cleanUp(t, p);
+        t.succeed();
+    }
+}

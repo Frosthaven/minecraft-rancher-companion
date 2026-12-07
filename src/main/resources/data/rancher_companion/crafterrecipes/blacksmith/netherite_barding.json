@@ -1,0 +1,32 @@
+{
+  "type": "recipe",
+  "crafter": "blacksmith_crafting",
+  "inputs": [
+    {
+      "id": "rancher_companion:diamond_barding"
+    },
+    {
+      "id": "minecraft:netherite_upgrade_smithing_template"
+    },
+    {
+      "id": "minecraft:netherite_ingot"
+    },
+    {
+      "id": "minecraft:diamond",
+      "count": 7
+    },
+    {
+      "id": "minecraft:netherrack"
+    }
+  ],
+  "intermediate": "minecraft:air",
+  "result": {
+    "id": "rancher_companion:netherite_barding"
+  },
+  "additional-output": [
+    {
+      "id": "minecraft:netherite_upgrade_smithing_template"
+    }
+  ],
+  "min-building-level": 4
+}

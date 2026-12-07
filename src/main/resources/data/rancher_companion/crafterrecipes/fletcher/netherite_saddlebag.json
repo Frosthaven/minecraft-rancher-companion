@@ -1,0 +1,32 @@
+{
+  "type": "recipe",
+  "crafter": "fletcher_crafting",
+  "inputs": [
+    {
+      "id": "rancher_companion:diamond_saddlebag"
+    },
+    {
+      "id": "minecraft:netherite_upgrade_smithing_template"
+    },
+    {
+      "id": "minecraft:netherite_ingot"
+    },
+    {
+      "id": "minecraft:diamond",
+      "count": 7
+    },
+    {
+      "id": "minecraft:netherrack"
+    }
+  ],
+  "intermediate": "minecraft:air",
+  "result": {
+    "id": "rancher_companion:netherite_saddlebag"
+  },
+  "additional-output": [
+    {
+      "id": "minecraft:netherite_upgrade_smithing_template"
+    }
+  ],
+  "min-building-level": 4
+}

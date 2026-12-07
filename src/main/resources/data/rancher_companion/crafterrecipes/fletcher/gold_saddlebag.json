@@ -1,0 +1,17 @@
+{
+  "type": "recipe",
+  "crafter": "fletcher_crafting",
+  "inputs": [
+    {
+      "id": "minecraft:gold_ingot",
+      "count": 8
+    },
+    {
+      "id": "rancher_companion:iron_saddlebag"
+    }
+  ],
+  "intermediate": "minecraft:air",
+  "result": {
+    "id": "rancher_companion:gold_saddlebag"
+  }
+}

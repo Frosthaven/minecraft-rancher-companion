@@ -117,5 +117,11 @@ public final class StableTestKit {
         s.getModule(StableCompat.WORK).assignCitizen(data);
     }
 
+    /** the outputs MineColonies loaded for a crafter from data (crafterrecipes) */
+    public static List<String> crafterOutputs(String crafter) {
+        return com.minecolonies.core.colony.crafting.CustomRecipeManager.getInstance().getRecipes(crafter).stream()
+            .map(r -> net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(r.getPrimaryOutput().getItem()).toString()).toList();
+    }
+
     public static String rank(Object colony, java.util.UUID player) { return ((IColony) colony).getPermissions().getRank(player).getName(); }
 }

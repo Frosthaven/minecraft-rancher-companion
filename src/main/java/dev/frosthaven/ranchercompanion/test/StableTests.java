@@ -331,4 +331,15 @@ public final class StableTests {
             t.succeed();
         } finally { ColonyJobTests.done(t, k); }
     }
+
+    @GameTest(template = "floor", timeoutTicks = 20, batch = "stable_crafters")
+    public static void theBlacksmithAndFletcherKnowDrekkiGear(GameTestHelper t) {
+        if (ColonyJobTests.skip(t)) return;
+        List<String> smith = StableTestKit.crafterOutputs("blacksmith_crafting"), fletcher = StableTestKit.crafterOutputs("fletcher_crafting");
+        t.assertTrue(smith.contains("rancher_companion:netherite_barding"), "the Blacksmith makes netherite barding (no leather in it)");
+        for (String id : List.of("leather_barding", "satchel", "saddlebag", "iron_saddlebag", "diamond_saddlebag"))
+            t.assertTrue(fletcher.contains("rancher_companion:" + id), "the Fletcher makes " + id);
+        t.assertFalse(smith.contains("rancher_companion:leather_barding"), "leather barding is not the Blacksmith's");
+        t.succeed();
+    }
 }

@@ -1,0 +1,21 @@
+{
+  "type": "recipe",
+  "crafter": "fletcher_crafting",
+  "inputs": [
+    {
+      "id": "minecraft:string",
+      "count": 2
+    },
+    {
+      "id": "minecraft:leather",
+      "count": 6
+    },
+    {
+      "id": "rancher_companion:satchel"
+    }
+  ],
+  "intermediate": "minecraft:air",
+  "result": {
+    "id": "rancher_companion:saddlebag"
+  }
+}
