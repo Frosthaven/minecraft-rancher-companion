@@ -27,6 +27,9 @@ final class SitePicker {
 
     SitePicker(HatcheryScreen s) { this.s = s; }
 
+    /** the closed button's width: narrower while the permissions button sits beside it (its owner's screen) */
+    int w() { return s.access.permsShown() ? W - PermissionsWindow.BUTTON - 2 : W; }
+
     private List<Place> places() { return s.sites.places(); }
 
     private int shownRows() { return Math.min(ROWS, places().size()); }
@@ -43,7 +46,7 @@ final class SitePicker {
 
     /** the closed button, drawn as the tabs are (the 40 px tab sprite widened), the name clipped before the caret */
     void button(GuiGraphics g, Font font, int mx, int my) {
-        int bx = s.getGuiLeft() + X, by = s.getGuiTop() + Y;
+        int bx = s.getGuiLeft() + X, by = s.getGuiTop() + Y, W = w();
         boolean hover = Art.in(mx, my, bx, by, W, H);
         int v = open ? HatcheryScreen.TAB_H : hover ? HatcheryScreen.TAB_H * 2 : 0;
         g.blit(HatcheryScreen.TABS, bx, by, 0, v, 37, H);
@@ -99,7 +102,7 @@ final class SitePicker {
      *  closes it) */
     boolean click(double mx, double my) {
         int bx = s.getGuiLeft() + X, by = s.getGuiTop() + Y;
-        if (Art.in(mx, my, bx, by, W, H)) { open = !open; scroll = Math.max(0, Math.min(s.sites.shown() - ROWS + 1, places().size() - ROWS)); HatcheryScreen.click(); return true; }
+        if (Art.in(mx, my, bx, by, w(), H)) { open = !open; scroll = Math.max(0, Math.min(s.sites.shown() - ROWS + 1, places().size() - ROWS)); HatcheryScreen.click(); return true; }
         if (!open) return false;
         int[] b = box();
         List<Place> ps = places();

@@ -24,18 +24,21 @@ public final class TroughMenu extends AbstractContainerMenu {
     private final BlockPos pos;
     private final java.util.List<BlockPos> line;
     private final int n;
+    /** the client's line naming the hatchery it links to ("Not linked"), or null from a server before trough links */
+    public final net.minecraft.network.chat.Component link;
 
     /** up to five slots in a row, a longer line in two rows, centered in the well */
     public static int slotX(int i, int n) { int per = n <= ROW ? n : (n + 1) / 2; return (176 - per * 18) / 2 + 1 + i % per * 18; }
     public static int slotY(int i, int n) { int per = n <= ROW ? n : (n + 1) / 2; return n <= ROW ? 37 : 28 + i / per * 18; }
 
     /** the server's menu: a slot per trough of the line, each that trough's own */
-    public TroughMenu(int id, Inventory inv, BlockPos pos) { this(id, inv, pos, -1); }
+    public TroughMenu(int id, Inventory inv, BlockPos pos) { this(id, inv, pos, -1, null); }
 
     /** the client's menu: as many slots as the server says, filled by the server. A server before 0.4.9 names no
      *  number and sends the four slots a trough had then, so a game one release ahead still opens its troughs */
-    public TroughMenu(int id, Inventory inv, BlockPos pos, int sent) {
+    public TroughMenu(int id, Inventory inv, BlockPos pos, int sent, net.minecraft.network.chat.Component link) {
         super(DrekkiMenus.TROUGH.get(), id);
+        this.link = link;
         this.level = inv.player.level();
         this.pos = pos;
         this.line = TroughBlock.line(level, pos);

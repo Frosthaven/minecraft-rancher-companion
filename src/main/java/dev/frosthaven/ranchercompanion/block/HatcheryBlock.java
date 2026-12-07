@@ -36,7 +36,8 @@ import net.minecraft.world.phys.shapes.VoxelShape;
  * The Drekki Hatchery: a dark oak chest bound in steel with a leather nest and a bed of straw (spec, Hatchery). Its
  * leather takes a dye on right-click (COLOR, 0 undyed) and keeps it when broken. Right-click with the egg puts it in
  * the nest; right-click the nest's top with the egg Ready hatches it, and with an empty hand before then takes the egg
- * back (Shane, 2026-11-27: to trade it without breaking the hatchery); any other right-click opens the hatchery screen.
+ * back (Shane, 2026-11-27: to trade it without breaking the hatchery); troughs in hand are tuned to it (TroughLinks); any
+ * other right-click opens the hatchery screen.
  */
 public class HatcheryBlock extends HorizontalDirectionalBlock implements EntityBlock {
     public static final MapCodec<HatcheryBlock> CODEC = simpleCodec(HatcheryBlock::new);
@@ -88,6 +89,11 @@ public class HatcheryBlock extends HorizontalDirectionalBlock implements EntityB
                 stack.consume(1, player);
                 level.playSound(null, pos, SoundEvents.DYE_USE, SoundSource.BLOCKS, 1f, 1f);
             }
+            return ItemInteractionResult.sidedSuccess(level.isClientSide);
+        }
+        /* troughs in hand tune to this hatchery: they link to it where they are placed (spec, trough links; as Create's stock links) */
+        if (stack.is(DrekkiBlocks.TROUGH.get().asItem())) {
+            if (!level.isClientSide && level.getBlockEntity(pos) instanceof HatcheryBlockEntity be) TroughLinks.tune((ServerPlayer) player, be, stack);
             return ItemInteractionResult.sidedSuccess(level.isClientSide);
         }
         if (stack.is(DrekkiItems.INTRIGUING_EGG.get())) {

@@ -41,7 +41,7 @@ public final class SiteTests {
 
     private static final BlockPos A = new BlockPos(6, 1, 6), B = new BlockPos(22, 1, 6);
 
-    private static BlockPos stable(GameTestHelper t, BlockPos h) {
+    static BlockPos stable(GameTestHelper t, BlockPos h) {
         for (int x = -6; x <= 6; x++) for (int z = -6; z <= 6; z++) t.setBlock(h.offset(x, -1, z), Blocks.STONE);
         t.setBlock(h, DrekkiBlocks.HATCHERY.get());
         for (int dx = -1; dx <= 1; dx++) for (int dz = -1; dz <= 1; dz++) t.setBlock(h.offset(dx, 4, dz), Blocks.OAK_PLANKS);
@@ -61,7 +61,7 @@ public final class SiteTests {
 
     private static HatcheryBlockEntity be(GameTestHelper t, BlockPos abs) { return (HatcheryBlockEntity) t.getLevel().getBlockEntity(abs); }
 
-    private static Roster.Entry hatch(GameTestHelper t, ServerPlayer p, BlockPos h) {
+    static Roster.Entry hatch(GameTestHelper t, ServerPlayer p, BlockPos h) {
         Ranch.putEgg(p, h, CreativeEggItem.egg(4));
         Ranch.hatch(p, h);
         List<Roster.Entry> mine = Ranch.roster(t.getLevel().getServer()).of(p.getUUID());
@@ -70,7 +70,7 @@ public final class SiteTests {
 
     private static List<String> names(HatcheryView v) { return v.rows().stream().map(r -> r.id().toString()).toList(); }
 
-    private static void cleanUp(GameTestHelper t, ServerPlayer p) {
+    static void cleanUp(GameTestHelper t, ServerPlayer p) {
         Roster r = Ranch.roster(t.getLevel().getServer());
         for (Roster.Entry e : r.of(p.getUUID())) { DrekkiEntity d = Ranch.liveOf(e.id); if (d != null) d.discard(); r.remove(e.id); }
     }

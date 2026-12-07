@@ -70,6 +70,6 @@ public final class SophBagMenu extends StorageContainerMenuBase<IBackpackWrapper
     @Override
     public boolean stillValid(Player player) {
         return drekki != null && drekki.isAlive() && !drekki.isRemoved() && drekki.bagStorage() != null
-            && player.distanceToSqr(drekki) <= 144 && player.getUUID().equals(drekki.owner());
+            && player.distanceToSqr(drekki) <= 144 && dev.frosthaven.ranchercompanion.ranch.Access.may(player, drekki, dev.frosthaven.ranchercompanion.ranch.Access.Group.HANDLE);  /* gear: Handle */
     }
 }

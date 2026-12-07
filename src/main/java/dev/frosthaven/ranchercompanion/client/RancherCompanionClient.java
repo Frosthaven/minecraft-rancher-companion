@@ -52,6 +52,10 @@ public final class RancherCompanionClient {
         if (net.neoforged.fml.ModList.get().isLoaded("create")) dev.frosthaven.ranchercompanion.compat.create.client.CreateClient.init(modBus);
         dev.frosthaven.ranchercompanion.net.DrekkiNet.onView = dev.frosthaven.ranchercompanion.client.screen.HatcheryScreen::show;
         dev.frosthaven.ranchercompanion.net.DrekkiNet.onSites = dev.frosthaven.ranchercompanion.client.screen.HatcheryScreen::showSites;
+        /* the player's grants (spec, Permissions): held ones grey controls, given ones fill the permissions window */
+        dev.frosthaven.ranchercompanion.net.DrekkiNet.onGrants = dev.frosthaven.ranchercompanion.client.screen.HatcheryScreen::showGrants;
+        NeoForge.EVENT_BUS.addListener(net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent.LoggingOut.class,
+            e -> dev.frosthaven.ranchercompanion.client.screen.HatcheryScreen.showGrants(new dev.frosthaven.ranchercompanion.net.GrantSync(java.util.List.of(), java.util.List.of())));
         /* MineColonies: the Drekki button on its town hall's pages (spec, MineColonies jobs: Town hall) */
         if (net.neoforged.fml.ModList.get().isLoaded("minecolonies")) dev.frosthaven.ranchercompanion.compat.minecolonies.client.TownHallDrekki.register();
         NeoForge.EVENT_BUS.addListener(ClientTickEvent.Post.class, DrekkiAudio::tick);

@@ -4,6 +4,7 @@ import dev.frosthaven.ranchercompanion.look.Diet;
 
 import dev.frosthaven.ranchercompanion.DrekkiSounds;
 import dev.frosthaven.ranchercompanion.item.DrekkiItems;
+import dev.frosthaven.ranchercompanion.ranch.Access;
 import dev.frosthaven.ranchercompanion.ranch.Ranch;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.chat.Component;
@@ -16,9 +17,11 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 
 /**
- * A player's right-click on a live drekki (spec, Pup release): sneak with an empty hand pets it; its owner puts a hat
- * on with the hat in hand; an empty hand opens the drekki screen (its hat slot). Name tags and carriers are the items' own interactions,
- * kept to the owner here. Null passes to the vanilla mob interactions.
+ * A player's right-click on a live drekki (spec, Pup release): sneak with an empty hand pets it; a hat in hand puts it
+ * on; an empty hand opens the drekki screen (its hat slot). Name tags and carriers are the items' own interactions.
+ * Each asks the permission question (ranch/Access; spec, Permissions): petting and feeding are Care, hats, riding, the
+ * screen and names Handle; carriers and the Potion of Horizons stay its owner's. Null passes to the vanilla mob
+ * interactions. The client asks its held grants, so only the arm swing can differ from the server's answer.
  */
 public final class DrekkiInteract {
     private DrekkiInteract() {}
@@ -35,8 +38,9 @@ public final class DrekkiInteract {
            its screen opens on the sneak click (onEntityInteractSpecific) */
         if (d.job() > 0 && !player.isSecondaryUseActive()) return null;
         ItemStack stack = player.getItemInHand(hand);
-        boolean mine = player.getUUID().equals(d.owner());
-        if (stack.isEmpty() && player.isSecondaryUseActive() && !d.ghost()) {
+        boolean mine = Access.owner(player, d.owner());
+        boolean care = Access.may(player, d, Access.Group.CARE), handle = Access.may(player, d, Access.Group.HANDLE);
+        if (stack.isEmpty() && player.isSecondaryUseActive() && !d.ghost() && care) {
             if (hand != InteractionHand.MAIN_HAND) return InteractionResult.PASS;
             if (!d.level().isClientSide) pet(d);
             return InteractionResult.sidedSuccess(d.level().isClientSide);
@@ -46,7 +50,7 @@ public final class DrekkiInteract {
             return InteractionResult.sidedSuccess(d.level().isClientSide);
         }
         int hat = DrekkiItems.hatIndex(stack);
-        if (hat > 0 && mine && !d.ghost()) {
+        if (hat > 0 && handle && !d.ghost()) {
             if (!d.level().isClientSide) {
                 int old = d.hat();
                 d.setGear(hat, d.barding(), d.dye());
@@ -64,29 +68,29 @@ public final class DrekkiInteract {
         }
         /* hand feeding (spec, Hunger: the player's hand at any time): its owner, with food it eats, while it has any room.
            (while its shank bar is not full). Food it will not take now says why on the action bar instead of opening the screen */
-        if (mine && hand == InteractionHand.MAIN_HAND && !d.ghost() && !handFeeds(d, stack) && foodDiet(d, stack) != null) {
+        if (care && hand == InteractionHand.MAIN_HAND && !d.ghost() && !handFeeds(d, stack) && foodDiet(d, stack) != null) {
             if (!d.level().isClientSide) player.displayClientMessage(d.food() > dev.frosthaven.ranchercompanion.life.Life.FOOD_MAX - 0.5
                 ? Component.translatable("message.rancher_companion.not_hungry")
                 : Component.translatable("message.rancher_companion.wrong_diet", Diet.of(d.diet()).label), true);
             return InteractionResult.sidedSuccess(d.level().isClientSide);
         }
-        if (mine && hand == InteractionHand.MAIN_HAND && !d.ghost() && handFeeds(d, stack)) return feed(d, player, stack);
+        if (care && hand == InteractionHand.MAIN_HAND && !d.ghost() && handFeeds(d, stack)) return feed(d, player, stack);
         /* a saddled Mature takes its owner on its back at a click, whatever the hand holds, but for an item with a use of
            its own on a drekki (above, and opensScreen). Its screen: the inventory key while riding, or a sneak click
            with an item in hand (spec, Stage 3) */
-        if (mine && hand == InteractionHand.MAIN_HAND && opensScreen(stack) && !player.isSecondaryUseActive() && d.rideable() && !d.isVehicle() && !player.isPassenger()) {
+        if (handle && hand == InteractionHand.MAIN_HAND && opensScreen(stack) && !player.isSecondaryUseActive() && d.rideable() && !d.isVehicle() && !player.isPassenger()) {
             if (!d.level().isClientSide) { d.setSleepingLoop(false); d.getNavigation().stop(); d.setTarget(null); player.startRiding(d); }
             return InteractionResult.sidedSuccess(d.level().isClientSide);
         }
         /* the drekki screen (its hat slot and your inventory): with an empty hand or any item that does nothing else to a drekki */
-        if (mine && hand == InteractionHand.MAIN_HAND && opensScreen(stack)) {
+        if (handle && hand == InteractionHand.MAIN_HAND && opensScreen(stack)) {
             if (player instanceof net.minecraft.server.level.ServerPlayer sp) openScreen(sp, d, false);
             return InteractionResult.sidedSuccess(d.level().isClientSide);
         }
         return null;
     }
 
-    /** one item from its owner's hand: a meal and a little health */
+    /** one item from the hand of a player who may Care: a meal and a little health */
     private static InteractionResult feed(DrekkiEntity d, Player player, ItemStack stack) {
         if (!d.level().isClientSide) {
             dev.frosthaven.ranchercompanion.life.Vitals.eat(d, stack.copyWithCount(1), true);
@@ -122,24 +126,25 @@ public final class DrekkiInteract {
      */
     public static void onEntityInteractSpecific(net.neoforged.neoforge.event.entity.player.PlayerInteractEvent.EntityInteractSpecific ev) {
         Player p = ev.getEntity();
-        if (!(ev.getTarget() instanceof DrekkiEntity d) || d.job() == 0 || !p.getUUID().equals(d.owner())) return;
-        /* at work its owner still feeds it by hand (Shane, 2026-12-04: guards starved, and food in hand did nothing): a
+        if (!(ev.getTarget() instanceof DrekkiEntity d) || d.job() == 0) return;
+        /* at work it is still fed by hand (Care; Shane, 2026-12-04: guards starved, and food in hand did nothing): a
            plain click with food it eats now; any other plain click stays its job's */
         if (!p.isSecondaryUseActive()) {
-            if (ev.getHand() != InteractionHand.MAIN_HAND || d.ghost() || !handFeeds(d, ev.getItemStack())) return;
+            if (ev.getHand() != InteractionHand.MAIN_HAND || d.ghost() || !handFeeds(d, ev.getItemStack()) || !Access.may(p, d, Access.Group.CARE)) return;
             ev.setCancellationResult(feed(d, p, ev.getItemStack()));
             ev.setCanceled(true);
             return;
         }
+        if (!Access.may(p, d, Access.Group.HANDLE)) return;  /* its screen at work: Handle */
         if (ev.getHand() == InteractionHand.MAIN_HAND && p instanceof net.minecraft.server.level.ServerPlayer sp) openScreen(sp, d, false);
         ev.setCancellationResult(ev.getHand() == InteractionHand.MAIN_HAND ? InteractionResult.sidedSuccess(ev.getLevel().isClientSide) : InteractionResult.PASS);
         ev.setCanceled(true);
     }
 
-    /** a name tag runs before the mob's own interaction, so only the owner may name it is checked on the event */
+    /** a name tag runs before the mob's own interaction, so who may name it (Handle) is checked on the event */
     public static void onEntityInteract(net.neoforged.neoforge.event.entity.player.PlayerInteractEvent.EntityInteract ev) {
         if (!(ev.getTarget() instanceof DrekkiEntity d) || !d.owned() || !ev.getItemStack().is(Items.NAME_TAG)) return;
-        if (ev.getEntity().getUUID().equals(d.owner())) {
+        if (Access.may(ev.getEntity(), d, Access.Group.HANDLE)) {
             if (!d.level().isClientSide) d.level().getServer().execute(() -> Ranch.touch(d));  /* after the tag applies */
             return;
         }

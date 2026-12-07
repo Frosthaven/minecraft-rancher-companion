@@ -53,6 +53,10 @@ public final class HatcheryScreen extends AbstractContainerScreen<HatcheryMenu> 
     DrekkiInfo info;
     /** the mentor panel's settings popup, or null */
     MentorSettings mentorSettings;
+    /** the permissions window (its owner's), or null */
+    PermissionsWindow permissions;
+    /** what the viewer may do here (spec, Permissions) */
+    final ScreenAccess access = new ScreenAccess(this);
     final BreedTab breed = new BreedTab(this);
     final RosterTab roster = new RosterTab(this);
     final SitePicker picker = new SitePicker(this);
@@ -70,6 +74,12 @@ public final class HatcheryScreen extends AbstractContainerScreen<HatcheryMenu> 
         titleLabelY = 10000;      /* drawn by renderTitle, clipped before the tabs */
         if (pending != null && view != null && pending.pos().equals(view.pos())) sites(pending);
         pending = null;
+    }
+
+    /** the player's grants from the server (GrantSync): the held ones for Access, the given ones for the permissions window */
+    public static void showGrants(dev.frosthaven.ranchercompanion.net.GrantSync g) {
+        dev.frosthaven.ranchercompanion.ranch.Access.held = List.copyOf(g.held());
+        PermissionsWindow.given = new java.util.ArrayList<>(g.given());
     }
 
     /** the picker's list from the server: for this screen when it shows the same hatchery */
@@ -189,7 +199,14 @@ public final class HatcheryScreen extends AbstractContainerScreen<HatcheryMenu> 
         if (testMouse != null) { mx = testMouse[0]; my = testMouse[1]; }
         tip = null;
         super.render(g, mx, my, pt);
-        if (sites != null) picker.list(g, font, naming != null ? -1 : mx, naming != null ? -1 : my, pt);
+        menu.groups = access.groupsHere();  /* the nest and tonic slots */
+        if (sites != null) picker.list(g, font, naming != null || permissions != null ? -1 : mx, naming != null || permissions != null ? -1 : my, pt);
+        if (permissions != null) {  /* the name popup (Add player) draws over it */
+            permissions.render(g, naming != null ? -1 : mx, naming != null ? -1 : my);
+            if (naming != null) naming.render(g, mx, my, pt);
+            else if (tip != null) { g.pose().pushPose(); g.pose().translate(0, 0, 700); Art.tip(g, font, tip, false, mx, my); g.pose().popPose(); }
+            return;
+        }
         if (naming != null) { naming.render(g, mx, my, pt); return; }
         if (mentorSettings != null) {
             mentorSettings.render(g, mx, my);
@@ -211,6 +228,7 @@ public final class HatcheryScreen extends AbstractContainerScreen<HatcheryMenu> 
     private void header(GuiGraphics g, int mx, int my) {
         if (sites != null) {
             picker.button(g, font, mx, my);
+            access.button(g, mx, my);
             tabButton(g, TAB1, false, picker.open ? -1 : mx, my);
             tabButton(g, TAB2, true, picker.open ? -1 : mx, my);
             return;
@@ -277,7 +295,7 @@ public final class HatcheryScreen extends AbstractContainerScreen<HatcheryMenu> 
     void model(GuiGraphics g, String key, int stage, int line, int diet, int horn, int hat, boolean ghost, int x, int y, int w, int h, float k) {
         Minecraft mc = Minecraft.getInstance();
         /* models draw above the GUI: none under a box (the confirm box, the picker's list, a popup) */
-        if (mc.level == null || confirming && !breeding() || picker.covers(x, y, w, h) || naming != null || info != null || mentorSettings != null) return;
+        if (mc.level == null || confirming && !breeding() || picker.covers(x, y, w, h) || naming != null || info != null || mentorSettings != null || permissions != null) return;
         ModelView.draw(g, key, stage, line, diet, horn, hat, ghost, 0, 0, x, y, w, h, k);
     }
 
@@ -316,6 +334,9 @@ public final class HatcheryScreen extends AbstractContainerScreen<HatcheryMenu> 
 
     public boolean pickerOpen() { return picker.open; }
 
+    /** the permissions window is open (the self test) */
+    public boolean permissionsOpen() { return permissions != null; }
+
     /** a name field is open */
     public boolean naming() { return naming != null; }
     /** a roster row's info popup is open (the self test) */
@@ -353,56 +374,15 @@ public final class HatcheryScreen extends AbstractContainerScreen<HatcheryMenu> 
     /** the egg slot's center, in GUI pixels */
     public int[] eggCenter() { return new int[]{leftPos + 40, topPos + dev.frosthaven.ranchercompanion.block.HatcheryMenu.NEST_Y + 8}; }
 
+    /** presses a named control, as a click on it would (ScreenSpots) */
     public boolean press(String what) {
         if (what.equals("format_help")) { int[] a = spot(what); return a != null && mouseClicked(a[0], a[1], 0); }
-        int[] at = switch (what) {
-            case "out", "transfer" -> new int[]{leftPos + OUT_X + 5, topPos + BAR_Y + 5};
-            case "picker" -> picker.buttonSpot();
-            case "in" -> new int[]{leftPos + IN_X + 5, topPos + BAR_Y + 5};
-            case "release" -> new int[]{leftPos + REL_X + 5, topPos + BAR_Y + 5};
-            case "pair", "cancel" -> new int[]{leftPos + BreedTab.PAIR_X + 5, topPos + BAR_Y + 5};
-            case "confirm" -> new int[]{leftPos + 26 + 10, topPos + 50 + 70 - 20};
-            case "hatch" -> new int[]{leftPos + HATCH_X + 5, topPos + HATCH_Y + 5};
-            case "mentor" -> new int[]{leftPos + HATCH_X + 5, topPos + RosterTab.MENTOR_BTN_Y + 5};
-            case "mentor_gear" -> new int[]{leftPos + RosterTab.gearX() + 4, topPos + RosterTab.MENTOR_TITLE_Y + 4};
-            case "raise_done" -> mentorSettings == null ? null : mentorSettings.doneSpot();
-            case "tab_roster" -> new int[]{leftPos + TAB1 + 5, topPos + 6};
-            case "tab_breeding" -> new int[]{leftPos + TAB2 + 5, topPos + 6};
-            case "parent0" -> new int[]{leftPos + BreedTab.A_X + 20, topPos + BreedTab.P_Y + 20};
-            case "parent1" -> new int[]{leftPos + BreedTab.B_X + 20, topPos + BreedTab.P_Y + 20};
-            case "gear" -> new int[]{leftPos + BreedTab.GEAR_X + 5, topPos + BreedTab.GEAR_Y + 5};
-            default -> what.startsWith("sitepen") ? picker.penSpot(Integer.parseInt(what.substring(7)))
-                : what.startsWith("site") ? picker.rowSpot(Integer.parseInt(what.substring(4)))
-                : what.startsWith("pen") ? new int[]{leftPos + LIST_X + LIST_W - 20, topPos + LIST_Y + Integer.parseInt(what.substring(3)) * ROW_H + 6}
-                : what.startsWith("info") ? new int[]{leftPos + LIST_X + LIST_W - 8, topPos + LIST_Y + Integer.parseInt(what.substring(4)) * ROW_H + 6}
-                : what.startsWith("row") ? new int[]{leftPos + LIST_X + 30, topPos + LIST_Y + Integer.parseInt(what.substring(3)) * ROW_H + 5}
-                : what.startsWith("raise") ? (mentorSettings == null ? null : mentorSettings.rowSpot(Integer.parseInt(what.substring(5))))
-                : what.startsWith("trait") ? new int[]{leftPos + BreedTab.PICK_X + 20, topPos + BreedTab.TRAIT_LIST_Y + Integer.parseInt(what.substring(5)) * BreedTab.TRAIT_H + 3}
-                : what.startsWith("pick") ? new int[]{leftPos + BreedTab.PICK_X + 30, topPos + LIST_Y + Integer.parseInt(what.substring(4)) * ROW_H + 5} : null;
-        };
+        int[] at = ScreenSpots.press(this, what);
         return at != null && mouseClicked(at[0], at[1], 0);
     }
 
     /** the spot of a named control, for hovering (screen coordinates) */
-    public int[] spot(String what) {
-        return switch (what) {
-            case "kept" -> new int[]{leftPos + BreedTab.C_X + 20, topPos + BreedTab.TRAITS_Y + 14};
-            case "eyes" -> new int[]{leftPos + BreedTab.C_X + 40, topPos + 87 + 3};
-            case "pair", "transfer" -> new int[]{leftPos + BreedTab.PAIR_X + 5 - (what.equals("transfer") ? BreedTab.PAIR_X - OUT_X : 0), topPos + BAR_Y + 5};
-            case "picker" -> picker.buttonSpot();
-            case "tab_breeding" -> new int[]{leftPos + TAB2 + 5, topPos + 6};
-            case "out" -> new int[]{leftPos + OUT_X + 5, topPos + BAR_Y + 5};
-            case "mentor" -> new int[]{leftPos + HATCH_X + 5, topPos + RosterTab.MENTOR_BTN_Y + 5};
-            case "mentor_gear" -> new int[]{leftPos + RosterTab.gearX() + 4, topPos + RosterTab.MENTOR_TITLE_Y + 4};
-            case "hatch" -> new int[]{leftPos + HATCH_X + 5, topPos + HATCH_Y + 5};
-            case "format_help" -> naming == null ? null : new int[]{naming.x + NameDialog.W - 20 + 7, naming.y + 3 + 7};
-            default -> what.startsWith("sitepen") ? picker.penSpot(Integer.parseInt(what.substring(7)))
-                : what.startsWith("site") ? picker.rowSpot(Integer.parseInt(what.substring(4)))
-                : what.startsWith("pen") ? new int[]{leftPos + LIST_X + LIST_W - 20, topPos + LIST_Y + Integer.parseInt(what.substring(3)) * ROW_H + 6}
-                : what.startsWith("info") ? new int[]{leftPos + LIST_X + LIST_W - 8, topPos + LIST_Y + Integer.parseInt(what.substring(4)) * ROW_H + 6}
-                : what.startsWith("row") ? new int[]{leftPos + LIST_X + 30, topPos + LIST_Y + Integer.parseInt(what.substring(3)) * ROW_H + 5} : null;
-        };
-    }
+    public int[] spot(String what) { return ScreenSpots.spot(this, what); }
 
     public List<Component> shownTip() { return tip; }
 
@@ -447,6 +427,7 @@ public final class HatcheryScreen extends AbstractContainerScreen<HatcheryMenu> 
     @Override
     public boolean mouseClicked(double mx, double my, int button) {
         if (naming != null) { naming.click(mx, my, button); return true; }
+        if (permissions != null) { if (button == 0 && permissions.click(mx, my)) { permissions = null; click(); } return true; }
         if (info != null) { if (info.click(mx, my)) { info = null; click(); } return true; }
         if (mentorSettings != null) { if (mentorSettings.click(mx, my)) { mentorSettings = null; click(); } return true; }
         if (button != 0) return super.mouseClicked(mx, my, button);
@@ -457,6 +438,7 @@ public final class HatcheryScreen extends AbstractContainerScreen<HatcheryMenu> 
             if (Art.in(mx, my, px + 8, py + ph - 22, BW, Art.BTN_H) || Art.in(mx, my, px + pw - 8 - BW, py + ph - 22, BW, Art.BTN_H)) confirming = false;
             return true;
         }
+        if (access.buttonClicked(mx, my)) { permissions = new PermissionsWindow(this); click(); return true; }
         if (sites != null && picker.click(mx, my)) return true;
         if (Art.in(mx, my, leftPos + TAB1, topPos + 4, TAB_W, TAB_H)) { tab(false); return true; }
         if (Art.in(mx, my, leftPos + TAB2, topPos + 4, TAB_W, TAB_H)) { tab(true); return true; }
@@ -466,6 +448,7 @@ public final class HatcheryScreen extends AbstractContainerScreen<HatcheryMenu> 
 
     @Override
     public boolean mouseScrolled(double mx, double my, double dx, double dy) {
+        if (permissions != null) return permissions.scroll(dy);
         if (picker.scroll(dy)) return true;
         if (breeding()) return breed.scroll(dy) || super.mouseScrolled(mx, my, dx, dy);
         return roster.scroll(mx, my, dy) || super.mouseScrolled(mx, my, dx, dy);
@@ -482,6 +465,7 @@ public final class HatcheryScreen extends AbstractContainerScreen<HatcheryMenu> 
         if (naming != null) { naming.key(key, scan, mods); return true; }
         if (key == org.lwjgl.glfw.GLFW.GLFW_KEY_ESCAPE) {
             if (picker.open) { picker.open = false; return true; }
+            if (permissions != null) { permissions = null; return true; }
             if (info != null) { info = null; return true; }
             if (mentorSettings != null) { mentorSettings = null; return true; }
             if (confirming) { confirming = false; return true; }

@@ -21,7 +21,8 @@ import net.minecraft.world.level.block.state.BlockState;
  * Troughs as a drekki eats from them (spec, Feeding at troughs; decided 2026-11-18). Each trough segment has a front spot
  * (any stage; the only one stages 1 and 2 reach), a back spot (stage 3 over the wall), and a line's two end segments an
  * end spot each (stage 3). One drekki per spot: a drekki claims it, walks there, eats one item and lets it go. Only the
- * owner's troughs count, and only food it eats; it picks among them at random.
+ * owner's troughs count: at a hatchery those linked to it or unlinked, checked out any (block/TroughLinks); only food it
+ * eats; it picks among them at random.
  */
 public final class Feeding {
     private Feeding() {}
@@ -67,9 +68,9 @@ public final class Feeding {
         return out;
     }
 
-    /** the owner's trough with food this drekki eats */
+    /** the owner's trough with food this drekki eats: linked to its hatchery or unlinked; any of them when it is out (TroughLinks) */
     private static boolean feeds(DrekkiEntity d, BlockPos p) {
-        if (!(d.level().getBlockEntity(p) instanceof TroughBlockEntity be) || !java.util.Objects.equals(be.owner(), d.owner())) return false;
+        if (!(d.level().getBlockEntity(p) instanceof TroughBlockEntity be) || !java.util.Objects.equals(be.owner(), d.owner()) || !dev.frosthaven.ranchercompanion.block.TroughLinks.feeds(be, d)) return false;
         int diet = d.level().getBlockState(p).getValue(TroughBlock.DIET);
         if (diet == 0 || d.stage() > 1 && diet - 1 != d.diet()) return false;
         for (BlockPos q : TroughBlock.line(d.level(), p))
@@ -159,7 +160,8 @@ public final class Feeding {
         java.util.Set<BlockPos> seen = new java.util.HashSet<>();
         for (BlockPos p : byDistance) {
             if (seen.contains(p)) continue;  /* a trough of a line already looked at */
-            if (!(level.getBlockEntity(p) instanceof TroughBlockEntity tb) || !java.util.Objects.equals(tb.owner(), d.owner())) continue;
+            if (!(level.getBlockEntity(p) instanceof TroughBlockEntity tb) || !java.util.Objects.equals(tb.owner(), d.owner())
+                || !dev.frosthaven.ranchercompanion.block.TroughLinks.feedsBase(tb, e.base)) continue;  /* linked to its base or unlinked */
             int diet = level.getBlockState(p).getValue(TroughBlock.DIET);
             if (diet == 0 || d.stage() > 1 && diet - 1 != d.diet()) continue;
             java.util.List<BlockPos> line = TroughBlock.line(level, p);

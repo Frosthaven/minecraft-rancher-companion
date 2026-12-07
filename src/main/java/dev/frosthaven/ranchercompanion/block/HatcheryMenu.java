@@ -55,12 +55,22 @@ public final class HatcheryMenu extends AbstractContainerMenu {
     /** the screen shows another place than this hatchery: its nest and tonic slot are not this one's to use */
     public boolean remote(Player p) { return p.level().isClientSide ? remote : viewing != null || viewingNone; }
 
+    /** the client's copy of the viewer's groups at this hatchery (the screen sets it from the held grants) */
+    public int groups = dev.frosthaven.ranchercompanion.ranch.Access.Group.ALL_BITS;
+
+    /** the viewer may do this here (spec, Permissions): the nest is Manage, the tonic slot Breed */
+    public boolean may(Player p, dev.frosthaven.ranchercompanion.ranch.Access.Group g) {
+        if (p.level().isClientSide) return (groups & g.bit) != 0;
+        return p.level().getBlockEntity(pos) instanceof HatcheryBlockEntity be && (be.owner() == null  /* unclaimed: its first user claims it */
+            || dev.frosthaven.ranchercompanion.ranch.Access.may(p, be.owner(), dev.frosthaven.ranchercompanion.ranch.Roster.at(p.level(), pos), g));
+    }
+
     public HatcheryMenu(int id, Inventory inv, BlockPos pos, HatcheryView view) {
         super(DrekkiMenus.HATCHERY.get(), id);
         this.pos = pos;
         this.view = view;
         addSlot(new Slot(tonic, 0, TONIC_X, TONIC_Y) {
-            @Override public boolean mayPlace(ItemStack s) { return s.is(TONICS) && !pairing(inv.player) && !remote(inv.player); }
+            @Override public boolean mayPlace(ItemStack s) { return s.is(TONICS) && !pairing(inv.player) && !remote(inv.player) && may(inv.player, dev.frosthaven.ranchercompanion.ranch.Access.Group.BREED); }
             @Override public int getMaxStackSize() { return 1; }
             @Override public boolean isActive() { return breeding && !pairing(inv.player) && !remote(inv.player); }
         });
@@ -69,12 +79,14 @@ public final class HatcheryMenu extends AbstractContainerMenu {
         for (int c = 0; c < 9; c++) addSlot(new Slot(inv, c, INV_X + c * 18, INV_Y + 58));
         Player pl = inv.player;
         addSlot(new Slot(pl.level().isClientSide ? new SimpleContainer(1) : new Nest(pl), 0, NEST_X, NEST_Y) {
-            @Override public boolean mayPlace(ItemStack s) { return s.is(dev.frosthaven.ranchercompanion.item.DrekkiItems.INTRIGUING_EGG.get()) && !hasItem() && !pairing(pl) && !remote(pl); }
-            @Override public boolean mayPickup(Player p) { return !ready(p) && !remote(p); }
+            @Override public boolean mayPlace(ItemStack s) { return s.is(dev.frosthaven.ranchercompanion.item.DrekkiItems.INTRIGUING_EGG.get()) && !hasItem() && !pairing(pl) && !remote(pl) && may(pl, MANAGE); }
+            @Override public boolean mayPickup(Player p) { return !ready(p) && !remote(p) && may(p, MANAGE); }
             @Override public int getMaxStackSize() { return 1; }
             @Override public boolean isActive() { return !breeding && !remote(pl); }
         });
     }
+
+    private static final dev.frosthaven.ranchercompanion.ranch.Access.Group MANAGE = dev.frosthaven.ranchercompanion.ranch.Access.Group.MANAGE;
 
     private boolean ready(Player p) {
         if (p.level().isClientSide) return readyEgg;
@@ -159,7 +171,7 @@ public final class HatcheryMenu extends AbstractContainerMenu {
             return ItemStack.EMPTY;
         }
         if (index == TONIC) { if (!moveItemStackTo(st, INV, NEST, true)) return ItemStack.EMPTY; }
-        else if (!breeding || pairing(p) || remote(p) || !st.is(TONICS) || !moveItemStackTo(st, TONIC, TONIC + 1, false)) return ItemStack.EMPTY;
+        else if (!breeding || pairing(p) || remote(p) || !st.is(TONICS) || !slots.get(TONIC).mayPlace(st) || !moveItemStackTo(st, TONIC, TONIC + 1, false)) return ItemStack.EMPTY;
         if (st.isEmpty()) s.setByPlayer(ItemStack.EMPTY); else s.setChanged();
         return before;
     }

@@ -8,7 +8,7 @@ import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.registries.DeferredHolder;
 import net.neoforged.neoforge.registries.DeferredRegister;
 
-/** The mod's recipe types: two-color dyeing, and a shaped recipe that keeps a bag's data. */
+/** The mod's recipe types: two-color dyeing, a shaped recipe that keeps a bag's data, and clearing a trough's tuning. */
 public final class DrekkiRecipes {
     private DrekkiRecipes() {}
 
@@ -16,6 +16,8 @@ public final class DrekkiRecipes {
 
     public static final DeferredHolder<RecipeSerializer<?>, SimpleCraftingRecipeSerializer<DyeRecipe>> DYE =
         SERIALIZERS.register("dye", () -> new SimpleCraftingRecipeSerializer<>(DyeRecipe::new));
+    public static final DeferredHolder<RecipeSerializer<?>, SimpleCraftingRecipeSerializer<TroughUntuneRecipe>> TROUGH_UNTUNE =
+        SERIALIZERS.register("trough_untune", () -> new SimpleCraftingRecipeSerializer<>(TroughUntuneRecipe::new));
     public static final DeferredHolder<RecipeSerializer<?>, KeepShapedRecipe.Serializer> KEEP_SHAPED =
         SERIALIZERS.register("keep_shaped", KeepShapedRecipe.Serializer::new);
 

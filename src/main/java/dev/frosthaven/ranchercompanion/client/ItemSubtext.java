@@ -23,6 +23,10 @@ public final class ItemSubtext {
             e.getToolTip().add(1, Component.translatable(brewed == 3 ? "tooltip.rancher_companion.horizons" : "tooltip.rancher_companion.horizons_step")
                 .withStyle(brewed == 3 ? ChatFormatting.GREEN : ChatFormatting.GRAY));
         }
+        /* a tuned trough names the hatchery it links to where it is placed (trough links) */
+        var tune = e.getItemStack().get(dev.frosthaven.ranchercompanion.item.DrekkiData.TROUGH_TUNE.get());
+        if (tune != null && !e.getToolTip().isEmpty())
+            e.getToolTip().add(1, Component.translatable("tooltip.rancher_companion.trough_tuned", tune.name()).withStyle(ChatFormatting.AQUA));
         String kind = kind(e.getItemStack());
         if (kind == null || e.getToolTip().isEmpty()) return;
         e.getToolTip().add(1, Component.translatable("tooltip.rancher_companion.kind." + kind).withStyle(ChatFormatting.GRAY));

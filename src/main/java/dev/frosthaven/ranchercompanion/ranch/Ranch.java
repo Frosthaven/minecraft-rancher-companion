@@ -131,20 +131,41 @@ public final class Ranch {
 
     // ---- the hatchery ----
 
+    /** the hatchery for a player's click or screen: its owner's, or a player the owner granted anything there or at No
+     *  hatchery (spec, Permissions: they see its screen; each action asks for its own group) */
     private static HatcheryBlockEntity hatchery(ServerPlayer p, BlockPos pos) {
         if (!(p.level().getBlockEntity(pos) instanceof HatcheryBlockEntity be)) return null;
         if (be.owner() == null) be.claim(p.getUUID());  /* a hatchery placed before 0.3.0 has no owner: the first user claims it */
-        if (!be.owner().equals(p.getUUID())) {
-            String who = p.server.getProfileCache() == null ? "?" : p.server.getProfileCache().get(be.owner()).map(com.mojang.authlib.GameProfile::getName).orElse("?");
-            msg(p, "hatchery.not_yours", who);
+        if (!Access.owner(p, be.owner()) && !Access.any(p.server, p.getUUID(), be.owner(), Roster.at(p.level(), pos))
+            && !Access.any(p.server, p.getUUID(), be.owner(), null)) {
+            msg(p, "hatchery.not_yours", GrantEdits.name(p.server, be.owner()));
             return null;
         }
         return be;
     }
 
+    /** a group at this hatchery, else the action bar says whose it is and what is missing */
+    static boolean allowed(ServerPlayer p, HatcheryBlockEntity be, Access.Group g) {
+        if (Access.may(p, be.owner(), Roster.at(p.level(), be.getBlockPos()), g)) return true;
+        denied(p, be.owner(), g);
+        return false;
+    }
+
+    /** "Ask <owner> for <group> here" on the action bar */
+    public static void denied(ServerPlayer p, UUID owner, Access.Group g) {
+        msg(p, "access.denied", GrantEdits.name(p.server, owner), Component.translatable("screen.rancher_companion.access." + g.name().toLowerCase(java.util.Locale.ROOT)));
+    }
+
+    /** an owner-only action asked by someone else: check out, call back, release (spec: never granted) */
+    static boolean ownerOnly(ServerPlayer p, UUID owner) {
+        if (Access.owner(p, owner)) return true;
+        msg(p, "access.owner_only", GrantEdits.name(p.server, owner));
+        return false;
+    }
+
     public static void putEgg(ServerPlayer p, BlockPos pos, ItemStack stack) {
         HatcheryBlockEntity be = hatchery(p, pos);
-        if (be == null) return;
+        if (be == null || !allowed(p, be, Access.Group.MANAGE)) return;
         if (be.hasEgg()) { msg(p, "hatchery.has_egg"); return; }
         if (be.breeding()) { msg(p, "hatchery.breeding"); return; }  /* the nest is kept for the breeding egg */
         be.putEgg(stack);
@@ -156,7 +177,7 @@ public final class Ranch {
     /** an egg not Ready yet back into its owner's hand, its incubation and parents kept (a Ready egg hatches instead) */
     public static void takeEgg(ServerPlayer p, BlockPos pos) {
         HatcheryBlockEntity be = hatchery(p, pos);
-        if (be == null || !be.hasEgg() || Incubation.ready(be.incubation())) return;
+        if (be == null || !be.hasEgg() || Incubation.ready(be.incubation()) || !allowed(p, be, Access.Group.MANAGE)) return;
         p.getInventory().placeItemBackInInventory(be.takeEgg());
         p.level().playSound(null, pos, SoundEvents.CHICKEN_EGG, SoundSource.BLOCKS, 0.7f, 1.1f);
         msg(p, "hatchery.egg_out");
@@ -175,8 +196,9 @@ public final class Ranch {
 
     public static void hatch(ServerPlayer p, BlockPos pos) {
         HatcheryBlockEntity be = hatchery(p, pos);
-        if (be == null || !be.hasEgg() || !Incubation.ready(be.incubation())) return;
+        if (be == null || !be.hasEgg() || !Incubation.ready(be.incubation()) || !allowed(p, be, Access.Group.MANAGE)) return;
         ServerLevel level = p.serverLevel();
+        UUID owner = be.owner();  /* a granted player hatches it for the hatchery's owner */
         List<String> bad = hatchProblems(level, pos);
         if (!bad.isEmpty()) {
             Component why = Component.translatable("message.rancher_companion.hatch." + bad.get(0));
@@ -203,9 +225,9 @@ public final class Ranch {
         d.setBirth(dev.frosthaven.ranchercompanion.life.Places.CATEGORIES.indexOf(dev.frosthaven.ranchercompanion.life.Places.category(level, pos)));  /* where the egg hatched: its foot tint for life */
         d.applyStageHealth(true);
         UUID id = UUID.randomUUID();
-        d.bind(p.getUUID(), id, pos);
+        d.bind(owner, id, pos);
         d.moveTo(at.getX() + 0.5, at.getY(), at.getZ() + 0.5, level.random.nextFloat() * 360, 0);
-        roster(p.server).add(id, p.getUUID(), save(d), Where.HOME, Roster.at(level, pos));
+        roster(p.server).add(id, owner, save(d), Where.HOME, Roster.at(level, pos));
         add(level, d);
         poof(level, pos.getX() + 0.5, pos.getY() + 0.8, pos.getZ() + 0.5);
         level.playSound(null, pos, net.minecraft.sounds.SoundEvents.TURTLE_EGG_HATCH, SoundSource.BLOCKS, 1f, 1.1f);
@@ -233,6 +255,7 @@ public final class Ranch {
     public static void openHatchery(ServerPlayer p, BlockPos pos) {
         HatcheryBlockEntity be = hatchery(p, pos);
         if (be == null || !takes(p, HatcheryView.TYPE)) return;
+        if (Access.owner(p, be.owner())) GrantEdits.prune(p);  /* players left with nothing ticked leave the list */
         dev.frosthaven.ranchercompanion.block.HatcheryMenu.open(p, pos, HatcheryView.of(p, be));
         Sites.sendList(p, be);
     }
@@ -312,11 +335,12 @@ public final class Ranch {
         HatcheryBlockEntity be = hatchery(p, pos);
         if (be == null) return;
         switch (a) {
-            case PAIR -> Pairing.pair(p, pos, be, id, other, trait);
-            case CANCEL_PAIR -> Pairing.cancel(p, pos, be);
-            case CHECK_OUT -> checkOut(p, pos, id);
-            case CHECK_IN -> { if (id != null && recall(p, pos, id)) break; checkIn(p, pos); }
-            case RELEASE -> release(p, id);
+            case PAIR -> { if (allowed(p, be, Access.Group.BREED)) Pairing.pair(p, pos, be, id, other, trait); }
+            case CANCEL_PAIR -> { if (allowed(p, be, Access.Group.BREED)) Pairing.cancel(p, pos, be); }
+            /* owner only, never granted (the theft rule): check out, call back (check in), release */
+            case CHECK_OUT -> { if (ownerOnly(p, be.owner())) checkOut(p, pos, id); }
+            case CHECK_IN -> { if (!ownerOnly(p, be.owner())) break; if (id != null && recall(p, pos, id)) break; checkIn(p, pos); }
+            case RELEASE -> { if (ownerOnly(p, be.owner())) release(p, id); }
             case HATCH -> { hatch(p, pos); return; }
         }
         send(p, be);
@@ -344,7 +368,7 @@ public final class Ranch {
         ServerLevel level = p.serverLevel();
         GlobalPos home = Roster.at(level, pos);
         Entry e = r.get(id);
-        if (e == null || !e.owner.equals(p.getUUID())) return;
+        if (e == null || !Access.owner(p, e.owner)) return;
         if (e.where == Where.HOME && !e.livesAt(home)) { msg(p, "checkout.elsewhere"); return; }
         if (e.where == Where.OUT || e.where == Where.CARRIED) return;
         /* No hatchery: it must be given one first (Transfer here), then it checks out from there (Shane, 2026-11-28) */
@@ -405,7 +429,7 @@ public final class Ranch {
     private static void release(ServerPlayer p, UUID id) {
         Roster r = roster(p.server);
         Entry e = r.get(id);
-        if (e == null || !e.owner.equals(p.getUUID())) return;
+        if (e == null || !Access.owner(p, e.owner)) return;
         Component name = label(e.save);
         int hat = e.save.getInt("Hat");
         DrekkiEntity d = live(id);
@@ -469,9 +493,8 @@ public final class Ranch {
         Roster r = roster(p.server);
         Entry e = r.get(carrier.get(DrekkiData.CARRIED.get()));
         if (!holds(carrier, e)) { clearCarrier(carrier); msg(p, "carrier.empty_now"); return; }
-        if (!e.owner.equals(p.getUUID())) {
-            String who = p.server.getProfileCache() == null ? "?" : p.server.getProfileCache().get(e.owner).map(com.mojang.authlib.GameProfile::getName).orElse("?");
-            msg(p, "not_yours", who);
+        if (!Access.owner(p, e.owner)) {  /* a carrier: owner only (it takes a drekki out of its hatcheries) */
+            msg(p, "not_yours", GrantEdits.name(p.server, e.owner));
             return;
         }
         DrekkiEntity d = spawn(p.serverLevel(), e, at, null);
@@ -923,7 +946,7 @@ public final class Ranch {
     public static void recallFromJob(ServerPlayer p, DrekkiEntity d) {
         Roster r = roster(p.server);
         Entry e = d.drekkiId() == null ? null : r.get(d.drekkiId());
-        if (e == null || e.where != Where.WORK || !e.owner.equals(p.getUUID())) return;
+        if (e == null || e.where != Where.WORK || !Access.owner(p, e.owner)) return;
         if (!ColonyRules.colonyRole(e.role)) Seats.get().returnTools(p, e.workplace != null ? e.workplace : Seats.get().workplace(d), d.getUUID());
         if (d.isPassenger()) d.stopRiding();
         d.setJob(0);
@@ -969,7 +992,7 @@ public final class Ranch {
      *  hatchery takes it not. syncHatchery puts it in the world there once that ground is loaded */
     public static boolean returnHome(ServerPlayer p, DrekkiEntity d) {
         Entry e = d.drekkiId() == null ? null : roster(p.server).get(d.drekkiId());
-        return e != null && e.owner.equals(p.getUUID()) && sendHome(p, e);
+        return e != null && Access.owner(p, e.owner) && sendHome(p, e);  /* calling back: owner only */
     }
 
     static boolean sendHome(ServerPlayer p, Entry e) {
@@ -1017,7 +1040,7 @@ public final class Ranch {
     public static void checkOutHere(ServerPlayer p, DrekkiEntity d) {
         Roster r = roster(p.server);
         Entry e = d.drekkiId() == null ? null : r.get(d.drekkiId());
-        if (e == null || !e.owner.equals(p.getUUID()) || e.where != Where.HOME || e.home == null) return;
+        if (e == null || !Access.owner(p, e.owner) || e.where != Where.HOME || e.home == null) return;
         if (!e.home.dimension().equals(p.level().dimension())) return;
         Entry prev = r.out(p.getUUID());
         if (prev != null && prev != e && !sendHome(p, prev)) return;
@@ -1028,7 +1051,7 @@ public final class Ranch {
     static boolean recall(ServerPlayer p, BlockPos pos, UUID id) {
         Roster r = roster(p.server);
         Entry e = r.get(id);
-        if (e == null || !e.owner.equals(p.getUUID()) || e.where != Where.WORK) return false;
+        if (e == null || !Access.owner(p, e.owner) || e.where != Where.WORK) return false;
         ServerLevel level = p.serverLevel();
         GlobalPos home = Roster.at(level, pos);
         if (r.at(home).size() >= HatcheryBlockEntity.CAP) { msg(p, "hatchery.full"); return true; }

@@ -14,15 +14,18 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 
-/** A trough's food: one stack, sent to clients so the renderer can lay it on the straw; and its owner, whose drekki
- *  alone eat from it (spec, Feeding at troughs). The troughs of a line share their slots: {@link TroughLine}. A trough
- *  saved with the four stacks it held before 0.4.9 keeps the first and moves the rest into the line (see settle). */
+/** A trough's food: one stack, sent to clients so the renderer can lay it on the straw; its owner, whose drekki alone
+ *  eat from it (spec, Feeding at troughs); and the hatchery of its owner it links to (TroughLinks), whose drekki it feeds.
+ *  The troughs of a line share their slots: {@link TroughLine}. A trough saved with the four stacks it held before 0.4.9
+ *  keeps the first and moves the rest into the line (see settle). */
 public class TroughBlockEntity extends BlockEntity {
     public static final int SLOTS = 1;
     /** stacks from the four slots it had before 0.4.9, until the next server tick puts them in the line */
     private final List<ItemStack> overflow = new ArrayList<>();
     private final NonNullList<ItemStack> items = NonNullList.withSize(SLOTS, ItemStack.EMPTY);
     private java.util.UUID owner;
+    /** the hatchery it links to, or null: unlinked (TroughLinks) */
+    private net.minecraft.core.GlobalPos link;
     /** an abandoned stable's trough (tools/graveyards.py): on its first tick its stray drekki appear by it (ranch/Wild) */
     private boolean wild;
 
@@ -35,6 +38,16 @@ public class TroughBlockEntity extends BlockEntity {
     /** who placed it; a trough placed before 0.4.0 has none until a player uses it */
     public java.util.UUID owner() { return owner; }
     public void claim(java.util.UUID player) { if (owner == null) { owner = player; setChanged(); } }
+
+    public net.minecraft.core.GlobalPos link() { return link; }
+    public void setLink(net.minecraft.core.GlobalPos at) { link = at; setChanged(); }
+
+    /** loaded: a trough without a live link takes its owner's nearest hatchery (troughs from before the links, too) */
+    @Override
+    public void onLoad() {
+        super.onLoad();
+        if (level instanceof net.minecraft.server.level.ServerLevel sl) sl.getServer().execute(() -> { if (!isRemoved()) TroughLinks.refresh(this); });  /* not while the chunk loads */
+    }
 
     /** the food as a container, for the trough's screen: every change syncs to clients */
     public net.minecraft.world.Container container() {
@@ -85,6 +98,7 @@ public class TroughBlockEntity extends BlockEntity {
     /** server tick: the stacks beyond its one slot go into free slots of its line; what does not fit drops on it */
     public static void settle(net.minecraft.world.level.Level level, BlockPos pos, BlockState state, TroughBlockEntity be) {
         if (be.wild && level instanceof net.minecraft.server.level.ServerLevel sl) { be.wild = false; be.setChanged(); dev.frosthaven.ranchercompanion.ranch.Wild.wanderers(sl, pos); }
+        if ((level.getGameTime() + pos.asLong()) % TroughLinks.RETRY == 0) TroughLinks.refresh(be);  /* unlinked: links once a hatchery exists */
         if (be.overflow.isEmpty()) return;
         for (ItemStack s : be.overflow) {
             int in = TroughBlock.lineInsert(level, pos, s, false);
@@ -109,6 +123,7 @@ public class TroughBlockEntity extends BlockEntity {
             tag.put("Overflow", more);
         }
         if (owner != null) tag.putUUID("Owner", owner);
+        if (link != null) net.minecraft.core.GlobalPos.CODEC.encodeStart(net.minecraft.nbt.NbtOps.INSTANCE, link).result().ifPresent(t -> tag.put("Link", t));
         if (wild) tag.putBoolean("Wild", true);
     }
 
@@ -122,6 +137,7 @@ public class TroughBlockEntity extends BlockEntity {
         for (ItemStack s : saved) if (!s.isEmpty()) { if (items.get(0).isEmpty()) items.set(0, s); else overflow.add(s); }
         for (net.minecraft.nbt.Tag t : tag.getList("Overflow", net.minecraft.nbt.Tag.TAG_COMPOUND)) ItemStack.parse(reg, t).ifPresent(overflow::add);
         owner = tag.hasUUID("Owner") ? tag.getUUID("Owner") : null;
+        link = tag.contains("Link") ? net.minecraft.core.GlobalPos.CODEC.parse(net.minecraft.nbt.NbtOps.INSTANCE, tag.get("Link")).result().orElse(null) : null;
         wild = tag.getBoolean("Wild");
     }
 

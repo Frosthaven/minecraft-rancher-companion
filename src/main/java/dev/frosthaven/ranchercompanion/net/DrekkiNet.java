@@ -20,6 +20,8 @@ public final class DrekkiNet {
     public static java.util.function.BiConsumer<ServerPlayer, ColonyRoster.Ask> onColonyRosterAsk = (p, a) -> {};
     /** set by the client: the town hall's Drekki list arrived */
     public static java.util.function.Consumer<ColonyRoster> onColonyRoster = r -> {};
+    /** set by the client: the player's grants, given and held (the permissions window, Access's client copy) */
+    public static java.util.function.Consumer<GrantSync> onGrants = g -> {};
 
     public static void register(RegisterPayloadHandlersEvent e) {
         var r = e.registrar("2");  /* 2: the hatchery action carries a second drekki (pairing), its view the rest and pairing state */
@@ -43,14 +45,19 @@ public final class DrekkiNet {
             if (ctx.player() instanceof ServerPlayer p) onColonyRosterAsk.accept(p, a);
         }));
         opt.playToClient(ColonyRoster.TYPE, ColonyRoster.CODEC, (list, ctx) -> ctx.enqueueWork(() -> onColonyRoster.accept(list)));
+        /* hatchery permissions (spec, Permissions: Part 1): optional both ways, as the picker */
+        opt.playToClient(GrantSync.TYPE, GrantSync.CODEC, (g, ctx) -> ctx.enqueueWork(() -> onGrants.accept(g)));
+        opt.playToServer(GrantEdit.TYPE, GrantEdit.CODEC, (a, ctx) -> ctx.enqueueWork(() -> {
+            if (ctx.player() instanceof ServerPlayer p && p.blockPosition().closerThan(a.pos(), 8)) dev.frosthaven.ranchercompanion.ranch.GrantEdits.apply(p, a);
+        }));
         /* a decorative tombstone's message, typed in its screen */
         r.playToServer(TombMessage.TYPE, TombMessage.CODEC, (m, ctx) -> ctx.enqueueWork(() -> {
             if (ctx.player() instanceof ServerPlayer p) dev.frosthaven.ranchercompanion.block.TombstoneBlockEntity.editMessage(p, m.pos(), m.text());
         }));
-        /* the open-backpack key on one's own drekki: its bag, if it wears one and is within reach */
+        /* the open-backpack key on a drekki the player may Handle (gear): its bag, if it wears one and is within reach */
         r.playToServer(OpenBag.TYPE, OpenBag.CODEC, (o, ctx) -> ctx.enqueueWork(() -> {
             if (ctx.player() instanceof ServerPlayer p && p.level().getEntity(o.entityId()) instanceof dev.frosthaven.ranchercompanion.entity.DrekkiEntity d
-                && p.getUUID().equals(d.owner()) && p.distanceToSqr(d) <= 64 && d.bagStorage() != null) dev.frosthaven.ranchercompanion.entity.BagMenu.open(p, d);
+                && dev.frosthaven.ranchercompanion.ranch.Access.may(p, d, dev.frosthaven.ranchercompanion.ranch.Access.Group.HANDLE) && p.distanceToSqr(d) <= 64 && d.bagStorage() != null) dev.frosthaven.ranchercompanion.entity.BagMenu.open(p, d);
         }));
     }
 }

@@ -9,7 +9,8 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.player.Inventory;
 
-/** The trough's screen: its line's food slots in the trough's well, the diet it holds beside the title, and the player's inventory below. */
+/** The trough's screen: its line's food slots in the trough's well, the diet it holds beside the title, the hatchery it
+ *  links to over the player's inventory, and the inventory below. */
 public final class TroughScreen extends AbstractContainerScreen<TroughMenu> {
     private static final ResourceLocation TEX = ResourceLocation.fromNamespaceAndPath(RancherCompanion.ID, "textures/gui/trough.png");
 
@@ -34,6 +35,8 @@ public final class TroughScreen extends AbstractContainerScreen<TroughMenu> {
         Component holds = d == null ? Component.translatable("screen.rancher_companion.trough.any")
             : Component.translatable("screen.rancher_companion.trough.holds", d.label);
         g.drawString(font, holds, imageWidth - 8 - font.width(holds), 6, d == null ? Art.DIM : Art.THREAD, false);
+        /* the hatchery it links to, in the inventory label's place (trough links); nothing from an older server */
+        if (menu.link != null) Art.name(g, font, menu.link, 8, TroughMenu.INV_Y - 11, imageWidth - 16, Art.DIM);
     }
 
     @Override

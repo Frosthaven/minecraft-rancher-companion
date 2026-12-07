@@ -114,6 +114,24 @@ public final class Art {
         for (int r = 0; r < 8; r++) for (int c = 0; c < 8; c++) if (INFO[r].charAt(c) == 'X') g.fill(x + c, y + r, x + c + 1, y + r + 1, color);
     }
 
+    /** two people, 9 x 6 (the hatchery's permissions) */
+    private static final String[] PEOPLE = {".XX...XX.", ".XX...XX.", ".........", "XXXX.XXXX", "XXXX.XXXX", "XXXX.XXXX"};
+
+    static void people(GuiGraphics g, int x, int y, int color) {
+        for (int r = 0; r < PEOPLE.length; r++) for (int c = 0; c < 9; c++) if (PEOPLE[r].charAt(c) == 'X') g.fill(x + c, y + r, x + c + 1, y + r + 1, color);
+    }
+
+    /** text at three quarters size, cut to a width (the permissions window's scope and its All and None) */
+    static void small(GuiGraphics g, Font font, Component t, int x, int y, int w, int color) {
+        g.pose().pushPose();
+        g.pose().translate(x, y, 0);
+        g.pose().scale(0.75f, 0.75f, 1);
+        g.drawString(font, font.plainSubstrByWidth(t.getString(), (int) (w / 0.75f)), 0, 0, color, false);
+        g.pose().popPose();
+    }
+
+    static int smallWidth(Font font, Component t) { return Math.round(font.width(t) * 0.75f); }
+
     /** a check box, 9 x 9: a sunk square, its tick in green when on (grey when it does nothing now) */
     private static final String[] TICK = {"......X", ".....XX", "X...XX.", "XX.XX..", ".XXX...", "..X...."};
 

@@ -1040,7 +1040,7 @@ public class DrekkiEntity extends PathfinderMob implements net.minecraft.world.e
     /** the inventory key while riding opens its screen, as a horse's */
     @Override
     public void openCustomInventoryScreen(net.minecraft.world.entity.player.Player p) {
-        if (p instanceof net.minecraft.server.level.ServerPlayer sp && sp.getUUID().equals(owner())) DrekkiInteract.openScreen(sp, this, false);
+        if (p instanceof net.minecraft.server.level.ServerPlayer sp && dev.frosthaven.ranchercompanion.ranch.Access.may(sp, this, dev.frosthaven.ranchercompanion.ranch.Access.Group.HANDLE)) DrekkiInteract.openScreen(sp, this, false);
     }
 
     /** client: its smoothed ground speed, from where it was at the last call. Called from its own tick and from the

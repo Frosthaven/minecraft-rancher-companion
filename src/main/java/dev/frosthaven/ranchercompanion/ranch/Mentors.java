@@ -70,13 +70,14 @@ public final class Mentors {
         return at != null && of(server, at) != null && (raises(server, at) & group(e)) != 0;
     }
 
-    /** the mentor panel's settings: whom the hatchery's mentor raises. Its mentor's owner may change them; with no mentor,
-     *  anyone at the hatchery (they take effect with the next mentor) */
+    /** the mentor panel's settings: whom the hatchery's mentor raises. Manage at the hatchery (its owner, or a player
+     *  granted Manage there) may change them; they take effect with the next mentor when there is none */
     public static void setRaise(ServerPlayer p, GlobalPos hatchery, int raise) {
         Hatcheries h = Hatcheries.get(p.server);
         Hatcheries.Site site = h.site(hatchery);
         Entry m = site.mentor == null ? null : Ranch.roster(p.server).get(site.mentor);
-        if (m != null && !m.owner.equals(p.getUUID())) return;
+        java.util.UUID owner = m != null ? m.owner : site.owner;
+        if (owner != null && !Access.may(p, owner, hatchery, Access.Group.MANAGE)) { Ranch.denied(p, owner, Access.Group.MANAGE); return; }
         site.raise = raise & ALL;
         h.setDirty();
     }
@@ -93,7 +94,8 @@ public final class Mentors {
     /** sets the hatchery's mentor (the owner's own drekki living there, Mature); a mentor there before steps down */
     public static boolean set(ServerPlayer p, GlobalPos hatchery, UUID id) {
         Entry e = id == null ? null : Ranch.roster(p.server).get(id);
-        if (e == null || !e.owner.equals(p.getUUID())) return false;
+        if (e == null) return false;
+        if (!Access.may(p, e, Access.Group.MANAGE)) { Ranch.denied(p, e.owner, Access.Group.MANAGE); return false; }
         String why = why(p.server, e, hatchery);
         if (why != null) { Ranch.say(p, why, Ranch.label(e.save)); return false; }
         Hatcheries h = Hatcheries.get(p.server);
@@ -109,7 +111,7 @@ public final class Mentors {
         Hatcheries.Site site = h.get(hatchery);
         if (site == null || site.mentor == null) return;
         Entry e = Ranch.roster(p.server).get(site.mentor);
-        if (e != null && !e.owner.equals(p.getUUID())) return;
+        if (e != null && !Access.may(p, e, Access.Group.MANAGE)) { Ranch.denied(p, e.owner, Access.Group.MANAGE); return; }
         site.mentor = null;
         h.setDirty();
         if (e != null) Ranch.say(p, "mentor.cleared", Ranch.label(e.save));

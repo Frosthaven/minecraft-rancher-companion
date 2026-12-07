@@ -40,12 +40,15 @@ final class RosterTab {
 
     private HatcheryView view() { return s.view; }
 
+    private static final dev.frosthaven.ranchercompanion.ranch.Access.Group MANAGE = dev.frosthaven.ranchercompanion.ranch.Access.Group.MANAGE, HANDLE = dev.frosthaven.ranchercompanion.ranch.Access.Group.HANDLE;
+
     /** an unnamed drekki's row shows its bloodline */
     static boolean unnamed(Row r) { return r.name().getString().equals(Lineage.of(r.line()).name()); }
 
     // ---- what each button may do now, and why not ----
 
     Component checkOutWhy(Row r) {
+        if (s.access.ownerOnly() != null) return s.access.ownerOnly();  /* never granted (spec, Permissions) */
         if (r == null) return Component.translatable("screen.rancher_companion.pick");
         if (r.rest() > 0) return Component.translatable("screen.rancher_companion.resting_why", r.rest());
         if (r.breeding()) return Component.translatable("screen.rancher_companion.breeding_why");
@@ -72,12 +75,14 @@ final class RosterTab {
     }
 
     Component checkInWhy() {
+        if (s.access.ownerOnly() != null) return s.access.ownerOnly();  /* calling one back: never granted */
         if (!anyOut() && employed() == null) return Component.translatable("screen.rancher_companion.none_out");
         if (view().here() >= 20) return Component.translatable("screen.rancher_companion.full");
         return null;
     }
 
     Component releaseWhy(Row r) {
+        if (s.access.ownerOnly() != null) return s.access.ownerOnly();
         if (r == null) return Component.translatable("screen.rancher_companion.pick");
         if (r.where() == HatcheryView.ELSEWHERE) return Component.translatable("screen.rancher_companion.lives_at", r.place());
         if (s.remote() && r.where() == HatcheryView.HERE) return Component.translatable("screen.rancher_companion.release_there", s.view.title());
@@ -86,7 +91,10 @@ final class RosterTab {
 
     /** Transfer here, on another place's drekki: to this hatchery, while it has room */
     Component transferWhy(Row r) {
+        if (s.access.need(MANAGE) != null) return s.access.need(MANAGE);
         if (r == null) return Component.translatable("screen.rancher_companion.pick");
+        /* one out, carried or employed comes here only when its owner calls it back */
+        if (s.access.ownerOnly() != null && (r.where() == HatcheryView.WITH_YOU || r.where() == HatcheryView.CARRIED || r.where() == HatcheryView.EMPLOYED)) return s.access.ownerOnly();
         if (r.breeding()) return Component.translatable("screen.rancher_companion.transfer_breeding");
         if (r.mentoring()) return Component.translatable("screen.rancher_companion.mentoring_why");
         if (r.where() == HatcheryView.TOMB) return Component.translatable("screen.rancher_companion.ghost_stays");
@@ -111,6 +119,7 @@ final class RosterTab {
 
     /** why the selected drekki cannot become this hatchery's mentor, or null */
     Component mentorWhy(Row r) {
+        if (s.access.need(MANAGE) != null) return s.access.need(MANAGE);
         if (r == null) return Component.translatable("screen.rancher_companion.mentor.pick");
         if (r.where() != HatcheryView.HERE) return Component.translatable("screen.rancher_companion.mentor.here");
         if (r.ghost()) return Component.translatable("screen.rancher_companion.ghost_stays");
@@ -134,9 +143,9 @@ final class RosterTab {
         if (s.remote()) return;
         boolean gear = Art.in(mx, my, L + gearX() - 1, T + MENTOR_TITLE_Y - 1, 10, 10);
         Art.gear(g, L + gearX(), T + MENTOR_TITLE_Y, gear ? Art.THREAD : Art.DIM);
-        if (gear) s.tip = List.of(Component.translatable("screen.rancher_companion.mentor.gear"));
+        if (gear) s.tip = List.of(s.access.need(MANAGE) != null ? s.access.need(MANAGE) : Component.translatable("screen.rancher_companion.mentor.gear"));
         Row sel = s.row(s.selected);
-        Component why = m != null ? null : mentorWhy(sel);
+        Component why = m != null ? s.access.need(MANAGE) : mentorWhy(sel);
         boolean hover = Art.in(mx, my, L + HATCH_X, T + MENTOR_BTN_Y, HATCH_W, Art.BTN_H);
         Art.button(g, HatcheryScreen.SPR, font, L + HATCH_X, T + MENTOR_BTN_Y, HATCH_W, why != null ? Art.Btn.DISABLED : hover ? Art.Btn.HOVER : Art.Btn.NORMAL,
             Component.translatable(m != null ? "screen.rancher_companion.mentor.cancel" : "screen.rancher_companion.mentor.set"));
@@ -176,8 +185,10 @@ final class RosterTab {
                 rowText(g, font, Component.translatable("screen.rancher_companion.hatch_there"), L, T, Art.DIM);
             } else if (view().problems().isEmpty()) {
                 boolean hover = Art.in(mx, my, L + HATCH_X, T + HATCH_Y, HATCH_W, Art.BTN_H);
-                Art.button(g, HatcheryScreen.SPR, font, L + HATCH_X, T + HATCH_Y, HATCH_W, hover ? Art.Btn.HOVER : Art.Btn.NORMAL,
+                Component why = s.access.need(MANAGE);
+                Art.button(g, HatcheryScreen.SPR, font, L + HATCH_X, T + HATCH_Y, HATCH_W, why != null ? Art.Btn.DISABLED : hover ? Art.Btn.HOVER : Art.Btn.NORMAL,
                     Component.translatable("screen.rancher_companion.hatch"));
+                if (hover && why != null) s.tip = List.of(why);
             } else {
                 rowText(g, font, Component.translatable("message.rancher_companion.hatch." + (HatcheryScreen.reasonForTest != null ? HatcheryScreen.reasonForTest : view().problems().get(0))), L, T, Art.WARN);
                 if (Art.in(mx, my, L + HATCH_X, T + HATCH_Y, HATCH_W, Art.BTN_H))
@@ -206,7 +217,8 @@ final class RosterTab {
     private void roster(GuiGraphics g, int mx, int my) {
         Font font = Minecraft.getInstance().font;
         int L = s.getGuiLeft(), T = s.getGuiTop();
-        g.drawString(font, Component.translatable("screen.rancher_companion.your_drekki"), L + 81, T + 25, Art.THREAD, false);
+        Component whose = s.access.isOwner() ? Component.translatable("screen.rancher_companion.your_drekki") : Component.translatable("screen.rancher_companion.their_drekki", s.access.ownerName());
+        g.drawString(font, font.plainSubstrByWidth(whose.getString(), 90), L + 81, T + 25, Art.THREAD, false);
         boolean none = s.remote() && s.sites.shownPlace().none();
         if (!none) {
             Component here = Component.translatable(s.remote() ? "screen.rancher_companion.there_count" : "screen.rancher_companion.here_count", view().here(), 20);
@@ -227,7 +239,7 @@ final class RosterTab {
             /* one that cannot be checked out (at a job, breeding, resting, mentoring): dimmed, its selection too, so it does not
                read as a valid pick (Shane, 2026-11-28); its pencil and i stay bright and work */
             if (held(r)) g.fill(x, y, x + LIST_W, y + ROW_H - 1, 0x99170e1b);
-            if (s.sites != null) pen(g, r, x + LIST_W - 24, y + 2, mx, my);
+            if (s.sites != null && s.access.need(HANDLE) == null) pen(g, r, x + LIST_W - 24, y + 2, mx, my);  /* renaming: Handle */
             infoButton(g, x + LIST_W - 12, y + 2, mx, my);
         }
         s.knob(g, L + 217, T + LIST_Y, rows.size(), scroll);
@@ -276,7 +288,7 @@ final class RosterTab {
             if (!Art.in(mx, my, x, y, LIST_W, ROW_H - 1)) continue;
             Row r = rows.get(i + scroll);
             if (Art.in(mx, my, x + LIST_W - 13, y, 13, 12)) { s.info = new DrekkiInfo(s, r); HatcheryScreen.click(); return true; }
-            if (s.sites != null && Art.in(mx, my, x + LIST_W - 25, y, 12, 12)) { name(r, x, y); return true; }
+            if (s.sites != null && s.access.need(HANDLE) == null && Art.in(mx, my, x + LIST_W - 25, y, 12, 12)) { name(r, x, y); return true; }
             s.selected = r.id();
             return true;
         }
@@ -287,11 +299,12 @@ final class RosterTab {
         } else {
             if (Art.in(mx, my, L + OUT_X, by, BW, Art.BTN_H) && checkOutWhy(sel) == null) { s.send(Ranch.Action.CHECK_OUT, sel.id(), null); return true; }
             if (Art.in(mx, my, L + IN_X, by, BW, Art.BTN_H) && checkInWhy() == null) { Row job = employed(); s.send(Ranch.Action.CHECK_IN, job == null ? null : job.id(), null); return true; }
-            if (view().ready() && view().problems().isEmpty() && Art.in(mx, my, L + HATCH_X, T + HATCH_Y, HATCH_W, Art.BTN_H)) { s.send(Ranch.Action.HATCH, null, null); return true; }
-            if (Art.in(mx, my, L + gearX() - 1, T + MENTOR_TITLE_Y - 1, 10, 10)) { s.mentorSettings = new MentorSettings(s); HatcheryScreen.click(); return true; }
+            boolean manage = s.access.need(MANAGE) == null;
+            if (manage && view().ready() && view().problems().isEmpty() && Art.in(mx, my, L + HATCH_X, T + HATCH_Y, HATCH_W, Art.BTN_H)) { s.send(Ranch.Action.HATCH, null, null); return true; }
+            if (manage && Art.in(mx, my, L + gearX() - 1, T + MENTOR_TITLE_Y - 1, 10, 10)) { s.mentorSettings = new MentorSettings(s); HatcheryScreen.click(); return true; }
             if (Art.in(mx, my, L + HATCH_X, T + MENTOR_BTN_Y, HATCH_W, Art.BTN_H)) {  /* the mentor panel's button */
                 Row m = mentorRow();
-                if (m != null) { s.edit(HatcheryEdit.UNMENTOR, null, m.id(), ""); return true; }
+                if (m != null && manage) { s.edit(HatcheryEdit.UNMENTOR, null, m.id(), ""); return true; }
                 if (mentorWhy(sel) == null) { s.edit(HatcheryEdit.MENTOR, null, sel.id(), ""); return true; }
             }
         }

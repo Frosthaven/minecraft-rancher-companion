@@ -1,0 +1,76 @@
+package dev.frosthaven.ranchercompanion.client.screen;
+
+import static dev.frosthaven.ranchercompanion.client.screen.HatcheryScreen.BAR_Y;
+import static dev.frosthaven.ranchercompanion.client.screen.HatcheryScreen.HATCH_X;
+import static dev.frosthaven.ranchercompanion.client.screen.HatcheryScreen.HATCH_Y;
+import static dev.frosthaven.ranchercompanion.client.screen.HatcheryScreen.IN_X;
+import static dev.frosthaven.ranchercompanion.client.screen.HatcheryScreen.LIST_W;
+import static dev.frosthaven.ranchercompanion.client.screen.HatcheryScreen.LIST_X;
+import static dev.frosthaven.ranchercompanion.client.screen.HatcheryScreen.LIST_Y;
+import static dev.frosthaven.ranchercompanion.client.screen.HatcheryScreen.OUT_X;
+import static dev.frosthaven.ranchercompanion.client.screen.HatcheryScreen.REL_X;
+import static dev.frosthaven.ranchercompanion.client.screen.HatcheryScreen.ROW_H;
+import static dev.frosthaven.ranchercompanion.client.screen.HatcheryScreen.TAB1;
+import static dev.frosthaven.ranchercompanion.client.screen.HatcheryScreen.TAB2;
+
+/** The hatchery screen's controls by name, for the self test (client/SelfTest*): where a click on each lands, in screen coordinates. */
+final class ScreenSpots {
+    private ScreenSpots() {}
+
+    /** where a press of a named control clicks, or null */
+    static int[] press(HatcheryScreen s, String what) {
+        int L = s.getGuiLeft(), T = s.getGuiTop();
+        var picker = s.picker; var mentorSettings = s.mentorSettings;
+        return switch (what) {
+            case "out", "transfer" -> new int[]{L + OUT_X + 5, T + BAR_Y + 5};
+            case "picker" -> picker.buttonSpot();
+            case "in" -> new int[]{L + IN_X + 5, T + BAR_Y + 5};
+            case "release" -> new int[]{L + REL_X + 5, T + BAR_Y + 5};
+            case "pair", "cancel" -> new int[]{L + BreedTab.PAIR_X + 5, T + BAR_Y + 5};
+            case "confirm" -> new int[]{L + 26 + 10, T + 50 + 70 - 20};
+            case "hatch" -> new int[]{L + HATCH_X + 5, T + HATCH_Y + 5};
+            case "mentor" -> new int[]{L + HATCH_X + 5, T + RosterTab.MENTOR_BTN_Y + 5};
+            case "mentor_gear" -> new int[]{L + RosterTab.gearX() + 4, T + RosterTab.MENTOR_TITLE_Y + 4};
+            case "raise_done" -> mentorSettings == null ? null : mentorSettings.doneSpot();
+            case "tab_roster" -> new int[]{L + TAB1 + 5, T + 6};
+            case "tab_breeding" -> new int[]{L + TAB2 + 5, T + 6};
+            case "perms" -> new int[]{L + SitePicker.X + s.picker.w() + 6, T + SitePicker.Y + 5};
+            case "perms_add", "perms_done" -> s.permissions == null ? null : s.permissions.buttonSpot(what.equals("perms_add"));
+            case "parent0" -> new int[]{L + BreedTab.A_X + 20, T + BreedTab.P_Y + 20};
+            case "parent1" -> new int[]{L + BreedTab.B_X + 20, T + BreedTab.P_Y + 20};
+            case "gear" -> new int[]{L + BreedTab.GEAR_X + 5, T + BreedTab.GEAR_Y + 5};
+            default -> what.startsWith("sitepen") ? picker.penSpot(Integer.parseInt(what.substring(7)))
+                : what.startsWith("site") ? picker.rowSpot(Integer.parseInt(what.substring(4)))
+                : what.startsWith("pen") ? new int[]{L + LIST_X + LIST_W - 20, T + LIST_Y + Integer.parseInt(what.substring(3)) * ROW_H + 6}
+                : what.startsWith("info") ? new int[]{L + LIST_X + LIST_W - 8, T + LIST_Y + Integer.parseInt(what.substring(4)) * ROW_H + 6}
+                : what.startsWith("row") ? new int[]{L + LIST_X + 30, T + LIST_Y + Integer.parseInt(what.substring(3)) * ROW_H + 5}
+                : what.startsWith("raise") ? (mentorSettings == null ? null : mentorSettings.rowSpot(Integer.parseInt(what.substring(5))))
+                : what.startsWith("trait") ? new int[]{L + BreedTab.PICK_X + 20, T + BreedTab.TRAIT_LIST_Y + Integer.parseInt(what.substring(5)) * BreedTab.TRAIT_H + 3}
+                : what.startsWith("pick") ? new int[]{L + BreedTab.PICK_X + 30, T + LIST_Y + Integer.parseInt(what.substring(4)) * ROW_H + 5} : null;
+        };
+    }
+
+    /** the spot of a named control, for hovering, or null */
+    static int[] spot(HatcheryScreen s, String what) {
+        int L = s.getGuiLeft(), T = s.getGuiTop();
+        var picker = s.picker; var naming = s.naming;
+        return switch (what) {
+            case "kept" -> new int[]{L + BreedTab.C_X + 20, T + BreedTab.TRAITS_Y + 14};
+            case "eyes" -> new int[]{L + BreedTab.C_X + 40, T + 87 + 3};
+            case "pair", "transfer" -> new int[]{L + BreedTab.PAIR_X + 5 - (what.equals("transfer") ? BreedTab.PAIR_X - OUT_X : 0), T + BAR_Y + 5};
+            case "picker" -> picker.buttonSpot();
+            case "tab_breeding" -> new int[]{L + TAB2 + 5, T + 6};
+            case "out" -> new int[]{L + OUT_X + 5, T + BAR_Y + 5};
+            case "perms" -> new int[]{L + SitePicker.X + s.picker.w() + 6, T + SitePicker.Y + 5};
+            case "mentor" -> new int[]{L + HATCH_X + 5, T + RosterTab.MENTOR_BTN_Y + 5};
+            case "mentor_gear" -> new int[]{L + RosterTab.gearX() + 4, T + RosterTab.MENTOR_TITLE_Y + 4};
+            case "hatch" -> new int[]{L + HATCH_X + 5, T + HATCH_Y + 5};
+            case "format_help" -> naming == null ? null : new int[]{naming.x + NameDialog.W - 20 + 7, naming.y + 3 + 7};
+            default -> what.startsWith("sitepen") ? picker.penSpot(Integer.parseInt(what.substring(7)))
+                : what.startsWith("site") ? picker.rowSpot(Integer.parseInt(what.substring(4)))
+                : what.startsWith("pen") ? new int[]{L + LIST_X + LIST_W - 20, T + LIST_Y + Integer.parseInt(what.substring(3)) * ROW_H + 6}
+                : what.startsWith("info") ? new int[]{L + LIST_X + LIST_W - 8, T + LIST_Y + Integer.parseInt(what.substring(4)) * ROW_H + 6}
+                : what.startsWith("row") ? new int[]{L + LIST_X + 30, T + LIST_Y + Integer.parseInt(what.substring(3)) * ROW_H + 5} : null;
+        };
+    }
+}

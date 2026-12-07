@@ -82,6 +82,7 @@ final class BreedTab {
     }
 
     private Component pairWhy() {
+        if (s.access.need(dev.frosthaven.ranchercompanion.ranch.Access.Group.BREED) != null) return s.access.need(dev.frosthaven.ranchercompanion.ranch.Access.Group.BREED);  /* spec, Permissions: Breed */
         if (!s.view.pairBlock().isEmpty()) return Component.translatable("message.rancher_companion." + s.view.pairBlock());
         if (fit().size() < 2) return Component.translatable("screen.rancher_companion.breed.need_two");
         if (a == null || b == null) return Component.translatable("screen.rancher_companion.breed.pick_two");
@@ -125,7 +126,7 @@ final class BreedTab {
         g.fill(x, y, x + w, y + h, 0xFF170E1B);
         g.renderOutline(x - 1, y - 1, w + 2, h + 2, 0xFF5D636E);
         g.fill(x + 1, y + 1, x + 1 + Math.max(3, Math.round((w - 2) * p)), y + h - 1, HatcheryScreen.BREEDING);
-        s.bar(g, mx, my, PAIR_X, Component.translatable("screen.rancher_companion.breed.cancel"), null, true);
+        s.bar(g, mx, my, PAIR_X, Component.translatable("screen.rancher_companion.breed.cancel"), s.access.need(dev.frosthaven.ranchercompanion.ranch.Access.Group.BREED), true);
     }
 
     private void parent(GuiGraphics g, Font font, Row r, int x, boolean active, int mx, int my) {
@@ -310,7 +311,7 @@ final class BreedTab {
     boolean click(double mx, double my) {
         int L = s.getGuiLeft(), T = s.getGuiTop();
         if (s.view.breeding()) {  /* the parents are set while they breed; only Cancel */
-            if (Art.in(mx, my, L + PAIR_X, T + HatcheryScreen.BAR_Y, HatcheryScreen.BW, Art.BTN_H)) { s.send(Ranch.Action.CANCEL_PAIR, null, null); return true; }
+            if (Art.in(mx, my, L + PAIR_X, T + HatcheryScreen.BAR_Y, HatcheryScreen.BW, Art.BTN_H) && s.access.need(dev.frosthaven.ranchercompanion.ranch.Access.Group.BREED) == null) { s.send(Ranch.Action.CANCEL_PAIR, null, null); return true; }
             return false;
         }
         if (Art.in(mx, my, L + A_X, T + P_Y, P_W, P_H)) { picking = picking == 1 ? 0 : 1; scroll = 0; HatcheryScreen.click(); return true; }

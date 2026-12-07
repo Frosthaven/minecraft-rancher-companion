@@ -48,6 +48,16 @@ public final class DrekkiData {
     /** what the carrier shows on hover: the drekki's name or bloodline */
     public static final DeferredHolder<DataComponentType<?>, DataComponentType<String>> CARRIED_NAME = COMPONENTS.registerComponentType("carried_name",
         b -> b.persistent(Codec.STRING).networkSynchronized(ByteBufCodecs.STRING_UTF8));
+    /** a trough item tuned to a hatchery (spec, Permissions: Part 1b, trough links): the hatchery it links to where it is
+     *  placed, and its name for the tooltip. The item glows while tuned (the glint override); crafting it alone clears both */
+    public record TroughTune(net.minecraft.core.GlobalPos at, String name) {
+        public static final Codec<TroughTune> CODEC = com.mojang.serialization.codecs.RecordCodecBuilder.create(i -> i.group(
+            net.minecraft.core.GlobalPos.CODEC.fieldOf("at").forGetter(TroughTune::at), Codec.STRING.fieldOf("name").forGetter(TroughTune::name)).apply(i, TroughTune::new));
+        public static final net.minecraft.network.codec.StreamCodec<io.netty.buffer.ByteBuf, TroughTune> STREAM = net.minecraft.network.codec.StreamCodec.composite(
+            net.minecraft.core.GlobalPos.STREAM_CODEC, TroughTune::at, ByteBufCodecs.STRING_UTF8, TroughTune::name, TroughTune::new);
+    }
+    public static final DeferredHolder<DataComponentType<?>, DataComponentType<TroughTune>> TROUGH_TUNE = COMPONENTS.registerComponentType("trough_tune",
+        b -> b.persistent(TroughTune.CODEC).networkSynchronized(TroughTune.STREAM));
     /** a bred egg's child (spec, Breeding): its line, horn and inherited traits, and the parents' names for the tooltip */
     public static final DeferredHolder<DataComponentType<?>, DataComponentType<net.minecraft.nbt.CompoundTag>> BRED = COMPONENTS.registerComponentType("bred",
         b -> b.persistent(net.minecraft.nbt.CompoundTag.CODEC).networkSynchronized(ByteBufCodecs.COMPOUND_TAG));

@@ -6,6 +6,7 @@ import dev.frosthaven.ranchercompanion.item.DrekkiBag;
 import dev.frosthaven.ranchercompanion.item.DrekkiItems;
 import dev.frosthaven.ranchercompanion.life.Life;
 import dev.frosthaven.ranchercompanion.look.Gear;
+import dev.frosthaven.ranchercompanion.ranch.Access;
 import dev.frosthaven.ranchercompanion.ranch.Ranch;
 import net.minecraft.world.SimpleContainer;
 import net.minecraft.world.entity.player.Inventory;
@@ -124,16 +125,16 @@ public final class DrekkiMenu extends AbstractContainerMenu {
     @Override
     public boolean clickMenuButton(Player player, int id) {
         if (drekki == null) return false;
-        if (id == LEARN || id == PASS) return dev.frosthaven.ranchercompanion.trait.Traits.answer(drekki, id == LEARN);
+        if (id == LEARN || id == PASS) return Access.owner(player, drekki.owner()) && dev.frosthaven.ranchercompanion.trait.Traits.answer(drekki, id == LEARN);  /* the offer is its owner's */
         if (id == BAG) {
-            if (!(player instanceof net.minecraft.server.level.ServerPlayer sp) || drekki.bagStorage() == null) return false;
+            if (!(player instanceof net.minecraft.server.level.ServerPlayer sp) || drekki.bagStorage() == null || !Access.may(sp, drekki, Access.Group.HANDLE)) return false;
             BagMenu.open(sp, drekki);
             return true;
         }
         if (id == STOP_MENTORING) {  /* its hatchery's mentor steps down (Return home's place on a mentor's screen) */
             if (player instanceof net.minecraft.server.level.ServerPlayer sp && drekki != null && drekki.drekkiId() != null) {
                 var e = Ranch.roster(sp.server).get(drekki.drekkiId());
-                if (e != null && e.owner.equals(sp.getUUID()) && dev.frosthaven.ranchercompanion.ranch.Mentors.mentoring(sp.server, e)) {
+                if (e != null && Access.may(sp, e, Access.Group.MANAGE) && dev.frosthaven.ranchercompanion.ranch.Mentors.mentoring(sp.server, e)) {
                     dev.frosthaven.ranchercompanion.ranch.Mentors.clear(sp, e.home);
                     drekki.setMentoring(false);
                 }
@@ -141,18 +142,21 @@ public final class DrekkiMenu extends AbstractContainerMenu {
             return true;
         }
         if (id == RECALL || id == CHECK_OUT) {  /* Return home (off its job first if employed), or Check out */
-            if (locked() || !(player instanceof net.minecraft.server.level.ServerPlayer sp) || !sp.getUUID().equals(drekki.owner())) return false;
+            /* calling it back and checking it out are owner only (spec, Permissions: never granted) */
+            if (locked() || !(player instanceof net.minecraft.server.level.ServerPlayer sp) || !Access.owner(sp, drekki.owner())) return false;
             if (id == RECALL) Ranch.returnHome(sp, drekki); else Ranch.checkOutHere(sp, drekki);
             sp.closeContainer();
             return true;
         }
-        if (id == STAY || id == FOLLOW) {  /* every stage; only its owner's checked-out one */
-            if (locked() || !drekki.isOut() || !(player instanceof net.minecraft.server.level.ServerPlayer sp) || !sp.getUUID().equals(drekki.owner())) return false;
+        if (id == STAY || id == FOLLOW) {  /* every stage; a checked-out one, by its owner or a player granted Handle (a command) */
+            if (locked() || !drekki.isOut() || !(player instanceof net.minecraft.server.level.ServerPlayer sp) || !Access.may(sp, drekki, Access.Group.HANDLE)) return false;
             if (Ranch.employed(drekki)) { Ranch.tell(sp, "gohere.employed", drekki); return true; }  /* recalled at its hatchery */
-            Ranch.setStay(sp, id == STAY);
+            /* stay and follow are about its owner (with them, beside them): the owner's state, from whoever pressed it */
+            var owner = sp.server.getPlayerList().getPlayer(drekki.owner());
+            if (owner != null) Ranch.setStay(owner, id == STAY);
             return true;
         }
-        if (locked() || drekki.stage() < 2 || id < 0 || id >= Life.Stance.values().length) return false;
+        if (locked() || drekki.stage() < 2 || id < 0 || id >= Life.Stance.values().length || !Access.may(player, drekki, Access.Group.HANDLE)) return false;
         if (player instanceof net.minecraft.server.level.ServerPlayer sp && Ranch.employed(drekki)) { Ranch.tell(sp, "gohere.employed", drekki); return true; }  /* Passive at work */
         drekki.setStance(Life.Stance.values()[id]);
         Ranch.touch(drekki);
@@ -168,6 +172,6 @@ public final class DrekkiMenu extends AbstractContainerMenu {
     /** 12 blocks: the chat offer opens it from as far as the 10 it learns in */
     @Override
     public boolean stillValid(Player player) {
-        return drekki != null && drekki.isAlive() && !drekki.isRemoved() && player.distanceToSqr(drekki) <= 144 && player.getUUID().equals(drekki.owner());
+        return drekki != null && drekki.isAlive() && !drekki.isRemoved() && player.distanceToSqr(drekki) <= 144 && Access.may(player, drekki, Access.Group.HANDLE);
     }
 }

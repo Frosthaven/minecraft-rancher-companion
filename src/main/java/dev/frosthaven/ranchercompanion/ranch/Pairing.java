@@ -96,7 +96,9 @@ public final class Pairing {
         GlobalPos home = Roster.at(p.level(), pos);
         Entry ea = a == null ? null : r.get(a), eb = b == null ? null : r.get(b);
         long now = Roster.now(p.server);
-        if (ea == null || eb == null || ea == eb || !ea.owner.equals(p.getUUID()) || !eb.owner.equals(p.getUUID())) return;
+        /* the hatchery owner's own pair, picked by its owner or a player granted Breed there (Ranch.act asked) */
+        if (ea == null || eb == null || ea == eb || !ea.owner.equals(be.owner()) || !eb.owner.equals(be.owner())
+            || !Access.may(p, ea, Access.Group.BREED) || !Access.may(p, eb, Access.Group.BREED)) return;
         String why = blocked(r, home, be);
         if (why == null && !(fit(ea, home, now) && fit(eb, home, now))) why = "pair.unfit";
         if (why != null) { Ranch.say(p, why); return; }

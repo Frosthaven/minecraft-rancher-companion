@@ -80,11 +80,18 @@ public final class Sites {
         return l.isLoaded(at.pos()) && !(l.getBlockState(at.pos()).getBlock() instanceof HatcheryBlock);
     }
 
-    static Listing list(ServerPlayer p, GlobalPos here) {
+    /** whose drekki a hatchery's screen lists: its owner's (a granted player sees the owner's; spec, Permissions) */
+    static UUID subject(ServerPlayer p, HatcheryBlockEntity be) { return be.owner() != null ? be.owner() : p.getUUID(); }
+
+    static Listing list(ServerPlayer p, GlobalPos here) { return list(p, p.getUUID(), here); }
+
+    /** the subject's places as the viewer may see them: a granted player only the hatcheries (and No hatchery) where they
+     *  hold a group, and the one the screen is open at */
+    static Listing list(ServerPlayer p, UUID me, GlobalPos here) {
         MinecraftServer s = p.server;
         Roster r = Ranch.roster(s);
         Hatcheries h = Hatcheries.get(s);
-        UUID me = p.getUUID();
+        boolean guest = !p.getUUID().equals(me);
         List<Entry> mine = r.of(me);
         Set<GlobalPos> found = new LinkedHashSet<>();
         for (Hatcheries.Site site : h.all()) if (me.equals(site.owner)) found.add(site.pos);
@@ -99,16 +106,20 @@ public final class Sites {
             if (gone(s, at)) { h.remove(at); continue; }
             others.add(at);
         }
-        for (GlobalPos at : others) info(s, h, L, at, me);
-        info(s, h, L, here, me);
+        for (GlobalPos at : others) info(s, h, L, at, p.getUUID());
+        info(s, h, L, here, p.getUUID());
         others.sort((a, b) -> L.title(a).getString().compareToIgnoreCase(L.title(b).getString()));
+        Set<GlobalPos> all = new LinkedHashSet<>();
+        all.add(here);
+        all.addAll(others);
+        if (guest) others.removeIf(at -> !Access.any(s, p.getUUID(), me, at));
         L.hatcheries.add(here);
         L.hatcheries.addAll(others);
-        Set<GlobalPos> listed = new LinkedHashSet<>(L.hatcheries);
+        boolean none = !guest || Access.any(s, p.getUUID(), me, null);
         for (Entry e : mine) {
-            GlobalPos at = placeOf(e, listed);
+            GlobalPos at = placeOf(e, all);  /* filed against every hatchery: one at a hidden hatchery stays hidden */
             L.placeOf.put(e.id, at);
-            if (at == null) L.none++;
+            if (at == null && none) L.none++;
         }
         return L;
     }
@@ -151,12 +162,13 @@ public final class Sites {
     public static HatcheryView view(ServerPlayer p, HatcheryBlockEntity be) {
         MinecraftServer s = p.server;
         GlobalPos here = Roster.at(p.level(), be.getBlockPos());
-        Listing L = list(p, here);
+        UUID subject = subject(p, be);
+        Listing L = list(p, subject, here);
         GlobalPos at = shown(p, be, L);
         Roster r = Ranch.roster(s);
         long now = Roster.now(s);
         List<HatcheryView.Row> rows = new ArrayList<>();
-        for (Entry e : r.of(p.getUUID())) {
+        for (Entry e : r.of(subject)) {
             if (!Objects.equals(L.placeOf.get(e.id), at)) continue;
             int where = switch (e.where) {
                 case OUT -> HatcheryView.WITH_YOU;
@@ -197,7 +209,7 @@ public final class Sites {
         boolean ready = !egg.isEmpty() && Incubation.ready(inc == null ? 0 : inc);
         int count = at != null ? r.at(at).size() : rows.size();
         return new HatcheryView(be.getBlockPos(), L.title(at), at != null && L.names.containsKey(at), egg, ready, problems, count, rows, block,
-            ba, bb, bs, r.coats(p.getUUID()), twin, Mentors.raises(s, here));
+            ba, bb, bs, r.coats(subject), twin, Mentors.raises(s, here));
     }
 
     /** the picker's list, after each view, to a game that has the packet */
@@ -208,7 +220,8 @@ public final class Sites {
 
     public static HatcherySites places(ServerPlayer p, HatcheryBlockEntity be) {
         GlobalPos here = Roster.at(p.level(), be.getBlockPos());
-        Listing L = list(p, here);
+        UUID subject = subject(p, be);
+        Listing L = list(p, subject, here);
         GlobalPos at = shown(p, be, L);
         Roster r = Ranch.roster(p.server);
         List<HatcherySites.Place> places = new ArrayList<>();
@@ -216,7 +229,7 @@ public final class Sites {
             places.add(new HatcherySites.Place(h, L.title(h), L.names.containsKey(h), r.at(h).size(), h.equals(here), L.mine.getOrDefault(h, false)));
         if (L.none > 0) places.add(new HatcherySites.Place(null, L.title(null), false, L.none, false, false));
         int shown = at == null ? places.size() - 1 : L.hatcheries.indexOf(at);
-        return new HatcherySites(be.getBlockPos(), places, shown, r.at(here).size(), r.out(p.getUUID()) != null);
+        return new HatcherySites(be.getBlockPos(), places, shown, r.at(here).size(), r.out(subject) != null);
     }
 
     // ---- the picker's actions ----
@@ -228,7 +241,7 @@ public final class Sites {
         switch (a.op()) {
             case HatcheryEdit.VIEW -> { m.viewingNone = a.site() == null; m.viewing = here.equals(a.site()) ? null : a.site(); }
             case HatcheryEdit.TRANSFER -> transfer(p, a.pos(), a.id());
-            case HatcheryEdit.NAME_DREKKI -> nameDrekki(p, a.id(), a.text());
+            case HatcheryEdit.NAME_DREKKI -> nameDrekki(p, a.id(), a.text());  /* the shown place may be another hatchery's: the drekki's own rules */
             case HatcheryEdit.NAME_HATCHERY -> { if (a.site() != null) nameHatchery(p, a.site(), a.text()); }
             case HatcheryEdit.MENTOR -> Mentors.set(p, here, a.id());  /* the mentor panel: only at the hatchery itself */
             case HatcheryEdit.UNMENTOR -> Mentors.clear(p, here);
@@ -246,13 +259,16 @@ public final class Sites {
         Entry e = id == null ? null : r.get(id);
         ServerLevel level = p.serverLevel();
         GlobalPos here = Roster.at(level, pos);
-        if (e == null || !e.owner.equals(p.getUUID()) || e.livesAt(here)) return;
+        /* only the hatchery owner's drekki come here (the theft rule), by its rules where it is now: Manage */
+        if (e == null || !(level.getBlockEntity(pos) instanceof HatcheryBlockEntity be) || !e.owner.equals(subject(p, be)) || e.livesAt(here)) return;
+        if (!Access.may(p, e, Access.Group.MANAGE)) { Ranch.denied(p, e.owner, Access.Group.MANAGE); return; }
         if (e.breeding(Roster.now(p.server))) { Ranch.say(p, "transfer.breeding", Ranch.label(e.save)); return; }
         if (Mentors.mentoring(p.server, e)) { Ranch.say(p, "transfer.mentoring", Ranch.label(e.save)); return; }
         switch (e.where) {
             case TOMB -> { Ranch.say(p, "transfer.ghost", Ranch.label(e.save)); return; }
-            case OUT, CARRIED -> { if (r.out(p.getUUID()) == e) Ranch.checkIn(p, pos); return; }
-            case WORK -> { Ranch.recall(p, pos, id); return; }
+            /* one out, carried or employed: calling it back is owner only */
+            case OUT, CARRIED -> { if (Ranch.ownerOnly(p, e.owner) && r.out(p.getUUID()) == e) Ranch.checkIn(p, pos); return; }
+            case WORK -> { if (Ranch.ownerOnly(p, e.owner)) Ranch.recall(p, pos, id); return; }
             default -> {}
         }
         if (r.at(here).size() >= HatcheryBlockEntity.CAP) { Ranch.say(p, "hatchery.full"); return; }
@@ -276,7 +292,8 @@ public final class Sites {
     static void nameDrekki(ServerPlayer p, UUID id, String text) {
         Roster r = Ranch.roster(p.server);
         Entry e = id == null ? null : r.get(id);
-        if (e == null || !e.owner.equals(p.getUUID())) return;
+        if (e == null) return;
+        if (!Access.may(p, e, Access.Group.HANDLE)) { Ranch.denied(p, e.owner, Access.Group.HANDLE); return; }
         Component name = Names.parse(text);
         DrekkiEntity d = Ranch.liveOf(id);
         if (d != null) { d.setCustomName(name); Ranch.touch(d); }

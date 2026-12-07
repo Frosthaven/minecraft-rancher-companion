@@ -15,7 +15,12 @@ public final class DrekkiMenus {
     public static final DeferredRegister<MenuType<?>> MENUS = DeferredRegister.create(Registries.MENU, RancherCompanion.ID);
 
     public static final DeferredHolder<MenuType<?>, MenuType<TroughMenu>> TROUGH = MENUS.register("trough",
-        () -> IMenuTypeExtension.create((id, inv, buf) -> new TroughMenu(id, inv, buf.readBlockPos(), buf.isReadable() ? buf.readVarInt() : -1)));
+        () -> IMenuTypeExtension.create((id, inv, buf) -> {
+            net.minecraft.core.BlockPos pos = buf.readBlockPos();
+            int sent = buf.isReadable() ? buf.readVarInt() : -1;
+            /* the hatchery it links to (trough links); a server before them sends none */
+            return new TroughMenu(id, inv, pos, sent, buf.isReadable() ? net.minecraft.network.chat.ComponentSerialization.TRUSTED_STREAM_CODEC.decode(buf) : null);
+        }));
 
     public static final DeferredHolder<MenuType<?>, MenuType<dev.frosthaven.ranchercompanion.entity.DrekkiMenu>> DREKKI = MENUS.register("drekki",
         () -> IMenuTypeExtension.create((id, inv, buf) -> new dev.frosthaven.ranchercompanion.entity.DrekkiMenu(id, inv,

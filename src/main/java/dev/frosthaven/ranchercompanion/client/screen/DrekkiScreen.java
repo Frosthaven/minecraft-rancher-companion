@@ -124,7 +124,7 @@ public final class DrekkiScreen extends AbstractContainerScreen<DrekkiMenu> {
            (Shane, 2026-11-28; Recall from job became Return home) */
         if (!d.ghost()) {
             if (showsMoves(d)) moves(g, d, rx, ry);
-            homeButton(g, d, d.job() > 0 || d.move() > 0, rx, ry);
+            if (showsHome(d)) homeButton(g, d, d.job() > 0 || d.move() > 0, rx, ry);
         }
     }
 
@@ -258,7 +258,7 @@ public final class DrekkiScreen extends AbstractContainerScreen<DrekkiMenu> {
         List<String> held = new ArrayList<>();
         for (Tag s : d.traitView().getList("traits", Tag.TAG_STRING)) held.add(s.getAsString());
         boolean horizons = d.traitView().getBoolean("horizons");
-        int y = 26, slots = Math.max(Trait.cap(d.stage(), horizons), held.size()), offerY = offerRow(d);
+        int y = 26, slots = Math.max(Trait.cap(d.stage(), horizons), held.size()), offerY = owns(d) ? offerRow(d) : -1;  /* the offer is its owner's */
         for (int i = 0; i < slots; i++) {
             boolean unlocked = horizons && i == slots - 1;  /* the slot a Potion of Horizons unlocked: the last one */
             if (y == offerY) { offer(g, d, d.traitView().getString("offer"), y, rx, ry); if (unlocked) emerald(g, y, rx, ry); y += 10; continue; }
@@ -360,6 +360,15 @@ public final class DrekkiScreen extends AbstractContainerScreen<DrekkiMenu> {
     /** the button slots at the foot of the info well, counted from the right: 1 the right-most, 0 next, -1 next */
     private static int moveX(int i) { return INFO_X + INFO_W - (2 - i) * (STANCE + 2) + 2; }
 
+    /** Return home and Check out are its owner's (never granted); Stop mentoring shows to Manage too (the server asks) */
+    private static boolean showsHome(DrekkiEntity d) {
+        var p = net.minecraft.client.Minecraft.getInstance().player;
+        return dev.frosthaven.ranchercompanion.ranch.Access.owner(p, d.owner()) || d.job() == 0 && d.move() == 0 && d.mentoring();
+    }
+
+    /** the trait offer is its owner's to answer */
+    private static boolean owns(DrekkiEntity d) { return dev.frosthaven.ranchercompanion.ranch.Access.owner(net.minecraft.client.Minecraft.getInstance().player, d.owner()); }
+
     /** Stay and Follow show on a checked-out drekki that is not at work */
     private static boolean showsMoves(DrekkiEntity d) { return d.move() > 0 && d.job() == 0 && !d.ghost(); }
 
@@ -436,7 +445,7 @@ public final class DrekkiScreen extends AbstractContainerScreen<DrekkiMenu> {
             click();
             return true;
         }
-        int offerY = d == null || !traitsTab ? -1 : offerRow(d);
+        int offerY = d == null || !traitsTab || !owns(d) ? -1 : offerRow(d);
         if (button == 0 && offerY >= 0) for (int b = 0; b < 2; b++)
             if (Art.in(rx, ry, b == 0 ? YES_X : NO_X, offerY - 1, ANSWER, ANSWER)) {
                 if (minecraft != null && minecraft.gameMode != null) minecraft.gameMode.handleInventoryButtonClick(menu.containerId, b == 0 ? DrekkiMenu.LEARN : DrekkiMenu.PASS);
@@ -451,7 +460,7 @@ public final class DrekkiScreen extends AbstractContainerScreen<DrekkiMenu> {
                 return true;
             }
         }
-        if (button == 0 && d != null && !d.ghost() && Art.in(rx, ry, homeX(d), WELL_BOTTOM - STANCE - 2, STANCE, STANCE)) {
+        if (button == 0 && d != null && !d.ghost() && showsHome(d) && Art.in(rx, ry, homeX(d), WELL_BOTTOM - STANCE - 2, STANCE, STANCE)) {
             int id = d.job() > 0 || d.move() > 0 ? DrekkiMenu.RECALL : d.mentoring() ? DrekkiMenu.STOP_MENTORING : DrekkiMenu.CHECK_OUT;
             if (minecraft != null && minecraft.gameMode != null) minecraft.gameMode.handleInventoryButtonClick(menu.containerId, id);
             click();

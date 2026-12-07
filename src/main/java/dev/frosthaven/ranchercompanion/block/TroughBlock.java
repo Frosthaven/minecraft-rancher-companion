@@ -119,7 +119,10 @@ public class TroughBlock extends BaseEntityBlock {
 
     @Override
     public void setPlacedBy(Level level, BlockPos pos, BlockState state, net.minecraft.world.entity.LivingEntity placer, ItemStack stack) {
-        if (!level.isClientSide && placer instanceof Player p && level.getBlockEntity(pos) instanceof TroughBlockEntity be) be.claim(p.getUUID());
+        if (!level.isClientSide && placer instanceof Player p && level.getBlockEntity(pos) instanceof TroughBlockEntity be) {
+            be.claim(p.getUUID());
+            if (p instanceof net.minecraft.server.level.ServerPlayer sp) TroughLinks.placed(sp, be, stack);  /* its hatchery (spec, trough links) */
+        }
         if (!level.isClientSide && state.getValue(DIET) != 0) setLineDiet(level, pos, state.getValue(DIET));  /* a line joined to a fed one shares its diet */
     }
 
@@ -224,6 +227,7 @@ public class TroughBlock extends BaseEntityBlock {
         }
         if (!(level.getBlockEntity(pos) instanceof TroughBlockEntity be)) return ItemInteractionResult.FAIL;
         be.claim(player.getUUID());  /* a trough from before 0.4.0: the first player to use it owns it, like a hatchery */
+        if (!TroughLinks.mayCare(player, be)) return ItemInteractionResult.CONSUME;  /* adding food: Care at its hatchery */
         int put = lineInsert(level, pos, stack, false);
         if (put > 0 && !player.hasInfiniteMaterials()) stack.shrink(put);
         if (put == 0) {
@@ -235,14 +239,17 @@ public class TroughBlock extends BaseEntityBlock {
         return ItemInteractionResult.CONSUME;
     }
 
-    /** an empty hand opens the trough's screen: its line's slots and the player's inventory (spec, Pup release) */
+    /** an empty hand opens the trough's screen: its line's slots, the hatchery it links to and the player's inventory
+     *  (spec, Pup release; trough links) */
     @Override
     protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hit) {
         if (!(level.getBlockEntity(pos) instanceof TroughBlockEntity be)) return InteractionResult.PASS;
         if (!level.isClientSide) be.claim(player.getUUID());
-        if (player instanceof net.minecraft.server.level.ServerPlayer sp)
+        /* opening it: Care at its hatchery. The window names that hatchery (written last: an older game reads up to the size) */
+        if (player instanceof net.minecraft.server.level.ServerPlayer sp && TroughLinks.mayCare(sp, be))
             sp.openMenu(new net.minecraft.world.SimpleMenuProvider((id, inv, pl) -> new TroughMenu(id, inv, pos),
-                Component.translatable("block.rancher_companion.trough")), buf -> { buf.writeBlockPos(pos); buf.writeVarInt(line(level, pos).size()); });
+                Component.translatable("block.rancher_companion.trough")), buf -> { buf.writeBlockPos(pos); buf.writeVarInt(line(level, pos).size());
+                    net.minecraft.network.chat.ComponentSerialization.TRUSTED_STREAM_CODEC.encode(buf, TroughLinks.label(sp.server, be.link())); });
         return InteractionResult.sidedSuccess(level.isClientSide);
     }
 
