@@ -1,14 +1,18 @@
 """The Drekki Stable's blueprints (spec, Part 2: the Drekki Stable): levels 1 to 5 of the MineColonies hut in one pack of
 our own, "Haven Drekki Ranch", built from this mod's blocks (rancher planks, beams, shingles, tufted leather, straw
-bedding, footprints, the rancher fence) and vanilla stone and wood, in the style of the maintainer's stable.
+bedding, footprints, the rancher fence) and vanilla blocks, in the style of the maintainer's stable. Only vanilla
+blocks, ours, MineColonies' rack and Structurize's keep-the-world placeholder (Shane, 2026-12-07); stable_checks.py
+refuses anything else.
 
 Fixed in every level (an upgrade keeps them; compat/minecolonies/stable/StablePlacement never replaces them): the hut
 block, the hatchery (tag "hatchery") and four troughs (tag "trough"), each trough its own line (a beam between), so
 drekki of up to four diets eat there. Frame: the hatchery at x 0, y 0, z 0, facing south (the stable opens south);
-y -1 is the foundation (tag "groundlevel"), which replaces the ground's top block. Each level is larger than the last
-(the stall, the yard, then a tack room, a bedding barn and a gate arch), every opening is 3 wide and 2 or more high with
-no door or gate to close (a closed gate kept the colony's rancher out), and
-nothing leaves a drekki a hole to fall into or a trap: the troughs stand against the back wall with a beam between them.
+y -1 is the foundation (tag "groundlevel"), which replaces the ground's top block. Each level contains the last (the
+stall and yard, closed sides and racks, a tack room, then a barn roof with a hay loft and a bedding barn, then a
+cupola and a gate arch); levels 3 to 5 are 22 wide and grow in depth and height. Each level adds vanilla barn decor
+(hay, barrels, a water cauldron, a composter, a fence tack rail). Every opening is 3 wide and 2 or more high with no
+door or gate to close (a closed gate kept the colony's rancher out), the loft's edge is railed, and stable_checks.py
+walks from outside to the hut, every rack, every trough and the loft, and refuses closed pockets and air in the ground row.
 
 The blueprints carry no data of our blocks (the builder loads a blueprint's block entity data onto what it places);
 only the hut's own block entity data (MineColonies' schematic name, corners and tags).
@@ -50,6 +54,10 @@ PLANKS, BEAM_Y = st("rancher_planks"), st("rancher_beam", axis="y")
 SHINGLES, BEDDING, LEATHER = st("rancher_shingles"), st("straw_bedding"), st("tufted_leather")
 GRASS, PATH, STONE = st("minecraft:grass_block", snowy=False), st("minecraft:dirt_path"), st("minecraft:cobblestone")
 SMOOTH = st("minecraft:smooth_stone")
+HAY = st("minecraft:hay_block", axis="y")
+BARREL = st("minecraft:barrel", facing="up", open=False)
+CAULDRON = st("minecraft:water_cauldron", level=3)
+COMPOSTER = st("minecraft:composter", level=0)
 # Structurize's placeholder: the builder leaves the world's block there (the ground under the eaves, outside the yard)
 KEEP = st("structurize:blocksubstitution")
 
@@ -107,7 +115,7 @@ class Plan:
         for x in (-1, 1):
             self.set((x, 0, 0), BEDDING)
 
-    def stall(self, half, depth, enclosed):
+    def stall(self, half, depth, enclosed, loft=False):
         """the stall: plank foundation, bedding floor, back wall (planks low, tufted leather high), beams at the
         corners, side walls (half height in level 1, full from level 2), the open front with a 3-wide way in"""
         w = half + 1
@@ -131,11 +139,48 @@ class Plan:
         for x in range(-half, half + 1):
             self.set((x, 0, depth + 1), st("rancher_fence") if abs(x) > 1 else AIR)
         self.ground(-1, 1, depth + 1, depth + 1, PATH)
-        # the roof at y 4: shingles over planks, eaves of slabs; the hatchery's 3x3 is covered, its column below clear
-        self.box((-w - 1, 4, -2), (w + 1, 4, depth + 2), slab("rancher_shingles"))
-        self.box((-w, 4, -1), (w, 4, depth + 1), SHINGLES)
+        top = None
+        if loft:
+            top = self.barn_roof(half, depth)
+        else:  # the roof at y 4: shingles over planks, eaves of slabs; the hatchery's 3x3 is covered, its column below clear
+            self.box((-w - 1, 4, -2), (w + 1, 4, depth + 2), slab("rancher_shingles"))
+            self.box((-w, 4, -1), (w, 4, depth + 1), SHINGLES)
         for x in (-2, 2):
             self.lantern((x, 3, 2))
+        return top
+
+    def barn_roof(self, half, depth):
+        """levels 4 and 5: the stall's walls rise to a pitched roof (ridge east to west, eaves at y 6) over a hay loft
+        at y 4 on the back half (the hatchery's cover), stairs up the east wall, a fence rail on the loft's edge"""
+        w = half + 1
+        top = lambda z: 6 + min(z + 2, depth + 2 - z)  # the roof's height over row z
+        for z in range(-2, depth + 3):
+            y, up, down = top(z), z + 2, depth + 2 - z
+            self.box((-w - 1, y, z), (w + 1, y, z), SHINGLES if up == down else stairs("rancher_shingles", "south" if up < down else "north"))
+            if z < -1 or z > depth + 1:
+                continue
+            for x in range(-w, w + 1):
+                wall = x in (-w, w) or z in (-1, depth + 1)
+                self.box((x, 4, z), (x, y - 1, z), PLANKS if wall else AIR)
+            if z in (-1, depth + 1):
+                for x in (-w, w):
+                    self.box((x, 4, z), (x, y - 1, z), BEAM_Y)
+        edge = depth - 3  # the loft's railed row; the stairs end beside it
+        self.box((-half, 4, 0), (half - 1, 4, edge), PLANKS)
+        self.box((half, 4, 0), (half, 4, edge - 1), PLANKS)
+        self.box((-half, 5, edge), (half - 1, 5, edge), st("rancher_fence"))
+        for i in range(4):
+            self.set((half, i, depth - i), stairs("rancher_planks", "north"))
+        self.spots.append(("hay loft", (0, 5, edge - 1)))
+        self.lantern((0, top(3) - 1, 3))
+        self.lantern((0, top(depth - 1) - 1, depth - 1))
+        # under the stairs: a barrel and hay (no low gap to crawl into)
+        self.set((half, 0, depth - 1), BARREL)
+        self.box((half, 0, depth - 2), (half, 1, depth - 2), HAY)
+        # hay along the loft's back wall
+        self.box((-half, 5, 0), (2, 5, 0), HAY)
+        self.box((-half, 6, 0), (-3, 6, 0), HAY)
+        return top
 
     def yard(self, half, z0, z1, gate_z):
         """the fenced yard in front: grass, a dirt path from the stall's way in to the yard's, rancher fence all round,
@@ -160,7 +205,7 @@ class Plan:
 
     def wing(self, x0, x1, z0, z1, door_z, side, inside, outer=None):
         """a side room: plank and leather walls, a shingle roof at y 4, a 3-wide way in from the stall (no door block:
-        nothing to close on a drekki), straw inside"""
+        nothing to close on a drekki), the given floor inside"""
         self.ground(x0, x1, z0, z1, PLANKS)
         self.box((x0, 0, z0), (x1, 3, z1), PLANKS)
         self.box((x0, 2, z0), (x1, 3, z1), LEATHER)
@@ -175,8 +220,14 @@ class Plan:
         if outer is not None:  # a way in from outside too, on the far wall (the stall's side way in leads into this room)
             far = x0 if side < 0 else x1
             self.box((far, 0, outer - 1), (far, 2, outer + 1), AIR)
-        self.box((x0 - 1, 4, z0 - 1), (x1 + 1, 4, z1 + 1), slab("rancher_shingles"))
-        self.box((x0, 4, z0), (x1, 4, z1), SHINGLES)
+        # the roof: no eaves on the inner side (the stall or the yard), and the edge only where no wall stands higher
+        for x in range(x0 - 1 if side < 0 else x0, (x1 if side < 0 else x1 + 1) + 1):
+            for z in range(z0 - 1, z1 + 2):
+                had = self.blocks.get((x, 4, z))
+                if x0 < x < x1 and z0 < z < z1 or x0 <= x <= x1 and z0 <= z <= z1 and (had is None or had[0].endswith("_slab")):
+                    self.set((x, 4, z), SHINGLES)  # over a neighbor's eave too
+                elif had is None:
+                    self.set((x, 4, z), slab("rancher_shingles"))
         self.lantern(((x0 + x1) // 2, 3, (z0 + z1) // 2))
 
     def prints(self, xs, z):
@@ -187,34 +238,60 @@ class Plan:
 
 
 def level_plan(level):
-    """the design of one level (sizes grow; each adds a feature)"""
-    half = {1: 5, 2: 6, 3: 6, 4: 7, 5: 8}[level]
-    depth = {1: 3, 2: 4, 3: 4, 4: 5, 5: 5}[level]
+    """the design of one level (sizes grow; each adds a feature and some barn decor). Levels 4 and 5 keep level 3's
+    width (22) and grow in depth and height: the barn roof and hay loft, the bedding barn beside the yard."""
+    half = {1: 5, 2: 6, 3: 6, 4: 6, 5: 6}[level]
+    depth = {1: 3, 2: 4, 3: 4, 4: 6, 5: 7}[level]
     yard = {1: 4, 2: 5, 3: 6, 4: 7, 5: 9}[level]
     p = Plan(level)
     gate_z = depth + 2 + yard
     p.yard(half, depth + 2, gate_z, gate_z)
-    p.stall(half, depth, enclosed=level >= 2)
+    top = p.stall(half, depth, enclosed=level >= 2, loft=level >= 4)
     p.troughs_and_hatchery()
-    if level >= 2:  # stock: racks against the back wall, west of the troughs
+    # by the stalls: hay east of the troughs; a water cauldron in the yard (every level)
+    p.box((5, 0, 0), (5, 1, 0), HAY)
+    p.set((-half, 0, depth + 2), CAULDRON)
+    if level >= 2:  # stock: racks against the back wall, west of the troughs; a barrel, a composter
         p.racks([((x, 0, 0), "south") for x in range(-half, -4)])
-    if level >= 3:  # the tack room on the west side, more racks
+        p.set((6, 0, 0), BARREL)
+        p.set((6, 1, 0), HAY)
+        p.set((half, 0, depth + 2), COMPOSTER)
+    if level >= 3:  # the tack room on the west side, more racks, a fence tack rail, barrels; hay by the yard's gate
         x1 = -half - 1
         p.wing(x1 - 5, x1, -1, depth + 1, depth - 1, -1, AIR)  # a plank floor (the ground row)
         p.racks([((x1 - 4, 0, 0), "east"), ((x1 - 4, 0, 1), "east"), ((x1 - 4, 0, 3), "east")])
+        p.fence_line((x1 - 2, 0, 0), (x1 - 1, 0, 0))
+        for z in (2, 4):
+            p.set((x1 - 4, 0, z), BARREL)
+        p.box((half, 0, gate_z - 1), (half, 1, gate_z - 1), HAY)
         p.prints(range(-half + 1, -1), depth + 4)
-    if level >= 4:  # the bedding barn on the east side
-        x0 = half + 1
-        p.wing(x0, x0 + 6, -1, depth + 1, depth - 1, 1, BEDDING, outer=2)
-        p.box((x0, 0, 1), (x0, 2, 3), AIR)  # the stall's side way in, now into the barn
+    if level >= 4:  # the bedding barn west of the yard, behind the tack room: hay, a barrel, a composter
+        x0, x1, z0 = -half - 6, -half - 1, depth + 1
+        p.wing(x0, x1, z0, z0 + 6, z0 + 3, -1, BEDDING, outer=z0 + 3)
+        p.box((x0 + 1, 0, z0 + 1), (x0 + 1, 1, z0 + 1), HAY)
+        p.set((x0 + 2, 0, z0 + 1), HAY)
+        p.set((x0 + 1, 0, z0 + 5), BARREL)
+        p.set((x1 - 1, 0, z0 + 5), COMPOSTER)
         p.prints(range(2, half), depth + 4)
-    if level >= 5:  # the gate arch: beams either side of the gate and a shingle roof over it
+    if level >= 5:  # the gate arch, a cupola on the ridge, a fuller loft, hay and barrels at the gate
         for x in (-2, 2):
             p.box((x, 0, gate_z), (x, 3, gate_z), BEAM_Y)
         p.box((-3, 4, gate_z - 1), (3, 4, gate_z + 1), slab("rancher_shingles"))
         p.box((-2, 4, gate_z), (2, 4, gate_z), SHINGLES)
         p.lantern((0, 3, gate_z))
         p.prints(range(-half + 1, half), depth + 7)
+        ridge = top(3) + 1
+        for x in (-1, 1):
+            for z in (3, 4):
+                p.box((x, ridge, z), (x, ridge + 1, z), BEAM_Y)
+        p.box((-2, ridge + 2, 2), (2, ridge + 2, 5), slab("rancher_shingles"))
+        p.box((-1, ridge + 2, 3), (1, ridge + 2, 4), SHINGLES)
+        p.lantern((0, ridge + 1, 3))
+        p.box((-half, 5, 1), (-3, 5, 1), HAY)
+        p.box((-half, 0, gate_z - 1), (-half, 1, gate_z - 1), HAY)
+        p.set((-half + 1, 0, gate_z - 1), HAY)
+        for x in (-3, 3):
+            p.set((x, 0, gate_z + 1), BARREL)
     p.set(HUT_AT, st(HUT, facing="south"))
     p.targets.append(("hut", HUT_AT))
     p.tag((0, -1, 0), "groundlevel")
@@ -312,7 +389,7 @@ def main():
         "icon": "icon.png",
         "authors": ["Frosthaven"],
         "desc": "The Drekki Stable, in the Haven style: a stall of rancher planks and tufted leather with its hatchery and "
-                "troughs, a fenced yard, then a tack room, a bedding barn and a gate arch.",
+                "troughs, a fenced yard, then a tack room, a barn roof with a hay loft, a bedding barn and a gate arch.",
         "mods": ["structurize", "minecolonies", NS],
         "version": "1",
         "pack-format": "1",

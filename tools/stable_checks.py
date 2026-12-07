@@ -81,5 +81,6 @@ def reach(level, blocks, targets, spots):
             out.append(f"level {level}: no walk to the {n} at {q}")
     pockets = [(x, 0, z) for x in range(lo[0], hi[0] + 1) for z in range(lo[2], hi[2] + 1) if stand(x, 0, z) and (x, 0, z) not in seen]
     if pockets:
-        out.append(f"level {level}: closed floor spots (a pit or pocket) at {pockets}")
+        more = f" and {len(pockets) - 8} more" if len(pockets) > 8 else ""
+        out.append(f"level {level}: closed floor spots (a pit or pocket) at {pockets[:8]}{more}")
     return out
