@@ -107,6 +107,10 @@ final class SelfTestColonies {
         hold("col_tab");
         step("col_hired", 40, () -> ColonyClientKit.pressHire(), () -> { var e = work(); return e != null && e.role == ColonyRules.GUARD && ColonyClientKit.hiredShown() == 1; });
         hold("col_hired");
+        /* no drekki of the player's out near the hut now (its one is hired): the candidate line's short label, how near on hover */
+        step("col_tab_no_drekki_near", 20, () -> { int[] spot = ColonyClientKit.spotOf("candidate"); if (spot != null) SelfTest.hover(spot); },
+            () -> ColonyClientKit.tab() != null && "none".equals(ColonyClientKit.why()));
+        hold("col_tab_no_drekki_near");
         quiet("cap_col_nametag", 1, () -> Caption.show("At work in the colony", "Its name always shows, as a citizen's does; on the minimap, its own face in its bloodline's colors."));
         /* the guard stands still for the shot (it walks its patrol), the camera 6 blocks off and aimed above it: it and its
            tag sit below the crosshair and the caption, so the tag shows without looking at it */
@@ -119,26 +123,31 @@ final class SelfTestColonies {
             return ce instanceof DrekkiEntity cd && cd.shouldShowName() && mc().crosshairPickEntity != cd && mc().player.distanceTo(cd) < 10 && mc().player.hasLineOfSight(cd); });
         hold("col_nametag");
         quiet("col_nametag_free", 1, () -> on(() -> { DrekkiEntity d = mine(); if (d != null) d.setNoAi(false); return null; }));
-        quiet("cap_col_map", 1, () -> Caption.show("On the map", "Each drekki shows on JourneyMap as a front shot of itself: its coat, horns, hat and eyes."));
-        step("col_minimap", 60, () -> { DrekkiEntity d = mine(); if (d != null) cmd("tp @s " + (d.getX() + 10) + " " + (d.getY() + 1) + " " + (d.getZ() + 6)); },
-            () -> dev.frosthaven.ranchercompanion.compat.journeymap.DrekkiMap.markersForTest() > 0);
-        /* the map icons to look at (Shane, 2026-11-29: a front shot of the drekki): a Mature of each family, a rare line, a
-           Pup and a Fledgling, saved under run/map_icons */
-        quiet("col_map_icons_ask", 20, () -> {
-            for (int f = 0; f < dev.frosthaven.ranchercompanion.look.Lineage.FAMILIES; f++) dev.frosthaven.ranchercompanion.compat.journeymap.DrekkiIcons.askForTest(3, f * 4, 0, f % 3, 1 + f % 6);
-            dev.frosthaven.ranchercompanion.compat.journeymap.DrekkiIcons.askForTest(3, dev.frosthaven.ranchercompanion.look.Lineage.BLOODLINES, 1, 0, 2);
-            dev.frosthaven.ranchercompanion.compat.journeymap.DrekkiIcons.askForTest(1, 8, 0, 0, 1);
-            dev.frosthaven.ranchercompanion.compat.journeymap.DrekkiIcons.askForTest(2, 8, 0, 1, 1); });
-        step("col_map_icons_saved", 10, () -> {}, () -> dev.frosthaven.ranchercompanion.compat.journeymap.DrekkiIcons.saveForTest(mc().gameDirectory.toPath().resolve("map_icons")) >= 12);
-        quiet("col_map_splash", 30, () -> { DrekkiEntity d = mine(); fullMap(d.getX(), d.getZ()); });  /* JourneyMap's one-time what's new first */
-        step("col_fullmap", 40, () -> { close(); DrekkiEntity d = mine(); fullMap(d.getX(), d.getZ()); }, () -> mc().screen != null && mc().screen.getClass().getSimpleName().equals("Fullscreen"));
-        hold("col_fullmap");
+        if (net.neoforged.fml.ModList.get().isLoaded("journeymap")) {  /* the map steps need JourneyMap in run/mods */
+            quiet("cap_col_map", 1, () -> Caption.show("On the map", "Each drekki shows on JourneyMap as a front shot of itself: its coat, horns, hat and eyes."));
+            step("col_minimap", 60, () -> { DrekkiEntity d = mine(); if (d != null) cmd("tp @s " + (d.getX() + 10) + " " + (d.getY() + 1) + " " + (d.getZ() + 6)); },
+                () -> dev.frosthaven.ranchercompanion.compat.journeymap.DrekkiMap.markersForTest() > 0);
+            /* the map icons to look at (Shane, 2026-11-29: a front shot of the drekki): a Mature of each family, a rare line, a
+               Pup and a Fledgling, saved under run/map_icons */
+            quiet("col_map_icons_ask", 20, () -> {
+                for (int f = 0; f < dev.frosthaven.ranchercompanion.look.Lineage.FAMILIES; f++) dev.frosthaven.ranchercompanion.compat.journeymap.DrekkiIcons.askForTest(3, f * 4, 0, f % 3, 1 + f % 6);
+                dev.frosthaven.ranchercompanion.compat.journeymap.DrekkiIcons.askForTest(3, dev.frosthaven.ranchercompanion.look.Lineage.BLOODLINES, 1, 0, 2);
+                dev.frosthaven.ranchercompanion.compat.journeymap.DrekkiIcons.askForTest(1, 8, 0, 0, 1);
+                dev.frosthaven.ranchercompanion.compat.journeymap.DrekkiIcons.askForTest(2, 8, 0, 1, 1); });
+            step("col_map_icons_saved", 10, () -> {}, () -> dev.frosthaven.ranchercompanion.compat.journeymap.DrekkiIcons.saveForTest(mc().gameDirectory.toPath().resolve("map_icons")) >= 12);
+            quiet("col_map_splash", 30, () -> { DrekkiEntity d = mine(); fullMap(d.getX(), d.getZ()); });  /* JourneyMap's one-time what's new first */
+            step("col_fullmap", 40, () -> { close(); DrekkiEntity d = mine(); fullMap(d.getX(), d.getZ()); }, () -> mc().screen != null && mc().screen.getClass().getSimpleName().equals("Fullscreen"));
+            hold("col_fullmap");
+        }
         quiet("cap_col_screen", 1, () -> Caption.show("Its own screen", "Return home's tooltip: Employed, its job in cyan, then what the button does."));
         /* employed: its owner's sneak click opens its screen (DrekkiInteract.onEntityInteractSpecific); opened as that does */
         step("col_drekki_screen", 40, () -> { close(); DrekkiEntity d = mine(); SelfTest.near(d);
-            on(() -> { dev.frosthaven.ranchercompanion.entity.DrekkiInteract.openScreen(sp(), Ranch.liveOf(work().id), false); return null; }); }, () -> SelfTest.ds() != null);
+            on(() -> { var w = Ranch.liveOf(work().id); w.setNoAi(true);  /* held still: its patrol would walk it out of the screen's 12 blocks */
+                dev.frosthaven.ranchercompanion.entity.DrekkiInteract.openScreen(sp(), w, false); return null; }); },
+            () -> SelfTest.ds() != null && SelfTest.ds().getMenu().drekki != null);  /* the client has the entity (after the teleport) */
         step("col_return_home_tip", 20, () -> SelfTest.hoverSpot("recall"), () -> SelfTest.ds() != null && SelfTest.ds().spot("recall") != null);
         hold("col_return_home_tip");
+        quiet("col_return_home_free", 1, () -> on(() -> { var w = Ranch.liveOf(work().id); if (w != null) w.setNoAi(false); return null; }));
         quiet("cap_col_roster", 1, () -> Caption.show("At its hatchery", "Its row names its job, and one that cannot be checked out (at a job, breeding, resting, mentoring) is dimmed."));
         step("col_hatchery_rows", 60, () -> { close(); cmd("tp @s " + (hatch.getX() + 2.5) + " " + hatch.getY() + " " + (hatch.getZ() + 2.5)); },
             () -> mc().level.isLoaded(hatch));
@@ -199,6 +208,7 @@ final class SelfTestColonies {
         quiet("cap_col_fight", 1, () -> Caption.show("A monster near the colony", "A husk: the guard takes it on, as the colony's guards do; players, citizens and pets are never its targets."));
         quiet("col_husk", 1, () -> cmd("summon husk " + (tower.getX() + 4.5) + " " + tower.getY() + " " + (tower.getZ() - 4.5)));
         stepUntil("col_fights", 20, 30, () -> {}, () -> on(() -> sp().serverLevel().getEntitiesOfClass(net.minecraft.world.entity.monster.Husk.class, new net.minecraft.world.phys.AABB(tower).inflate(20)).isEmpty()));
+        SelfTestWalk.guard(c, tower, () -> colony, SelfTestColonies::mine);  /* gates, a ladder, No path, Recall */
         quiet("col_citizen", 40, () -> on(() -> { dev.frosthaven.ranchercompanion.compat.minecolonies.ColonyTestKit.citizen((com.minecolonies.api.colony.IColony) colony, sp().serverLevel(), hall.offset(3, 0, 3));
             dev.frosthaven.ranchercompanion.compat.minecolonies.ColonyTestKit.sweepNow(sp().server); return null; }));
         quiet("cap_col_hall", 1, () -> Caption.show("The town hall", "The Citizens page has a People / Drekki toggle above its title: Drekki shows the colony's hired drekki in the page's own layout."));
@@ -246,6 +256,7 @@ final class SelfTestColonies {
                 dev.frosthaven.ranchercompanion.compat.minecolonies.ColonyTestKit.pickup(h); return null; }); });
         stepUntil("col_picked_up", 20, 60, () -> {}, () -> on(() -> { var col = (com.minecolonies.api.colony.IColony) colony;
             return dev.frosthaven.ranchercompanion.compat.minecolonies.ColonyTestKit.count(dev.frosthaven.ranchercompanion.compat.minecolonies.ColonyTestKit.building(col, warehouse), net.minecraft.world.item.Items.COBBLESTONE) == 32; }));
+        SelfTestWalk.courier(warehouse, home2, () -> colony, SelfTestColonies::mine);  /* through a closed door */
         quiet("cap_col_night", 1, () -> Caption.show("Night", "A courier sleeps at night on the nearest free Straw Bedding within 50 blocks of its warehouse, inside the colony and outside any pen."));
         quiet("col_night", 1, () -> { cmd("setblock " + at(bed) + " rancher_companion:straw_bedding"); cmd("time set 14000"); });
         stepUntil("col_sleeps", 20, 40, () -> {}, () -> { DrekkiEntity d = mine(); return d != null && d.isSleepingLoop() && d.blockPosition().equals(bed); });

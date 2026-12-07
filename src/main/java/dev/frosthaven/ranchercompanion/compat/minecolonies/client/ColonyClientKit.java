@@ -70,4 +70,18 @@ public final class ColonyClientKit {
     public static String paneAt(int x, int y) { return TownHallDrekki.paneAt(x, y); }
 
     public static int listRows() { return TownHallDrekki.rows(); }
+
+    /** the screen spot (GUI coordinates) of the open window's first pane with this id (a list row's too), its middle,
+     *  or null: its offset summed up through its parents, plus the centered window's place on the screen */
+    public static int[] spotOf(String id) {
+        if (!(window() instanceof com.ldtteam.blockui.views.BOWindow w)) return null;
+        com.ldtteam.blockui.Pane p = w.findPaneByID(id);
+        if (p == null) return null;
+        int x = p.getWidth() / 2, y = p.getHeight() / 2;
+        for (com.ldtteam.blockui.Pane q = p; q != null; q = q.getParent()) { x += q.getX(); y += q.getY(); }
+        var mc = Minecraft.getInstance();  /* the window sits centered on the screen (its own x and y are 0) */
+        x += (mc.getWindow().getGuiScaledWidth() - w.getWidth()) / 2;
+        y += (mc.getWindow().getGuiScaledHeight() - w.getHeight()) / 2;
+        return new int[]{x, y};
+    }
 }

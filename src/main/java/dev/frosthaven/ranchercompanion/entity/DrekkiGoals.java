@@ -180,8 +180,11 @@ public final class DrekkiGoals {
         public void stop() { d.setSleepingLoop(false); bed = null; Beds.release(d); }
     }
 
-    /** ground navigation whose paths never leave a checked-in drekki's pen */
+    /** ground navigation whose paths never leave a checked-in drekki's pen; at a colony job it opens doors and gates
+     *  and climbs ladders (JobWalker) */
     static final class PenNavigation extends GroundPathNavigation {
+        private final JobWalker.Doors doors = new JobWalker.Doors();
+
         PenNavigation(DrekkiEntity d, Level level) { super(d, level); }
 
         /** told to stay, it walks nowhere: no chase, no stroll, no trough. It still bites what comes within reach */
@@ -195,9 +198,37 @@ public final class DrekkiGoals {
         protected PathFinder createPathFinder(int maxVisitedNodes) {
             nodeEvaluator = new PenNodes();
             nodeEvaluator.setCanPassDoors(true);   /* open doors and gates: every age walks through (the wander area still bounds a checked-in one) */
-            nodeEvaluator.setCanOpenDoors(false);  /* none opens a closed door */
+            nodeEvaluator.setCanOpenDoors(false);  /* none opens a closed door (PenNodes: but a colony job's walker) */
             return new PathFinder(nodeEvaluator, maxVisitedNodes);
         }
+
+        /** a colony job's walks cross a colony: a wider search than the pen's 16 blocks (4 times the nodes), for the job
+         *  walk's own searches only (JobWalker.jobPath) */
+        @Override
+        protected net.minecraft.world.level.pathfinder.Path createPath(Set<BlockPos> targets, int regionOffset, boolean offsetUpward, int accuracy) {
+            /* a fight's chase keeps the normal search (review 4, finding 10); a job walk's own search and its recomputes
+               (a door or gate that opened on the way) take the wide one */
+            if (!JobWalker.walker(mob) || !JobWalker.jobSearch() && mob.getTarget() != null) return super.createPath(targets, regionOffset, offsetUpward, accuracy);
+            setMaxVisitedNodesMultiplier(4f);
+            try { return createPath(targets, regionOffset, offsetUpward, accuracy, JobWalker.RANGE); }
+            finally { resetMaxVisitedNodesMultiplier(); }
+        }
+
+        /** on a ladder it follows its path too (off the ground a mob's path waits for it to land) */
+        @Override
+        protected boolean canUpdatePath() { return super.canUpdatePath() || JobWalker.walker(mob) && mob.onClimbable(); }
+
+        @Override
+        public void tick() {
+            super.tick();
+            if (mob instanceof DrekkiEntity d) { doors.tick(d, path); JobWalker.climb(d, path); }
+        }
+
+        /** the doors and gates it opened, shut (moved by the stuck net or Recall, or off the job) */
+        void closeDoors() { if (mob instanceof DrekkiEntity d) doors.closeAll(d); }
+
+        /** tests: this door or gate opened by its walk */
+        void openForTest(BlockPos p) { if (mob instanceof DrekkiEntity d) doors.open(d, p); }
     }
 
     static final class PenNodes extends WalkNodeEvaluator {
@@ -214,6 +245,61 @@ public final class DrekkiGoals {
                a high cost, so it takes a way under or over the line, or a detour, and crosses only where nothing else goes */
             if (mob instanceof DrekkiEntity && Rails.is(ctx.getBlockState(new BlockPos(x, y, z)))) return PathType.RAIL;
             return super.getPathTypeOfMob(ctx, x, y, z, mob);
+        }
+
+        /** a colony job's walker: a closed fence gate it may open is a closed wooden door to the search (it opens it on
+         *  the way), and a closed door it may not open (outside its colony) is shut to it */
+        @Override
+        public PathType getPathType(PathfindingContext ctx, int x, int y, int z) {
+            PathType t = super.getPathType(ctx, x, y, z);
+            if (!(mob instanceof DrekkiEntity d) || !JobWalker.walker(d)) return t;
+            if (JobWalker.solidButPathfindable(ctx, x, y, z, t)) return PathType.BLOCKED;  /* a MineColonies hut block: not ground to walk through */
+            if (t != PathType.FENCE && t != PathType.DOOR_WOOD_CLOSED) return t;
+            BlockPos p = new BlockPos(x, y, z);
+            var s = ctx.getBlockState(p);
+            if (!JobWalker.openable(s)) return t;
+            return JobWalker.mayOpen.test(d, p) ? PathType.DOOR_WOOD_CLOSED : PathType.DOOR_IRON_CLOSED;
+        }
+
+        @Override
+        public boolean canOpenDoors() { return super.canOpenDoors() || JobWalker.walker(mob); }
+
+        /** a colony job's walker also goes up and down ladders its hitbox fits in: from a ladder cell to the ladder cell
+         *  above or below, and from beside a ladder's top down onto it. Off the top it steps as off any ledge (the
+         *  evaluator's own step up), never into the air over the ladder */
+        @Override
+        public int getNeighbors(net.minecraft.world.level.pathfinder.Node[] out, net.minecraft.world.level.pathfinder.Node node) {
+            int n = super.getNeighbors(out, node);
+            if (!JobWalker.walker(mob)) return n;
+            var level = currentContext.level();
+            n = JobWalker.straightCorners(mob, level, out, n, node);  /* no corner cut past a block, no diagonal through a gate */
+            boolean on = JobWalker.ladder(level.getBlockState(new BlockPos(node.x, node.y, node.z)));
+            if (on && (JobWalker.ladder(level.getBlockState(new BlockPos(node.x, node.y + 1, node.z)))
+                || JobWalker.trapdoor(level.getBlockState(new BlockPos(node.x, node.y + 1, node.z))))) n = climbTo(out, n, node.x, node.y + 1, node.z);  /* a trapdoor over the shaft: opened on the way */
+            if (JobWalker.ladder(level.getBlockState(new BlockPos(node.x, node.y - 1, node.z)))) n = climbTo(out, n, node.x, node.y - 1, node.z);
+            for (var dir : net.minecraft.core.Direction.Plane.HORIZONTAL) {
+                int x = node.x + dir.getStepX(), z = node.z + dir.getStepZ();
+                if (JobWalker.ladder(level.getBlockState(new BlockPos(x, node.y - 1, z))) && !JobWalker.ladder(level.getBlockState(new BlockPos(x, node.y, z)))
+                    && JobWalker.fits(mob, level, x, node.y, z)) n = climbTo(out, n, x, node.y - 1, z);
+            }
+            return n;
+        }
+
+        /** on a ladder a path starts where it hangs (off the ground the evaluator would start it at the ladder's foot) */
+        @Override
+        public net.minecraft.world.level.pathfinder.Node getStart() {
+            if (JobWalker.walker(mob) && mob.onClimbable()) return getStartNode(mob.blockPosition());
+            return super.getStart();
+        }
+
+        private int climbTo(net.minecraft.world.level.pathfinder.Node[] out, int n, int x, int y, int z) {
+            if (n >= out.length || !JobWalker.fits(mob, currentContext.level(), x, y, z)) return n;
+            var to = getNode(x, y, z);
+            if (to.closed) return n;
+            for (int i = 0; i < n; i++) if (out[i] == to) return n;
+            if (to.type == null || to.costMalus < 0) { to.type = PathType.WALKABLE; to.costMalus = 0; }
+            out[n++] = to;
+            return n;
         }
     }
 

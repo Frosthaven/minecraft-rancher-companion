@@ -36,9 +36,7 @@ public final class DrekkiNet {
             if (ctx.player() instanceof ServerPlayer p && p.blockPosition().closerThan(a.pos(), 8)) dev.frosthaven.ranchercompanion.ranch.Sites.edit(p, a);
         }));
         /* a MineColonies hut's Drekki tab (0.9.2): optional, the compat answers it when MineColonies is loaded */
-        opt.playToServer(ColonyAct.TYPE, ColonyAct.CODEC, (a, ctx) -> ctx.enqueueWork(() -> {
-            if (ctx.player() instanceof ServerPlayer p && p.blockPosition().closerThan(a.hut(), 12)) onColonyAct.accept(p, a);
-        }));
+        opt.playToServer(ColonyAct.TYPE, ColonyAct.CODEC, (a, ctx) -> ctx.enqueueWork(() -> { if (ctx.player() instanceof ServerPlayer p) handleColonyAct(p, a); }));
         opt.playToServer(ColonyRoster.Ask.TYPE, ColonyRoster.Ask.CODEC, (a, ctx) -> ctx.enqueueWork(() -> {
             if (ctx.player() instanceof ServerPlayer p) onColonyRosterAsk.accept(p, a);
         }));
@@ -53,4 +51,7 @@ public final class DrekkiNet {
                 && p.getUUID().equals(d.owner()) && p.distanceToSqr(d) <= 64 && d.bagStorage() != null) dev.frosthaven.ranchercompanion.entity.BagMenu.open(p, d);
         }));
     }
+
+    /** the registered ColonyAct handler's body (GameTests call it as the packet does) */
+    public static void handleColonyAct(ServerPlayer p, ColonyAct a) { if (p.blockPosition().closerThan(a.hut(), 12)) onColonyAct.accept(p, a); }
 }

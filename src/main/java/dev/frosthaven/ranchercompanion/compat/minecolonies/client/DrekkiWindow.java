@@ -30,6 +30,7 @@ public class DrekkiWindow extends AbstractModuleWindow<DrekkiModuleView> {
     public DrekkiWindow(DrekkiModuleView view) {
         super(view, ResourceLocation.fromNamespaceAndPath("rancher_companion", "gui/layoutdrekki.xml"));
         registerButton("dismiss", this::dismiss);
+        registerButton("recall", this::recall);
         registerButton("hire", this::hire);
     }
 
@@ -70,9 +71,14 @@ public class DrekkiWindow extends AbstractModuleWindow<DrekkiModuleView> {
                 var h = moduleView.hired.get(i);
                 row.findPaneOfTypeByID("name", Text.class).setText(h.name());
                 Text detail = row.findPaneOfTypeByID("detail", Text.class);
-                detail.setText(t("detail", h.ownerName(), Component.translatable("message.rancher_companion." + h.status())));
+                Component status = Component.translatable("message.rancher_companion." + h.status());
+                detail.setText(t("detail", h.ownerName(), status));
                 detail.setColors(GREY);
+                tip(detail, status);  /* "No path": what to do about it */
                 row.findPaneOfTypeByID("dismiss", Button.class).setEnabled(manage);
+                Button recall = row.findPaneOfTypeByID("recall", Button.class);
+                recall.setEnabled(manage || mine(h.owner()));  /* as Dismiss, and its owner */
+                PaneBuilders.tooltipBuilder().hoverPane(recall).append(t("recall.tip")).build();
             }
         });
         DrekkiEntity mine = candidate();
@@ -80,12 +86,14 @@ public class DrekkiWindow extends AbstractModuleWindow<DrekkiModuleView> {
         Button hire = findPaneOfTypeByID("hire", Button.class);
         why.setColors(RED);
         if (mine == null) {
-            cand.setText(t("none_near", ColonyRules.HIRE_REACH));
+            cand.setText(t("none_near"));  /* a label (no sentences in a window); how near, on hover */
+            PaneBuilders.tooltipBuilder().hoverPane(cand).append(t("none_near.tip", ColonyRules.HIRE_REACH)).build();
             why.setText(Component.empty());
             hire.setEnabled(false);
             lastWhy = "none";
             return;
         }
+        cand.setHoverPane(null);
         /* its name, or its bloodline for an unnamed one, as the hatchery shows it */
         cand.setText(mine.hasCustomName() ? mine.getCustomName() : Component.literal(dev.frosthaven.ranchercompanion.look.Lineage.of(mine.line()).name()));
         String reason = ColonyRules.why(moduleView.role, mine.stage(), mine.astral(), mine.astral2(), mine.ghost());
@@ -97,6 +105,13 @@ public class DrekkiWindow extends AbstractModuleWindow<DrekkiModuleView> {
         why.setText(whyText);
         lastWhy = whyText.getString();
         hire.setEnabled(whyText.getString().isEmpty());
+    }
+
+    /** a label's explanation on hover: its key's ".tip", when there is one */
+    public static void tip(Text pane, Component label) {
+        if (label.getContents() instanceof net.minecraft.network.chat.contents.TranslatableContents tc && net.minecraft.client.resources.language.I18n.exists(tc.getKey() + ".tip"))
+            PaneBuilders.tooltipBuilder().hoverPane(pane).append(Component.translatable(tc.getKey() + ".tip")).build();
+        else pane.setHoverPane(null);  /* a reused pane keeps no old hover */
     }
 
     public int hiredCount() { return moduleView.hired.size(); }
@@ -119,6 +134,17 @@ public class DrekkiWindow extends AbstractModuleWindow<DrekkiModuleView> {
     private void hire(Button b) {
         DrekkiEntity d = candidate();
         if (d != null) PacketDistributor.sendToServer(new ColonyAct(buildingView.getPosition(), ColonyAct.HIRE, d.getId(), ColonyAct.NONE));
+    }
+
+    private static boolean mine(java.util.UUID owner) {
+        var mc = Minecraft.getInstance();
+        return mc.player != null && mc.player.getUUID().equals(owner);
+    }
+
+    private void recall(Button b) {
+        int i = findPaneOfTypeByID("hired", ScrollingList.class).getListElementIndexByPane(b);
+        if (i >= 0 && i < moduleView.hired.size())
+            PacketDistributor.sendToServer(new ColonyAct(buildingView.getPosition(), ColonyAct.RECALL, 0, moduleView.hired.get(i).id()));
     }
 
     private void dismiss(Button b) {
