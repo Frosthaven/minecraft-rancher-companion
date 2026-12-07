@@ -55,12 +55,12 @@ final class SitePicker {
         Place p = s.sites.shownPlace();
         Component name = p == null ? s.getTitle() : p.name();
         int room = W - 8 - 10;
-        Art.nameCut(g, font, name, bx + 5, by + 2, room, Art.THREAD);  /* "Drekki Hatch..." when cut; the full name on hover */
+        boolean cut = Art.nameFit(g, font, name, bx + 5, by + 2, room, Art.THREAD);  /* "Drekki Hatchery" whole (small when needed); a longer one cut, whole on hover */
         Component kind = Component.translatable("block.rancher_companion.hatchery");
         if (p != null && p.named() && font.width(name) + 5 + font.width(kind) <= room)
             g.drawString(font, kind, bx + 5 + font.width(name) + 5, by + 2, Art.DIM, false);
         Art.caret(g, bx + W - 10, by + 5, open, hover || open ? Art.THREAD : Art.DIM);
-        if (hover && !open) s.tip = font.width(name) > room ? List.of(name, Component.translatable("screen.rancher_companion.picker.tip").withStyle(ChatFormatting.GRAY))
+        if (hover && !open) s.tip = cut ? List.of(name, Component.translatable("screen.rancher_companion.picker.tip").withStyle(ChatFormatting.GRAY))
             : List.of(Component.translatable("screen.rancher_companion.picker.tip"));
     }
 

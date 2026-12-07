@@ -91,6 +91,22 @@ public final class Art {
         return true;
     }
 
+    /** a name in a fixed width: whole at the game's text size when it fits, else at the small size (as small()), and
+     *  only past that cut with "..."; true when it was cut (the caller shows the full name on hover) */
+    static boolean nameFit(GuiGraphics g, Font font, Component name, int x, int y, int w, int color) {
+        if (font.width(name) <= w) { name(g, font, name, x, y, w, color); return false; }
+        int full = (int) (w / 0.75f);
+        boolean cut = font.width(name) > full;
+        net.minecraft.network.chat.FormattedText t = cut
+            ? net.minecraft.network.chat.FormattedText.composite(font.substrByWidth(name, Math.max(0, full - font.width("..."))), net.minecraft.network.chat.FormattedText.of("...")) : name;
+        g.pose().pushPose();
+        g.pose().translate(x, y + 1.5f, 0);  /* the small line centered on the full-size one */
+        g.pose().scale(0.75f, 0.75f, 1);
+        g.drawString(font, net.minecraft.locale.Language.getInstance().getVisualOrder(t), 0, 0, color, false);
+        g.pose().popPose();
+        return cut;
+    }
+
     /** a pencil glyph, 8 x 8, drawn down to the left (name a drekki or a hatchery): X its body, T its tip */
     private static final String[] PENCIL = {"......XX", ".....XXX", "....XXX.", "...XXX..", "..XXX...", ".XXX....", "TT......", "T......."};
 
