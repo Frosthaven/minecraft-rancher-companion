@@ -73,7 +73,10 @@ public final class StableColour {
         java.util.UUID owner = StableSite.realOwner(b);
         if (b.hatchery() != null && l.getBlockEntity(b.hatchery()) instanceof dev.frosthaven.ranchercompanion.block.HatcheryBlockEntity h && java.util.Objects.equals(h.owner(), owner)) out.add(b.hatchery());
         for (BlockPos t : b.troughs()) if (l.getBlockEntity(t) instanceof dev.frosthaven.ranchercompanion.block.TroughBlockEntity tb && java.util.Objects.equals(tb.owner(), owner)) out.add(t);
-        var bp = com.ldtteam.structurize.storage.StructurePacks.getBlueprint(b.getStructurePack(), b.getBlueprintPath(), l.registryAccess());
+        /* the blueprint of the level built now (the path may still name the last level when an upgrade completes) */
+        String path = b.getBlueprintPath() == null ? StableCompat.PATH + "1.blueprint" : b.getBlueprintPath();
+        path = path.replaceAll("\\d(?=\\.blueprint$)", Integer.toString(b.getBuildingLevel()));
+        var bp = com.ldtteam.structurize.storage.StructurePacks.getBlueprint(b.getStructurePack(), path, l.registryAccess());
         if (bp == null) return out;
         bp.setRotationMirror(b.getRotationMirror(), l);
         BlockPos zero = b.getPosition().subtract(bp.getPrimaryBlockOffset());

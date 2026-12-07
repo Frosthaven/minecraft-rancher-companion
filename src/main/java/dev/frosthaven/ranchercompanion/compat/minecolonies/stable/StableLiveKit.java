@@ -31,6 +31,13 @@ public final class StableLiveKit {
 
     /** the colony and its huts around c (the stable's hut at c) */
     public static void setup(ServerLevel l, ServerPlayer p, BlockPos c) {
+        /* the pup the self test's first steps left with the player goes: a pup eats any food, the stable's seeds too */
+        var r = dev.frosthaven.ranchercompanion.ranch.Ranch.roster(l.getServer());
+        for (var e : java.util.List.copyOf(r.of(p.getUUID()))) {
+            var d = dev.frosthaven.ranchercompanion.ranch.Ranch.liveOf(e.id);
+            if (d != null) d.discard();
+            r.remove(e.id);
+        }
         Object colony = StableSelfKit.colony(l, c.offset(-6, 0, 40), p);
         IColony ic = (IColony) colony;
         Object builder = StableBuilderKit.builder(l, colony, c.offset(30, 0, 30));
@@ -121,7 +128,8 @@ public final class StableLiveKit {
         if (e == null || !e.livesAt(at)) return "its drekki left (" + (e == null ? "gone" : e.where) + ")";
         if (!(l.getBlockEntity(b.hatchery()) instanceof dev.frosthaven.ranchercompanion.block.HatcheryBlockEntity be) || !be.hasEgg()) return "the egg is gone";
         BlockPos seeds = b.troughs().get(3);
-        if (!(l.getBlockEntity(seeds) instanceof TroughBlockEntity t) || t.items().get(0).getCount() != 40) return "the seed trough's food changed";
+        if (!(l.getBlockEntity(seeds) instanceof TroughBlockEntity t) || t.items().get(0).getCount() != 40)
+            return "the seed trough's food changed (" + (l.getBlockEntity(seeds) instanceof TroughBlockEntity t2 ? t2.items().get(0) : "no trough") + ")";
         if (l.getBlockState(b.hatchery()).getValue(dev.frosthaven.ranchercompanion.block.TroughBlock.COLOR) != colour) return "the hatchery's colour changed";
         for (BlockPos q : b.troughs()) if (l.getBlockState(q).getValue(dev.frosthaven.ranchercompanion.block.TroughBlock.COLOR) != colour) return "a trough's colour changed";
         return null;
@@ -147,11 +155,14 @@ public final class StableLiveKit {
         StableBuilding b = (StableBuilding) live.stable();
         BlockPos h = b.hatchery();
         java.util.UUID[] ids = new java.util.UUID[3];
+        if (l.getBlockEntity(h) instanceof dev.frosthaven.ranchercompanion.block.HatcheryBlockEntity be && be.hasEgg()) p.getInventory().add(be.takeEgg());  /* the nest free for the hatches */
         for (int i = 0; i < 3; i++) {
+            var r = dev.frosthaven.ranchercompanion.ranch.Ranch.roster(l.getServer());
+            java.util.Set<java.util.UUID> before = new java.util.HashSet<>();
+            for (var x : r.of(p.getUUID())) before.add(x.id);
             dev.frosthaven.ranchercompanion.ranch.Ranch.putEgg(p, h, dev.frosthaven.ranchercompanion.item.CreativeEggItem.egg(4));
             dev.frosthaven.ranchercompanion.ranch.Ranch.hatch(p, h);
-            var mine = dev.frosthaven.ranchercompanion.ranch.Ranch.roster(l.getServer()).of(p.getUUID());
-            var e = mine.get(mine.size() - 1);
+            var e = r.of(p.getUUID()).stream().filter(x -> !before.contains(x.id)).findFirst().orElseThrow();  /* the one just hatched */
             var d = dev.frosthaven.ranchercompanion.ranch.Ranch.liveOf(e.id);
             d.setLook(3, d.line(), d.diet(), i == 1 ? dev.frosthaven.ranchercompanion.look.Astral.SOLAR : dev.frosthaven.ranchercompanion.look.Astral.LUNAR, d.horn());
             d.applyStageHealth(true);
@@ -194,4 +205,19 @@ public final class StableLiveKit {
     public static BlockPos petterPos() { return petter == null ? null : ((com.minecolonies.api.colony.ICitizenData) petter).getEntity().map(e -> e.blockPosition()).orElse(null); }
 
     public static int colonyId() { return ((IColony) live.colony()).getID(); }
+
+    /** the hut window's deconstruct button: a REMOVE work order for the builder */
+    public static void requestRemoval(ServerPlayer p) { ((IBuilding) live.stable()).requestRemoval(p, ((IBuilding) live.builder()).getPosition()); }
+
+    /** after the builder's deconstruction: null when no hatchery is left, the building forgot its drekki and the guard's
+     *  colony job ended; else what is still there */
+    public static String removed(ServerLevel l, java.util.UUID guard) {
+        StableBuilding b = (StableBuilding) live.stable();
+        BlockPos h = b.hatchery();
+        if (h != null && l.getBlockState(h).getBlock() instanceof dev.frosthaven.ranchercompanion.block.HatcheryBlock) return "the hatchery stands";
+        var e = dev.frosthaven.ranchercompanion.ranch.Ranch.roster(l.getServer()).get(guard);
+        if (e != null && e.where == dev.frosthaven.ranchercompanion.ranch.Roster.Where.WORK) return "the guard still works";
+        if (!b.drekki.isEmpty()) return "the building still lists " + b.drekki.size() + " drekki";
+        return null;
+    }
 }

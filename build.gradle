@@ -125,6 +125,7 @@ neoForge {
             jvmArgument '-Drancher_companion.selftest.stablelive=true'
             // -Prancher_extras: Part 3 only, the stable built at once
             if (project.hasProperty('rancher_extras')) jvmArgument '-Drancher_companion.selftest.extras=true'
+            if (project.hasProperty('rancher_from')) jvmArgument "-Drancher_companion.selftest.from=${project.property('rancher_from')}"
         }
         // Drekki tonics and potions in Lootr chests (client/SelfTestLootr; Lootr in run/mods)
         selfTestLootr {

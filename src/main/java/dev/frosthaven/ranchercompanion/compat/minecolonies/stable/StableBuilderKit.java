@@ -84,6 +84,8 @@ public final class StableBuilderKit {
         var citizen = b.getAllAssignedCitizen().stream().findFirst().orElse(null);
         String ai = citizen == null ? "no builder" : citizen.getEntity().map(e -> e.blockPosition().toShortString()).orElse("no entity") + " "
             + (citizen.getJob() == null || citizen.getJob().getWorkerAI() == null ? "no ai" : citizen.getJob().getWorkerAI().getState());
-        return "stable L" + s.getBuildingLevel() + ", orders " + orders + ", builder " + ai;
+        String asks = citizen == null ? "" : ((com.minecolonies.core.colony.buildings.AbstractBuilding) b).getOpenRequests(citizen.getId()).stream()
+            .map(r -> r.getShortDisplayString().getString() + " " + r.getState()).toList().toString();
+        return "stable L" + s.getBuildingLevel() + ", orders " + orders + ", builder " + ai + " asks " + asks;
     }
 }

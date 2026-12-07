@@ -102,10 +102,12 @@ final class SelfTestStableLive {
             SelfTestStableExtras.steps(c);
             return;
         }
-        for (int level = 1; level <= 5; level++) {
+        int from = Integer.getInteger("rancher_companion.selftest.from", 1);  /* -Prancher_from=N: levels below N built at once */
+        if (from > 1) quiet("live_instant_below", 40, () -> on(() -> { for (int lv = 1; lv < from; lv++) StableTestKit.build(StableLiveKit.live().stable(), lv); return null; }));
+        for (int level = from; level <= 5; level++) {
             int lv = level;
             quiet("live_order" + lv, 20, () -> { on(() -> { StableLiveKit.requestLevel(sp().serverLevel(), sp(), racks.offset(0, 0, 2 * lv), lv); return null; }); cmd("tick rate 100"); });
-            if (lv == 1 || lv == 3)  /* the builder at work, mid-build */
+            if (lv == from || lv == 3)  /* the builder at work, mid-build */
                 stepUntil("live_builder_mid_l" + lv, 20, 3000, () -> look(c.offset(-8, 9, 18), h.offset(0, 0, 4)),
                     () -> { on(() -> { StableLiveKit.feed(); return null; }); log("building " + lv);
                         BlockPos b = on(StableLiveKit::builderAt);
@@ -115,7 +117,8 @@ final class SelfTestStableLive {
             stepUntil("live_level" + lv + "_built", 20, 6000, () -> {},
                 () -> { on(() -> { StableLiveKit.feed(); return null; }); log("building " + lv); return Integer.valueOf(lv).equals(on(StableLiveKit::level)); });
             quiet("live_level" + lv + "_rate", 20, () -> { cmd("tick rate 20"); look(h.offset(7 + lv, 6 + lv / 2, 13 + lv * 2), h.offset(0, 1, 4)); });
-            if (lv == 1) {
+            step("live_level" + lv + "_exterior", 30, () -> {}, () -> true);
+            if (lv == from) {
                 /* the stable at work: a Root drekki at home, carrots only in the warehouse, the rancher arriving from behind */
                 hire(h);
                 stepUntil("live_rancher_fills_l1", 40, 1500, () -> look(h.offset(3, 1, 4), h.offset(-2, 0, 0)),
@@ -134,7 +137,6 @@ final class SelfTestStableLive {
                 step("live_level" + lv + "_kept", 20, () -> {}, () -> { String why = on(() -> StableLiveKit.kept(sp().serverLevel(), drekki, 15));
                     if (why != null) RancherCompanion.LOG.warn("[selftest] live level {}: {}", lv, why); return why == null; });
             }
-            step("live_level" + lv + "_exterior", 20, () -> {}, () -> true);
         }
         courierRound(h, "l5");
         quiet("live_end", 40, () -> { cmd("tick rate 20"); RancherCompanion.LOG.info("[selftest] live end: {}", (String) on(() -> StableSelfKit.rancherInfo(StableLiveKit.live().stable()))); });

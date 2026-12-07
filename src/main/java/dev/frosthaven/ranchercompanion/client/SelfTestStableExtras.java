@@ -52,11 +52,13 @@ final class SelfTestStableExtras {
         quiet("extra_setup", 100, () -> { close(); cmd("tick rate 20"); on(() -> { StableLiveKit.extrasSetup(sp().serverLevel(), c); return null; }); });
         /* the crafters' lists: MineColonies' own windows, the pre-taught recipes included */
         quiet("extra_smith_walk", 20, () -> look(StableLiveKit.smith.offset(2, 0, 2), 1.6, StableLiveKit.smith));
-        stepUntil("extra_blacksmith_recipes", 40, 90, () -> {}, () -> { int n = StableSelfKit.anyWindow() ? 1 : StableSelfKit.openCrafter(StableLiveKit.smith);  /* the recipes come on its colony tick */
+        stepUntil("extra_blacksmith_open", 40, 90, () -> {}, () -> { int n = StableSelfKit.anyWindow() ? 1 : StableSelfKit.openCrafter(StableLiveKit.smith);  /* the recipes come on its colony tick */
             if (n > 0) RancherCompanion.LOG.info("[selftest] blacksmith window open"); return n > 0; });
+        step("extra_blacksmith_recipes", 20, () -> {}, StableSelfKit::anyWindow);
         quiet("extra_fletcher_walk", 20, () -> { close(); look(StableLiveKit.fletcher.offset(2, 0, 2), 1.6, StableLiveKit.fletcher); });
-        stepUntil("extra_fletcher_recipes", 40, 90, () -> {}, () -> { int n = StableSelfKit.anyWindow() ? 1 : StableSelfKit.openCrafter(StableLiveKit.fletcher);
+        stepUntil("extra_fletcher_open", 40, 90, () -> {}, () -> { int n = StableSelfKit.anyWindow() ? 1 : StableSelfKit.openCrafter(StableLiveKit.fletcher);
             if (n > 0) RancherCompanion.LOG.info("[selftest] fletcher window open"); return n > 0; });
+        step("extra_fletcher_recipes", 20, () -> {}, StableSelfKit::anyWindow);
         /* gear and repair through the colony */
         quiet("extra_drekki", 40, () -> { close(); ids = on(() -> StableLiveKit.extrasDrekki(sp().serverLevel(), sp())); cmd("tick rate 60"); });
         stepUntil("extra_guard_barding", 40, 1500, () -> {}, () -> {
@@ -92,6 +94,13 @@ final class SelfTestStableExtras {
         step("extra_colonist_pets_close", 8, () -> {}, () -> true);
         quiet("extra_happiness_sync", 60, () -> {});  /* the citizen's view is sent a moment later */
         step("extra_happiness_window", 40, () -> StableSelfKit.openHappiness(on(StableLiveKit::colonyId), on(StableLiveKit::petterId)), StableSelfKit::happinessShown);
+        /* the builder takes the stable down (a survival builder mines our blocks): no hatchery left, the jobs end */
+        quiet("extra_deconstruct", 20, () -> { close(); on(() -> { StableLiveKit.requestRemoval(sp()); return null; }); cmd("tick rate 100"); });
+        stepUntil("extra_deconstructed", 40, 1500, () -> look(h.offset(8, 8, 16), 0, h), () -> {
+            on(() -> { StableLiveKit.feed(); return null; });
+            String why = on(() -> StableLiveKit.removed(sp().serverLevel(), ids[0]));
+            if (waits++ % 10 == 0) RancherCompanion.LOG.info("[selftest] extra deconstruction: {}; {}", why, (String) on(StableLiveKit::progress));
+            return why == null; });
         quiet("extra_end", 20, () -> { close(); cmd("tick rate 20"); });
     }
 }
