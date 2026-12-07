@@ -337,6 +337,9 @@ public final class HatcheryScreen extends AbstractContainerScreen<HatcheryMenu> 
     /** the permissions window is open (the self test) */
     public boolean permissionsOpen() { return permissions != null; }
 
+    /** the players the permissions window lists, -1 while it is closed */
+    public int permissionRows() { return permissions == null ? -1 : PermissionsWindow.given.size(); }
+
     /** a name field is open */
     public boolean naming() { return naming != null; }
     /** a roster row's info popup is open (the self test) */

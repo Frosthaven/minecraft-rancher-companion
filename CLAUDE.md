@@ -77,6 +77,17 @@ hatching, the roster, check in and out, the small carrier, petting, names, the t
   runSelfTestTour -Prancher_hold=100` (Sites, the new screens and tonics, Soft Landing, then Graves); put Create,
   haven-create-ui-ux, Unlocked Typing and MonoLib in `run/mods`, and take them out again before `runGameTestServer`
   (Create's sync packet fails the GameTest server).
+- Permissions (spec "Permissions, trough links and the Drekki Stable", Parts 1 and 1b): `ranch/Access` is the one
+  question, "may this player do this group (Care, Handle, Manage, Breed) on this hatchery or drekki"; a drekki follows
+  its home (`Access.place`). Every grouped action asks it; owner-only actions (check out, call back, release, edit
+  permissions) use `Access.owner`. `Access.addSource` lets a later compat answer first for its own places (a Drekki
+  Stable's colony ranks), without class references here. `ranch/Grants` (saved data, per owner: `Grant` scope and group
+  bits), `ranch/GrantEdits` (the window's edits, GrantSync to both players; packets `net/GrantSync`, `net/GrantEdit`, both
+  optional). The client asks its held copy (`Access.held`) only to grey controls: `client/screen/ScreenAccess` (the
+  hatchery screen's reasons and the header button), `client/screen/PermissionsWindow`. `block/TroughLinks`: a trough's
+  hatchery (nearest when placed, a tuned item's, auto-link on load and every 5 s), feeding by link, Care on a trough;
+  `item/TroughUntuneRecipe` clears tuning. GameTests `test/PermissionTests`, `test/TroughLinkTests`; real game:
+  `./gradlew runSelfTestPerms` (`client/SelfTestPerms`: the window, a trough's chat line and window, a tuned item).
 - `entity/DrekkiGoals` (follow the owner with the catch-up teleport, stroll and sleep in the pen, pen-bound
   navigation) and `entity/DrekkiInteract` (petting, hats, owner-only name tags and carriers).
 - `block/TombstoneBlock` + `TombstoneBlockEntity` + `TombstoneMenu`, `ranch/Tombs` (placing it at a death, the owner's
@@ -84,6 +95,7 @@ hatching, the roster, check in and out, the small carrier, petting, names, the t
 - `block/HatcheryBlockEntity` (owner, anvil name, the egg and its incubation, the pens; puts back missing drekki),
   `block/TroughMenu` + `DrekkiMenus`. `net/` the hatchery screen's packets. `client/screen/` the hatchery and trough
   screens, drawn from `tools/screen_textures.py` (`uv run --with pillow python -I tools/screen_textures.py`).
+- `client/screen/ScreenSpots`: the hatchery screen's controls by name for the self tests (`press`, `spot`).
 - `client/SelfTest`: with `-Drancher_companion.selftest=true` the client plays the pup release's whole flow in the
   world it joins (single player, or a server where the player is an operator), through the game's own client
   interactions, and logs `[selftest] PASS|FAIL <step>` with a screenshot per step, then closes the game.
@@ -126,8 +138,9 @@ hatching, the roster, check in and out, the small carrier, petting, names, the t
   Single player hides what a server does with its rider's moves; this run counts "moved wrongly" in the server's log.
   A new entity must have its real hitbox before any synced value comes (the constructor's `refreshDimensions`).
 - `compat/journeymap/DrekkiMap` (the magenta death marker; JourneyMap finds it by its annotation),
-  `compat/jei/DrekkiJei` (barding dye recipes for JEI) and `compat/ponder/DrekkiPonder` (build guides; schematics and
-  lang from `uv run --with nbtlib python -I tools/ponder_scenes.py`): optional, compile only against JEI's and
+  `compat/jei/DrekkiJei` (barding dye recipes for JEI) and `compat/ponder/DrekkiPonder` with `TroughScenes` (build
+  guides; schematics and lang from `uv run --with nbtlib python -I tools/ponder_scenes.py`, which reads both classes'
+  texts): optional, compile only against JEI's and
   Ponder's maven artifacts, registered only when the mod is loaded.
 - `test/RanchTests`: GameTests (`./gradlew runGameTestServer`) for hatch, check out and in, carrier, release,
   placement behind a fence and a refused stale copy.
@@ -209,7 +222,8 @@ Integrations with other mods are optional and stay that way, as in arachnowhat's
 - Tests: `test/ColonyJobTests` is its own GameTest namespace (`rancher_colonies`): put MineColonies, Structurize, BlockUI,
   Domum Ornamentum and MultiPiston in `run/mods` (the jars of the pack's join test instance) and run
   `./gradlew runGameTestServer -PcolonyTests`; take them out again for the normal run (MineColonies sends the mock test
-  players a login packet they refuse). Colony tests use fake players with a fresh UUID each run (the test world's
+  players a login packet they refuse). JourneyMap in `run/mods` fails the normal GameTest run too (its join event loads a
+  client class on the server); keep it out (e.g. `run/mods-journeymap/`) for that run. Colony tests use fake players with a fresh UUID each run (the test world's
   roster is kept between runs) and keep MineColonies types out of lambdas (NeoForge reads every test method's
   parameters, a lambda's too). In-game: `./gradlew runSelfTestColonies` (client/SelfTestColonies) with the same jars.
   That scene's map step also needs JourneyMap in `run/mods`. BlockUI gives a click or a wheel step to the top pane

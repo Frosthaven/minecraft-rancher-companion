@@ -1,11 +1,11 @@
-"""Schematics for the Ponder scenes (compat/ponder/DrekkiPonder): a stable around a hatchery, and three trough scenes
-(a line of 10 with an 11th apart, the four diets, feeding). Layer y 0 is the base plate. The scenes reveal parts of each
+"""Schematics for the Ponder scenes (compat/ponder/DrekkiPonder, TroughScenes): a stable around a hatchery, and four
+trough scenes (a line of 10 with an 11th apart, the four diets, feeding, links to a hatchery). Layer y 0 is the base plate. The scenes reveal parts of each
 schematic step by step, so the positions here and in DrekkiPonder must agree.
 
 Run: uv run --with nbtlib python -I tools/ponder_scenes.py
-Writes assets/rancher_companion/ponder/{hatchery/stable,trough/line,trough/diets,trough/feeding,tombstone/rebirth,whistle/commands,footprints/trail}.nbt, and the scenes'
+Writes assets/rancher_companion/ponder/{hatchery/stable,trough/line,trough/diets,trough/feeding,trough/links,tombstone/rebirth,whistle/commands,footprints/trail}.nbt, and the scenes'
 texts into en_us.json: Ponder shows only translated text, keyed <mod>.ponder.<scene>.header and .text_<n> in the order
-the scene registers them, so they are read from DrekkiPonder.java's scene.title(...) and .text("...") calls in order.
+the scene registers them, so they are read from the scene classes' scene.title(...) and .text("...") calls in order.
 """
 import json
 import re
@@ -120,6 +120,17 @@ def feeding():
     s.save("trough/feeding")
 
 
+# ---- trough/links: 13 x 3 x 7, hatchery A at (2, 1, 3) and B at (10, 1, 3); a trough near A at (4, 1, 5) and one
+# tuned to B at (6, 1, 5) (TroughScenes.links) ----
+def links():
+    s = Schematic(13, 3, 7)
+    s.set(2, 1, 3, f"{NS}:hatchery", facing="south", color=0)
+    s.set(10, 1, 3, f"{NS}:hatchery", facing="south", color=0)
+    trough(s, 4, 1, 5)
+    trough(s, 6, 1, 5)
+    s.save("trough/links")
+
+
 def rebirth():
     """the tombstone and its lotus: a grass plate (Shane, 2026-11-26), the tombstone at (3, 1, 3) facing west (toward Ponder's camera; Shane,
     2026-11-26) on soul soil, soul soil under the lotus in front of it at (2, 1, 3) (a lotus grows only in front of a
@@ -157,7 +168,8 @@ def trail():
 
 
 def lang():
-    src = (Path(__file__).resolve().parent.parent / "src/main/java/dev/frosthaven/ranchercompanion/compat/ponder/DrekkiPonder.java").read_text()
+    scenes = Path(__file__).resolve().parent.parent / "src/main/java/dev/frosthaven/ranchercompanion/compat/ponder"
+    src = "\n".join((scenes / f).read_text() for f in ("DrekkiPonder.java", "TroughScenes.java"))
     p = Path(__file__).resolve().parent.parent / "src/main/resources/assets/rancher_companion/lang/en_us.json"
     data = json.loads(p.read_text())
     for k in [k for k in data if k.startswith(f"{NS}.ponder.")]:
@@ -179,6 +191,7 @@ if __name__ == "__main__":
     line()
     diets()
     feeding()
+    links()
     rebirth()
     whistle()
     trail()

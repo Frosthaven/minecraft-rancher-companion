@@ -27,7 +27,7 @@ final class PermissionsWindow {
     /** the header button beside the picker: its size */
     static final int BUTTON = 12;
     static final int W = 226, ROW = 13, ROWS = 5;
-    private static final int NAME_X = 6, SCOPE_X = 64, SCOPE_W = 76, TICK_X = 144, TICK_DX = 12, ALL_X = 193, NONE_X = 206, LIST_Y = 34;
+    private static final int NAME_X = 6, SCOPE_X = 64, SCOPE_W = 76, TICK_X = 144, TICK_DX = 12, ALL_X = 192, NONE_X = 204, LIST_Y = 34;
     private static final int ADD_W = 70, BW = 60;
 
     private final HatcheryScreen s;
@@ -38,7 +38,7 @@ final class PermissionsWindow {
         this.s = s;
         x = s.getGuiLeft() + (dev.frosthaven.ranchercompanion.block.HatcheryMenu.W - W) / 2;
         y = s.getGuiTop() + 14;
-        h = LIST_Y + ROWS * ROW + 2 * 12 + 14 + 26;
+        h = LIST_Y + ROWS * ROW + 2 * 12 + 22 + 26;  /* the list, All and None, the owner-only note (two lines), the buttons */
     }
 
     private List<Grant> rows() { return given; }
@@ -48,6 +48,10 @@ final class PermissionsWindow {
     private int btnY() { return y + h - 22; }
     private int addX() { return x + 8; }
     private int doneX() { return x + W - BW - 8; }
+
+    /** the self test's spots: row i's tick for group g, its scope button */
+    int[] tickSpot(int i, int g) { return new int[]{tickX(g) + 4, rowY(i - scroll) + 5}; }
+    int[] scopeSpot(int i) { return new int[]{x + SCOPE_X + 10, rowY(i - scroll) + 5}; }
 
     int[] buttonSpot(boolean add) { return add ? new int[]{addX() + 5, btnY() + 5} : new int[]{doneX() + 5, btnY() + 5}; }
 
@@ -89,7 +93,8 @@ final class PermissionsWindow {
         }
         foot(g, font, 0, mx, my);
         foot(g, font, 1, mx, my);
-        g.drawString(font, Component.translatable("screen.rancher_companion.perms.owner_only"), x + 8, footY(2) + 1, Art.DIM, false);
+        var note = font.split(Component.translatable("screen.rancher_companion.perms.owner_only"), W - 16);
+        for (int i = 0; i < Math.min(2, note.size()); i++) g.drawString(font, note.get(i), x + 8, footY(2) + 1 + i * 10, Art.DIM, false);
         boolean ha = Art.in(mx, my, addX(), btnY(), ADD_W, Art.BTN_H), hd = Art.in(mx, my, doneX(), btnY(), BW, Art.BTN_H);
         Art.button(g, HatcheryScreen.SPR, font, addX(), btnY(), ADD_W, ha ? Art.Btn.HOVER : Art.Btn.NORMAL, Component.translatable("screen.rancher_companion.perms.add"));
         Art.button(g, HatcheryScreen.SPR, font, doneX(), btnY(), BW, hd ? Art.Btn.HOVER : Art.Btn.NORMAL, Component.translatable("screen.rancher_companion.name.done"));
@@ -134,7 +139,7 @@ final class PermissionsWindow {
     private void word(GuiGraphics g, Font font, String key, int wx, int wy, int mx, int my, Component tip) {
         Component t = Component.translatable("screen.rancher_companion.perms." + key);
         boolean hover = Art.in(mx, my, wx - 1, wy - 2, Art.smallWidth(font, t) + 2, 9);
-        Art.small(g, font, t, wx, wy, 14, hover ? Art.GLOW : Art.DIM);
+        Art.small(g, font, t, wx, wy, 18, hover ? Art.GLOW : Art.DIM);
         if (hover) s.tip = List.of(tip);
     }
 

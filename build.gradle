@@ -93,6 +93,14 @@ neoForge {
             jvmArgument '-Drancher_companion.selftest.sites=true'
             jvmArgument "-Drancher_companion.selftest.hold=${project.findProperty('rancher_hold') ?: '40'}"
         }
+        // hatchery permissions and trough links (client/SelfTestPerms); -Prancher_hold=<ticks> for a watched run
+        selfTestPerms {
+            client()
+            programArguments.addAll '--quickPlaySingleplayer', 'selftest'
+            jvmArgument '-Drancher_companion.selftest=true'
+            jvmArgument '-Drancher_companion.selftest.perms=true'
+            jvmArgument "-Drancher_companion.selftest.hold=${project.findProperty('rancher_hold') ?: '40'}"
+        }
         // MineColonies jobs in the real game (client/SelfTestColonies; MineColonies and its libraries in run/mods)
         selfTestColonies {
             client()

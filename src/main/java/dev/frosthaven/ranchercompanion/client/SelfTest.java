@@ -62,6 +62,8 @@ public final class SelfTest {
     private static final boolean TRAILS = Boolean.getBoolean("rancher_companion.selftest.trails");
     /** only the 0.5.0 section: the Potion of Horizons, the nine new traits, the void (SelfTestNewTraits) */
     private static final boolean NEW = Boolean.getBoolean("rancher_companion.selftest.new");
+    /** with -Drancher_companion.selftest.perms=true: hatchery permissions and trough links (SelfTestPerms) */
+    private static final boolean PERMS = Boolean.getBoolean("rancher_companion.selftest.perms");
     /* MineColonies jobs (client/SelfTestColonies; MineColonies and its libraries in run/mods) */
     private static final boolean COLONIES = Boolean.getBoolean("rancher_companion.selftest.colonies");
 
@@ -260,6 +262,7 @@ public final class SelfTest {
         if (BREED) { SelfTestBreed.steps(hatch); return; }
         if (TOUR) { SelfTestTour.steps(o, hatch); return; }
         if (SITES) { SelfTestSites.steps(o, hatch); return; }
+        if (PERMS) { SelfTestPerms.steps(o, hatch); return; }
         if (COLONIES) { SelfTestColonies.steps(o, hatch); return; }
         if (LOOTR) { SelfTestLootr.steps(o); return; }
         if (GRAVES) { SelfTestGraves.steps(o); return; }

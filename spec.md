@@ -79,6 +79,9 @@ The blocks the game needs, in the style (design page, Blocks tab, Functional):
 - Placing (proposal 2026-11-16): the open side faces the player, like a furnace's front; sneak-place flips it to face
   away. The facing decides joining. Open: whether a trough placed against the end of a line copies the line's facing.
 - A trough whose open side is walled off cannot feed stages 1 and 2; they look elsewhere (see Feeding at troughs).
+- Links (2026-12-06, Permissions Part 1b): each trough links to one hatchery of its owner, the nearest when placed or
+  the one its item was tuned to (right-click a hatchery with troughs in hand; the item glows). It feeds that hatchery's
+  drekki and opens to that hatchery's Care grant. See "Permissions, trough links and the Drekki Stable".
 
 ### Decor blocks
 
@@ -127,7 +130,7 @@ The player puts the egg in the hatchery. Incubation takes 3 in-game days; the eg
 it rocks now and then, its teal speckles pulse, a crack shows and a few motes rise, with a tooltip line. It waits as
 long as the player likes.
 
-Before it is Ready, its owner takes the egg back with an empty hand on the nest, or through the nest slot on the
+Before it is Ready, its owner (or a player granted Manage there, 2026-12-06) takes the egg back with an empty hand on the nest, or through the nest slot on the
 hatchery screen (where an egg also goes in from the inventory) (decided 2026-11-27, Shane: to trade an
 egg without breaking the hatchery); the egg keeps its incubation and, if bred, its parents.
 
@@ -516,8 +519,8 @@ with one log line if a MineColonies update breaks the hook.
   raise:" with a check box each for Drekki at this hatchery (the mentor too), Drekki employed by Create and Drekki employed
   by MineColonies (the last two only with that mod loaded). Any, all or none; all at first. A click takes effect at
   once. The settings are the hatchery's: they stay when the mentor stops or is replaced, and raise nobody while the
-  hatchery has no mentor (the ticks show grey). The mentor's owner changes
-  them; with no mentor, anyone at the hatchery.
+  hatchery has no mentor (the ticks show grey). Its owner and players granted Manage at the hatchery change them
+  (2026-12-06; was the mentor's owner, and anyone with no mentor).
 - The mentor lives on the hatchery's record. A mentor that no longer qualifies (released, a ghost, moved, the hatchery
   gone) is cleared the next time it is looked at.
 
@@ -1109,6 +1112,11 @@ Effect numbers, written into the sheet's rows (starting points, to tune in testi
 
 Decided 2026-11-04. A player has one drekki checked out at a time; the rest are checked in at hatcheries.
 
+- Other players (2026-12-06, Permissions Part 1): a player the owner granted anything at a hatchery (or at No hatchery)
+  opens its screen and sees the owner's drekki there ("<owner>'s drekki"), with the picker listing only the places their
+  grants cover. Each button asks for its own group and is greyed with the reason; Check out, Check in (a call back) and
+  Release say "Only <owner> can do this". A drekki they hatch is the owner's.
+
 - Names (revised 2026-11-16): a hatchery is named with an anvil, like a chest; the name stays on the block and on the
   item when broken. The screen's title is the name, with "Drekki Hatchery" beside it; unnamed, the
   title is "Drekki Hatchery". No coordinates anywhere a player reads (Shane, 2026-11-24): they do not matter to players.
@@ -1307,7 +1315,7 @@ effect (see Mood), so other systems can soften or sharpen it later.
   more a hurt drekki heals 1 health every 4 s; with a full bar and saturation, 1 every half second, paid from
   saturation only. Each health costs 0.75 of a shank (a player's 6 exhaustion). Mood does not stop it, and it is
   apart from the home terrain and Hearty regeneration. It does not count toward Hearty. A ghost does not heal this way.
-- A food from its owner's hand also heals 8 health at once (decided 2026-11-22), and a hurt drekki takes one even on
+- A food from its owner's hand (or the hand of a player granted Care; 2026-12-06) also heals 8 health at once (decided 2026-11-22), and a hurt drekki takes one even on
   a full bar (the food then adds saturation only). Its diet only, as ever. Trough and bag meals do not heal at once.
   It does not count toward Hearty.
 - Food: the player's hand at any time. A checked-out drekki eats at a trough while its owner stands still, else
@@ -1342,6 +1350,10 @@ effect (see Mood), so other systems can soften or sharpen it later.
   trough feeds up to 4, a line of 10 up to 22. A blocked spot feeds nobody. A drekki claims a spot, walks to it, eats,
   and releases it.
 - Owner only (decided 2026-11-18): a trough records who placed it, and feeds only that player's drekki.
+- Linked (2026-12-06, Permissions Part 1b): a drekki at a hatchery eats only at troughs linked to that hatchery (or
+  unlinked ones); an employed one's meal from its base's troughs takes the same rule. A checked-out drekki eats at any
+  trough of its owner. Other players open and fill a trough only with Care at its linked hatchery (No hatchery's grant
+  for an unlinked trough).
 - Choice (decided 2026-11-18): it picks a random trough among those it can use, not the nearest; separating diets is
   the player's job (the trough Ponder shows how). Before the diet locks (stage 1) any trough with food counts; each
   meal counts toward its diet. After the lock, only troughs holding its own diet count.
@@ -2119,7 +2131,8 @@ Hatch a first egg, keep the pup, carry it, name it, pet it. Growth and learning 
   puts it on, out takes it off; a dim straw hat when empty, no label), the model, the name with the stage beside it, then
   health hearts, bloodline, astral ("Astral: Dormant"), diet, the player's inventory below;
   pixel style like the hatchery and trough screens. A hat in hand still goes on with a click.
-- Petting: sneak + right-click with an empty hand (the arm swings, as on any use). The drekki is in `#c:capturing_not_supported`, so Carry On (whose
+- Petting: sneak + right-click with an empty hand (the arm swings, as on any use). Since 2026-12-06 only its owner
+  and players granted Care (Permissions). The drekki is in `#c:capturing_not_supported`, so Carry On (whose
   default blacklist reads that tag) and other capture mods leave it alone: the roster keeps it, nothing else carries it. A happy sound, hearts, a short lean-in. From 0.4.0 it gives Recently pet (see Mood).
 - Screens (hatchery, trough): pixel art in the mod's palette after Create's own screens (frogport, stock link), not
   the leather look. The trough gets an inventory screen; the drekki has no hunger meter yet.
@@ -2245,6 +2258,33 @@ Three parts, built in this order. Nothing here may make MineColonies a requireme
   a hatchery exists. A checked-out drekki may eat at any trough of its owner.
 - A broken trough's food drops as normal items, no special rule.
 - Ponder: the trough scenes show the nearest-hatchery rule and the tuning gesture.
+
+### Parts 1 and 1b as built (2026-12-06)
+
+Where the decision above was silent, the build chose the simplest rule:
+
+- One grant per player per owner (one row, one scope). This hatchery is the hatchery the scope was set at; another
+  hatchery's window shows it as "Only <name>". A new player starts at This hatchery with nothing ticked. A player left
+  with nothing ticked leaves the list the next time the owner opens a hatchery (None does not remove the row at once).
+- Add player takes a name: a player online, or one the server's profile cache knows (has joined before).
+- The permissions window opens from a button beside the picker, the owner's screen only; granted players do not see it.
+- A granted player opens a hatchery's screen when they hold any group at that hatchery or at No hatchery; otherwise
+  "This hatchery belongs to <owner>" as before. The picker lists only the places their grants cover.
+- Group details: Breed also covers Cancel; Manage covers putting an egg in the nest, Hatch, the nest slot, the mentor
+  and its settings, Transfer here (check in from No hatchery or another hatchery of the owner); Handle covers the drekki
+  screen (gear slots, bag, stance, Stay and Follow), hats, riding and names (row pencil, name tag); Care covers petting
+  and hand feeding (which also heals). Stay and Follow from a granted player act on the owner's state (it stays where it
+  is, or follows its owner), and the line goes to the owner.
+- Owner only, beyond the four never-granted actions, as before: renaming a hatchery, carriers, the Potion of Horizons,
+  answering a trait offer, hiring for a colony job, the whistle, tombstones. Return home on the drekki screen is a call
+  back: owner only. Recall of an employed drekki is a call back: owner only.
+- Trough links: tuning works only on a hatchery of the player's own; a trough links to the nearest hatchery of its owner
+  in the same dimension; a tuned item whose hatchery is gone or not the placer's falls back to the nearest. The chat line
+  comes only when a link is made. An unlinked trough follows No hatchery's grants. An unlinked trough looks for a
+  hatchery when it loads and every 5 seconds; a link to a hatchery that is gone is dropped and redone the same way. Dye
+  recipes also clear tuning (their result is a fresh item). A tuned item's tooltip names its hatchery.
+- Network: grants travel in optional packets (GrantSync, GrantEdit); the trough window's hatchery line is read only when
+  the server sends it, so games a release apart still join and open troughs.
 
 ### Part 2: the Drekki Stable (MineColonies building, levels 1 to 5)
 
