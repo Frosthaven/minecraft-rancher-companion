@@ -272,7 +272,9 @@ Integrations with other mods are optional and stay that way, as in arachnowhat's
   MineColonies jars in `run/mods`): a real builder citizen builds the stable's level 1 from its work order and upgrades it
   to 5 (materials on racks by its hut; the server at 100 ticks a second while it waits), checks the drekki, egg, a trough's
   food and the colour at each level, and the rancher gets its food only from the warehouse through a courier citizen, at
-  levels 1 and 5. About 15 minutes. Colony GameTests run side by side and their colonies' claims overlap: a test that
+  levels 1 and 5, then Part 3 (crafter windows, gear, repair, petting, the happiness window, a real deconstruction).
+  About 30 minutes; `-Prancher_from=N` builds the levels below N at once, `-Prancher_extras` builds all five at once and
+  runs Part 3 only, `-Prancher_extras -Prancher_crafters` only the crafter windows. Colony GameTests run side by side and their colonies' claims overlap: a test that
   fails before deleting its colony makes its neighbours fail too; fix the first failure.
 - After a MineColonies or Structurize update: check `PlacementHandlers` still caches one handler per block
   (StablePlacement relies on it) and the hut block entity type still takes the `BlockEntityTypeAddBlocksEvent`.

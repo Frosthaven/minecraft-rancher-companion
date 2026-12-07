@@ -178,6 +178,8 @@ public final class StableSelfKit {
             if (ours > 0) {
                 m.getWindow().open();
                 firstOurs = 0;
+                dev.frosthaven.ranchercompanion.RancherCompanion.LOG.info("[selftest] crafter view: {} recipes, first {}", m.getRecipes().size(),
+                    m.getRecipes().isEmpty() ? "-" : m.getRecipes().get(0).getPrimaryOutput());
                 for (var r : m.getRecipes()) { if (net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(r.getPrimaryOutput().getItem()).getNamespace().equals("rancher_companion")) break; firstOurs++; }
                 return ours;
             }
@@ -194,6 +196,7 @@ public final class StableSelfKit {
             if (list == null) return;
             list.refreshElementPanes();
             var box = list.getContainer();
+            box.computeContentHeight();
             int rowH = 100;
             box.setScrollY(Math.min(box.getMaxScrollY(), firstOurs * rowH));
             dev.frosthaven.ranchercompanion.RancherCompanion.LOG.info("[selftest] recipe list scrolled to row {} ({} of {}, content {})", firstOurs, box.getScrollY(), box.getMaxScrollY(), box.getContentHeight());

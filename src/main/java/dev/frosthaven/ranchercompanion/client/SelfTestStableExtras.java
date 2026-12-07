@@ -74,6 +74,7 @@ final class SelfTestStableExtras {
         stepUntil("extra_fletcher_open", 40, 90, () -> {}, () -> { int n = StableSelfKit.anyWindow() ? 1 : StableSelfKit.openCrafter(StableLiveKit.fletcher);
             if (n > 0) RancherCompanion.LOG.info("[selftest] fletcher window open"); return n > 0; });
         step("extra_fletcher_recipes", 20, StableSelfKit::scrollToOurs, StableSelfKit::anyWindow);
+        if (Boolean.getBoolean("rancher_companion.selftest.crafters")) return;  /* -Prancher_crafters: the crafter windows only */
         /* gear and repair through the colony */
         quiet("extra_drekki", 40, () -> { close(); ids = on(() -> StableLiveKit.extrasDrekki(sp().serverLevel(), sp())); cmd("tick rate 60"); });
         stepUntil("extra_guard_barding", 40, 1500, () -> {}, () -> {
