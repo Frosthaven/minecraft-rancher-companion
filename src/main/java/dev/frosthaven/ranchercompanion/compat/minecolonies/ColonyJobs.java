@@ -28,8 +28,8 @@ import net.minecraft.server.level.ServerPlayer;
 
 /**
  * The colony jobs' server side (spec, MineColonies jobs): hiring and dismissing from a hut's Drekki tab, and a sweep
- * that keeps every hired drekki's job valid. Rules (ColonyRules): the job by the hut, the stage and any eye, one drekki
- * per 5 built buildings, the hut's own cap; any player whose rank may manage huts hires their own drekki and dismisses
+ * that keeps every hired drekki's job valid. Rules (ColonyRules): the job by the hut, the stage and any eye, a home at
+ * one of the colony's Drekki Stables with a free job slot (stable/StableJobs), the hut's own cap; any player whose rank may manage huts hires their own drekki and dismisses
  * anyone's (Shane, 2026-11-28).
  */
 public final class ColonyJobs {
@@ -152,8 +152,8 @@ public final class ColonyJobs {
         /* a courier carries in its bag (Shane, 2026-11-28), and starts with it empty: it empties its bag into the warehouse */
         if (kind == Hut.WAREHOUSE && d.bagStorage() == null) return new Object[]{"colony.courier_bag"};
         if (kind == Hut.WAREHOUSE && !dev.frosthaven.ranchercompanion.compat.minecolonies.couriers.CourierWork.empty(d.bagStorage())) return new Object[]{"colony.courier_bag_empty"};
-        int built = built(c), used = Ranch.roster(s).inColony(c.getID(), c.getDimension()).size();
-        if (used >= ColonyRules.colonyLimit(built)) return new Object[]{"colony.limit", ColonyRules.buildMore(built)};
+        Object[] stable = dev.frosthaven.ranchercompanion.compat.minecolonies.stable.StableJobs.whyNot(s, c, e);  /* its home a stable of this colony, a slot free */
+        if (stable != null) return stable;
         if (atHut(s, c, b.getPosition()).size() >= ColonyRules.buildingCap(kind, b.getBuildingLevel())) return new Object[]{"colony.hut_full"};
         return null;
     }
@@ -198,10 +198,10 @@ public final class ColonyJobs {
             rows.add(new dev.frosthaven.ranchercompanion.net.ColonyRoster.Row(e.id, Ranch.label(e.save), owner, e.role, hut, e.post.pos(),
                 STATUS.getOrDefault(e.id, "colony.status.on_duty"), health, max, (float) life.food, (int) Math.round(life.mood)));
         }
-        int built = built(c);
+        int[] k = dev.frosthaven.ranchercompanion.compat.minecolonies.stable.StableJobs.counts(p.server, c);  /* stables, their slots, hired from them */
         if (Ranch.takes(p, dev.frosthaven.ranchercompanion.net.ColonyRoster.TYPE))
-            net.neoforged.neoforge.network.PacketDistributor.sendToPlayer(p, new dev.frosthaven.ranchercompanion.net.ColonyRoster(c.getName(), built,
-                all.size(), ColonyRules.colonyLimit(built), rows));
+            net.neoforged.neoforge.network.PacketDistributor.sendToPlayer(p, new dev.frosthaven.ranchercompanion.net.ColonyRoster(c.getName(), k[0],
+                k[2], k[1], rows));
     }
 
     // ---- hooks from the roster --------------------------------------------------------------------------------------
@@ -357,15 +357,13 @@ public final class ColonyJobs {
             IColony c = en.getKey();
             List<Entry> l = en.getValue();
             l.sort(Comparator.comparingLong((Entry e) -> e.hiredAt));
-            int limit = ColonyRules.colonyLimit(built(c));
             Map<BlockPos, Integer> perHut = new HashMap<>();
-            for (int i = 0; i < l.size(); i++) {
-                Entry e = l.get(i);
+            for (Entry e : l) {
                 IBuilding b = hut(c, e.post.pos());
                 int n = perHut.merge(e.post.pos(), 1, Integer::sum);
-                if (i >= limit) verdict.put(e.id, "colony.over_limit");
-                else if (n > ColonyRules.buildingCap(kind(b), b.getBuildingLevel())) verdict.put(e.id, "colony.over_hut");
+                if (n > ColonyRules.buildingCap(kind(b), b.getBuildingLevel())) verdict.put(e.id, "colony.over_hut");
             }
+            dev.frosthaven.ranchercompanion.compat.minecolonies.stable.StableJobs.verdicts(s, c, l, verdict);  /* a stable's slots */
         }
         for (Entry e : List.copyOf(r.inColonies())) judge(s, e, verdict.get(e.id), now);
         for (IColony c : IColonyManager.getInstance().getAllColonies()) happiness(r, c);

@@ -1,0 +1,19 @@
+<window xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="https://raw.githubusercontent.com/ldtteam/BlockUI/version/main/src/main/resources/assets/blockui/gui/block_ui.xsd"
+    size="190 244">
+    <image source="minecolonies:textures/gui/builderhut/builder_paper.png" size="190 244"/>
+    <text id="title" size="164 11" pos="13 18" textalign="MIDDLE" color="black"/>
+    <text id="slots" size="164 11" pos="13 32" textalign="MIDDLE_LEFT" color="black"/>
+    <text id="rancher" size="164 11" pos="13 43" textalign="MIDDLE_LEFT" color="black"/>
+    <text id="count" size="164 11" pos="13 56" textalign="MIDDLE_LEFT" color="black"/>
+
+    <list id="drekki" size="164 88" pos="13 68">
+        <view size="100% 22">
+            <box size="100% 22" linewidth="0">
+                <text id="name" size="162 11" pos="0 0" textalign="MIDDLE_LEFT" color="black"/>
+                <text id="detail" size="162 11" pos="0 11" textalign="MIDDLE_LEFT" color="black"/>
+            </box>
+        </view>
+    </list>
+
+    <text id="ranks" size="164 72" pos="13 160" textalign="TOP_LEFT" color="black" wrap="true"/>
+</window>

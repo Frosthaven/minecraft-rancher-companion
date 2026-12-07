@@ -1,0 +1,86 @@
+package dev.frosthaven.ranchercompanion.compat.minecolonies.stable;
+
+import com.minecolonies.api.colony.buildings.modules.settings.ISettingKey;
+import com.minecolonies.core.colony.buildings.modules.settings.SettingKey;
+import com.minecolonies.core.colony.buildings.modules.settings.StringSetting;
+import dev.frosthaven.ranchercompanion.RancherCompanion;
+import dev.frosthaven.ranchercompanion.block.DrekkiBlocks;
+import dev.frosthaven.ranchercompanion.block.HatcheryBlock;
+import dev.frosthaven.ranchercompanion.block.TroughBlock;
+import dev.frosthaven.ranchercompanion.look.LeatherDye;
+import java.util.ArrayList;
+import java.util.List;
+import net.minecraft.core.BlockPos;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.properties.Property;
+
+/**
+ * The stable's colour (spec, Additions: Colour): a setting on the hut's Settings tab, undyed or one of the 16 dyes. It
+ * recolours the building's tufted leather (blocks and slabs), its hatchery and its troughs, inside the building's
+ * bounds, after every build or upgrade and when the setting changes. Index 0 is undyed, then the dyes in the game's
+ * order (the same index as the hatchery's and trough's COLOR and DrekkiBlocks.TUFTED).
+ */
+public final class StableColour {
+    private StableColour() {}
+
+    public static final ISettingKey<StringSetting> SETTING = new SettingKey<>(StringSetting.class, ResourceLocation.fromNamespaceAndPath(RancherCompanion.ID, "colour"));
+
+    /** each value is its own translation key (MineColonies shows the value through the lang) */
+    static StringSetting setting() {
+        List<String> values = new ArrayList<>();
+        values.add("com.rancher_companion.stable.colour.undyed");
+        for (String n : LeatherDye.NAMES) values.add("com.rancher_companion.stable.colour." + n);
+        return new StringSetting(values, 0);
+    }
+
+    /** the colour chosen now (0 undyed, 1..16 the dyes) */
+    static int chosen(StableBuilding b) {
+        try { return Math.max(0, b.getSetting(SETTING).getCurrentIndex()); }
+        catch (RuntimeException ex) { return 0; }
+    }
+
+    /** the leather family index of a tufted block (TUFTED or TUFTED_SLAB), or -1 */
+    static int tufted(Block block) {
+        for (int i = 0; i < DrekkiBlocks.TUFTED.size(); i++) if (DrekkiBlocks.TUFTED.get(i).get() == block) return i;
+        for (int i = 0; i < DrekkiBlocks.TUFTED_SLAB.size(); i++) if (DrekkiBlocks.TUFTED_SLAB.get(i).get() == block) return i;
+        return -1;
+    }
+
+    static boolean slab(Block block) { return DrekkiBlocks.TUFTED_SLAB.stream().anyMatch(s -> s.get() == block); }
+
+    /** this state in colour c: a tufted block swapped for its colour's (properties kept), a hatchery or trough's COLOR */
+    static BlockState recoloured(BlockState s, int c) {
+        Block b = s.getBlock();
+        if (b instanceof HatcheryBlock || b instanceof TroughBlock) return s.getValue(TroughBlock.COLOR) == c ? s : s.setValue(TroughBlock.COLOR, c);
+        int i = tufted(b);
+        if (i < 0 || i == c) return s;
+        BlockState out = (slab(b) ? DrekkiBlocks.TUFTED_SLAB.get(c) : DrekkiBlocks.TUFTED.get(c)).get().defaultBlockState();
+        for (Property<?> p : s.getProperties()) out = copy(s, out, p);
+        return out;
+    }
+
+    private static <T extends Comparable<T>> BlockState copy(BlockState from, BlockState to, Property<T> p) {
+        return to.hasProperty(p) ? to.setValue(p, from.getValue(p)) : to;
+    }
+
+    /** recolours what stands inside the building's bounds to the chosen colour */
+    static void apply(StableBuilding b) {
+        ServerLevel l = StableSite.level(b);
+        if (l == null || b.getBuildingLevel() < 1) return;
+        int c = chosen(b);
+        var corners = b.getCorners();
+        BlockPos a = corners.getA(), z = corners.getB();
+        int n = 0;
+        for (BlockPos p : BlockPos.betweenClosed(a, z)) {
+            if (!l.isLoaded(p)) continue;
+            BlockState s = l.getBlockState(p), to = recoloured(s, c);
+            if (to != s) { l.setBlock(p, to, Block.UPDATE_ALL); n++; }
+        }
+        b.appliedColour = c;
+        b.markDirty();
+        if (n > 0) StableCompat.LOG.info("[drekki stable] {}: {} blocks recoloured to colour {}", b.getColony().getName(), n, c);
+    }
+}

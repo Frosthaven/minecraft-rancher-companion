@@ -50,6 +50,8 @@ public final class ColonyJobTests {
         if (list.isEmpty()) throw new net.minecraft.gametest.framework.GameTestAssertException("the second player's drekki did not hatch");
         DrekkiEntity d = list.get(0);
         Ranch.act(q, h, Ranch.Action.CHECK_OUT, d.drekkiId());
+        Roster r = Ranch.roster(t.getLevel().getServer());
+        r.setBase(r.get(d.drekkiId()), Roster.at(t.getLevel(), t.absolutePos(LifeTests.H)));  /* its home the colony's Drekki Stable */
         d.setLook(3, d.line(), d.diet(), astral, d.horn());
         BlockPos at = t.absolutePos(near);
         d.moveTo(at.getX() + 0.5, at.getY(), at.getZ() + 0.5);
@@ -77,11 +79,10 @@ public final class ColonyJobTests {
             var b = ColonyTestKit.guardTower(l, c, tower, 1);
             Roster.Entry e = Ranch.roster(l.getServer()).get(d.drekkiId());
             t.assertTrue(e.where == Roster.Where.OUT && d.move() == 1, "out with the player: " + e.where + " move " + d.move());
-            /* 2 built (town hall, tower): the colony may hire none yet */
+            /* its home a plain hatchery: no colony job (Part 2: only a Drekki Stable's drekki) */
             ColonyTestKit.hire(p, tower, d);
-            t.assertTrue(e.where == Roster.Where.OUT, "2 built buildings: no hire (" + ColonyTestKit.built(c) + " counted, " + e.where + ")");
-            for (int i = 0; i < 3; i++) ColonyTestKit.home(l, c, t.absolutePos(new BlockPos(11, 1, 1 + i * 4)), 1);
-            t.assertTrue(ColonyTestKit.built(c) == 5, "5 built: " + ColonyTestKit.built(c));
+            t.assertTrue(e.where == Roster.Where.OUT && ColonyTestKit.why(p, tower, d).contains("not_from_stable"), "a plain hatchery's drekki: no hire (" + ColonyTestKit.why(p, tower, d) + ")");
+            stable(t, c);  /* its hatchery becomes the colony's Drekki Stable */
             String why = ColonyTestKit.why(p, tower, d);
             ColonyTestKit.hire(p, tower, d);
             t.assertTrue(e.where == Roster.Where.WORK && e.role == ColonyRules.GUARD && e.colony == c.getID(), "hired as a guard: " + e.where + " role " + e.role + " (" + why + ")");
@@ -100,6 +101,15 @@ public final class ColonyJobTests {
     static final BlockPos[] HOMES = {new BlockPos(11, 1, 1), new BlockPos(11, 1, 5), new BlockPos(11, 1, 9), new BlockPos(11, 1, 12), new BlockPos(5, 1, 12),
         new BlockPos(8, 1, 12), new BlockPos(1, 1, 5), new BlockPos(1, 1, 8)};
 
+    /** the stable's hut; the hatchery at LifeTests.H (where mature() hatches) becomes its hatchery */
+    static final BlockPos STABLE_HUT = new BlockPos(9, 1, 7);
+
+    /** the colony's Drekki Stable at level 1 around the test's hatchery (Part 2: only its drekki take colony jobs) */
+    static Object stable(GameTestHelper t, Object colony) {
+        return dev.frosthaven.ranchercompanion.compat.minecolonies.stable.StableTestKit.stable(t.getLevel(), colony, t.absolutePos(STABLE_HUT), 1,
+            t.absolutePos(LifeTests.H), java.util.List.of());
+    }
+
     static Colony colony(GameTestHelper t, String name, int astral, int stage, boolean warehouse, int built) {
         ServerPlayer p = player(t, name);
         DrekkiEntity d = mature(t, p, astral, BESIDE);
@@ -110,6 +120,7 @@ public final class ColonyJobTests {
         var hut = warehouse ? ColonyTestKit.warehouse(l, c, hutPos, 1) : ColonyTestKit.guardTower(l, c, hutPos, 1);
         if (warehouse) ColonyTestKit.satchel(d);  /* a courier carries in its bag */
         for (int i = 0; i < built - 2; i++) ColonyTestKit.home(l, c, t.absolutePos(HOMES[i]), 1);
+        stable(t, c);
         return new Colony(c, hut, hutPos, d, p);
     }
 
@@ -266,7 +277,8 @@ public final class ColonyJobTests {
         Roster.Entry e = entry(t, k.d());
         ColonyTestKit.delete(k.c());
         ColonyTestKit.sweepLater(t.getLevel().getServer());
-        t.assertTrue(e.where == Roster.Where.HOME, "colony deleted: home (" + e.where + ")");
+        /* its home was the colony's Drekki Stable, gone with the colony: No hatchery (Part 2: Removal) */
+        t.assertTrue(e.where == Roster.Where.NONE && e.role == 0, "colony deleted: off the job, at No hatchery (" + e.where + ")");
         t.succeed();
     }
 
@@ -400,11 +412,11 @@ public final class ColonyJobTests {
         if (skip(t)) return;
         Colony k = colony(t, "Night", Astral.SOLAR, 3, true, 5);
         ColonyTestKit.night(k.d());  /* its night (the tests share one clock) */
+        ColonyTestKit.hire(k.p(), k.hutPos(), k.d());  /* hired from the stable first: its hatchery goes next */
         t.setBlock(LifeTests.H, net.minecraft.world.level.block.Blocks.AIR);  /* the test stable's pen is beside the warehouse: its bedding is never a courier's */
         BlockPos bedRel = HUT.offset(3, 0, -2), bed = t.absolutePos(bedRel);
         t.setBlock(bedRel, dev.frosthaven.ranchercompanion.block.DrekkiBlocks.STRAW_BEDDING.get());
         dev.frosthaven.ranchercompanion.trail.Trails.get(t.getLevel()).putBed(bed);
-        ColonyTestKit.hire(k.p(), k.hutPos(), k.d());
         t.succeedWhen(() -> {
             t.assertTrue(k.d().isSleepingLoop() && k.d().blockPosition().equals(bed), "asleep on the bedding by the warehouse (at " + k.d().blockPosition().toShortString() + ", sleeping " + k.d().isSleepingLoop() + "; " + ColonyTestKit.bedInfo(k.c(), t.getLevel(), k.hutPos(), bed) + "; " + ColonyTestKit.status(k.d()) + ")");
             done(t, k);
@@ -439,20 +451,20 @@ public final class ColonyJobTests {
         } finally { done(t, k); }
     }
 
-    /** a colony with fewer built buildings than its drekki need: the newest goes after the grace */
+    /** a stable that loses its level (no job slots): its drekki leave their jobs after the grace */
     @GameTest(template = "floor", timeoutTicks = 200, batch = "colony_shrink")
-    public static void aColonyThatShrinksSendsItsNewestHome(GameTestHelper t) {
+    public static void aStableWithNoSlotsSendsItsDrekkiHome(GameTestHelper t) {
         if (skip(t)) return;
         Colony k = colony(t, "Shrink", Astral.LUNAR, 3, false, 5);
         try {
             ColonyTestKit.hire(k.p(), k.hutPos(), k.d());
             Roster.Entry e = entry(t, k.d());
             t.assertTrue(e.where == Roster.Where.WORK, "hired");
-            ColonyTestKit.removeHut(k.c(), (com.minecolonies.api.colony.buildings.IBuilding) ColonyTestKit.building(k.c(), t.absolutePos(HOMES[0])));
+            ((com.minecolonies.api.colony.buildings.IBuilding) ColonyTestKit.building(k.c(), t.absolutePos(STABLE_HUT))).setBuildingLevel(0);
             ColonyTestKit.sweepNow(t.getLevel().getServer());
-            t.assertTrue(e.where == Roster.Where.WORK, "4 built, within the grace: still at work");
+            t.assertTrue(e.where == Roster.Where.WORK, "within the grace: still at work");
             ColonyTestKit.sweepLater(t.getLevel().getServer());
-            t.assertTrue(e.where == Roster.Where.HOME, "4 built past the grace: home (" + e.where + ")");
+            t.assertTrue(e.where != Roster.Where.WORK, "its stable without slots past the grace: off the job (" + e.where + ")");
             t.succeed();
         } finally { done(t, k); }
     }

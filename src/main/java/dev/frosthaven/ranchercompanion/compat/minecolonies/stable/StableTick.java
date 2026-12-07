@@ -1,0 +1,72 @@
+package dev.frosthaven.ranchercompanion.compat.minecolonies.stable;
+
+import dev.frosthaven.ranchercompanion.block.HatcheryBlockEntity;
+import dev.frosthaven.ranchercompanion.block.TroughBlockEntity;
+import dev.frosthaven.ranchercompanion.ranch.Ranch;
+import dev.frosthaven.ranchercompanion.ranch.Roster;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.GlobalPos;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+
+/**
+ * Every Drekki Stable the server knows (by its hatchery), and their colony tick (spec, Part 2): the hatchery and troughs
+ * kept as the building's, the building's copy of the stable's state refreshed (its drekki, its egg, each trough's food
+ * and the foods it last held), a colour changed on the Settings tab applied, and whether its colony is raided.
+ */
+public final class StableTick {
+    private StableTick() {}
+
+    /** stables by their hatchery; filled by colony ticks and builds, emptied by removal and the server's stop */
+    static final Map<GlobalPos, StableBuilding> BY_HATCHERY = new ConcurrentHashMap<>();
+    /** the hatcheries of stables whose colony is raided now */
+    static final Set<GlobalPos> RAIDED = ConcurrentHashMap.newKeySet();
+
+    public static StableBuilding at(GlobalPos hatchery) { return hatchery == null ? null : BY_HATCHERY.get(hatchery); }
+
+    static void colonyTick(StableBuilding b) {
+        GlobalPos at = b.hatcheryAt();
+        if (at == null) return;
+        BY_HATCHERY.put(at, b);
+        if (b.getColony().getRaiderManager().isRaided()) RAIDED.add(at); else RAIDED.remove(at);
+        ServerLevel l = StableSite.level(b);
+        if (l == null || b.getBuildingLevel() < 1 || !l.isLoaded(at.pos())) return;
+        StableSite.claim(b, false);
+        mirror(b, l, at);
+        if (StableColour.chosen(b) != b.appliedColour) StableColour.apply(b);
+    }
+
+    /** the building's copy of the stable's state, for the hut window and as the record an upgrade cannot lose */
+    static void mirror(StableBuilding b, ServerLevel l, GlobalPos at) {
+        List<java.util.UUID> ids = new ArrayList<>();
+        for (Roster.Entry e : Ranch.roster(l.getServer()).at(at)) ids.add(e.id);
+        boolean changed = !ids.equals(b.drekki);
+        b.drekki.clear(); b.drekki.addAll(ids);
+        if (l.getBlockEntity(at.pos()) instanceof HatcheryBlockEntity be && !ItemStack.matches(be.egg(), b.egg)) { b.egg = be.egg().copy(); changed = true; }
+        for (BlockPos p : b.troughs) {
+            if (!l.isLoaded(p) || !(l.getBlockEntity(p) instanceof TroughBlockEntity t)) continue;
+            ItemStack now = t.items().get(0);
+            if (!ItemStack.matches(now, b.food.getOrDefault(p, ItemStack.EMPTY))) { b.food.put(p, now.copy()); changed = true; }
+            if (!now.isEmpty()) {  /* the foods it holds now are the filter; an empty trough keeps the last ones */
+                List<Item> last = List.of(now.getItem());
+                if (!last.equals(b.lastFoods.get(p))) { b.lastFoods.put(p, last); changed = true; }
+            }
+        }
+        if (changed) b.markDirty();
+    }
+
+    /** the stable's live drekki at home (checked in there, in the world) */
+    static List<dev.frosthaven.ranchercompanion.entity.DrekkiEntity> live(ServerLevel l, GlobalPos at) {
+        List<dev.frosthaven.ranchercompanion.entity.DrekkiEntity> out = new ArrayList<>();
+        for (Roster.Entry e : Ranch.roster(l.getServer()).at(at)) { var d = Ranch.liveOf(e.id); if (d != null && d.level() == l) out.add(d); }
+        return out;
+    }
+
+    static void clear() { BY_HATCHERY.clear(); RAIDED.clear(); }
+}

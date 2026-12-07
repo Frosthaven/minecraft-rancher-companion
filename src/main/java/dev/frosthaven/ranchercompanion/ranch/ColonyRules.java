@@ -10,7 +10,8 @@ import dev.frosthaven.ranchercompanion.look.Astral;
  * <li>Courier: Fledgling or Mature, with a daytime eye (Solar, Aero, End) or Dormant, by any eye.</li>
  * <li>Guard: Mature, with a nighttime eye (Lunar, Underworld, Deep), by any eye.</li>
  * <li>Pups and ghosts take no colony job.</li>
- * <li>Colony limit: one drekki per 5 built buildings (postboxes and stashes not counted).</li>
+ * <li>Job slots: a Drekki Stable of the colony gives 2 at level 1 and one more per level (2 to 6); only a drekki whose
+ *     base is one of the colony's stables is hired (Part 2; this replaced the colony limit of one per 5 buildings).</li>
  * <li>Building caps: half of the building's own capacity, rounded up: a guard tower 1, a barracks tower
  *     ceil(level / 2), a warehouse its level (MineColonies gives it 2 couriers per level).</li>
  * </ul>
@@ -20,7 +21,6 @@ public final class ColonyRules {
 
     /** roster roles of colony jobs (Entry.role), after the Create roles of Seats */
     public static final int COURIER = 4, GUARD = 5;
-    public static final int PER_BUILDINGS = 5;
     /** a colony drekki keeps within this many blocks of its hut (MineColonies' widest patrol, a level 5 tower's 200,
      *  and a little); a saved copy farther away is stale */
     public static final int REACH = 224;
@@ -85,11 +85,8 @@ public final class ColonyRules {
         return "colony.no_job";
     }
 
-    /** how many drekki the colony may have hired, from its built buildings */
-    public static int colonyLimit(int built) { return Math.max(0, built) / PER_BUILDINGS; }
-
-    /** built buildings still to go before the colony may hire one more */
-    public static int buildMore(int built) { return PER_BUILDINGS - Math.floorMod(Math.max(0, built), PER_BUILDINGS); }
+    /** a Drekki Stable's job slots at this level: 2 at level 1, one more per level; none before it is built */
+    public static int stableSlots(int level) { return level < 1 ? 0 : Math.min(level, 5) + 1; }
 
     public enum Hut { GUARD_TOWER, BARRACKS_TOWER, WAREHOUSE }
 

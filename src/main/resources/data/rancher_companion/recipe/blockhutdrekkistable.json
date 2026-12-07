@@ -1,0 +1,16 @@
+{
+  "neoforge:conditions": [{"type": "neoforge:mod_loaded", "modid": "minecolonies"}],
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "key": {
+    "H": {"item": "rancher_companion:hatchery"},
+    "T": {"item": "structurize:sceptergold"},
+    "X": {"item": "rancher_companion:rancher_planks"}
+  },
+  "pattern": [
+    "XTX",
+    "XHX",
+    "XXX"
+  ],
+  "result": {"count": 1, "id": "rancher_companion:blockhutdrekkistable"}
+}

@@ -1,0 +1,131 @@
+package dev.frosthaven.ranchercompanion.compat.minecolonies.stable;
+
+import com.ldtteam.structurize.blueprints.v1.Blueprint;
+import com.minecolonies.api.colony.IColony;
+import com.minecolonies.core.colony.buildings.AbstractBuilding;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.UUID;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.GlobalPos;
+import net.minecraft.core.HolderLookup;
+import net.minecraft.nbt.NbtUtils;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.ListTag;
+import net.minecraft.nbt.Tag;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import org.jetbrains.annotations.Nullable;
+
+/**
+ * The Drekki Stable (spec, Part 2): a MineColonies building of 5 levels whose blueprint holds a hatchery and four
+ * troughs of ours (tags "hatchery" and "trough"). The building keeps the stable's state beside them: where they stand,
+ * the colour applied, the drekki checked in there, its egg, each trough's food and the foods each trough last held (the
+ * rancher's request filter). After every build or upgrade (StableSite.settle) and every colony tick (StableTick) it
+ * brings the hatchery and troughs in line; removal (StableRemoval) sends its drekki to No hatchery.
+ */
+public class StableBuilding extends AbstractBuilding {
+    public StableBuilding(IColony colony, BlockPos pos) { super(colony, pos); }
+
+    /** where its hatchery and troughs stand (null and empty before the first build) */
+    @Nullable BlockPos hatchery;
+    final List<BlockPos> troughs = new ArrayList<>();
+    /** the colour last applied (StableColour index), -1 for none yet */
+    int appliedColour = -1;
+    /** the state kept with the building: the drekki checked in, the egg, each trough's food */
+    final List<UUID> drekki = new ArrayList<>();
+    ItemStack egg = ItemStack.EMPTY;
+    final Map<BlockPos, ItemStack> food = new HashMap<>();
+    /** the foods each trough last held, kept while it is empty (the request filter; spec, Part 2: Food) */
+    final Map<BlockPos, List<Item>> lastFoods = new HashMap<>();
+
+    @Override
+    public String getSchematicName() { return StableCompat.SCHEMATIC; }
+
+    @Override
+    public int getMaxBuildingLevel() { return 5; }
+
+    @Nullable
+    public BlockPos hatchery() { return hatchery; }
+
+    public List<BlockPos> troughs() { return troughs; }
+
+    @Nullable
+    public GlobalPos hatcheryAt() { return hatchery == null ? null : GlobalPos.of(getColony().getDimension(), hatchery); }
+
+    @Override
+    public void onUpgradeComplete(@Nullable Blueprint blueprint, int newLevel) {
+        super.onUpgradeComplete(blueprint, newLevel);
+        StableSite.settle(this);
+    }
+
+    @Override
+    public void onColonyTick(IColony colony) {
+        super.onColonyTick(colony);
+        StableTick.colonyTick(this);
+    }
+
+    /** the colony deleted: our part goes before MineColonies breaks the blocks */
+    @Override
+    public void deconstruct() {
+        StableRemoval.remove(this, "colony_deleted");
+        super.deconstruct();
+    }
+
+    /** the hut broken, picked up or moved, the colony deleted: no working hatchery is left behind */
+    @Override
+    public void onDestroyed() {
+        StableRemoval.remove(this, "removed");
+        super.onDestroyed();
+    }
+
+    @Override
+    public CompoundTag serializeNBT(HolderLookup.Provider reg) {
+        CompoundTag tag = super.serializeNBT(reg);
+        CompoundTag s = new CompoundTag();
+        if (hatchery != null) s.put("Hatchery", NbtUtils.writeBlockPos(hatchery));
+        ListTag tr = new ListTag();
+        for (BlockPos p : troughs) {
+            CompoundTag t = new CompoundTag();
+            t.put("Pos", NbtUtils.writeBlockPos(p));
+            ItemStack f = food.getOrDefault(p, ItemStack.EMPTY);
+            if (!f.isEmpty()) t.put("Food", f.save(reg));
+            ListTag last = new ListTag();
+            for (Item i : lastFoods.getOrDefault(p, List.of())) last.add(net.minecraft.nbt.StringTag.valueOf(net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(i).toString()));
+            t.put("Last", last);
+            tr.add(t);
+        }
+        s.put("Troughs", tr);
+        s.putInt("Colour", appliedColour);
+        ListTag ids = new ListTag();
+        for (UUID id : drekki) ids.add(NbtUtils.createUUID(id));
+        s.put("Drekki", ids);
+        if (!egg.isEmpty()) s.put("Egg", egg.save(reg));
+        tag.put("DrekkiStable", s);
+        return tag;
+    }
+
+    @Override
+    public void deserializeNBT(HolderLookup.Provider reg, CompoundTag tag) {
+        super.deserializeNBT(reg, tag);
+        CompoundTag s = tag.getCompound("DrekkiStable");
+        hatchery = NbtUtils.readBlockPos(s, "Hatchery").orElse(null);
+        troughs.clear(); food.clear(); lastFoods.clear(); drekki.clear();
+        for (Tag t : s.getList("Troughs", Tag.TAG_COMPOUND)) {
+            CompoundTag c = (CompoundTag) t;
+            BlockPos p = NbtUtils.readBlockPos(c, "Pos").orElse(null);
+            if (p == null) continue;
+            troughs.add(p);
+            if (c.contains("Food")) food.put(p, ItemStack.parseOptional(reg, c.getCompound("Food")));
+            List<Item> last = new ArrayList<>();
+            for (Tag i : c.getList("Last", Tag.TAG_STRING))
+                net.minecraft.core.registries.BuiltInRegistries.ITEM.getOptional(net.minecraft.resources.ResourceLocation.tryParse(i.getAsString())).ifPresent(last::add);
+            lastFoods.put(p, last);
+        }
+        appliedColour = s.contains("Colour") ? s.getInt("Colour") : -1;
+        for (Tag t : s.getList("Drekki", Tag.TAG_INT_ARRAY)) drekki.add(NbtUtils.loadUUID(t));
+        egg = s.contains("Egg") ? ItemStack.parseOptional(reg, s.getCompound("Egg")) : ItemStack.EMPTY;
+    }
+}

@@ -27,6 +27,8 @@ public final class ColonyCompat {
     public static BuildingEntry.ModuleProducer<DrekkiModule, DrekkiModuleView> DREKKI;
 
     public static void init(IEventBus modBus) {
+        try { dev.frosthaven.ranchercompanion.compat.minecolonies.stable.StableCompat.init(modBus); }
+        catch (LinkageError | RuntimeException e) { LOG.warn("[drekki stable] off: this MineColonies does not take the Drekki Stable ({})", e.toString()); }
         modBus.addListener(FMLCommonSetupEvent.class, e -> e.enqueueWork(ColonyCompat::register));
     }
 
@@ -39,6 +41,7 @@ public final class ColonyCompat {
             for (var b : List.of(ModBuildings.guardTower, ModBuildings.barracksTower, ModBuildings.wareHouse)) b.get().getModuleProducers().add(producer);
             DREKKI = producer;
             dev.frosthaven.ranchercompanion.ranch.AccessModes.register(dev.frosthaven.ranchercompanion.ranch.AccessModes.COLONY, new ColonyMode());
+            dev.frosthaven.ranchercompanion.compat.minecolonies.stable.StableCompat.setup();
             ColonyRules.onChanged = ColonyJobs::changed;
             ColonyRules.onWork = ColonyJobs::work;
             ColonyRules.onRelease = ColonyJobs::release;

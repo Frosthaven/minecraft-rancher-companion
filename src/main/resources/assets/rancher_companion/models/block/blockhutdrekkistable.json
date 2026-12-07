@@ -1,0 +1,23 @@
+{
+ "parent": "minecraft:block/block",
+ "textures": {
+  "planks": "rancher_companion:block/rancher_planks",
+  "straw": "rancher_companion:block/straw_bedding",
+  "beam": "rancher_companion:block/rancher_beam_side",
+  "egg": "rancher_companion:item/intriguing_egg",
+  "particle": "rancher_companion:block/rancher_planks"
+ },
+ "elements": [
+  {"from": [0, 0, 0], "to": [16, 10, 16],
+   "faces": {
+    "north": {"uv": [0, 6, 16, 16], "texture": "#planks"}, "south": {"uv": [0, 6, 16, 16], "texture": "#planks"},
+    "east": {"uv": [0, 6, 16, 16], "texture": "#planks"}, "west": {"uv": [0, 6, 16, 16], "texture": "#planks"},
+    "up": {"uv": [0, 0, 16, 16], "texture": "#straw"}, "down": {"uv": [0, 0, 16, 16], "texture": "#planks", "cullface": "down"}}},
+  {"from": [0, 10, 0], "to": [2, 16, 2], "faces": {"north": {"uv": [0, 0, 2, 6], "texture": "#beam"}, "south": {"uv": [0, 0, 2, 6], "texture": "#beam"}, "east": {"uv": [0, 0, 2, 6], "texture": "#beam"}, "west": {"uv": [0, 0, 2, 6], "texture": "#beam"}, "up": {"uv": [0, 0, 2, 2], "texture": "#beam"}}},
+  {"from": [14, 10, 0], "to": [16, 16, 2], "faces": {"north": {"uv": [0, 0, 2, 6], "texture": "#beam"}, "south": {"uv": [0, 0, 2, 6], "texture": "#beam"}, "east": {"uv": [0, 0, 2, 6], "texture": "#beam"}, "west": {"uv": [0, 0, 2, 6], "texture": "#beam"}, "up": {"uv": [0, 0, 2, 2], "texture": "#beam"}}},
+  {"from": [0, 10, 14], "to": [2, 16, 16], "faces": {"north": {"uv": [0, 0, 2, 6], "texture": "#beam"}, "south": {"uv": [0, 0, 2, 6], "texture": "#beam"}, "east": {"uv": [0, 0, 2, 6], "texture": "#beam"}, "west": {"uv": [0, 0, 2, 6], "texture": "#beam"}, "up": {"uv": [0, 0, 2, 2], "texture": "#beam"}}},
+  {"from": [14, 10, 14], "to": [16, 16, 16], "faces": {"north": {"uv": [0, 0, 2, 6], "texture": "#beam"}, "south": {"uv": [0, 0, 2, 6], "texture": "#beam"}, "east": {"uv": [0, 0, 2, 6], "texture": "#beam"}, "west": {"uv": [0, 0, 2, 6], "texture": "#beam"}, "up": {"uv": [0, 0, 2, 2], "texture": "#beam"}}},
+  {"from": [4, 10, 8], "to": [12, 18, 8], "faces": {"north": {"uv": [0, 0, 16, 16], "texture": "#egg"}, "south": {"uv": [0, 0, 16, 16], "texture": "#egg"}}},
+  {"from": [8, 10, 4], "to": [8, 18, 12], "faces": {"east": {"uv": [0, 0, 16, 16], "texture": "#egg"}, "west": {"uv": [0, 0, 16, 16], "texture": "#egg"}}}
+ ]
+}

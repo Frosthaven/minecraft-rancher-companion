@@ -59,8 +59,8 @@ public class DrekkiWindow extends AbstractModuleWindow<DrekkiModuleView> {
         Text colony = findPaneOfTypeByID("colonyCount", Text.class);
         colony.setText(t("colony_count", moduleView.used, moduleView.limit));
         PaneBuilders.tooltipBuilder().hoverPane(colony)
-            .append(t("colony_tip", ColonyRules.PER_BUILDINGS, moduleView.built)).newLine()
-            .append(t("build_more", ColonyRules.buildMore(moduleView.built))).build();
+            .append(t("colony_tip", moduleView.built)).newLine()
+            .append(t("build_more")).build();
         findPaneOfTypeByID("hutCount", Text.class).setText(t("hut_count", moduleView.hired.size(), moduleView.cap));
         boolean manage = mayManage();
         ScrollingList list = findPaneOfTypeByID("hired", ScrollingList.class);
@@ -92,7 +92,7 @@ public class DrekkiWindow extends AbstractModuleWindow<DrekkiModuleView> {
         if (reason == null && moduleView.role == ColonyRules.COURIER && mine.bag() == 0) reason = "colony.courier_bag";  /* its bag carries the load */
         Component whyText = !manage ? Component.translatable("message.rancher_companion.colony.no_permission")
             : reason != null ? Component.translatable("message.rancher_companion." + reason)
-            : moduleView.used >= moduleView.limit ? Component.translatable("message.rancher_companion.colony.limit", ColonyRules.buildMore(moduleView.built))
+            : moduleView.used >= moduleView.limit ? Component.translatable("message.rancher_companion.colony.limit")
             : moduleView.hired.size() >= moduleView.cap ? Component.translatable("message.rancher_companion.colony.hut_full") : Component.empty();
         why.setText(whyText);
         lastWhy = whyText.getString();

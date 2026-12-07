@@ -162,9 +162,9 @@ public final class TownHallDrekki {
         if (r == null) lines.add(t("hall_loading"));
         else {
             lines.add(t("hall_hired", r.used(), r.limit()));
-            lines.add(t("hall_built", r.built()));
-            lines.add(t("hall_per", ColonyRules.PER_BUILDINGS));
-            lines.add(t("hall_more", ColonyRules.buildMore(r.built())));
+            lines.add(t("hall_built", r.built()));  /* the colony's Drekki Stables */
+            lines.add(t("hall_per"));
+            lines.add(t("hall_more"));
             lines.add(Component.empty());
             long guards = r.rows().stream().filter(x -> x.role() == ColonyRules.GUARD).count();
             lines.add(t("hall_guards", guards));

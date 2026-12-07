@@ -46,10 +46,9 @@ public final class ColonyTests {
     }
 
     @GameTest(template = "floor", timeoutTicks = 20)
-    public static void theColonyLimitAndBuildingCaps(GameTestHelper t) {
-        int[][] limits = {{0, 0}, {4, 0}, {5, 1}, {9, 1}, {10, 2}, {32, 6}};
-        for (int[] l : limits) t.assertTrue(ColonyRules.colonyLimit(l[0]) == l[1], l[0] + " built: " + l[1]);
-        t.assertTrue(ColonyRules.buildMore(12) == 3 && ColonyRules.buildMore(15) == 5 && ColonyRules.buildMore(0) == 5, "build X more");
+    public static void stableSlotsAndBuildingCaps(GameTestHelper t) {
+        int[] slots = {0, 2, 3, 4, 5, 6};  /* a Drekki Stable's job slots by level (Part 2) */
+        for (int lv = 0; lv <= 5; lv++) t.assertTrue(ColonyRules.stableSlots(lv) == slots[lv], "stable level " + lv + ": " + ColonyRules.stableSlots(lv));
         t.assertTrue(ColonyRules.buildingCap(Hut.GUARD_TOWER, 1) == 1 && ColonyRules.buildingCap(Hut.GUARD_TOWER, 5) == 1, "a guard tower holds 1");
         int[] barracks = {0, 1, 1, 2, 2, 3};
         for (int lv = 0; lv <= 5; lv++) t.assertTrue(ColonyRules.buildingCap(Hut.BARRACKS_TOWER, lv) == barracks[lv], "barracks tower level " + lv);

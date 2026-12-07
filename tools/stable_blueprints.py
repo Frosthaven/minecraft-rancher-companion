@@ -1,0 +1,298 @@
+"""The Drekki Stable's blueprints (spec, Part 2: the Drekki Stable): levels 1 to 5 of the MineColonies hut in one pack of
+our own, "Haven Drekki Ranch", built from this mod's blocks (rancher planks, beams, shingles, tufted leather, straw
+bedding, footprints, the rancher fence) and vanilla stone and wood, in the style of the maintainer's stable.
+
+Fixed in every level (an upgrade keeps them; compat/minecolonies/stable/StablePlacement never replaces them): the hut
+block, the hatchery (tag "hatchery") and four troughs (tag "trough"), each trough its own line (a beam between), so
+drekki of up to four diets eat there. Frame: the hatchery at x 0, y 0, z 0, facing south (the stable opens south);
+y -1 is the foundation (tag "groundlevel"), which replaces the ground's top block. Each level is larger than the last
+(the stall, the yard, then a tack room, a bedding barn and a gate arch), every opening is 3 wide and 2 or more high, and
+nothing leaves a drekki a hole to fall into or a trap: the troughs stand against the back wall with a beam between them.
+
+The blueprints carry no data of our blocks (the builder loads a blueprint's block entity data onto what it places);
+only the hut's own block entity data (MineColonies' schematic name, corners and tags).
+
+Run: uv run --with nbtlib python -I tools/stable_blueprints.py
+Writes src/main/resources/blueprints/rancher_companion/haven_drekki_ranch/{pack.json,icon.png,stable/drekkistable1..5.blueprint}.
+"""
+import gzip
+import io
+import json
+import shutil
+from pathlib import Path
+
+import nbtlib
+from nbtlib.tag import Byte, Compound, Int, IntArray, List, Short, String
+
+ROOT = Path(__file__).resolve().parent.parent
+PACK = ROOT / "src/main/resources/blueprints/rancher_companion/haven_drekki_ranch"
+NS = "rancher_companion"
+PACK_NAME = "Haven Drekki Ranch"
+DATA_VERSION = 3955  # 1.21.1
+HUT = f"{NS}:blockhutdrekkistable"
+HUT_AT = (-5, 0, 3)  # the hut block, relative to the hatchery, in every level
+TROUGHS = [(-4, 0, 0), (-2, 0, 0), (2, 0, 0), (4, 0, 0)]
+
+
+def st(name, **props):
+    """a block state: its id and its properties as text"""
+    return (name if ":" in name else f"{NS}:{name}", tuple(sorted((k, str(v).lower()) for k, v in props.items())))
+
+
+AIR = st("minecraft:air")
+PLANKS, BEAM_Y = st("rancher_planks"), st("rancher_beam", axis="y")
+SHINGLES, BEDDING, LEATHER = st("rancher_shingles"), st("straw_bedding"), st("tufted_leather")
+GRASS, PATH, STONE = st("minecraft:grass_block", snowy=False), st("minecraft:dirt_path"), st("minecraft:cobblestone")
+SMOOTH = st("minecraft:smooth_stone")
+
+
+def slab(name, half="bottom"):
+    return st(f"{name}_slab", type=half, waterlogged=False)
+
+
+def stairs(name, facing, half="bottom"):
+    return st(f"{name}_stairs", facing=facing, half=half, shape="straight", waterlogged=False)
+
+
+class Plan:
+    """one level: blocks by position in the hatchery's frame"""
+
+    def __init__(self, level):
+        self.level = level
+        self.blocks = {}
+        self.tags = {}
+
+    def set(self, p, s):
+        self.blocks[p] = s
+
+    def box(self, a, b, s):
+        for x in range(min(a[0], b[0]), max(a[0], b[0]) + 1):
+            for y in range(min(a[1], b[1]), max(a[1], b[1]) + 1):
+                for z in range(min(a[2], b[2]), max(a[2], b[2]) + 1):
+                    self.set((x, y, z), s)
+
+    def tag(self, p, name):
+        self.tags.setdefault(p, []).append(name)
+
+    # ---- the parts ----
+
+    def ground(self, x0, x1, z0, z1, s=GRASS):
+        self.box((x0, -1, z0), (x1, -1, z1), s)
+
+    def fence_line(self, a, b):
+        self.box(a, b, st("rancher_fence"))
+
+    def gate(self, xs, z, facing="south"):
+        for x in xs:
+            self.set((x, 0, z), st("rancher_fence_gate", facing=facing, open=False, in_wall=False, powered=False))
+
+    def lantern(self, p):
+        self.set(p, st("minecraft:lantern", hanging=True, waterlogged=False))
+
+    def troughs_and_hatchery(self):
+        self.set((0, 0, 0), st("hatchery", facing="south", color=0))
+        self.tag((0, 0, 0), "hatchery")
+        for p in TROUGHS:
+            self.set(p, st("trough", facing="south", left=False, right=False, diet=0, color=0))
+            self.tag(p, "trough")
+        for x in (-3, 3):  # a beam between each pair: four lines of one trough
+            self.box((x, 0, 0), (x, 3, 0), BEAM_Y)
+        for x in (-1, 1):
+            self.set((x, 0, 0), BEDDING)
+
+    def stall(self, half, depth, enclosed):
+        """the stall: plank foundation, bedding floor, back wall (planks low, tufted leather high), beams at the
+        corners, side walls (half height in level 1, full from level 2), the open front with a 3-wide way in"""
+        w = half + 1
+        self.ground(-w, w, -1, depth + 1, PLANKS)
+        self.box((-half, 0, 1), (half, 0, depth), AIR)
+        for x in range(-half, half + 1):
+            for z in range(1, depth + 1):
+                if (x + z) % 3 != 0:  # straw over most of the floor, the plank floor showing between
+                    self.set((x, 0, z), BEDDING)
+        self.box((-w, 0, -1), (w, 1, -1), PLANKS)
+        self.box((-w, 2, -1), (w, 3, -1), LEATHER)
+        for x in (-w, w):
+            self.box((x, 0, -1), (x, 3, -1), BEAM_Y)
+            self.box((x, 0, depth + 1), (x, 3, depth + 1), BEAM_Y)
+            self.box((x, 0, 0), (x, 1, depth), PLANKS)
+            if enclosed:
+                self.box((x, 2, 0), (x, 3, depth), LEATHER)
+        # the front: fence either side of a 3-wide opening at x -1..1
+        for x in range(-half, half + 1):
+            self.set((x, 0, depth + 1), st("rancher_fence") if abs(x) > 1 else AIR)
+        self.ground(-1, 1, depth + 1, depth + 1, PATH)
+        # the roof at y 4: shingles over planks, eaves of slabs; the hatchery's 3x3 is covered, its column below clear
+        self.box((-w - 1, 4, -2), (w + 1, 4, depth + 2), slab("rancher_shingles"))
+        self.box((-w, 4, -1), (w, 4, depth + 1), SHINGLES)
+        for x in (-2, 2):
+            self.lantern((x, 3, 2))
+
+    def yard(self, half, z0, z1, gate_z):
+        """the fenced yard in front: grass, a dirt path from the stall's way in to the gate, rancher fence all round,
+        a 3-wide gate"""
+        w = half + 1
+        self.ground(-w, w, z0, z1)
+        self.box((-half, 0, z0), (half, 2, z1 - 1), AIR)
+        for z in range(z0, z1):
+            self.set((0, -1, z), PATH)
+        for x in (-w, w):
+            self.fence_line((x, 0, z0), (x, 0, z1))
+        self.fence_line((-w, 0, gate_z), (w, 0, gate_z))
+        self.gate([-1, 0, 1], gate_z)
+        self.set((0, -1, gate_z), PATH)
+        for x in (-1, 1):
+            self.set((x, -1, gate_z), PATH)
+
+    def racks(self, spots):
+        for p, facing in spots:
+            self.set(p, st("minecolonies:blockminecoloniesrack", facing=facing, variant="blockrackemptysingle"))
+
+    def wing(self, x0, x1, z0, z1, door_z, side, inside):
+        """a side room: plank and leather walls, a shingle roof at y 4, a 3-wide way in from the stall (no door block:
+        nothing to close on a drekki), straw inside"""
+        self.ground(x0, x1, z0, z1, PLANKS)
+        self.box((x0, 0, z0), (x1, 3, z1), PLANKS)
+        self.box((x0, 2, z0), (x1, 3, z1), LEATHER)
+        self.box((x0 + 1, 0, z0 + 1), (x1 - 1, 3, z1 - 1), AIR)
+        for x in range(x0 + 1, x1):
+            for z in range(z0 + 1, z1):
+                self.set((x, 0, z), inside)
+        for x, z in ((x0, z0), (x0, z1), (x1, z0), (x1, z1)):
+            self.box((x, 0, z), (x, 3, z), BEAM_Y)
+        wall = x1 if side < 0 else x0
+        self.box((wall, 0, door_z - 1), (wall, 2, door_z + 1), AIR)  # the way in, 3 wide and 3 high
+        self.box((x0 - 1, 4, z0 - 1), (x1 + 1, 4, z1 + 1), slab("rancher_shingles"))
+        self.box((x0, 4, z0), (x1, 4, z1), SHINGLES)
+        self.lantern(((x0 + x1) // 2, 3, (z0 + z1) // 2))
+
+    def prints(self, xs, z):
+        """a short trail of Drekki Footprints on dirt path (the yard's walk; spec, Trails)"""
+        for x in xs:
+            self.set((x, -1, z), PATH)
+            self.set((x, 0, z), st("drekki_footprints", facing="east"))
+
+
+def level_plan(level):
+    """the design of one level (sizes grow; each adds a feature)"""
+    half = {1: 5, 2: 6, 3: 6, 4: 7, 5: 8}[level]
+    depth = {1: 3, 2: 4, 3: 4, 4: 5, 5: 5}[level]
+    yard = {1: 4, 2: 5, 3: 6, 4: 7, 5: 9}[level]
+    p = Plan(level)
+    gate_z = depth + 2 + yard
+    p.yard(half, depth + 2, gate_z, gate_z)
+    p.stall(half, depth, enclosed=level >= 2)
+    p.troughs_and_hatchery()
+    if level >= 2:  # stock: racks against the back wall, west of the troughs
+        p.racks([((x, 0, 0), "south") for x in range(-half, -4)])
+    if level >= 3:  # the tack room on the west side, more racks
+        x1 = -half - 1
+        p.wing(x1 - 5, x1, -1, depth + 1, depth - 1, -1, PLANKS)
+        p.racks([((x1 - 4, 0, 0), "east"), ((x1 - 4, 0, 1), "east"), ((x1 - 4, 0, 3), "east")])
+        p.prints(range(-half + 1, -1), depth + 4)
+    if level >= 4:  # the bedding barn on the east side
+        x0 = half + 1
+        p.wing(x0, x0 + 6, -1, depth + 1, depth - 1, 1, BEDDING)
+        p.prints(range(2, half), depth + 4)
+    if level >= 5:  # the gate arch: beams either side of the gate and a shingle roof over it
+        for x in (-2, 2):
+            p.box((x, 0, gate_z), (x, 3, gate_z), BEAM_Y)
+        p.box((-3, 4, gate_z - 1), (3, 4, gate_z + 1), slab("rancher_shingles"))
+        p.box((-2, 4, gate_z), (2, 4, gate_z), SHINGLES)
+        p.lantern((0, 3, gate_z))
+        p.prints(range(-half + 1, half), depth + 7)
+    p.set(HUT_AT, st(HUT, facing="south"))
+    p.tag((0, -1, 0), "groundlevel")
+    return p
+
+
+def fence_joins(p):
+    """fences and walls join their neighbours as the game would (the builder places states as written)"""
+    fence = {f"{NS}:rancher_fence"}
+    joins = {f"{NS}:rancher_fence", f"{NS}:rancher_fence_gate", f"{NS}:rancher_planks", f"{NS}:rancher_beam", f"{NS}:tufted_leather"}
+    for pos, (name, props) in list(p.blocks.items()):
+        if name not in fence:
+            continue
+        x, y, z = pos
+        d = {}
+        for k, (dx, dz) in {"north": (0, -1), "south": (0, 1), "east": (1, 0), "west": (-1, 0)}.items():
+            n = p.blocks.get((x + dx, y, z + dz))
+            d[k] = n is not None and n[0] in joins
+        p.blocks[pos] = st("rancher_fence", waterlogged=False, **d)
+
+
+def write(p):
+    fence_joins(p)
+    xs = [q[0] for q in p.blocks]; ys = [q[1] for q in p.blocks]; zs = [q[2] for q in p.blocks]
+    lo = (min(xs), min(ys), min(zs))
+    size = (max(xs) - lo[0] + 1, max(ys) - lo[1] + 1 + 1, max(zs) - lo[2] + 1)  # one layer of air over the roof
+    palette, index = [AIR], {AIR: 0}
+    cells = []
+    for y in range(size[1]):
+        for z in range(size[2]):
+            for x in range(size[0]):
+                s = p.blocks.get((x + lo[0], y + lo[1], z + lo[2]), AIR)
+                if s not in index:
+                    index[s] = len(palette)
+                    palette.append(s)
+                cells.append(index[s])
+    if len(cells) % 2:
+        cells.append(0)
+    ints = [((cells[i] << 16) | cells[i + 1]) - (1 << 32 if cells[i] >= 0x8000 else 0) for i in range(0, len(cells), 2)]
+    anchor = tuple(HUT_AT[i] - lo[i] for i in range(3))
+    name = f"drekkistable{p.level}"
+    rel = lambda q: Compound({"x": Int(q[0] - HUT_AT[0]), "y": Int(q[1] - HUT_AT[1]), "z": Int(q[2] - HUT_AT[2])})
+    tags = List[Compound]([Compound({"tagPos": rel(q), "tagNameList": List[Compound]([Compound({"tagName": String(n)}) for n in names])})
+                           for q, names in sorted(p.tags.items())])
+    hut_te = Compound({
+        "id": String("minecolonies:colonybuilding"),
+        "x": Short(anchor[0]), "y": Short(anchor[1]), "z": Short(anchor[2]),
+        "mirror": Byte(0), "style": String(""), "type": String("minecraft:"),
+        "blueprintDataProvider": Compound({
+            "schematicName": String(name),
+            "corner1": Compound({"x": Int(-anchor[0]), "y": Int(-anchor[1]), "z": Int(-anchor[2])}),
+            "corner2": Compound({"x": Int(size[0] - 1 - anchor[0]), "y": Int(size[1] - 1 - anchor[1]), "z": Int(size[2] - 1 - anchor[2])}),
+            "posTagMap": tags,
+        }),
+    })
+    root = Compound({
+        "version": Byte(1),
+        "size_x": Short(size[0]), "size_y": Short(size[1]), "size_z": Short(size[2]),
+        "palette": List[Compound]([Compound({"Name": String(n), **({"Properties": Compound({k: String(v) for k, v in pr})} if pr else {})})
+                                   for n, pr in palette]),
+        "blocks": IntArray(ints),
+        "tile_entities": List[Compound]([hut_te]),
+        "entities": List[Compound]([]),
+        "required_mods": List[String]([String("minecolonies"), String(NS)]),
+        "name": String(name),
+        "architects": List[String]([String("Frosthaven")]),
+        "mcversion": Int(DATA_VERSION),
+        "optional_data": Compound({"structurize": Compound({"primary_offset": Compound({"x": Int(anchor[0]), "y": Int(anchor[1]), "z": Int(anchor[2])})})}),
+    })
+    out = PACK / "stable" / f"{name}.blueprint"
+    out.parent.mkdir(parents=True, exist_ok=True)
+    buf = io.BytesIO()
+    nbtlib.File(root).write(buf)
+    out.write_bytes(gzip.compress(buf.getvalue(), mtime=0))
+    print(f"{out.relative_to(ROOT)}: {size[0]}x{size[1]}x{size[2]}, {len(palette)} states, anchor {anchor}")
+
+
+def main():
+    PACK.mkdir(parents=True, exist_ok=True)
+    (PACK / "pack.json").write_text(json.dumps({
+        "name": PACK_NAME,
+        "icon": "icon.png",
+        "authors": ["Frosthaven"],
+        "desc": "The Drekki Stable, in the Haven style: a stall of rancher planks and tufted leather with its hatchery and "
+                "troughs, a fenced yard, then a tack room, a bedding barn and a gate arch.",
+        "mods": ["structurize", "minecolonies", NS],
+        "version": "1",
+        "pack-format": "1",
+    }, indent=2) + "\n")
+    shutil.copyfile(ROOT / "src/main/resources/assets/rancher_companion/textures/item/intriguing_egg.png", PACK / "icon.png")
+    for level in range(1, 6):
+        write(level_plan(level))
+
+
+if __name__ == "__main__":
+    main()

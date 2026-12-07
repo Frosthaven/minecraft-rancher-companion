@@ -28,7 +28,8 @@ public class DrekkiModule extends AbstractBuildingModule implements com.minecolo
     public void onColonyTick(IColony colony) {
         MinecraftServer s = net.neoforged.neoforge.server.ServerLifecycleHooks.getCurrentServer();
         if (s == null) return;
-        int built = ColonyJobs.built(colony), used = Ranch.roster(s).inColony(colony.getID(), colony.getDimension()).size();
+        int[] k = dev.frosthaven.ranchercompanion.compat.minecolonies.stable.StableJobs.counts(s, colony);
+        int built = k[0] * 100 + k[1], used = k[2];  /* a change in stables, their slots or their hires sends anew */
         if (built != sentBuilt || used != sentUsed) { markDirty(); building.markDirty(); }
         if (ColonyJobs.kind(building) == Hut.WAREHOUSE) dev.frosthaven.ranchercompanion.compat.minecolonies.couriers.CourierWork.idle(colony, building);
     }
@@ -50,16 +51,17 @@ public class DrekkiModule extends AbstractBuildingModule implements com.minecolo
         MinecraftServer s = net.neoforged.neoforge.server.ServerLifecycleHooks.getCurrentServer();
         IColony c = building.getColony();
         Hut kind = ColonyJobs.kind(building);
-        int built = ColonyJobs.built(c);
+        int[] k = dev.frosthaven.ranchercompanion.compat.minecolonies.stable.StableJobs.counts(s, c);
         List<Entry> here = s == null ? List.of() : new java.util.ArrayList<>(ColonyJobs.atHut(s, c, building.getPosition()));
         here.sort(BY_NAME);
         buf.writeVarInt(kind == null ? 0 : ColonyRules.role(kind));
-        buf.writeVarInt(built);
-        sentBuilt = built;
-        int used = s == null ? 0 : Ranch.roster(s).inColony(c.getID(), c.getDimension()).size();
-        sentUsed = used;
-        buf.writeVarInt(used);
-        buf.writeVarInt(ColonyRules.colonyLimit(built));
+        /* the same fields as before the stables: built is now the colony's Drekki Stables, limit their job slots, used
+           the drekki hired from them */
+        buf.writeVarInt(k[0]);
+        sentBuilt = k[0] * 100 + k[1];
+        sentUsed = k[2];
+        buf.writeVarInt(k[2]);
+        buf.writeVarInt(k[1]);
         buf.writeVarInt(kind == null ? 0 : ColonyRules.buildingCap(kind, building.getBuildingLevel()));
         buf.writeVarInt(here.size());
         for (Entry e : here) {
