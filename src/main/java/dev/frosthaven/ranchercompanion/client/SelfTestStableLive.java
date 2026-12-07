@@ -77,7 +77,7 @@ final class SelfTestStableLive {
             StableSelfKit.moveRancher(StableLiveKit.live().stable(), h.offset(0, 0, -6)); return null; }); });
         int[] before = {0};
         quiet("live_round5_count", 1, () -> before[0] = on(() -> StableLiveKit.inWarehouse(Items.CARROT)));
-        stepUntil("live_rancher_fills_" + tag, 40, 1500, () -> look(h.offset(3, 1, 4), h.offset(-2, 0, 0)),
+        stepUntil("live_rancher_fills_" + tag, 40, 1500, () -> look(h.offset(0, 2, 5), h.offset(0, 0, 0)),  /* all four troughs in frame, the rancher at one */
             () -> { on(() -> { StableLiveKit.feed(); return null; }); log("rancher " + tag);
                 return !on(() -> StableLiveKit.carrotTroughs(sp().serverLevel())).isEmpty() && on(() -> StableLiveKit.inWarehouse(Items.CARROT)) < before[0]; });
     }
@@ -121,7 +121,7 @@ final class SelfTestStableLive {
             if (lv == from) {
                 /* the stable at work: a Root drekki at home, carrots only in the warehouse, the rancher arriving from behind */
                 hire(h);
-                stepUntil("live_rancher_fills_l1", 40, 1500, () -> look(h.offset(3, 1, 4), h.offset(-2, 0, 0)),
+                stepUntil("live_rancher_fills_l1", 40, 1500, () -> look(h.offset(0, 2, 5), h.offset(0, 0, 0)),  /* all four troughs in frame, the rancher at one */
                     () -> { on(() -> { StableLiveKit.feed(); return null; }); log("rancher l1");
                         return !on(() -> StableLiveKit.carrotTroughs(sp().serverLevel())).isEmpty() && on(() -> StableLiveKit.inWarehouse(Items.CARROT)) < 64; });
                 quiet("live_rancher_info_l1", 1, () -> RancherCompanion.LOG.info("[selftest] live l1 filled: warehouse carrots {}, troughs {}, rancher {}",

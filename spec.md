@@ -2587,6 +2587,13 @@ Replaces "check out and call back are owner only, never granted" and "a stable t
   alone do not give the other groups. The six column heads read Care, Handle, Manage, Breed, Out, Owner (Out is Take out;
   the full names on hover). Lend and Take ownership sit on the drekki's screen (a fourth button at the foot of the info
   well); the roster shows the lent state.
+- **At a Drekki Stable** its owner's window switches between the colony tiers and their own list ("Tiers" / "Your
+  list" beside the title); both count there, This hatchery too (the stable is a shared place). A member's window shows
+  only their own list. The borrower's Return home reads "Send back".
+- **Fixed in the last check (2026-12-07):** the roster's index of who has which drekki out lost the owner's own drekki
+  when a partner took out another of theirs (or a Lend started) while it was out: `move(OUT)` indexed by the owner
+  before `hold` named the holder. The index no longer replaces another drekki out with the same player
+  (`StableShareTests` checks both partners' entries).
 - **UI fixes:** the trough window has its own strip for the link line (the window 12 taller), a long name cut with an
   ellipsis and shown whole on hover; the hatchery screen's permissions button is 19 wide (the glyph centered), the
   picker gives up the width so the tabs stay.

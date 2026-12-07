@@ -78,6 +78,7 @@ public final class StableTestKit {
         s.getModule(StableCompat.STABLE).serializeToView(buf, true);
         buf.readBoolean(); buf.readVarInt(); buf.readVarInt(); buf.readBoolean();
         int total = buf.readVarInt();
+        buf.readVarIntArray(8);  /* the colony tiers (the tab's grid): the same for every viewer */
         return new int[] {total, buf.readableBytes()};
     }
 

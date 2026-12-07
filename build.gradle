@@ -99,6 +99,7 @@ neoForge {
             programArguments.addAll '--quickPlaySingleplayer', 'selftest'
             jvmArgument '-Drancher_companion.selftest=true'
             jvmArgument '-Drancher_companion.selftest.perms=true'
+            if (project.hasProperty('rancher_nocaptions')) jvmArgument '-Drancher_companion.selftest.nocaptions=true'
             jvmArgument "-Drancher_companion.selftest.hold=${project.findProperty('rancher_hold') ?: '40'}"
         }
         // MineColonies jobs in the real game (client/SelfTestColonies; MineColonies and its libraries in run/mods)
@@ -107,6 +108,7 @@ neoForge {
             programArguments.addAll '--quickPlaySingleplayer', 'selftest'
             jvmArgument '-Drancher_companion.selftest=true'
             jvmArgument '-Drancher_companion.selftest.colonies=true'
+            if (project.hasProperty('rancher_nocaptions')) jvmArgument '-Drancher_companion.selftest.nocaptions=true'
             jvmArgument "-Drancher_companion.selftest.hold=${project.findProperty('rancher_hold') ?: '40'}"
         }
         // the Drekki Stable in the real game (client/SelfTestStable; MineColonies and its libraries in run/mods)
@@ -115,6 +117,7 @@ neoForge {
             programArguments.addAll '--quickPlaySingleplayer', 'selftest'
             jvmArgument '-Drancher_companion.selftest=true'
             jvmArgument '-Drancher_companion.selftest.stable=true'
+            if (project.hasProperty('rancher_nocaptions')) jvmArgument '-Drancher_companion.selftest.nocaptions=true'
             jvmArgument "-Drancher_companion.selftest.hold=${project.findProperty('rancher_hold') ?: '40'}"
         }
         // the Drekki Stable with a real builder, warehouse and courier (client/SelfTestStableLive; MineColonies in run/mods)
@@ -123,6 +126,7 @@ neoForge {
             programArguments.addAll '--quickPlaySingleplayer', 'selftest'
             jvmArgument '-Drancher_companion.selftest=true'
             jvmArgument '-Drancher_companion.selftest.stablelive=true'
+            if (project.hasProperty('rancher_nocaptions')) jvmArgument '-Drancher_companion.selftest.nocaptions=true'
             // -Prancher_extras: Part 3 only, the stable built at once
             if (project.hasProperty('rancher_extras')) jvmArgument '-Drancher_companion.selftest.extras=true'
             if (project.hasProperty('rancher_crafters')) jvmArgument '-Drancher_companion.selftest.crafters=true'

@@ -7,6 +7,7 @@ import static dev.frosthaven.ranchercompanion.client.SelfTest.step;
 import static dev.frosthaven.ranchercompanion.client.SelfTest.useOn;
 
 import com.mojang.authlib.GameProfile;
+import dev.frosthaven.ranchercompanion.client.screen.DrekkiScreen;
 import dev.frosthaven.ranchercompanion.client.screen.HatcheryScreen;
 import dev.frosthaven.ranchercompanion.entity.DrekkiEntity;
 import dev.frosthaven.ranchercompanion.entity.DrekkiInteract;
@@ -37,6 +38,8 @@ final class SelfTestDeals {
     private static final int HOLD = Integer.getInteger("rancher_companion.selftest.hold", 40);
     private static final UUID ALEX = UUID.nameUUIDFromBytes("OfflinePlayer:Alex".getBytes(StandardCharsets.UTF_8)),
         SAM = UUID.nameUUIDFromBytes("OfflinePlayer:Sam".getBytes(StandardCharsets.UTF_8));
+
+    private static UUID taken;
 
     private static HatcheryScreen hs() { return mc().screen instanceof HatcheryScreen s ? s : null; }
     private static void hold(String n) { quiet(n + "_hold", HOLD, () -> {}); }
@@ -117,6 +120,31 @@ final class SelfTestDeals {
         quiet("borrow_end", 20, () -> { SelfTest.close(); server(p -> {
             Roster.Entry e = out(p);
             if (e != null && e.lent) { DrekkiEntity d = Ranch.liveOf(e.id); if (d != null) d.discard(); Ranch.roster(p.server).remove(e.id); }
+        }); });
+        /* Take ownership: a drekki of Alex's at the player's hatchery, Alex a full partner of the player (all six) */
+        quiet("own_setup", 40, () -> server(p -> {
+            dev.frosthaven.ranchercompanion.ranch.Nest.putEgg(p, hatch, dev.frosthaven.ranchercompanion.item.CreativeEggItem.egg(4));
+            dev.frosthaven.ranchercompanion.ranch.Nest.hatch(p, hatch);
+            var mine = Ranch.roster(p.server).of(p.getUUID());
+            Roster.Entry e = mine.get(mine.size() - 1);
+            Ranch.roster(p.server).setOwner(e, ALEX);
+            DrekkiEntity d = Ranch.liveOf(e.id);
+            if (d != null) { d.bind(ALEX, e.id, d.home()); Ranch.touch(d); p.teleportTo(d.getX() + 1.5, d.getY(), d.getZ() + 1.5); }
+            Grants.get(p.server).add(ALEX, p.getUUID(), p.getGameProfile().getName(), null);
+            Grants.get(p.server).groups(ALEX, p.getUUID(), Access.Group.ALL_BITS);
+            GrantEdits.sync(p.server, p.getUUID());
+            taken = e.id;
+        }));
+        step("own_take_screen", 30, () -> server(p -> { DrekkiEntity d = Ranch.liveOf(taken); if (d != null) DrekkiInteract.openScreen(p, d, false); }),
+            () -> ds() != null && ds().getMenu().drekki != null && ALEX.equals(ds().getMenu().drekki.owner()));
+        step("own_take_hover", 10, () -> SelfTest.hoverSpot("deal"), () -> ds() != null && ds().shownTip() != null);
+        hold("own_take_hover");
+        step("own_taken", 30, () -> { DrekkiScreen.testMouse = null; SelfTest.clickSpot("deal"); },
+            () -> { var sv = mc().getSingleplayerServer(); UUID me = mc().player.getUUID();
+                return sv != null && Boolean.TRUE.equals(sv.submit(() -> { var e = Ranch.roster(sv).get(taken); return e != null && e.owner.equals(me); }).join()); });
+        quiet("own_end", 20, () -> { SelfTest.close(); server(p -> {
+            DrekkiEntity d = Ranch.liveOf(taken); if (d != null) d.discard(); Ranch.roster(p.server).remove(taken);
+            Grants.get(p.server).groups(ALEX, p.getUUID(), 0); GrantEdits.sync(p.server, p.getUUID());
         }); });
     }
 }

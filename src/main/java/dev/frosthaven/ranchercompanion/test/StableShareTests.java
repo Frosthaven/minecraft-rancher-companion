@@ -64,6 +64,7 @@ public final class StableShareTests {
             t.assertTrue(p.getUUID().equals(eq.holder) && q.getUUID().equals(ep.holder), "each takes out the other's drekki");
             var rows = Sites.view(p, (HatcheryBlockEntity) t.getLevel().getBlockEntity(h)).rows();
             t.assertTrue(rows.stream().anyMatch(r -> r.id().equals(eq.id) && !r.mine()), "the stable's roster lists the partner's drekki to the chief");
+            t.assertTrue(Ranch.roster(p.server).out(p.getUUID()) == eq && Ranch.roster(p.server).out(q.getUUID()) == ep, "each is out with its holder (the roster's index by player)");
             Ranch.act(p, h, Ranch.Action.CHECK_IN, null);
             Ranch.act(q, h, Ranch.Action.CHECK_IN, null);
             t.assertTrue(eq.livesAt(here) && ep.livesAt(here), "each checks the other's back in at the stable");

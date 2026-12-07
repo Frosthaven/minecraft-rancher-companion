@@ -81,6 +81,11 @@ final class SelfTestStable {
         hold("stable_window_main");
         step("stable_window_tab", 30, () -> StableSelfKit.openStableTab(hut), StableSelfKit::stableTabShown);
         hold("stable_window_tab");
+        /* the tab's Permissions button opens the stable hatchery's permissions window (the tiers, its owner's list) */
+        step("stable_perms_from_tab", 30, StableSelfKit::pressStablePerms,
+            () -> mc().screen instanceof dev.frosthaven.ranchercompanion.client.screen.HatcheryScreen s && s.permissionsOpen());
+        hold("stable_perms_from_tab");
+        step("stable_window_settings_reopen", 40, () -> { close(); useOn(hut, Direction.UP); }, StableSelfKit::anyWindow);
         step("stable_window_settings", 30, () -> StableSelfKit.openSettingsTab(hut), StableSelfKit::settingsShown);
         hold("stable_window_settings");
         /* two colors, set on the Settings tab's value (the server's copy), shown from outside */
@@ -117,6 +122,17 @@ final class SelfTestStable {
         step("stable_tab_slots", 30, () -> { useOn(hut, Direction.UP); }, StableSelfKit::anyWindow);
         step("stable_tab_with_guard", 30, () -> StableSelfKit.openStableTab(hut), () -> StableSelfKit.stableRows() >= 1);
         hold("stable_tab_with_guard");
+        /* a member's view: the stable's hatchery held by another owner for a moment, the player's guard based there: the
+           permissions window shows the player's own list for their own drekki at the stable */
+        java.util.UUID[] was = new java.util.UUID[1];
+        quiet("stable_member_setup", 20, () -> { close(); look(h.offset(2, 0, 3), 1.6, h, 0.5);
+            on(() -> { was[0] = StableSelfKit.hatcheryOwner(stable, java.util.UUID.nameUUIDFromBytes("OfflinePlayer:Chief".getBytes(java.nio.charset.StandardCharsets.UTF_8))); return null; }); });
+        step("stable_member_screen", 30, () -> useOn(h, Direction.NORTH),
+            () -> mc().screen instanceof dev.frosthaven.ranchercompanion.client.screen.HatcheryScreen s && s.sites() != null);
+        step("stable_member_list", 20, () -> ((dev.frosthaven.ranchercompanion.client.screen.HatcheryScreen) mc().screen).press("perms"),
+            () -> mc().screen instanceof dev.frosthaven.ranchercompanion.client.screen.HatcheryScreen s && s.permissionsOpen());
+        hold("stable_member_list");
+        quiet("stable_member_end", 20, () -> { close(); on(() -> { StableSelfKit.hatcheryOwner(stable, was[0]); return null; }); });
         /* the rancher at work: a Root drekki at home there, carrots delivered to the hut, an empty trough */
         quiet("cap_stable_rancher", 1, () -> Caption.show("The rancher", "Chores only: it fills the troughs from the colony's stock (the trough is the filter), collects eggs, feeds hatchlings."));
         quiet("stable_rancher_hire", 40, () -> { close(); on(() -> {

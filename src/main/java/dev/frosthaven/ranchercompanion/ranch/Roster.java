@@ -128,7 +128,11 @@ public final class Roster extends SavedData {
 
     private void index(Entry e) {
         outByOwner.values().removeIf(v -> v == e);
-        if (e.where == Where.OUT || e.where == Where.CARRIED) outByOwner.put(e.keeper(), e);
+        if (e.where != Where.OUT && e.where != Where.CARRIED) return;
+        /* move(OUT) runs before hold(holder) sets who it is out with: in that step its keeper is its owner, and the owner's
+           own drekki out stays indexed (a partner's Take out or a Lend wiped the owner's entry before) */
+        Entry prev = outByOwner.get(e.keeper());
+        if (prev == null || prev.where != Where.OUT && prev.where != Where.CARRIED || !e.keeper().equals(prev.keeper())) outByOwner.put(e.keeper(), e);
     }
 
     /** out with this player (a grantee's Take out or a Lend), or back with its owner (null); OUT or CARRIED only */

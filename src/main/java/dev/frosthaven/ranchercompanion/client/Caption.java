@@ -13,6 +13,8 @@ public final class Caption {
     private Caption() {}
 
     private static volatile String title, sub;
+    /** -Prancher_nocaptions: pictures of the screens without the caption box (logged only) */
+    private static final boolean NONE = Boolean.getBoolean("rancher_companion.selftest.nocaptions");
 
     public static void show(String t, String s) {
         title = t; sub = s;
@@ -25,7 +27,7 @@ public final class Caption {
     static void draw(GuiGraphics g, boolean overScreen) {
         String t = title, s = sub;
         Minecraft mc = Minecraft.getInstance();
-        if (t == null || overScreen != (mc.screen != null)) return;
+        if (t == null || overScreen != (mc.screen != null) || NONE) return;
         var font = mc.font;
         int w = g.guiWidth(), h = g.guiHeight();
         float k = 1.5f;

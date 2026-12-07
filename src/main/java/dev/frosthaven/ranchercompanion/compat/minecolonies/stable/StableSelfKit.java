@@ -217,4 +217,27 @@ public final class StableSelfKit {
     public static boolean settingsShown() { return window() != null && window().getClass().getSimpleName().contains("Setting"); }
 
     public static int level(Object stable) { return ((IBuilding) stable).getBuildingLevel(); }
+
+    /** presses the Stable tab's Permissions button (its registered handler, as a click does) */
+    public static boolean pressStablePerms() {
+        if (!(window() instanceof dev.frosthaven.ranchercompanion.compat.minecolonies.stable.client.StableWindow w)) return false;
+        var b = w.findPaneOfTypeByID("perms", com.ldtteam.blockui.controls.Button.class);
+        if (b == null) return false;
+        w.onButtonClicked(b);
+        return true;
+    }
+
+    /** the stable's hatchery handed to another owner (null: back to before), so the player sees it as a member: their
+     *  own list for their own drekki there. Returns the owner it had */
+    public static java.util.UUID hatcheryOwner(Object stable, java.util.UUID owner) {
+        StableBuilding b = (StableBuilding) stable;
+        net.minecraft.core.GlobalPos at = b.hatcheryAt();
+        var l = b.getColony().getWorld().getServer().getLevel(at.dimension());
+        if (!(l.getBlockEntity(at.pos()) instanceof dev.frosthaven.ranchercompanion.block.HatcheryBlockEntity be)) return null;
+        java.util.UUID was = be.owner();
+        be.claim(owner);
+        var site = dev.frosthaven.ranchercompanion.ranch.Hatcheries.get(l.getServer()).get(at);
+        if (site != null) site.owner = owner;
+        return was;
+    }
 }

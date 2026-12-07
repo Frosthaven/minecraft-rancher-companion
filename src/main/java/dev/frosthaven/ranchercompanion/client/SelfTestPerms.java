@@ -105,6 +105,8 @@ final class SelfTestPerms {
         hold(name);
     }
 
+    private static net.minecraft.network.chat.Component longWas;
+
     static void steps(BlockPos o, BlockPos hatch) {
         quiet("perms_setup", 30, () -> {
             SelfTest.close();
@@ -163,6 +165,14 @@ final class SelfTestPerms {
             () -> mc().screen instanceof TroughScreen ts && ts.getMenu().link != null && ts.getMenu().link.getString().contains("Home Stable"));
         hold("trough_window_linked");
         quiet("trough_window_close", 10, SelfTest::close);
+        /* a long hatchery name: cut with an ellipsis inside the strip, the whole name on hover */
+        quiet("trough_long_name", 10, () -> onServer(s -> { if (s.overworld().getBlockEntity(hatch) instanceof HatcheryBlockEntity be) {
+            longWas = be.name(); be.setName(net.minecraft.network.chat.Component.literal("The Great Northern Drekki Hatchery of the Silver Hills")); } return null; }));
+        step("trough_window_long_name", 20, () -> useOn(spot, Direction.UP),
+            () -> mc().screen instanceof TroughScreen ts && ts.getMenu().link != null && ts.getMenu().link.getString().contains("Silver Hills"));
+        step("trough_window_long_name_hover", 10, () -> SelfTest.hover(((TroughScreen) mc().screen).linkSpot()), () -> mc().screen instanceof TroughScreen);
+        hold("trough_window_long_name_hover");
+        quiet("trough_long_name_end", 10, () -> { SelfTest.close(); onServer(s -> { if (s.overworld().getBlockEntity(hatch) instanceof HatcheryBlockEntity be) be.setName(longWas); return null; }); });
 
         /* troughs tuned at the hatchery: they glow, in the hotbar and the inventory */
         quiet("trough_tune_give", 10, () -> { hotbar(1, "rancher_companion:trough 4"); select(1); });
@@ -190,6 +200,8 @@ final class SelfTestPerms {
             step("ponder_links_tune", 10, () -> {}, () -> mc().screen != null);
             quiet("ponder_wait_tuned", 100, () -> {});
             step("ponder_links_tuned", 10, () -> {}, () -> mc().screen != null);
+            quiet("ponder_wait_line", 100, () -> {});
+            step("ponder_links_line", 10, () -> {}, () -> mc().screen != null);
             quiet("ponder_close", 10, () -> mc().setScreen(null));
         }
         quiet("perms_end", 10, () -> cmd("setblock " + at(spot) + " air"));

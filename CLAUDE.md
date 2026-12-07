@@ -93,7 +93,9 @@ hatching, the roster, check in and out, the small carrier, petting, names, the t
   `block/TroughLinks`: a trough's hatchery (a joined line of its owner's first, then a tuned item's, then the nearest;
   auto-link on load and every 5 s), feeding by link, Care on a trough; `item/TroughUntuneRecipe` clears tuning. GameTests
   `test/PermissionTests`, `test/KeepTests`, `test/TierTests`, `test/TroughLinkTests`, `test/TroughLineTests`,
-  `test/StableShareTests` (colony run); real game: `./gradlew runSelfTestPerms` (`client/SelfTestPerms`).
+  `test/StableShareTests` (colony run); real game: `./gradlew runSelfTestPerms` (`client/SelfTestPerms`, `client/SelfTestDeals`; with the MineColonies or FTB jars in
+  `run/mods` it also edits the tiers of that mode). `-Prancher_nocaptions` on the Perms, Colonies, Stable and live runs hides
+  the caption box, for pictures of the screens alone.
 - Permission modes (spec "Permission modes per hatchery"): `ranch/AccessModes` (Manual, Follow colony, Follow chunk on the
   hatchery's record, with each follow mode's tiers; compats register a `Mode` that sorts players into tiers; a mode falls back to Manual when its condition ends), `net/HatcheryModes`
   (the mode and the viewer's groups, sent with each hatchery view, optional); `GrantEdit.MODE` sets it. Follow colony:
