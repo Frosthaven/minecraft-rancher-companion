@@ -170,16 +170,26 @@ public final class StableTests {
             ColonyTestKit.rank(ic, officer, "officer");
             ColonyTestKit.rank(ic, friend, "friend");
             Roster.Entry e = SiteTests.hatch(t, p, h);
+            var srv = t.getLevel().getServer();
+            t.assertTrue(Access.may(srv, officer.getUUID(), p.getUUID(), at(t, h), Access.Group.MANAGE), "an officer manages the hatchery (check in, mentor settings)");
             for (Access.Group g : Access.Group.values()) {
-                t.assertTrue(Access.may(officer, e, g), "an officer (a manager) may " + g);
+                /* Part 2 review, finding 6: ranks give Care on any drekki; Handle, Breed, Manage of a given drekki stay its owner's */
+                t.assertTrue(Access.may(officer, e, g) == (g == CARE), "an officer (a manager) on a member's drekki: Care only, not " + g);
                 t.assertTrue(Access.may(friend, e, g) == (g == CARE), "a friend may Care only: " + g);
                 t.assertFalse(Access.may(stranger, e, g), "a neutral player may nothing: " + g);
             }
             Ranch.act(officer, h, Ranch.Action.RELEASE, e.id);
             Ranch.act(officer, h, Ranch.Action.CHECK_OUT, e.id);
             t.assertTrue(Ranch.roster(t.getLevel().getServer()).get(e.id) != null && e.livesAt(at(t, h)), "owner-only stays with the drekki's owner: no release, no check out");
+            /* an egg is its owner's: the chief's egg neither taken nor hatched by the officer */
+            Ranch.putEgg(p, h, dev.frosthaven.ranchercompanion.item.CreativeEggItem.egg(4));
+            int before = Ranch.roster(srv).of(officer.getUUID()).size();
+            Ranch.hatch(officer, h);
+            t.assertTrue(t.getLevel().getBlockEntity(h) instanceof dev.frosthaven.ranchercompanion.block.HatcheryBlockEntity be && be.hasEgg()
+                && Ranch.roster(srv).of(officer.getUUID()).size() == before, "the officer cannot hatch the chief's egg");
+            Ranch.hatch(p, h);
             Roster.Entry mine = SiteTests.hatch(t, officer, h);
-            t.assertTrue(officer.getUUID().equals(mine.owner) && mine.livesAt(at(t, h)), "a manager hatches at the stable: the drekki is the hatcher's");
+            t.assertTrue(officer.getUUID().equals(mine.owner) && mine.livesAt(at(t, h)), "a manager hatches their own egg at the stable: the drekki is the egg's owner's");
             SiteTests.cleanUp(t, p);
             SiteTests.cleanUp(t, officer);
             t.succeed();
@@ -336,10 +346,15 @@ public final class StableTests {
     public static void theBlacksmithAndFletcherKnowDrekkiGear(GameTestHelper t) {
         if (ColonyJobTests.skip(t)) return;
         List<String> smith = StableTestKit.crafterOutputs("blacksmith_crafting"), fletcher = StableTestKit.crafterOutputs("fletcher_crafting");
-        t.assertTrue(smith.contains("rancher_companion:netherite_barding"), "the Blacksmith makes netherite barding (no leather in it)");
-        for (String id : List.of("leather_barding", "satchel", "saddlebag", "iron_saddlebag", "diamond_saddlebag"))
+        for (String id : List.of("stone_barding", "iron_barding", "gold_barding", "diamond_barding", "netherite_barding"))
+            t.assertTrue(smith.contains("rancher_companion:" + id), "the Blacksmith makes " + id + " (pre-taught: its leather rule is for taught recipes)");
+        for (String id : List.of("wood_barding", "leather_barding", "satchel", "saddlebag", "iron_saddlebag", "gold_saddlebag", "diamond_saddlebag", "netherite_saddlebag"))
             t.assertTrue(fletcher.contains("rancher_companion:" + id), "the Fletcher makes " + id);
-        t.assertFalse(smith.contains("rancher_companion:leather_barding"), "leather barding is not the Blacksmith's");
+        t.assertFalse(smith.contains("rancher_companion:leather_barding") || smith.contains("rancher_companion:wood_barding"), "leather and wood barding are the Fletcher's");
+        /* and with MineColonies loaded the server start never dismisses colony drekki (Part 2 review, finding 1) */
+        t.assertFalse(dev.frosthaven.ranchercompanion.RancherCompanion.COLONY_GONE_CLEANUP, "no start cleanup with MineColonies loaded");
+        List<String> bad = StableTestKit.crafterMismatches(t.getLevel().getServer());
+        t.assertTrue(bad.isEmpty(), "a colony pays what a player pays: " + bad);
         t.succeed();
     }
 }

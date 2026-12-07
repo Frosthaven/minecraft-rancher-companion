@@ -1,0 +1,20 @@
+{
+  "type": "recipe-template",
+  "tag": "minecraft:stone_tool_materials",
+  "recipe": {
+    "crafter": "blacksmith_crafting",
+    "inputs": [
+      {
+        "id": "[NS]:[PATH]",
+        "count": 6
+      },
+      {
+        "id": "minecraft:leather"
+      }
+    ],
+    "intermediate": "minecraft:air",
+    "result": {
+      "id": "rancher_companion:stone_barding"
+    }
+  }
+}

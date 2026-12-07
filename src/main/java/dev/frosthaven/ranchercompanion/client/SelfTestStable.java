@@ -125,8 +125,9 @@ final class SelfTestStable {
             for (var e : Ranch.roster(sp().server).at(Roster.at(sp().serverLevel(), h))) { var d = Ranch.liveOf(e.id);
                 if (d != null && d.job() == 0) { d.setLook(2, d.line(), Diet.ROOT.ordinal(), d.astral(), d.horn()); Ranch.touch(d); } }
             StableSelfKit.deliver(stable, new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.CARROT, 48));
-            StableSelfKit.rancher(sp().serverLevel(), stable, true);
+            StableSelfKit.rancher(sp().serverLevel(), stable, false);
             return null; }); look(h.offset(4, 3, 6), 0, h.offset(-2, 0, 0), 0.5); });
+        quiet("stable_rancher_probe", 1, () -> dev.frosthaven.ranchercompanion.RancherCompanion.LOG.info("[selftest] rancher paths: {}", (String) on(() -> StableSelfKit.probe(stable))));
         stepUntil("stable_rancher_fills", 40, 60, () -> {}, () -> {
             dev.frosthaven.ranchercompanion.RancherCompanion.LOG.info("[selftest] rancher now: {}", (String) on(() -> StableSelfKit.rancherInfo(stable)));
             return Boolean.TRUE.equals(on(() -> StableTestKit.troughs(stable).stream().anyMatch(p ->

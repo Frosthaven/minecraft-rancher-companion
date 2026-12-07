@@ -27,7 +27,14 @@ import org.jetbrains.annotations.Nullable;
  * brings the hatchery and troughs in line; removal (StableRemoval) sends its drekki to No hatchery.
  */
 public class StableBuilding extends AbstractBuilding {
-    public StableBuilding(IColony colony, BlockPos pos) { super(colony, pos); }
+    public StableBuilding(IColony colony, BlockPos pos) {
+        super(colony, pos);
+        /* what the rancher works with stays in the hut (a courier's pickup took delivered food back to the warehouse:
+           Part 2 review, finding 4): drekki food, the gear it puts on, barding repair materials */
+        keepX.put(s -> dev.frosthaven.ranchercompanion.FoodDiets.of(s) != null, new net.minecraft.util.Tuple<>(256, false));
+        keepX.put(RancherGear::gear, new net.minecraft.util.Tuple<>(8, false));
+        keepX.put(RancherGear::repairMaterial, new net.minecraft.util.Tuple<>(16, false));
+    }
 
     /** where its hatchery and troughs stand (null and empty before the first build) */
     @Nullable BlockPos hatchery;

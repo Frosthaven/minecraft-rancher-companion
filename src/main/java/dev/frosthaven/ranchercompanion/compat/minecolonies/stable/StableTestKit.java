@@ -50,7 +50,7 @@ public final class StableTestKit {
         ServerLevel l = (ServerLevel) b.getColony().getWorld();
         Blueprint bp = StructurePacks.getBlueprint(StableCompat.PACK, StableCompat.PATH + level + ".blueprint", l.registryAccess());
         if (bp == null) return "no blueprint " + StableCompat.PATH + level;
-        var handler = new CreativeBuildingStructureHandler(l, b.getPosition(), bp, RotationMirror.NONE, false);
+        var handler = new CreativeBuildingStructureHandler(l, b.getPosition(), bp, RotationMirror.NONE, true)  /* fancy, as a builder places: placeholders keep the world */;
         var op = new PlaceStructureOperation(new StructurePlacer(handler), null);
         int steps = 0;
         while (!op.apply(l)) if (++steps > 100_000) return "the placer did not finish";
@@ -121,6 +121,44 @@ public final class StableTestKit {
     public static List<String> crafterOutputs(String crafter) {
         return com.minecolonies.core.colony.crafting.CustomRecipeManager.getInstance().getRecipes(crafter).stream()
             .map(r -> net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(r.getPrimaryOutput().getItem()).toString()).toList();
+    }
+
+    /** every crafter recipe of ours (Blacksmith, Fletcher) checked against the game's recipe for the same item: the
+     *  inputs, counted, must be what a player puts in the grid (a smithing recipe: the template, base and addition, and
+     *  the template's own copy recipe, as MineColonies' netherite armour pays for the returned template). Returns the
+     *  recipes that differ, and how; empty when all match */
+    public static List<String> crafterMismatches(net.minecraft.server.MinecraftServer s) {
+        List<String> bad = new java.util.ArrayList<>();
+        var rm = s.getRecipeManager();
+        for (String crafter : List.of("blacksmith_crafting", "fletcher_crafting"))
+            for (var r : com.minecolonies.core.colony.crafting.CustomRecipeManager.getInstance().getRecipes(crafter)) {
+                if (!r.getRecipeId().getNamespace().equals(dev.frosthaven.ranchercompanion.RancherCompanion.ID)) continue;
+                java.util.Map<net.minecraft.world.item.Item, Integer> have = new java.util.HashMap<>();
+                for (var in : r.getInputs()) have.merge(in.getItem(), in.getAmount(), Integer::sum);
+                var out = r.getPrimaryOutput().getItem();
+                List<java.util.function.Predicate<net.minecraft.world.item.ItemStack>> want = new java.util.ArrayList<>();
+                for (var h : rm.getRecipes()) {
+                    var gr = h.value();
+                    if (gr.getResultItem(s.registryAccess()).getItem() != out) continue;
+                    if (gr instanceof net.minecraft.world.item.crafting.SmithingTransformRecipe st) {
+                        want.add(st::isTemplateIngredient); want.add(st::isBaseIngredient); want.add(st::isAdditionIngredient);
+                        /* the template's copy recipe, less the template it eats (the crafter gives that one back) */
+                        var dup = rm.byKey(net.minecraft.resources.ResourceLocation.withDefaultNamespace("netherite_upgrade_smithing_template")).orElseThrow().value();
+                        for (var ing : dup.getIngredients()) if (!ing.isEmpty() && !ing.test(new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.NETHERITE_UPGRADE_SMITHING_TEMPLATE))) want.add(ing);
+                    } else if (gr instanceof net.minecraft.world.item.crafting.CraftingRecipe) { for (var ing : gr.getIngredients()) if (!ing.isEmpty()) want.add(ing); }
+                    else continue;
+                    break;
+                }
+                if (want.isEmpty()) { bad.add(r.getRecipeId() + ": no game recipe makes " + out); continue; }
+                java.util.Map<net.minecraft.world.item.Item, Integer> left = new java.util.HashMap<>(have);
+                for (var ing : want) {
+                    var hit = left.entrySet().stream().filter(en -> en.getValue() > 0 && ing.test(new net.minecraft.world.item.ItemStack(en.getKey()))).findFirst();
+                    if (hit.isEmpty()) { bad.add(r.getRecipeId() + ": misses an input of the game's recipe (has " + have + ")"); left = null; break; }
+                    hit.get().setValue(hit.get().getValue() - 1);
+                }
+                if (left != null && left.values().stream().anyMatch(v -> v != 0)) bad.add(r.getRecipeId() + ": extra inputs " + left);
+            }
+        return bad;
     }
 
     public static String rank(Object colony, java.util.UUID player) { return ((IColony) colony).getPermissions().getRank(player).getName(); }

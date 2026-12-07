@@ -1,0 +1,20 @@
+{
+  "type": "recipe-template",
+  "tag": "minecraft:planks",
+  "recipe": {
+    "crafter": "fletcher_crafting",
+    "inputs": [
+      {
+        "id": "[NS]:[PATH]",
+        "count": 6
+      },
+      {
+        "id": "minecraft:leather"
+      }
+    ],
+    "intermediate": "minecraft:air",
+    "result": {
+      "id": "rancher_companion:wood_barding"
+    }
+  }
+}

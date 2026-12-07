@@ -31,11 +31,20 @@ public final class StableSelfKit {
 
     /** the same, standing in the stall (the real-game scene: there the rancher did not find its way in from the yard in
      *  that world, where the GameTest's does; see spec, Part 2 as built) */
-    public static void rancher(ServerLevel l, Object stable, boolean inside) {
+    public static void rancher(ServerLevel l, Object stable, boolean inside) { rancher(l, stable, new BlockPos(0, 0, inside ? 3 : 18)); }
+
+    /** a rancher hired at the stable, arriving at this spot (relative to the hatchery; north of the stall is -z) */
+    public static void rancher(ServerLevel l, Object stable, BlockPos rel) {
         StableBuilding b = (StableBuilding) stable;
         var data = b.getColony().getCitizenManager().createAndRegisterCivilianData();
         b.getModule(StableCompat.WORK).assignCitizen(data);
-        b.getColony().getCitizenManager().spawnOrCreateCitizen(data, l, b.hatchery().offset(0, 0, inside ? 3 : 18));
+        b.getColony().getCitizenManager().spawnOrCreateCitizen(data, l, b.hatchery().offset(rel));
+    }
+
+    /** the rancher put at this spot (as if it came from there) */
+    public static void moveRancher(Object stable, BlockPos at) {
+        var m = ((StableBuilding) stable).getModule(StableCompat.WORK);
+        if (m != null && !m.getAssignedCitizen().isEmpty()) m.getAssignedCitizen().get(0).getEntity().ifPresent(e -> { e.getNavigation().stop(); e.teleportTo(at.getX() + 0.5, at.getY(), at.getZ() + 0.5); });
     }
 
     /** an item into the stable's hut (a delivery) */
@@ -58,10 +67,55 @@ public final class StableSelfKit {
         var ai = job instanceof RancherJob rj ? rj.getWorkerAI() : null;
         var l = (ServerLevel) b.getColony().getWorld();
         String nav = data.getEntity().map(e -> "nav done " + e.getNavigation().isDone() + " to " + (e.getNavigation().getTargetPos() == null ? "none" : e.getNavigation().getTargetPos().toShortString())
+            + ", path " + pathInfo(e.getNavigation())
             + ", corners " + b.getCorners().getA().toShortString() + " / " + b.getCorners().getB().toShortString() + ", hut " + b.getPosition().toShortString()).orElse("");
         return nav + "; entity " + data.getEntity().map(e -> e.blockPosition().toShortString()).orElse("none") + ", job " + (job == null ? "none" : job.getClass().getSimpleName())
             + ", state " + (ai == null ? "none" : ai.getState()) + ", serving " + StableFood.serving(l, b) + ", hut carrots "
             + com.minecolonies.api.util.InventoryUtils.hasItemInProvider(b, s -> s.is(net.minecraft.world.item.Items.CARROT));
+    }
+
+    /** MineColonies' own path search (as a citizen walks) from one spot to another, run at once: "ok" when it reaches
+     *  the spot, else where the best path ends */
+    public static String path(Object stable, BlockPos from, BlockPos to) {
+        StableBuilding b = (StableBuilding) stable;
+        var m = b.getModule(StableCompat.WORK);
+        var e = m == null || m.getAssignedCitizen().isEmpty() ? null : m.getAssignedCitizen().get(0).getEntity().orElse(null);
+        if (e == null) return "no citizen";
+        for (int i = 0; i < 4 && e.level().getBlockState(from.below()).getCollisionShape(e.level(), from.below()).isEmpty(); i++) from = from.below();  /* on the ground */
+        var job = new com.minecolonies.core.entity.pathfinding.pathjobs.PathJobMoveToLocation(e.level(), from, to, 1, e);
+        job.setPathingOptions(((com.minecolonies.core.entity.pathfinding.navigation.MinecoloniesAdvancedPathNavigate) e.getNavigation()).getPathingOptions());
+        var p = job.call();
+        if (p == null || p.getEndNode() == null) return "no path";
+        BlockPos end = p.getEndNode().asBlockPos();
+        return end.distManhattan(to) <= 1 ? "ok" : "ends at " + end.toShortString() + " (" + end.subtract(b.hatchery()).toShortString() + " from the hatchery)";
+    }
+
+    /** the probe of legs from the yard's way in to the hut (as the GameTest's), for the real-game log */
+    public static String probe(Object stable) {
+        StableBuilding b = (StableBuilding) stable;
+        BlockPos h = b.hatchery();
+        int lv = b.getBuildingLevel();
+        int depth = new int[]{3, 3, 4, 4, 5, 5}[lv], gate = depth + 2 + new int[]{4, 4, 5, 6, 7, 9}[lv];
+        StringBuilder out = new StringBuilder();
+        for (BlockPos[] leg : new BlockPos[][]{{h.offset(0, 0, gate + 2), h.offset(0, 0, gate - 1)}, {h.offset(0, 0, gate - 1), h.offset(0, 0, depth + 2)},
+                {h.offset(0, 0, depth + 2), h.offset(0, 0, depth)}, {h.offset(0, 0, depth), h.offset(-4, 0, 3)}, {h.offset(0, 0, gate + 2), h.offset(-4, 0, 3)}, {h.offset(0, 0, -6), h.offset(-4, 0, 3)}})
+            out.append(leg[0].subtract(h).toShortString()).append(" -> ").append(leg[1].subtract(h).toShortString()).append(": ").append(path(stable, leg[0], leg[1])).append("; ");
+        var l = b.getColony().getWorld();
+        for (int z = gate - 1; z <= gate + 2; z++) {  /* the way in, column x 0, y -2 to 2 */
+            out.append("\n z+").append(z).append(':');
+            for (int y = -2; y <= 2; y++) out.append(' ').append(y).append('=').append(net.minecraft.core.registries.BuiltInRegistries.BLOCK.getKey(l.getBlockState(h.offset(0, y, z)).getBlock()).getPath());
+        }
+        return out.toString();
+    }
+
+    /** the last path job: its kind, whether it reached its goal, the nodes searched, where the path ends */
+    static String pathInfo(net.minecraft.world.entity.ai.navigation.PathNavigation nav) {
+        if (!(nav instanceof com.minecolonies.core.entity.pathfinding.navigation.MinecoloniesAdvancedPathNavigate m) || m.getPathResult() == null) return "none";
+        var r = m.getPathResult();
+        var p = r.getPath();
+        return (r.getJob() == null ? "?" : r.getJob().getClass().getSimpleName()) + " " + r.getStatus() + " reaches " + r.isPathReachingDestination()
+            + " searched " + r.searchedNodes + " end " + (p == null || p.getEndNode() == null ? "none" : p.getEndNode().asBlockPos().toShortString())
+            + " safe " + (m.getSafeDestination() == null ? "none" : m.getSafeDestination().toShortString());
     }
 
     // ---- the client: the hut window and its tabs ----

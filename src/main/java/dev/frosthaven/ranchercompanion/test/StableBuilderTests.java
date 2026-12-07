@@ -76,31 +76,74 @@ public final class StableBuilderTests {
         });
     }
 
-    /** the rancher at work in a built stable: a citizen walks in from the yard's way in, takes carrots from the hut and
-     *  fills the Root drekki's trough */
-    @GameTest(template = "field", timeoutTicks = 3000, batch = "stable_rancher")
+    /** a citizen's path (MineColonies' own search) from outside the yard's way in to the hut, leg by leg, at levels 1 and
+     *  5: a stall the colony's pathing cannot enter leaves the rancher behind the back wall */
+    @GameTest(template = "field", timeoutTicks = 400, batch = "stable_paths")
+    public static void aCitizenWalksFromTheGateToTheHut(GameTestHelper t) {
+        if (ColonyJobTests.skip(t)) return;
+        var l = t.getLevel();
+        ServerPlayer p = ColonyJobTests.player(t, "Walker");
+        Object c = StableTests.colony(t, p);
+        Object stable = StableTestKit.hut(l, c, t.absolutePos(StableTests.BUILT_HUT));
+        StringBuilder bad = new StringBuilder();
+        boolean spawned = false;
+        for (int lv = 1; lv <= 5; lv++) {
+            t.assertTrue(StableTestKit.build(stable, lv) == null, "level " + lv + " built");
+            if (!spawned) { dev.frosthaven.ranchercompanion.compat.minecolonies.stable.StableSelfKit.rancher(l, stable); spawned = true; }
+            if (lv != 1 && lv != 5) continue;
+            org.slf4j.LoggerFactory.getLogger("stable paths").info("level {} probe {}", lv, dev.frosthaven.ranchercompanion.compat.minecolonies.stable.StableSelfKit.probe(stable));
+            BlockPos h = StableTestKit.hatchery(stable);
+            int depth = lv == 1 ? 3 : 5, gate = depth + 2 + (lv == 1 ? 4 : 9);
+            BlockPos[][] legs = {{h.offset(0, 0, gate + 2), h.offset(0, 0, gate - 1)}, {h.offset(0, 0, gate - 1), h.offset(0, 0, depth + 2)},
+                {h.offset(0, 0, depth + 2), h.offset(0, 0, depth)}, {h.offset(0, 0, depth), h.offset(-4, 0, 3)}, {h.offset(0, 0, gate + 2), h.offset(-4, 0, 3)}};  /* from the north: the rancher tests below (this hut has no ground north of it) */
+            for (BlockPos[] leg : legs) {
+                String r = dev.frosthaven.ranchercompanion.compat.minecolonies.stable.StableSelfKit.path(stable, leg[0], leg[1]);
+                org.slf4j.LoggerFactory.getLogger("stable paths").info("level {} {} -> {}: {}", lv, leg[0].subtract(h).toShortString(), leg[1].subtract(h).toShortString(), r);
+                if (!r.equals("ok")) bad.append("L").append(lv).append(' ').append(leg[0].subtract(h).toShortString()).append(" -> ").append(leg[1].subtract(h).toShortString()).append(": ").append(r).append("; ");
+            }
+        }
+        SiteTests.cleanUp(t, p);
+        ColonyTestKit.delete((com.minecolonies.api.colony.IColony) c);
+        t.assertTrue(bad.isEmpty(), bad.toString());
+        t.succeed();
+    }
+
+    /** the rancher at work in a built stable: a citizen arriving from behind the stall (north, where the closed back wall
+     *  once stopped MineColonies' path search: Part 2 review, finding 7) walks in, takes carrots from the hut and fills
+     *  the Root drekki's trough standing by it; at level 1, then again after the upgrades to level 5 */
+    @GameTest(template = "field", timeoutTicks = 4000, batch = "stable_rancher")
     public static void theRancherFillsATroughFromTheHut(GameTestHelper t) {
         if (ColonyJobTests.skip(t)) return;
         var l = t.getLevel();
         ServerPlayer p = ColonyJobTests.player(t, "Rancher");
         Object c = StableTests.colony(t, p);
-        Object stable = StableTestKit.hut(l, c, t.absolutePos(StableTests.BUILT_HUT));
-        int top = Integer.getInteger("rancher_companion.test.stable_level", 5);  /* built level by level, as a colony upgrades it */
-        String err = null;
-        for (int lv = 1; lv <= top && err == null; lv++) err = StableTestKit.build(stable, lv);
-        t.assertTrue(err == null, "built: " + err);
+        Object stable = StableTestKit.hut(l, c, t.absolutePos(NORTH_HUT));
+        t.assertTrue(StableTestKit.build(stable, 1) == null, "level 1 built");
         BlockPos h = StableTestKit.hatchery(stable);
         Roster.Entry e = SiteTests.hatch(t, p, h);
         var d = Ranch.liveOf(e.id);
         d.setLook(2, d.line(), dev.frosthaven.ranchercompanion.look.Diet.ROOT.ordinal(), d.astral(), d.horn());
         Ranch.touch(d);
         StableTestKit.stock(stable, new ItemStack(Items.CARROT, 48));
-        dev.frosthaven.ranchercompanion.compat.minecolonies.stable.StableSelfKit.rancher(l, stable);
+        dev.frosthaven.ranchercompanion.compat.minecolonies.stable.StableSelfKit.rancher(l, stable, new BlockPos(0, 0, -6));
+        int[] level = {1};
         t.succeedWhen(() -> {
-            boolean filled = StableTestKit.troughs(stable).stream().anyMatch(q -> l.getBlockEntity(q) instanceof TroughBlockEntity tb && tb.items().get(0).is(Items.CARROT));
-            if (!filled) throw new net.minecraft.gametest.framework.GameTestAssertException("not filled yet: " + dev.frosthaven.ranchercompanion.compat.minecolonies.stable.StableSelfKit.rancherInfo(stable));
+            BlockPos filled = StableTestKit.troughs(stable).stream().filter(q -> l.getBlockEntity(q) instanceof TroughBlockEntity tb && tb.items().get(0).is(Items.CARROT)).findFirst().orElse(null);
+            if (filled == null) throw new net.minecraft.gametest.framework.GameTestAssertException("level " + level[0] + " not filled yet: " + dev.frosthaven.ranchercompanion.compat.minecolonies.stable.StableSelfKit.rancherInfo(stable));
+            BlockPos r = dev.frosthaven.ranchercompanion.compat.minecolonies.stable.StableSelfKit.rancherAt(stable);
+            t.assertTrue(r != null && r.distSqr(filled) <= 16, "level " + level[0] + ": filled standing by the trough (" + r + " to " + filled + ")");
+            if (level[0] == 1) {  /* upgrades to 5 (the troughs kept), the food taken out, the rancher sent behind the stall again */
+                for (int lv = 2; lv <= 5; lv++) t.assertTrue(StableTestKit.build(stable, lv) == null, "level " + lv + " built");
+                for (BlockPos q : StableTestKit.troughs(stable)) if (l.getBlockEntity(q) instanceof TroughBlockEntity tb) tb.items().set(0, ItemStack.EMPTY);
+                StableTestKit.stock(stable, new ItemStack(Items.CARROT, 48));
+                dev.frosthaven.ranchercompanion.compat.minecolonies.stable.StableSelfKit.moveRancher(stable, h.offset(0, 0, -6));
+                level[0] = 5;
+                throw new net.minecraft.gametest.framework.GameTestAssertException("level 5 next");
+            }
             SiteTests.cleanUp(t, p);
             ColonyTestKit.delete((com.minecolonies.api.colony.IColony) c);
         });
     }
+
+    static final BlockPos NORTH_HUT = new BlockPos(10, 1, 12);
 }

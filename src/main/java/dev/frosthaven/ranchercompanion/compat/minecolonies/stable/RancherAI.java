@@ -8,41 +8,50 @@ import com.minecolonies.api.entity.ai.statemachine.AITarget;
 import com.minecolonies.api.entity.ai.statemachine.states.IAIState;
 import com.minecolonies.api.util.InventoryUtils;
 import com.minecolonies.core.entity.ai.workers.AbstractEntityAIInteract;
+import com.minecolonies.core.entity.pathfinding.navigation.EntityNavigationUtils;
 import dev.frosthaven.ranchercompanion.block.HatcheryBlockEntity;
 import dev.frosthaven.ranchercompanion.block.TroughBlock;
 import dev.frosthaven.ranchercompanion.entity.DrekkiEntity;
 import dev.frosthaven.ranchercompanion.entity.DrekkiInteract;
-import dev.frosthaven.ranchercompanion.item.DrekkiItems;
 import dev.frosthaven.ranchercompanion.life.Life;
 import dev.frosthaven.ranchercompanion.life.Vitals;
 import dev.frosthaven.ranchercompanion.look.Diet;
+import dev.frosthaven.ranchercompanion.ranch.Ranch;
+import dev.frosthaven.ranchercompanion.ranch.Roster;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.function.Predicate;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.InteractionHand;
-import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.phys.AABB;
 
 /**
- * The rancher's chores at a Drekki Stable (spec, Part 2): it keeps the troughs filled through the colony's requests
- * (StableFood: the trough is the filter), carries the food from the hut to the trough, collects eggs left on the ground
- * inside the stable (and the nest's egg when a breeding waits for the nest) into the hut, feeds hungry hatchlings and
- * hurt drekki by hand (a meal heals) and pets the hatchlings. It never picks a breeding pair. Equipping drekki and
- * repairs are later work (hooks: the TEND state's choices).
+ * The rancher's chores at a Drekki Stable (spec, Parts 2 and 3): it keeps the troughs filled through the colony's requests
+ * (StableFood: the trough is the filter), hands the nest's egg to its owner when a breeding waits for the nest, feeds
+ * hungry hatchlings and hurt drekki by hand (a meal heals), pets the hatchlings, puts gear on the stable's employed drekki
+ * and, from level 3, repairs worn barding (RancherGear). It never picks a breeding pair. Every chore is done standing by
+ * its target (a trough, a drekki): a target it cannot reach in 30 s is left for a minute.
  */
 public class RancherAI extends AbstractEntityAIInteract<RancherJob, StableBuilding> {
     enum Chore implements IAIState {
-        FILL, TEND, EGGS;
+        FILL, TEND, EGGS, EQUIP, REPAIR;
         @Override public boolean isOkayToEat() { return true; }
     }
+
+    /** how close the rancher stands to a trough or drekki to use it */
+    static final double REACH = 2.5;
+    /** 60 tries at the chore's 10-tick rate: 30 s */
+    private static final int PATIENCE = 60;
 
     /** the trough or the drekki the chore in hand is for */
     private BlockPos trough;
     private DrekkiEntity patient;
+    private int tries;
+    /** targets it could not reach, by position key or drekki id hash, until this game time */
+    private final Map<Object, Long> unreachable = new HashMap<>();
 
     public RancherAI(RancherJob job) {
         super(job);
@@ -51,7 +60,9 @@ public class RancherAI extends AbstractEntityAIInteract<RancherJob, StableBuildi
             new AITarget<IAIState>(START_WORKING, this::decide, 20),
             new AITarget<IAIState>(Chore.FILL, this::fill, 10),
             new AITarget<IAIState>(Chore.TEND, this::tend, 10),
-            new AITarget<IAIState>(Chore.EGGS, this::eggs, 10));
+            new AITarget<IAIState>(Chore.EGGS, this::eggs, 10),
+            new AITarget<IAIState>(Chore.EQUIP, this::equip, 10),
+            new AITarget<IAIState>(Chore.REPAIR, this::repair, 10));
     }
 
     @Override
@@ -64,52 +75,86 @@ public class RancherAI extends AbstractEntityAIInteract<RancherJob, StableBuildi
 
     private IAIState chose(IAIState s, String why) {
         if (!why.equals(said)) { said = why; StableCompat.LOG.debug("[rancher] {} at {}: {}", worker.getCitizenData().getName(), building.getPosition().toShortString(), why); }
+        tries = 0;
         return s;
     }
 
-    /** the next chore: eggs on the ground first, a trough that runs low, then a hatchling or a hurt drekki */
+    private boolean blocked(Object key) { Long until = unreachable.get(key); return until != null && until > world.getGameTime(); }
+
+    /** the next chore: the nest's egg when a breeding waits for it, a trough that runs low, a hatchling or a hurt drekki,
+     *  gear for an employed drekki, worn barding (level 3) */
     private IAIState decide() {
         if (building.hatchery() == null || building.getBuildingLevel() < 1) return chose(START_WORKING, "not built");
-        if (!looseEggs().isEmpty() || nestBlocksBreeding()) return chose(Chore.EGGS, "eggs");
+        if (nestBlocksBreeding()) return chose(Chore.EGGS, "the nest's egg");
         for (var en : StableFood.serving(level(), building).entrySet()) {
-            if (StableFood.held(level(), en.getKey()) >= StableFood.LOW) continue;
-            ask(en.getKey(), en.getValue());
-            if (has(food(en.getKey(), en.getValue()))) { trough = en.getKey(); return chose(Chore.FILL, "fill " + en.getKey().toShortString() + " " + en.getValue()); }
+            if (StableFood.held(level(), en.getKey()) >= StableFood.LOW || blocked(en.getKey())) continue;
+            Predicate<ItemStack> p = food(en.getKey(), en.getValue());
+            if (has(p)) { trough = en.getKey(); return chose(Chore.FILL, "fill " + en.getKey().toShortString() + " " + en.getValue()); }
+            ask(en.getKey(), en.getValue());  /* only when the hut and the rancher hold none (Part 2 review, finding 11) */
         }
         patient = needsCare();
         if (patient != null) return chose(Chore.TEND, "tend " + patient.getName().getString());
+        patient = needsGear();
+        if (patient != null) return chose(Chore.EQUIP, "gear for " + patient.getName().getString());
+        patient = needsRepair();
+        if (patient != null) return chose(Chore.REPAIR, "repair " + patient.getName().getString());
         if (!walkToBuilding()) return chose(START_WORKING, "to the hut");
         setDelay(40);
-        return chose(START_WORKING, "nothing to do (" + StableFood.serving(level(), building) + ")");
+        return chose(START_WORKING, "nothing to do");
     }
 
     /** a food this trough takes now: its diet's, and its filter's first while it holds any */
     private Predicate<ItemStack> food(BlockPos at, Diet d) {
         List<Item> f = building.lastFoods.getOrDefault(at, List.of());
         return s -> !s.isEmpty() && dev.frosthaven.ranchercompanion.FoodDiets.of(s) == d && TroughBlock.accepts(level(), at, s)
-            && (f.isEmpty() || f.contains(s.getItem()) || !hasAny(it -> f.contains(it.getItem())));
+            && (f.isEmpty() || f.contains(s.getItem()) || !has(it -> f.contains(it.getItem())));
     }
 
-    private boolean hasAny(Predicate<ItemStack> p) {
+    /** in the rancher's inventory or in the hut */
+    private boolean has(Predicate<ItemStack> p) {
         return InventoryUtils.hasItemInItemHandler(worker.getInventoryCitizen(), p) || InventoryUtils.hasItemInProvider(building, p);
     }
 
-    /** in the rancher's inventory, else taken from the hut */
-    private boolean has(Predicate<ItemStack> p) {
-        if (InventoryUtils.hasItemInItemHandler(worker.getInventoryCitizen(), p)) return true;
-        return InventoryUtils.hasItemInProvider(building, p);
+    /** one open request of the rancher's with this description key whose items match */
+    private boolean asked(String key, Predicate<Item> item) {
+        return building.hasWorkerOpenRequestsFiltered(worker.getCitizenData().getId(), r -> r.getRequest() instanceof StackList l && key.equals(l.getDescription())
+            && l.getStacks().stream().anyMatch(s -> item.test(s.getItem())));
+    }
+
+    private void request(String key, List<Item> items, int count) {
+        if (items.isEmpty() || asked(key, items::contains)) return;
+        worker.getCitizenData().createRequestAsync(new StackList(items.stream().map(i -> new ItemStack(i, Math.min(64, Math.max(count, 1)))).toList(), key, count, 1));
     }
 
     /** the request for this trough's diet, made once and left open (StableFood.pick picks the foods) */
     private void ask(BlockPos at, Diet d) {
         String key = StableFood.key(d);
-        var data = worker.getCitizenData();
-        if (building.hasWorkerOpenRequestsFiltered(data.getId(), r -> r.getRequest() instanceof StackList l && key.equals(l.getDescription()))) return;
+        if (asked(key, i -> true)) return;
         List<Item> foods = StableFood.pick(building.lastFoods.getOrDefault(at, List.of()), StableFood.foods(d), i -> StableFood.inColony(building.getColony(), i));
         if (foods.isEmpty()) return;
-        List<ItemStack> stacks = foods.stream().map(i -> new ItemStack(i, 64)).toList();
-        data.createRequestAsync(new StackList(stacks, key, StableFood.ASK, 1));
+        worker.getCitizenData().createRequestAsync(new StackList(foods.stream().map(i -> new ItemStack(i, 64)).toList(), key, StableFood.ASK, 1));
     }
+
+    /** the items it needs in its own inventory: taken from the hut on the way */
+    private boolean fetch(Predicate<ItemStack> p, int n) {
+        if (InventoryUtils.hasItemInItemHandler(worker.getInventoryCitizen(), p)) return true;
+        if (!walkToBuilding()) return false;
+        return InventoryUtils.transferXOfFirstSlotInProviderWithIntoNextFreeSlotInItemHandler(building, p, n, worker.getInventoryCitizen())
+            || InventoryUtils.hasItemInItemHandler(worker.getInventoryCitizen(), p);
+    }
+
+    /**
+     * Walks to stand within reach of a spot: true once there. A spot it does not reach in 30 s is given up for a minute
+     * (giveUp), so the other chores go on (Part 2 review, finding 7: it once "filled" through a wall from 5 blocks away).
+     */
+    private boolean near(BlockPos at, Object key) {
+        if (worker.position().distanceTo(net.minecraft.world.phys.Vec3.atBottomCenterOf(at)) <= REACH) { worker.getNavigation().stop(); return true; }
+        EntityNavigationUtils.walkToPos(worker, at, 1, true);
+        if (++tries > PATIENCE) { unreachable.put(key, world.getGameTime() + 1200); StableCompat.LOG.debug("[rancher] cannot reach {}", at.toShortString()); }
+        return false;
+    }
+
+    private boolean gaveUp() { return tries > PATIENCE; }
 
     /** to the hut for the food, then to the trough, and in it goes */
     private IAIState fill() {
@@ -121,12 +166,12 @@ public class RancherAI extends AbstractEntityAIInteract<RancherJob, StableBuildi
             if (!walkToBuilding()) return getState();
             if (!InventoryUtils.transferXOfFirstSlotInProviderWithIntoNextFreeSlotInItemHandler(building, p, 64, worker.getInventoryCitizen())) return START_WORKING;
         }
-        if (!walkToWorkPos(front(trough))) return getState();
+        if (!near(front(trough), trough)) return gaveUp() ? START_WORKING : getState();
         int slot = InventoryUtils.findFirstSlotInItemHandlerWith(worker.getInventoryCitizen(), p);
         if (slot < 0) return START_WORKING;
-        ItemStack s = worker.getInventoryCitizen().getStackInSlot(slot);
+        worker.getLookControl().setLookAt(trough.getX() + 0.5, trough.getY() + 0.5, trough.getZ() + 0.5);
         worker.swing(InteractionHand.MAIN_HAND);
-        int put = TroughBlock.fill(level(), trough, s);
+        int put = TroughBlock.fill(level(), trough, worker.getInventoryCitizen().getStackInSlot(slot));
         if (put > 0) worker.getInventoryCitizen().extractItem(slot, put, false);
         incrementActionsDoneAndDecSaturation();
         trough = null;
@@ -143,7 +188,7 @@ public class RancherAI extends AbstractEntityAIInteract<RancherJob, StableBuildi
     private DrekkiEntity needsCare() {
         for (DrekkiEntity d : StableTick.live(level(), building.hatcheryAt())) {
             boolean hungry = d.stage() == 1 && d.food() < Life.FOOD_MAX / 2, hurt = d.getHealth() < d.getMaxHealth() - 1;
-            if ((hungry || hurt) && !d.ghost() && has(s -> Vitals.eats(d, s))) return d;
+            if ((hungry || hurt) && !d.ghost() && !blocked(d.getUUID()) && has(s -> Vitals.eats(d, s))) return d;
         }
         return null;
     }
@@ -157,7 +202,7 @@ public class RancherAI extends AbstractEntityAIInteract<RancherJob, StableBuildi
             if (!walkToBuilding()) return getState();
             if (!InventoryUtils.transferXOfFirstSlotInProviderWithIntoNextFreeSlotInItemHandler(building, p, 8, worker.getInventoryCitizen())) return START_WORKING;
         }
-        if (!walkToWorkPos(d.blockPosition())) return getState();
+        if (!near(d.blockPosition(), d.getUUID())) return gaveUp() ? START_WORKING : getState();
         int slot = InventoryUtils.findFirstSlotInItemHandlerWith(worker.getInventoryCitizen(), p);
         if (slot < 0) return START_WORKING;
         worker.getLookControl().setLookAt(d, 30, 30);
@@ -169,32 +214,98 @@ public class RancherAI extends AbstractEntityAIInteract<RancherJob, StableBuildi
         return START_WORKING;
     }
 
-    /** eggs on the ground inside the stable */
-    private List<ItemEntity> looseEggs() {
-        var c = building.getCorners();
-        return world.getEntitiesOfClass(ItemEntity.class, AABB.encapsulatingFullBlocks(c.getA(), c.getB()), e -> e.getItem().is(DrekkiItems.INTRIGUING_EGG.get()));
+    // ---- gear (spec, Part 3) ----
+
+    /** the stable's employed drekki in the world (based here, at a colony job) */
+    private List<DrekkiEntity> employed() {
+        return StableJobs.hired(level().getServer(), building).stream().map(e -> Ranch.liveOf(e.id)).filter(d -> d != null && d.level() == world && d.isAlive()).toList();
     }
+
+    /** an employed drekki with an empty slot whose gear is in the hut or with the rancher; the gear is asked for when not */
+    private DrekkiEntity needsGear() {
+        for (DrekkiEntity d : employed()) {
+            Item want = RancherGear.wanted(d, Ranch.roster(level().getServer()).get(d.drekkiId()), building.getBuildingLevel());
+            if (want == null || blocked(d.getUUID())) continue;
+            if (has(s -> s.is(want))) return d;
+            request(GEAR, List.of(want), 1);
+        }
+        return null;
+    }
+
+    static final String GEAR = "com.rancher_companion.request.gear", REPAIR = "com.rancher_companion.request.repair";
+
+    private IAIState equip() {
+        DrekkiEntity d = patient;
+        if (d == null || !d.isAlive() || d.isRemoved()) return START_WORKING;
+        Item want = RancherGear.wanted(d, Ranch.roster(level().getServer()).get(d.drekkiId()), building.getBuildingLevel());
+        if (want == null) { patient = null; return START_WORKING; }  /* filled meanwhile, or off the job: the rancher keeps it for the next */
+        if (!fetch(s -> s.is(want), 1)) return InventoryUtils.hasItemInProvider(building, s -> s.is(want)) ? getState() : START_WORKING;
+        if (!near(d.blockPosition(), d.getUUID())) return gaveUp() ? START_WORKING : getState();
+        int slot = InventoryUtils.findFirstSlotInItemHandlerWith(worker.getInventoryCitizen(), s -> s.is(want));
+        if (slot < 0) return START_WORKING;
+        worker.getLookControl().setLookAt(d, 30, 30);
+        worker.swing(InteractionHand.MAIN_HAND);
+        if (RancherGear.put(d, worker.getInventoryCitizen().getStackInSlot(slot))) worker.getInventoryCitizen().extractItem(slot, 1, false);
+        incrementActionsDoneAndDecSaturation();
+        patient = null;
+        return START_WORKING;
+    }
+
+    /** from level 3: a drekki of the stable (at home or employed from it) with worn barding; its material is asked for */
+    private DrekkiEntity needsRepair() {
+        if (building.getBuildingLevel() < 3) return null;
+        List<DrekkiEntity> all = new java.util.ArrayList<>(StableTick.live(level(), building.hatcheryAt()));
+        all.addAll(employed());
+        for (DrekkiEntity d : all) {
+            ItemStack b = d.bardingItem();
+            if (!RancherGear.worn(b) || blocked(d.getUUID())) continue;
+            if (has(s -> RancherGear.repairs(b, s))) return d;
+            request(REPAIR, RancherGear.materials(b), RancherGear.needed(b));
+        }
+        return null;
+    }
+
+    private IAIState repair() {
+        DrekkiEntity d = patient;
+        if (d == null || !d.isAlive() || d.isRemoved() || !RancherGear.worn(d.bardingItem())) { patient = null; return START_WORKING; }
+        ItemStack b = d.bardingItem();
+        Predicate<ItemStack> mat = s -> RancherGear.repairs(b, s);
+        if (!fetch(mat, RancherGear.needed(b))) return InventoryUtils.hasItemInProvider(building, mat) ? getState() : START_WORKING;
+        if (!near(d.blockPosition(), d.getUUID())) return gaveUp() ? START_WORKING : getState();
+        int need = RancherGear.needed(b), used = 0;
+        for (int i = 0; i < worker.getInventoryCitizen().getSlots() && used < need; i++)
+            if (mat.test(worker.getInventoryCitizen().getStackInSlot(i))) used += worker.getInventoryCitizen().extractItem(i, need - used, false).getCount();
+        if (used > 0) {
+            worker.getLookControl().setLookAt(d, 30, 30);
+            worker.swing(InteractionHand.MAIN_HAND);
+            RancherGear.repair(d, used);
+        }
+        incrementActionsDoneAndDecSaturation();
+        patient = null;
+        return START_WORKING;
+    }
+
+    // ---- the nest ----
 
     /** a breeding whose day is out waits for the nest, which holds an egg */
     private boolean nestBlocksBreeding() {
         return level().getBlockEntity(building.hatchery()) instanceof HatcheryBlockEntity be && be.breeding() && be.hasEgg()
-            && dev.frosthaven.ranchercompanion.ranch.Roster.now(level().getServer()) >= be.breedStart() + dev.frosthaven.ranchercompanion.ranch.Roster.DAY;
+            && Roster.now(level().getServer()) >= be.breedStart() + Roster.DAY && !blocked(building.hatchery());
     }
 
-    /** eggs into the hut: the loose ones, and the nest's when a breeding is due to lay */
+    /** the nest's egg to its owner (now, or at their next login), so the breeding can lay; loose eggs are left alone
+     *  (Part 2 review, finding 4: the hut is open to every Friend, and its eggs went to the warehouse) */
     private IAIState eggs() {
-        List<ItemEntity> loose = looseEggs();
-        if (!loose.isEmpty()) {
-            ItemEntity e = loose.get(0);
-            if (!walkToWorkPos(e.blockPosition())) return getState();
-            if (InventoryUtils.addItemStackToItemHandler(building.getItemHandlerCap(), e.getItem().copy())) e.discard();  /* a full hut leaves it */
-            else setDelay(200);
-            return START_WORKING;
-        }
-        if (nestBlocksBreeding()) {
-            if (!walkToWorkPos(front(building.hatchery()))) return getState();
-            if (level().getBlockEntity(building.hatchery()) instanceof HatcheryBlockEntity be && be.hasEgg()
-                && InventoryUtils.addItemStackToItemHandler(building.getItemHandlerCap(), be.eggWithProgress())) be.takeEgg();
+        if (!nestBlocksBreeding()) return START_WORKING;
+        if (!near(front(building.hatchery()), building.hatchery())) return gaveUp() ? START_WORKING : getState();
+        if (level().getBlockEntity(building.hatchery()) instanceof HatcheryBlockEntity be && be.hasEgg()) {
+            java.util.UUID owner = be.eggOwner();
+            ItemStack egg = be.takeEgg();
+            net.minecraft.nbt.ListTag l = new net.minecraft.nbt.ListTag();
+            l.add(egg.save(level().registryAccess()));
+            if (owner != null) dev.frosthaven.ranchercompanion.ranch.Notices.parcel(level().getServer(), owner, l);
+            else net.minecraft.world.Containers.dropItemStack(world, worker.getX(), worker.getY(), worker.getZ(), egg);
+            worker.swing(InteractionHand.MAIN_HAND);
         }
         return START_WORKING;
     }

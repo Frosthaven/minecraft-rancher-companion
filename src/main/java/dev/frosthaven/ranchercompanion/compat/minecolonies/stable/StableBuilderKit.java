@@ -10,6 +10,7 @@ import dev.frosthaven.ranchercompanion.compat.minecolonies.ColonyTestKit;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.item.Item;
@@ -39,7 +40,7 @@ public final class StableBuilderKit {
         Map<Item, Integer> out = new LinkedHashMap<>();
         for (var info : bp.getBlockInfoAsList()) {
             var st = info.getState();
-            if (st.isAir() || st.getBlock() == StableCompat.HUT.get()) continue;
+            if (st.isAir() || st.getBlock() == StableCompat.HUT.get() || BuiltInRegistries.BLOCK.getKey(st.getBlock()).getNamespace().equals("structurize")) continue;  /* the ground placeholder */
             Item i = st.getBlock().asItem();
             if (i != Items.AIR) out.merge(i, 1, Integer::sum);
         }

@@ -1,0 +1,18 @@
+{
+  "type": "recipe",
+  "crafter": "blacksmith_crafting",
+  "inputs": [
+    {
+      "id": "minecraft:diamond",
+      "count": 6
+    },
+    {
+      "id": "minecraft:leather"
+    }
+  ],
+  "intermediate": "minecraft:air",
+  "result": {
+    "id": "rancher_companion:diamond_barding"
+  },
+  "min-building-level": 4
+}

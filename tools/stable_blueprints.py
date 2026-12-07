@@ -45,6 +45,8 @@ PLANKS, BEAM_Y = st("rancher_planks"), st("rancher_beam", axis="y")
 SHINGLES, BEDDING, LEATHER = st("rancher_shingles"), st("straw_bedding"), st("tufted_leather")
 GRASS, PATH, STONE = st("minecraft:grass_block", snowy=False), st("minecraft:dirt_path"), st("minecraft:cobblestone")
 SMOOTH = st("minecraft:smooth_stone")
+# Structurize's placeholder: the builder leaves the world's block there (the ground under the eaves, outside the yard)
+KEEP = st("structurize:blocksubstitution")
 
 
 def slab(name, half="bottom"):
@@ -114,6 +116,9 @@ class Plan:
             self.box((x, 0, 0), (x, 1, depth), PLANKS)
             if enclosed:
                 self.box((x, 2, 0), (x, 3, depth), LEATHER)
+        # a side way in on the east, near the stall's back (z 1..3): a citizen coming from behind the stall walks in
+        # without going round to the yard (MineColonies' path search gave up at the back wall: Part 2 review, finding 7)
+        self.box((w, 0, 1), (w, 2, 3), AIR)
         # the front: fence either side of a 3-wide opening at x -1..1
         for x in range(-half, half + 1):
             self.set((x, 0, depth + 1), st("rancher_fence") if abs(x) > 1 else AIR)
@@ -144,7 +149,7 @@ class Plan:
         for p, facing in spots:
             self.set(p, st("minecolonies:blockminecoloniesrack", facing=facing, variant="blockrackemptysingle"))
 
-    def wing(self, x0, x1, z0, z1, door_z, side, inside):
+    def wing(self, x0, x1, z0, z1, door_z, side, inside, outer=None):
         """a side room: plank and leather walls, a shingle roof at y 4, a 3-wide way in from the stall (no door block:
         nothing to close on a drekki), straw inside"""
         self.ground(x0, x1, z0, z1, PLANKS)
@@ -158,6 +163,9 @@ class Plan:
             self.box((x, 0, z), (x, 3, z), BEAM_Y)
         wall = x1 if side < 0 else x0
         self.box((wall, 0, door_z - 1), (wall, 2, door_z + 1), AIR)  # the way in, 3 wide and 3 high
+        if outer is not None:  # a way in from outside too, on the far wall (the stall's side way in leads into this room)
+            far = x0 if side < 0 else x1
+            self.box((far, 0, outer - 1), (far, 2, outer + 1), AIR)
         self.box((x0 - 1, 4, z0 - 1), (x1 + 1, 4, z1 + 1), slab("rancher_shingles"))
         self.box((x0, 4, z0), (x1, 4, z1), SHINGLES)
         self.lantern(((x0 + x1) // 2, 3, (z0 + z1) // 2))
@@ -188,7 +196,8 @@ def level_plan(level):
         p.prints(range(-half + 1, -1), depth + 4)
     if level >= 4:  # the bedding barn on the east side
         x0 = half + 1
-        p.wing(x0, x0 + 6, -1, depth + 1, depth - 1, 1, BEDDING)
+        p.wing(x0, x0 + 6, -1, depth + 1, depth - 1, 1, BEDDING, outer=2)
+        p.box((x0, 0, 1), (x0, 2, 3), AIR)  # the stall's side way in, now into the barn
         p.prints(range(2, half), depth + 4)
     if level >= 5:  # the gate arch: beams either side of the gate and a shingle roof over it
         for x in (-2, 2):
@@ -227,7 +236,7 @@ def write(p):
     for y in range(size[1]):
         for z in range(size[2]):
             for x in range(size[0]):
-                s = p.blocks.get((x + lo[0], y + lo[1], z + lo[2]), AIR)
+                s = p.blocks.get((x + lo[0], y + lo[1], z + lo[2]), KEEP if y + lo[1] < 0 else AIR)  # no trench under the eaves
                 if s not in index:
                     index[s] = len(palette)
                     palette.append(s)
