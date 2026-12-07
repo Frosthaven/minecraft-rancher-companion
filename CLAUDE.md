@@ -252,7 +252,8 @@ Integrations with other mods are optional and stay that way, as in arachnowhat's
   (`gui/layoutdrekkistable.xml`). Blueprints: `uv run --with nbtlib python -I tools/stable_blueprints.py` writes
   `blueprints/rancher_companion/haven_drekki_ranch/stable/drekkistable1..5.blueprint` (pack "Haven Drekki Ranch"; each
   name one trailing digit, no other digits). GameTests `test/StableTests` (colony run; builds levels 1 to 5 through
-  Structurize's placer with `StableTestKit.build`) and `test/StableBuilderTests` (the rancher's real AI after levels 1 to 5; and,
+  Structurize's placer with `StableTestKit.build`; a hand-made test stable gets corners 3 blocks round its hut, hatchery
+  and troughs) and `test/StableBuilderTests` (the rancher's real AI after levels 1 to 5; and,
   opt-in with `-PrealBuilder`, a real builder citizen with work orders and racks of the blueprint's materials: it does
   not pass yet, the builder's job AI stays in INIT in the GameTest world (2026-12-06), and its colony beside the border
   test's takes that colony's claims, so run it to work on it, not as a gate). In-game: `./gradlew runSelfTestStable` (`client/SelfTestStable`,
@@ -263,10 +264,18 @@ Integrations with other mods are optional and stay that way, as in arachnowhat's
   `CitizenPets` (idle colonists walk to and pet stable and employed drekki; "Petted a drekki" happiness) and
   `mixin/CitizenHappinessReadMixin` (pseudo, its own optional config `rancher_companion.minecolonies.mixins.json`: our
   happiness ids survive MineColonies' read, so they persist and show in the citizen window; after a MineColonies update
-  check the read still has the `newhappinesshandler` list and the mixin applies). Pre-taught crafter recipes in
+  check the read still has the `newhappinesshandler` list and the mixin applies; `StableReviewTests.drekkiHappinessSurvivesACitizenReload`
+  fails when it does not). Pre-taught crafter recipes in
   `data/rancher_companion/crafterrecipes` (Blacksmith: stone to netherite barding; Fletcher: wood and leather barding,
   bags); `StableTestKit.crafterMismatches` checks each against the game's recipe. `StablePending` breaks a removed
-  stable's unloaded blocks when they load. GameTests `test/StableGearTests` (equip, repair at 3 and not at 2).
+  stable's unloaded blocks when they load (never another player's). GameTests `test/StableGearTests` (equip, repair at 3
+  and not at 2).
+- **Part 3 review fixes** (spec "Part 3 review fixes"): `stable/IssuedGear` (colony-issued gear: the `colony_issued`
+  component, back to the hut when the job ends or a player gets it, the owner's opt-out until a rehire), a stable's pen
+  limited to the building's corners (`ranch/Stables.penBox`, answered by `StableHooks.area`), the Stable tab's own rows by
+  `net/StableRows`, `data/minecolonies/tags/item/reduceable_product_excluded.json`. GameTests `test/IssuedGearTests`,
+  `test/StableReviewTests` (helpers in `stable/StableReviewKit`). `test/CombatBalanceLog` only logs fights for
+  the combat report (`required = false`; its lines are under the "combat balance" logger of a colony run).
   The rancher job speaks with the farmer's voices (MineColonies builds its voice table before our job exists).
 - **The live colony scene** `./gradlew runSelfTestStableLive` (`client/SelfTestStableLive`, `stable/StableLiveKit`, the
   MineColonies jars in `run/mods`): a real builder citizen builds the stable's level 1 from its work order and upgrades it

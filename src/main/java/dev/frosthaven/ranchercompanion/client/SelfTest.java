@@ -251,9 +251,8 @@ public final class SelfTest {
             quiet("open_day" + d[0], 25, () -> useOn(hatch, Direction.NORTH));
             step("egg_tooltip_" + d[1], 15, () -> { if (hs() != null) hover(hs().eggCenter()); }, () -> tooltip(d[1]));
         }
-        /* passes only on the server's refusal itself (Phase 3 review, finding 10: "no pup" alone passed when nothing happened) */
-        step("hatch_refused_without_roof", 30, () -> { close(); listenRefusal(); refusal = null; useOn(hatch, Direction.UP); },
-            () -> pup() == null && "message.rancher_companion.hatch.ceiling".equals(refusal) && mc().level.getBlockEntity(hatch) instanceof HatcheryBlockEntity be && be.hasEgg());
+        step("hatch_refused_without_roof", 30, () -> { close(); HatchRefusal.reset(); useOn(hatch, Direction.UP); },
+            () -> pup() == null && "message.rancher_companion.hatch.ceiling".equals(HatchRefusal.last()) && mc().level.getBlockEntity(hatch) instanceof HatcheryBlockEntity be && be.hasEgg());
         quiet("roof", 20, () -> { close(); cmd("fill " + at(hatch.offset(-1, 4, -1)) + " " + at(hatch.offset(1, 4, 1)) + " oak_planks"); cmd("time set 1000"); });
         step("hatch", 40, () -> { close(); useOn(hatch, Direction.UP); }, () -> pup() != null && pup().stage() == 1 && hs() != null);
         step("check_out", 30, () -> { if (hs() != null) { hs().press("row0"); hs().press("out"); } }, () -> where(HatcheryView.WITH_YOU));
@@ -442,21 +441,6 @@ public final class SelfTest {
         quiet("release", 10, () -> { if (hs() != null) { hs().press("row0"); hs().press("release"); } });
         step("release_confirm", 10, () -> {}, () -> hs() != null);
         step("released", 30, () -> { if (hs() != null) hs().press("confirm"); }, () -> pup() == null && hs() != null && hs().view().rows().isEmpty());
-    }
-
-    /** the reason of the last "hatch failed" line on the action bar (its translation key), or null */
-    private static volatile String refusal;
-    private static boolean listening;
-
-    private static void listenRefusal() {
-        if (listening) return;
-        listening = true;
-        net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.client.event.ClientChatReceivedEvent.System e) -> {
-            if (e.isOverlay() && e.getMessage().getContents() instanceof net.minecraft.network.chat.contents.TranslatableContents t
-                && t.getKey().equals("message.rancher_companion.hatch.failed") && t.getArgs().length > 0
-                && t.getArgs()[0] instanceof net.minecraft.network.chat.Component why && why.getContents() instanceof net.minecraft.network.chat.contents.TranslatableContents w)
-                refusal = w.getKey();
-        });
     }
 
     private static boolean tooltip(String key) {
