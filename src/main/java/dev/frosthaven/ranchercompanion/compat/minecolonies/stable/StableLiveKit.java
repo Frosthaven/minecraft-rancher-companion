@@ -204,10 +204,16 @@ public final class StableLiveKit {
 
     public static BlockPos petterPos() { return petter == null ? null : ((com.minecolonies.api.colony.ICitizenData) petter).getEntity().map(e -> e.blockPosition()).orElse(null); }
 
+    public static int petterEntityId() { return petter == null ? -1 : ((com.minecolonies.api.colony.ICitizenData) petter).getEntity().map(e -> e.getId()).orElse(-1); }
+
     public static int colonyId() { return ((IColony) live.colony()).getID(); }
 
     /** the hut window's deconstruct button: a REMOVE work order for the builder */
-    public static void requestRemoval(ServerPlayer p) { ((IBuilding) live.stable()).requestRemoval(p, ((IBuilding) live.builder()).getPosition()); }
+    public static void requestRemoval(ServerPlayer p) {
+        for (var tool : new net.minecraft.world.item.Item[]{Items.DIAMOND_PICKAXE, Items.DIAMOND_SHOVEL, Items.DIAMOND_AXE, Items.DIAMOND_HOE})
+            StableTestKit.stock(live.builder(), new ItemStack(tool));  /* its tools in its hut (straw bedding wants a hoe) */
+        ((IBuilding) live.stable()).requestRemoval(p, ((IBuilding) live.builder()).getPosition());
+    }
 
     /** after the builder's deconstruction: null when no hatchery is left, the building forgot its drekki and the guard's
      *  colony job ended; else what is still there */

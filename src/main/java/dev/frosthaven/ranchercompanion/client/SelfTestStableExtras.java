@@ -41,9 +41,24 @@ final class SelfTestStableExtras {
     private static java.util.UUID[] ids;
     private static int waits;
 
+    /** the camera a few blocks from this entity where nothing stands between them (the stall's walls), facing it */
+    private static void clearLook(net.minecraft.world.entity.Entity e) {
+        if (e == null) return;
+        var eye = e.position().add(0, e.getBbHeight() * 0.6, 0);
+        int[][] offs = {{3, 2, 3}, {-3, 2, 3}, {3, 2, -3}, {-3, 2, -3}, {0, 2, 4}, {4, 2, 0}, {-4, 2, 0}, {0, 2, -4}, {2, 1, 2}, {-2, 1, 2}, {2, 1, -2}, {-2, 1, -2}};
+        for (int[] o : offs) {
+            var cam = eye.add(o[0], o[1], o[2]);
+            var hit = mc().level.clip(new net.minecraft.world.level.ClipContext(cam, eye, net.minecraft.world.level.ClipContext.Block.COLLIDER, net.minecraft.world.level.ClipContext.Fluid.NONE, e));
+            if (hit.getType() == net.minecraft.world.phys.HitResult.Type.MISS && mc().level.getBlockState(net.minecraft.core.BlockPos.containing(cam)).isAir()) {
+                cmd("tp @s " + cam.x + " " + (cam.y - 1.62) + " " + cam.z + " facing " + eye.x + " " + eye.y + " " + eye.z);
+                return;
+            }
+        }
+    }
+
     /** the camera 5 blocks off and 3 up from this drekki, facing it, then a shot */
     private static void show(String name, int i) {
-        quiet(name + "_camera", 1, () -> { DrekkiEntity d = live(ids[i]); if (d != null) look(d.blockPosition().offset(5, 2, 5), 0, d.blockPosition()); });
+        quiet(name + "_camera", 1, () -> { DrekkiEntity d = live(ids[i]); if (d != null) clearLook(mc().level.getEntity(d.getId())); });
         step(name, 30, () -> {}, () -> true);
     }
 
@@ -54,11 +69,11 @@ final class SelfTestStableExtras {
         quiet("extra_smith_walk", 20, () -> look(StableLiveKit.smith.offset(2, 0, 2), 1.6, StableLiveKit.smith));
         stepUntil("extra_blacksmith_open", 40, 90, () -> {}, () -> { int n = StableSelfKit.anyWindow() ? 1 : StableSelfKit.openCrafter(StableLiveKit.smith);  /* the recipes come on its colony tick */
             if (n > 0) RancherCompanion.LOG.info("[selftest] blacksmith window open"); return n > 0; });
-        step("extra_blacksmith_recipes", 20, () -> {}, StableSelfKit::anyWindow);
+        step("extra_blacksmith_recipes", 20, StableSelfKit::scrollToOurs, StableSelfKit::anyWindow);
         quiet("extra_fletcher_walk", 20, () -> { close(); look(StableLiveKit.fletcher.offset(2, 0, 2), 1.6, StableLiveKit.fletcher); });
         stepUntil("extra_fletcher_open", 40, 90, () -> {}, () -> { int n = StableSelfKit.anyWindow() ? 1 : StableSelfKit.openCrafter(StableLiveKit.fletcher);
             if (n > 0) RancherCompanion.LOG.info("[selftest] fletcher window open"); return n > 0; });
-        step("extra_fletcher_recipes", 20, () -> {}, StableSelfKit::anyWindow);
+        step("extra_fletcher_recipes", 20, StableSelfKit::scrollToOurs, StableSelfKit::anyWindow);
         /* gear and repair through the colony */
         quiet("extra_drekki", 40, () -> { close(); ids = on(() -> StableLiveKit.extrasDrekki(sp().serverLevel(), sp())); cmd("tick rate 60"); });
         stepUntil("extra_guard_barding", 40, 1500, () -> {}, () -> {
@@ -84,13 +99,13 @@ final class SelfTestStableExtras {
         /* a colonist with nothing to do pets a drekki */
         quiet("extra_petter", 40, () -> { cmd("tick rate 20"); on(() -> { StableLiveKit.petterAt(sp().serverLevel(), h.offset(0, 0, 5)); return null; }); });
         stepUntil("extra_colonist_pets", 10, 1200, () -> {}, () -> {
-            BlockPos at = on(StableLiveKit::petterPos);
-            if (at != null) look(at.offset(4, 1, 4), 1.0, at);
+            Integer pid = on(StableLiveKit::petterEntityId);
+            if (pid != null && pid >= 0) clearLook(mc().level.getEntity(pid));
             for (var e : on(() -> Ranch.roster(sp().server).at(dev.frosthaven.ranchercompanion.ranch.Roster.at(sp().serverLevel(), h))))
                 on(() -> { var d = Ranch.liveOf(e.id); if (d != null) dev.frosthaven.ranchercompanion.compat.minecolonies.ColonyTestKit.petDue(d); return null; });
             return on(StableLiveKit::petterHappiness) > 1; });
         quiet("extra_pet_camera", 1, () -> { var d = mc().level.getEntity(dev.frosthaven.ranchercompanion.compat.minecolonies.CitizenPets.lastPetDrekki);
-            if (d != null) look(d.blockPosition().offset(3, 1, 3), 0.5, d.blockPosition()); });
+            if (d != null) clearLook(d); });
         step("extra_colonist_pets_close", 8, () -> {}, () -> true);
         quiet("extra_happiness_sync", 60, () -> {});  /* the citizen's view is sent a moment later */
         step("extra_happiness_window", 40, () -> StableSelfKit.openHappiness(on(StableLiveKit::colonyId), on(StableLiveKit::petterId)), StableSelfKit::happinessShown);

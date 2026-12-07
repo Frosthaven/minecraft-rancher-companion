@@ -55,6 +55,7 @@ public final class StableBuilderKit {
         need.merge(Items.DIAMOND_PICKAXE, 1, Integer::sum);
         need.merge(Items.DIAMOND_SHOVEL, 1, Integer::sum);
         need.merge(Items.DIAMOND_AXE, 1, Integer::sum);
+        need.merge(Items.DIAMOND_HOE, 1, Integer::sum);  /* straw bedding is a hoe block to MineColonies (a deconstruction asks for one) */
         int rack = 0;
         net.neoforged.neoforge.items.IItemHandler h = null;
         for (var en : need.entrySet()) {

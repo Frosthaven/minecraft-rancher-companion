@@ -175,9 +175,29 @@ public final class StableSelfKit {
         if (v == null) return -1;
         for (var m : v.getModuleViews(com.minecolonies.core.colony.buildings.moduleviews.CraftingModuleView.class)) {
             int ours = (int) m.getRecipes().stream().filter(r -> net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(r.getPrimaryOutput().getItem()).getNamespace().equals("rancher_companion")).count();
-            if (ours > 0) { m.getWindow().open(); return ours; }
+            if (ours > 0) {
+                m.getWindow().open();
+                firstOurs = 0;
+                for (var r : m.getRecipes()) { if (net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(r.getPrimaryOutput().getItem()).getNamespace().equals("rancher_companion")) break; firstOurs++; }
+                return ours;
+            }
         }
         return 0;
+    }
+
+    private static int firstOurs;
+
+    /** the open recipe list scrolled to our first recipe (rows are 100 px) */
+    public static void scrollToOurs() {
+        if (Minecraft.getInstance().screen instanceof BOScreen sc) {
+            var list = sc.getWindow().findPaneOfTypeByID("recipes", com.ldtteam.blockui.views.ScrollingList.class);
+            if (list == null) return;
+            list.refreshElementPanes();
+            var box = list.getContainer();
+            int rowH = 100;
+            box.setScrollY(Math.min(box.getMaxScrollY(), firstOurs * rowH));
+            dev.frosthaven.ranchercompanion.RancherCompanion.LOG.info("[selftest] recipe list scrolled to row {} ({} of {}, content {})", firstOurs, box.getScrollY(), box.getMaxScrollY(), box.getContentHeight());
+        }
     }
 
     public static boolean happinessShown() { return window() != null && window().getClass().getSimpleName().contains("Happiness"); }
