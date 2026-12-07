@@ -794,5 +794,6 @@
   "rancher_companion.ponder.trough_links.text_3": "For another hatchery, right-click it with troughs in hand: they are tuned to it and glow",
   "rancher_companion.ponder.trough_links.text_4": "A tuned trough links to that hatchery wherever you place it, even next to another one",
   "rancher_companion.ponder.trough_links.text_5": "To change a placed trough's link, break it, tune it and place it again. Crafting a trough alone clears its tuning",
-  "rancher_companion.ponder.trough_links.text_6": "A drekki out with you eats at any of your troughs. Other players need Care at the hatchery to open and fill it"
+  "rancher_companion.ponder.trough_links.text_6": "A drekki out with you eats at any of your troughs. Other players need Care at the hatchery to open and fill it",
+  "screen.rancher_companion.bag_owner_only": "Only %s can open its bag"
 }

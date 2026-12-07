@@ -30,7 +30,7 @@ public final class BagMenu extends AbstractContainerMenu {
         super(DrekkiMenus.BAG.get(), id);
         this.drekki = d;
         if (d != null) {
-            valid = pl -> d.isAlive() && !d.isRemoved() && d.bagStorage() != null && pl.distanceToSqr(d) <= 144 && dev.frosthaven.ranchercompanion.ranch.Access.may(pl, d, dev.frosthaven.ranchercompanion.ranch.Access.Group.HANDLE);  /* gear: Handle */
+            valid = pl -> d.isAlive() && !d.isRemoved() && d.bagStorage() != null && pl.distanceToSqr(d) <= 144 && dev.frosthaven.ranchercompanion.ranch.Access.owner(pl, d.owner());  /* a bag's contents: its owner's only (Part 1 review) */
             closed = () -> { if (!d.level().isClientSide) Ranch.touch(d); };  /* the bag's contents into the record */
         }
         this.size = storage.getSlots();

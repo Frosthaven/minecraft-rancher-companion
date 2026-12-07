@@ -57,7 +57,7 @@ public final class DrekkiNet {
         /* the open-backpack key on a drekki the player may Handle (gear): its bag, if it wears one and is within reach */
         r.playToServer(OpenBag.TYPE, OpenBag.CODEC, (o, ctx) -> ctx.enqueueWork(() -> {
             if (ctx.player() instanceof ServerPlayer p && p.level().getEntity(o.entityId()) instanceof dev.frosthaven.ranchercompanion.entity.DrekkiEntity d
-                && dev.frosthaven.ranchercompanion.ranch.Access.may(p, d, dev.frosthaven.ranchercompanion.ranch.Access.Group.HANDLE) && p.distanceToSqr(d) <= 64 && d.bagStorage() != null) dev.frosthaven.ranchercompanion.entity.BagMenu.open(p, d);
+                && dev.frosthaven.ranchercompanion.ranch.Access.owner(p, d.owner()) && p.distanceToSqr(d) <= 64 && d.bagStorage() != null) dev.frosthaven.ranchercompanion.entity.BagMenu.open(p, d);
         }));
     }
 }

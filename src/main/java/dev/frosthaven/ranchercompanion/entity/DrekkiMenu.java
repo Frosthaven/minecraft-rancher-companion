@@ -73,7 +73,8 @@ public final class DrekkiMenu extends AbstractContainerMenu {
             });
             addSlot(new Slot(accessory, 0, HAT_X, ACCESSORY_Y) {
                 @Override public boolean mayPlace(ItemStack s) { return !locked() && fitsAccessory(d, s); }
-                @Override public boolean mayPickup(Player p) { return !locked(); }
+                /* a guest with Handle puts a bag on, and takes one off only while it is empty: what is in it is the owner's */
+                @Override public boolean mayPickup(Player p) { return !locked() && (Access.owner(p, d.owner()) || bagEmpty(d)); }
                 @Override public int getMaxStackSize() { return 1; }
             });
         }
@@ -90,6 +91,14 @@ public final class DrekkiMenu extends AbstractContainerMenu {
     public static boolean fitsBarding(DrekkiEntity d, ItemStack s) { return d != null && d.stage() >= 2 && s.getItem() instanceof BardingItem; }
 
     /** a bag the drekki is old enough to wear: the satchel from stage 2, a saddlebag from stage 3 */
+    /** the bag it wears holds nothing (or it wears none) */
+    public static boolean bagEmpty(DrekkiEntity d) {
+        var b = d.bagStorage();
+        if (b == null) return true;
+        for (int i = 0; i < b.getSlots(); i++) if (!b.getStackInSlot(i).isEmpty()) return false;
+        return true;
+    }
+
     public static boolean fitsAccessory(DrekkiEntity d, ItemStack s) {
         int kind = DrekkiBag.kindOf(s);
         return d != null && kind > 0 && Gear.BAG_STAGE[kind] <= d.stage();
@@ -127,7 +136,7 @@ public final class DrekkiMenu extends AbstractContainerMenu {
         if (drekki == null) return false;
         if (id == LEARN || id == PASS) return Access.owner(player, drekki.owner()) && dev.frosthaven.ranchercompanion.trait.Traits.answer(drekki, id == LEARN);  /* the offer is its owner's */
         if (id == BAG) {
-            if (!(player instanceof net.minecraft.server.level.ServerPlayer sp) || drekki.bagStorage() == null || !Access.may(sp, drekki, Access.Group.HANDLE)) return false;
+            if (!(player instanceof net.minecraft.server.level.ServerPlayer sp) || drekki.bagStorage() == null || !Access.owner(sp, drekki.owner())) return false;  /* the bag's contents: owner only */
             BagMenu.open(sp, drekki);
             return true;
         }
