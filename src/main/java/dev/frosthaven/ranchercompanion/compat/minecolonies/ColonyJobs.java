@@ -217,6 +217,7 @@ public final class ColonyJobs {
 
     /** a drekki leaves its colony job: its requests and its load go back (couriers; nothing for guards yet) */
     static void release(Entry e) {
+        dev.frosthaven.ranchercompanion.compat.minecolonies.stable.IssuedGear.jobEnded(e);  /* colony gear back into its stable (Phase 3 review, finding 2) */
         if (e.role == ColonyRules.COURIER) {
             var server = net.neoforged.neoforge.server.ServerLifecycleHooks.getCurrentServer();
             IColony c = server == null ? null : colonyOf(server, e);

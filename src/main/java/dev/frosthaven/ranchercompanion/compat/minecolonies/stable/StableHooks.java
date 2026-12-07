@@ -32,6 +32,7 @@ final class StableHooks {
         Stables.penBox = at -> { StableBuilding b = StableTick.at(at); return b == null ? null : area(b); };
         Stables.holdHome = d -> !d.isOut() && d.home() != null && d.job() == 0 && StableTick.RAIDED.contains(GlobalPos.of(d.level().dimension(), d.home()));
         dev.frosthaven.ranchercompanion.net.DrekkiNet.onStableRowsAsk = StableModule::ask;
+        IssuedGear.register();
         NeoForge.EVENT_BUS.addListener(StableHooks::onServerTick);
         NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.event.server.ServerStoppedEvent e) -> StableTick.clear());
         NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.event.TagsUpdatedEvent e) -> RancherGear.forgetMaterials());

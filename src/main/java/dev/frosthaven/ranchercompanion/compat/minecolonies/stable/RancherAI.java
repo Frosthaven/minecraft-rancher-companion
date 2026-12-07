@@ -225,7 +225,7 @@ public class RancherAI extends AbstractEntityAIInteract<RancherJob, StableBuildi
     /** an employed drekki with an empty slot whose gear is in the hut or with the rancher; the gear is asked for when not */
     private DrekkiEntity needsGear() {
         for (DrekkiEntity d : employed()) {
-            Item want = RancherGear.wanted(d, Ranch.roster(level().getServer()).get(d.drekkiId()), building.getBuildingLevel());
+            Item want = want(d);
             if (want == null || blocked(d.getUUID())) continue;
             if (has(s -> s.is(want))) return d;
             request(GEAR, List.of(want), 1);
@@ -233,12 +233,18 @@ public class RancherAI extends AbstractEntityAIInteract<RancherJob, StableBuildi
         return null;
     }
 
+    /** the gear this employed drekki should get now; none after its owner took colony gear off at this hire */
+    private Item want(DrekkiEntity d) {
+        Roster.Entry e = Ranch.roster(level().getServer()).get(d.drekkiId());
+        return IssuedGear.optedOut(building, e) ? null : RancherGear.wanted(d, e, building.getBuildingLevel());
+    }
+
     static final String GEAR = "com.rancher_companion.request.gear", REPAIR = "com.rancher_companion.request.repair";
 
     private IAIState equip() {
         DrekkiEntity d = patient;
         if (d == null || !d.isAlive() || d.isRemoved()) return START_WORKING;
-        Item want = RancherGear.wanted(d, Ranch.roster(level().getServer()).get(d.drekkiId()), building.getBuildingLevel());
+        Item want = want(d);
         if (want == null) { patient = null; return START_WORKING; }  /* filled meanwhile, or off the job: the rancher keeps it for the next */
         if (!fetch(s -> s.is(want), 1)) return InventoryUtils.hasItemInProvider(building, s -> s.is(want)) ? getState() : START_WORKING;
         if (!near(d.blockPosition(), d.getUUID())) return gaveUp() ? START_WORKING : getState();
@@ -246,7 +252,9 @@ public class RancherAI extends AbstractEntityAIInteract<RancherJob, StableBuildi
         if (slot < 0) return START_WORKING;
         worker.getLookControl().setLookAt(d, 30, 30);
         worker.swing(InteractionHand.MAIN_HAND);
-        if (RancherGear.put(d, worker.getInventoryCitizen().getStackInSlot(slot))) worker.getInventoryCitizen().extractItem(slot, 1, false);
+        ItemStack one = worker.getInventoryCitizen().getStackInSlot(slot).copyWithCount(1);
+        IssuedGear.mark(one, building, Ranch.roster(level().getServer()).get(d.drekkiId()));  /* the colony's: back to the hut when it leaves the drekki */
+        if (RancherGear.put(d, one)) worker.getInventoryCitizen().extractItem(slot, 1, false);
         incrementActionsDoneAndDecSaturation();
         patient = null;
         return START_WORKING;

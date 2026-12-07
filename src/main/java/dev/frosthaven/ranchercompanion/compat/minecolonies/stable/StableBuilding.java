@@ -53,6 +53,9 @@ public class StableBuilding extends AbstractBuilding {
     final Map<BlockPos, ItemStack> food = new HashMap<>();
     /** the foods each trough last held, kept while it is empty (the request filter; spec, Part 2: Food) */
     final Map<BlockPos, List<Item>> lastFoods = new HashMap<>();
+    /** drekki whose owner took colony gear off, by the hire time it was taken off at: not equipped again until hired
+     *  anew (IssuedGear; Phase 3 review, finding 2) */
+    final Map<UUID, Long> gearOptOut = new HashMap<>();
 
     @Override
     public String getSchematicName() { return StableCompat.SCHEMATIC; }
@@ -117,6 +120,9 @@ public class StableBuilding extends AbstractBuilding {
         for (UUID id : drekki) ids.add(NbtUtils.createUUID(id));
         s.put("Drekki", ids);
         if (!egg.isEmpty()) s.put("Egg", egg.save(reg));
+        ListTag opt = new ListTag();
+        for (var en : gearOptOut.entrySet()) { CompoundTag o = new CompoundTag(); o.putUUID("Id", en.getKey()); o.putLong("HiredAt", en.getValue()); opt.add(o); }
+        s.put("GearOptOut", opt);
         tag.put("DrekkiStable", s);
         return tag;
     }
@@ -142,5 +148,7 @@ public class StableBuilding extends AbstractBuilding {
         claimedFor = s.hasUUID("ClaimedFor") ? s.getUUID("ClaimedFor") : null;
         for (Tag t : s.getList("Drekki", Tag.TAG_INT_ARRAY)) drekki.add(NbtUtils.loadUUID(t));
         egg = s.contains("Egg") ? ItemStack.parseOptional(reg, s.getCompound("Egg")) : ItemStack.EMPTY;
+        gearOptOut.clear();
+        for (Tag t : s.getList("GearOptOut", Tag.TAG_COMPOUND)) { CompoundTag o = (CompoundTag) t; if (o.hasUUID("Id")) gearOptOut.put(o.getUUID("Id"), o.getLong("HiredAt")); }
     }
 }

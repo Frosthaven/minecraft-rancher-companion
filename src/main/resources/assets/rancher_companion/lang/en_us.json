@@ -844,6 +844,7 @@
   "screen.rancher_companion.stable.rancher_no": "Rancher: none hired yet",
   "screen.rancher_companion.stable.count": "Drekki here: %s",
   "screen.rancher_companion.stable.count_mine": "Drekki here: %s, yours: %s",
+  "message.rancher_companion.stable.gear_returned": "Colony gear goes back to its Drekki Stable.",
   "message.rancher_companion.stable.foreign_hatchery": "Your Drekki Stable leaves the hatchery at %s alone: it is another player's. Break it or ask its owner to move it.",
   "screen.rancher_companion.stable.no_hatchery": "Not built yet: no hatchery",
   "screen.rancher_companion.stable.detail": "%s, %s",

@@ -42,6 +42,7 @@ public final class StableTick {
         BY_HATCHERY.put(at, b);
         if (b.getColony().getRaiderManager().isRaided()) RAIDED.add(at); else RAIDED.remove(at);
         if (!loaded) return;
+        IssuedGear.tick(b, l.getServer());
         mirror(b, l, at);
         if (StableColor.chosen(b) != b.appliedColor && l.getGameTime() >= b.colorRetry) StableColor.apply(b);
     }
