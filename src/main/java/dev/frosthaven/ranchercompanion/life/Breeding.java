@@ -102,6 +102,18 @@ public final class Breeding {
 
     public static boolean sameLine(int a, int b) { return family(a) >= 0 && family(a) == family(b); }
 
+    /** a rare line paired with an ordinary bloodline: the chance the child is the rare line (Shane, 2026-12-08: 1/4); the
+     *  rest of the time the ordinary parent's bloodline at that parent's tier. Two different rare lines: even odds */
+    public static final double RARE_CROSS = 0.25;
+
+    /** the two lines a pair with a rare line can give (the rare one first; two different rare lines: A's, B's), or null:
+     *  no rare line, or two of the same one (that line). A ghost parent goes before this (always a Bakeneko) */
+    public static int[] rareCross(int lineA, int lineB) {
+        boolean ra = lineA >= BLOODLINES, rb = lineB >= BLOODLINES;
+        if (lineA < 0 || lineB < 0 || !ra && !rb || lineA == lineB) return null;
+        return ra ? new int[]{lineA, lineB} : new int[]{lineB, lineA};
+    }
+
     /** the child's tier: one up for the same bloodline (capped at pure), one down for mixed (floored at muted) */
     public static int childTier(int a, int b) {
         int low = Math.min(tier(a), tier(b));
@@ -161,6 +173,11 @@ public final class Breeding {
             horn = rng.below(HORNS);
         } else if (lineA == lineB && family(lineA) < 0) {  /* two of the same rare line: that line (Shane, 2026-11-26) */
             line = lineA;
+            horn = hornA == hornB ? hornA : rng.below(2) == 0 ? hornA : hornB;
+        } else if (rareCross(lineA, lineB) != null) {  /* a rare line with another line: either parent's, its tier kept */
+            int[] two = rareCross(lineA, lineB);
+            boolean bothRare = family(two[1]) < 0;
+            line = (bothRare ? rng.below(2) == 0 : rng.unit() < RARE_CROSS) ? two[0] : two[1];
             horn = hornA == hornB ? hornA : rng.below(2) == 0 ? hornA : hornB;
         } else if (sameLine(lineA, lineB)) {
             line = family(lineA) * TIERS + tier;

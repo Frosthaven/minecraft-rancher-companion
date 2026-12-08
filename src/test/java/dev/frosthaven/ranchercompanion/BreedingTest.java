@@ -152,8 +152,51 @@ class BreedingTest {
                 assertEquals(List.of("spirit_veil"), c.traits(), "with its legendary trait");
                 assertEquals(2, c.horn(), "their shared horn");
                 var m = Breeding.child(new Breeding.Parent(44, 2, List.of("spirit_veil"), new int[]{1}, 2), new Breeding.Parent(line(3, 1), 2, List.of(), new int[]{1}, 2), false, null, r);
-                assertTrue(m.line() < Breeding.BLOODLINES, "a Bakeneko and a living bloodline drekki: a bloodline (mixed)");
+                assertTrue(m.line() == 44 || m.line() == line(3, 1), "a Bakeneko and a clear Sand: either parent's line, the tier kept");
             }
+        } finally { Breeding.bakeneko = was; }
+    }
+
+    /** a rare line with another line (Shane, 2026-12-08): the rare line at RARE_CROSS (1/4), else the other parent's
+     *  bloodline at its own tier; two different rare lines at even odds; two of one rare line always it; a ghost first.
+     *  With rare blood (a rare child always carries, one carrier parent 1/4): Bakeneko x a non-carrier pure Slate gives
+     *  4/16 Bakeneko, 3/16 pure Slate carrier, 9/16 pure Slate non-carrier */
+    @Test
+    void aRareLineCrossTakesEitherParentsLine() {
+        int was = Breeding.bakeneko;
+        Breeding.bakeneko = 44;
+        try {
+            Breeding.Rng r = rng(41);
+            int n = 20_000, rare = Breeding.BLOODLINES + 2, other = Breeding.BLOODLINES + 5;
+            for (int tier = 0; tier < Breeding.TIERS; tier++) {  /* muted, clear, vivid, pure: the tier kept */
+                int ord = line(1, tier), got = 0;
+                for (int i = 0; i < n; i++) {
+                    int c = Breeding.child(rare, 0, List.of(), ord, 0, List.of(), r).line();
+                    assertTrue(c == rare || c == ord, "either parent's line: " + c);
+                    assertTrue(java.util.Arrays.equals(Breeding.rareCross(rare, ord), new int[]{rare, ord}), "the preview names the same two");
+                    if (c == rare) got++;
+                }
+                assertEquals(Breeding.RARE_CROSS, got / (double) n, 0.015, "the rare line's share, tier " + tier);
+            }
+            int first = 0;
+            for (int i = 0; i < n; i++) {
+                int c = Breeding.child(rare, 0, List.of(), other, 0, List.of(), r).line();
+                assertTrue(c == rare || c == other);
+                if (c == rare) first++;
+                assertEquals(rare, Breeding.child(rare, 0, List.of(), rare, 0, List.of(), r).line(), "two of one rare line: always it");
+            }
+            assertEquals(0.5, first / (double) n, 0.015, "two different rare lines: even odds");
+            assertEquals(null, Breeding.rareCross(rare, rare));
+            assertEquals(null, Breeding.rareCross(line(1, 3), line(2, 3)), "two bloodlines: unchanged");
+            int[] seen = new int[3];  /* Bakeneko x a non-carrier pure Slate: coat, then rare blood */
+            for (int i = 0; i < n; i++) {
+                int c = Breeding.child(44, 0, List.of(), line(1, 3), 0, List.of(), r).line();
+                boolean carries = dev.frosthaven.ranchercompanion.life.Ranks.carries(true, false, c >= Breeding.BLOODLINES, r);
+                seen[c == 44 ? 0 : carries ? 1 : 2]++;
+            }
+            assertEquals(4 / 16.0, seen[0] / (double) n, 0.015, "Bakeneko");
+            assertEquals(3 / 16.0, seen[1] / (double) n, 0.015, "pure Slate carrier");
+            assertEquals(9 / 16.0, seen[2] / (double) n, 0.015, "pure Slate non-carrier");
         } finally { Breeding.bakeneko = was; }
     }
 
