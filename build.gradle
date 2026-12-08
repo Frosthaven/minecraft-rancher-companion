@@ -132,6 +132,7 @@ neoForge {
             programArguments.addAll '--quickPlaySingleplayer', 'selftest'
             jvmArgument '-Drancher_companion.selftest=true'
             jvmArgument '-Drancher_companion.selftest.mail=true'
+            if (project.hasProperty('rancher_mailnames')) jvmArgument '-Drancher_companion.selftest.mailnames=true'  // only the pictures showing the cap's name
             jvmArgument "-Drancher_companion.selftest.hold=${project.findProperty('rancher_hold') ?: '40'}"
         }
         // MineColonies jobs in the real game (client/SelfTestColonies; MineColonies and its libraries in run/mods)
