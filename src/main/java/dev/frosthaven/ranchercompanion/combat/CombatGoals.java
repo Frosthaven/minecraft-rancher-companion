@@ -18,7 +18,8 @@ import net.minecraft.world.entity.player.Player;
  * Fighting by stance (spec, Combat; Growth release: stage 2's basic attack). Aggressive: any hostile within 10 blocks
  * (neutral mobs only while angry; never creepers), and what Reactive answers. Reactive: whatever hurts it or its owner,
  * and whatever its owner attacks. Passive: never. Stage 1 and ghosts never fight; players only with PvP on. Raw and Seed
- * bite in melee (4); Cooked and Root shoot the Elemental ball (3) from range.
+ * bite in melee (4, plus the worn barding's Barding.bite, added in BardingEnchants.strike); Cooked and Root shoot the
+ * Elemental ball (3, plus Barding.ball, added in ElementalBall) from range.
  */
 public final class CombatGoals {
     private CombatGoals() {}

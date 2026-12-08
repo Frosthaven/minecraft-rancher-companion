@@ -57,16 +57,16 @@ public final class GearTests {
     @GameTest(template = "floor", timeoutTicks = 40)
     public static void bardingSoaksUpDamageUntilItBreaks(GameTestHelper t) {
         ServerPlayer p = LifeTests.player(t);
-        DrekkiEntity d = CombatTests.out(t, p, 3, Diet.RAW, Life.Stance.PASSIVE);  /* a Mature: one point a point (a Fledgling: aFledglingWearsTheBardingFaster) */
+        DrekkiEntity d = CombatTests.out(t, p, 3, Diet.RAW, Life.Stance.PASSIVE);  /* a Mature: 5 points per 8 (a Fledgling: aFledglingWearsTheBardingFaster) */
         d.setBardingItem(barding(Barding.IRON));
         float full = d.getHealth();
-        d.hurt(d.damageSources().generic(), 10);
-        t.assertTrue(d.getHealth() == full && d.bardingItem().getDamageValue() == 10, "the barding took the hit: health " + d.getHealth() + ", wear " + d.bardingItem().getDamageValue());
+        d.hurt(d.damageSources().generic(), 16);
+        t.assertTrue(d.getHealth() == full && d.bardingItem().getDamageValue() == 10, "the barding took the hit of 16 for 10 durability: health " + d.getHealth() + ", wear " + d.bardingItem().getDamageValue());
         d.invulnerableTime = 0;
         d.hurt(d.damageSources().starve(), 4);
         t.assertTrue(d.getHealth() == full - 4 && d.bardingItem().getDamageValue() == 10, "starving goes through: health " + d.getHealth());
         d.invulnerableTime = 0;
-        d.hurt(d.damageSources().generic(), 94);  /* 104 durability: 10 + 94 breaks it */
+        d.hurt(d.damageSources().generic(), 152);  /* 104 durability: 10 + 152 x 5/8 = 105 breaks it */
         t.assertTrue(d.bardingItem().isEmpty() && d.barding() == 0, "it broke and comes off");
         d.invulnerableTime = 0;
         d.hurt(d.damageSources().generic(), 5);
@@ -74,9 +74,9 @@ public final class GearTests {
         /* every game sees the barding and its wear (another mod's health bar reads it there) */
         d.setBardingItem(barding(Barding.IRON));
         d.invulnerableTime = 0;
-        d.hurt(d.damageSources().generic(), 7);
+        d.hurt(d.damageSources().generic(), 8);
         t.runAfterDelay(8, () -> {
-            t.assertTrue(d.bardingSeen().getDamageValue() == 7 && d.bardingSeen().getItem() == d.bardingItem().getItem(), "the wear is synced: " + d.bardingSeen() + " " + d.bardingSeen().getDamageValue());
+            t.assertTrue(d.bardingSeen().getDamageValue() == 5 && d.bardingSeen().getItem() == d.bardingItem().getItem(), "the wear is synced: " + d.bardingSeen() + " " + d.bardingSeen().getDamageValue());
             d.setBardingItem(net.minecraft.world.item.ItemStack.EMPTY);
             t.runAfterDelay(8, () -> { t.assertTrue(d.bardingSeen().isEmpty(), "taken off, it is gone for every game"); t.succeed(); });
         });
@@ -150,7 +150,8 @@ public final class GearTests {
     }
 
     /** on a Fledgling the barding (the Mature's durability) wears by Mature/Fledgling a point, so it takes as many hits as
-     *  the Fledgling barding did: iron, 74 points of hits on average break it there and take 104 on a Mature */
+     *  the Fledgling barding did, each at 5 durability per 8 damage: iron, about 118 points of hits break it there and 166
+     *  on a Mature */
     @GameTest(template = "floor", timeoutTicks = 40)
     public static void aFledglingWearsTheBardingFaster(GameTestHelper t) {
         ServerPlayer p = LifeTests.player(t);
@@ -162,7 +163,8 @@ public final class GearTests {
                 while (!d.bardingItem().isEmpty() && hits < 100_000) { d.hurt(d.damageSources().generic(), 1); d.invulnerableTime = 0; hits++; }
                 worn++;
             }
-            double perBarding = (double) hits / worn, expected = stage == 2 ? Barding.IRON.fledglingDurability : Barding.IRON.matureDurability;
+            /* a one-point hit costs 5/8 of a point (Barding.wear), rounded at random: 1.6 hits per durability */
+            double perBarding = (double) hits / worn, expected = (stage == 2 ? Barding.IRON.fledglingDurability : Barding.IRON.matureDurability) * 1.6;
             t.assertTrue(Math.abs(perBarding - expected) < expected * 0.05, "stage " + stage + ": " + perBarding + " one-point hits a barding, expected about " + expected);
             d.discard();
         }

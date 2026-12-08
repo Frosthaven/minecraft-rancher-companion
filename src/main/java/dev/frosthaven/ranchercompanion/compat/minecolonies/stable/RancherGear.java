@@ -16,12 +16,14 @@ import net.minecraft.world.item.ItemStack;
 
 /**
  * The rancher's gear chores (spec, Part 3): the stable's employed drekki get the gear the colony gives its own guards
- * and couriers, and from level 3 worn barding is repaired with its tier's own material.
+ * and couriers, and at every level worn barding is repaired with its tier's own material (Shane, 2026-12-07: from level 1;
+ * level 3 before 0.10.1).
  *
  * <p>Equip: only a drekki at a colony job based at this stable, only an EMPTY slot (gear a player put on is never taken
  * off or replaced). Guards get barding by the stable's level, as colony guards get armor by their tower's (MineColonies'
  * GuardConstants: leather at 1, gold and chain at 2 and 3, iron at 3 and 4, diamond at 4 and 5): level 1 leather, 2
- * stone, 3 iron, 4 gold, 5 diamond (never netherite, which costs a template). Couriers get a bag: a satchel at stage 2;
+ * stone, 3 iron, 4 diamond, 5 netherite (Shane, 2026-12-07; gold left the ladder, still made and requested by hand; the
+ * colony's Blacksmith makes netherite barding from level 4, a template kept and given back). Couriers get a bag: a satchel at stage 2;
  * from stage 3 a saddlebag, iron from level 3, gold at 4, diamond at 5.
  *
  * <p>Repair: barding with a quarter or more of its durability gone; each piece of the tier's repair material (the
@@ -31,7 +33,7 @@ final class RancherGear {
     private RancherGear() {}
 
     static Barding bardingFor(int level) {
-        return switch (Math.max(1, Math.min(5, level))) { case 1 -> Barding.LEATHER; case 2 -> Barding.STONE; case 3 -> Barding.IRON; case 4 -> Barding.GOLD; default -> Barding.DIAMOND; };
+        return switch (Math.max(1, Math.min(5, level))) { case 1 -> Barding.LEATHER; case 2 -> Barding.STONE; case 3 -> Barding.IRON; case 4 -> Barding.DIAMOND; default -> Barding.NETHERITE; };
     }
 
     /** the Gear.BAGS index for a courier of this stage at this stable level (0: none fits) */

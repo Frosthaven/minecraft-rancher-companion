@@ -37,11 +37,11 @@ public final class BardingEnchants {
 
     // ---- the armor's: what the barding soaks up ----
 
-    /** the durability a hit of this size costs the barding */
-    public static int wear(ItemStack barding, DamageSource s, float amount) {
+    /** the damage of a hit the barding absorbs after its protections (Barding.wear turns it into durability) */
+    public static float absorbed(ItemStack barding, DamageSource s, float amount) {
         float g = dev.frosthaven.ranchercompanion.look.EnchantMath.guard(level(barding, Enchantments.PROTECTION), level(barding, Enchantments.FIRE_PROTECTION), level(barding, Enchantments.BLAST_PROTECTION),
             level(barding, Enchantments.PROJECTILE_PROTECTION), s.is(DamageTypeTags.IS_FIRE), s.is(DamageTypeTags.IS_EXPLOSION), s.is(DamageTypeTags.IS_PROJECTILE));
-        return Math.max(1, net.minecraft.util.Mth.ceil(amount * (1 - g)));
+        return amount * (1 - g);
     }
 
     /** Thorns: 15% a level that a mob's melee hit costs it 1 to 4 health, and the barding 2 more durability, as the
@@ -85,6 +85,8 @@ public final class BardingEnchants {
      */
     public static boolean strike(DrekkiEntity d, LivingEntity t, DamageSource source, float base, boolean bite) {
         ItemStack b = d.bardingItem();
+        /* a bite and the Pounce gain the barding tier's bite bonus (Barding.bite); a broken or removed barding is empty */
+        if (bite && b.getItem() instanceof BardingItem bi) base += bi.tier.bite;
         float damage = base + dev.frosthaven.ranchercompanion.look.EnchantMath.bonus(level(b, Enchantments.SHARPNESS), level(b, Enchantments.SMITE), level(b, Enchantments.BANE_OF_ARTHROPODS),
             t.getType().is(EntityTypeTags.SENSITIVE_TO_SMITE), t.getType().is(EntityTypeTags.SENSITIVE_TO_BANE_OF_ARTHROPODS));
         boolean hit;

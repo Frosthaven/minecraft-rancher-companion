@@ -23,7 +23,8 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 /**
  * The rancher's gear chores with its real AI (spec, Part 3): it puts colony-given gear only into an EMPTY slot of a
  * drekki at a colony job from its stable (barding for a guard, a bag for a courier), never replaces gear a player put
- * on and never equips a drekki without a job; from level 3 (not at 2) it repairs worn barding with the tier's material.
+ * on and never equips a drekki without a job; a guard's barding follows the stable's level (leather, stone, iron,
+ * diamond, netherite); from level 1 it repairs worn barding with the tier's material.
  * Namespace rancher_colonies, run with -PcolonyTests.
  */
 @GameTestHolder("rancher_colonies")
@@ -74,18 +75,39 @@ public final class StableGearTests {
         });
     }
 
-    @GameTest(template = "field", timeoutTicks = 2400, batch = "stable_repair")
-    public static void fromLevel3TheRancherRepairsWornBarding(GameTestHelper t) { repair(t, 3, "Mender3"); }
+    /** the ladder's two top levels (Shane, 2026-12-07: diamond at 4, netherite at 5; gold left it), with every tier in
+     *  the hut, so the rancher must pick the level's own */
+    @GameTest(template = "field", timeoutTicks = 2400, batch = "stable_ladder4")
+    public static void atLevel4AGuardGetsDiamondBarding(GameTestHelper t) { ladder(t, 4, Barding.DIAMOND, "Ladder4"); }
 
-    @GameTest(template = "field", timeoutTicks = 2400, batch = "stable_repair2")
-    public static void atLevel2TheRancherRepairsNothing(GameTestHelper t) { repair(t, 2, "Mender2"); }
+    @GameTest(template = "field", timeoutTicks = 2400, batch = "stable_ladder5")
+    public static void atLevel5AGuardGetsNetheriteBarding(GameTestHelper t) { ladder(t, 5, Barding.NETHERITE, "Ladder5"); }
 
-    private static void repair(GameTestHelper t, int level, String name) {
+    private static void ladder(GameTestHelper t, int level, Barding want, String name) {
         if (ColonyJobTests.skip(t)) return;
         t.getLevel().setDayTime(1000);
         ServerPlayer p = StableTests.player(t, name);
         Object c = StableTests.colony(t, p);
         Object b = StableTests.handStable(t, c, level);
+        BlockPos h = StableTestKit.hatchery(b);
+        DrekkiEntity guard = drekki(t, p, h, c, 3, Astral.LUNAR, ColonyRules.GUARD);
+        for (Barding tier : Barding.values()) StableTestKit.stock(b, new ItemStack(DrekkiItems.BARDING.get(tier).get()));
+        StableSelfKit.rancher(t.getLevel(), b, new BlockPos(0, 0, 3));
+        t.succeedWhen(() -> {
+            t.assertTrue(guard.bardingItem().is(DrekkiItems.BARDING.get(want).get()) && StableReviewKit.issued(guard.bardingItem()), "level " + level + ": the guard gets " + want + " barding (" + guard.bardingItem() + "; " + StableSelfKit.rancherInfo(b) + ")");
+            SiteTests.cleanUp(t, p);
+            ColonyTestKit.delete((com.minecolonies.api.colony.IColony) c);
+        });
+    }
+
+    /** repair from level 1 (Shane, 2026-12-07; from level 3 before 0.10.1) */
+    @GameTest(template = "field", timeoutTicks = 2400, batch = "stable_repair")
+    public static void atLevel1TheRancherRepairsWornBarding(GameTestHelper t) {
+        if (ColonyJobTests.skip(t)) return;
+        t.getLevel().setDayTime(1000);
+        ServerPlayer p = StableTests.player(t, "Mender1");
+        Object c = StableTests.colony(t, p);
+        Object b = StableTests.handStable(t, c, 1);
         BlockPos h = StableTestKit.hatchery(b);
         DrekkiEntity d = drekki(t, p, h, c, 3, Astral.LUNAR, 0);
         ItemStack iron = new ItemStack(DrekkiItems.BARDING.get(Barding.IRON).get());
@@ -94,24 +116,11 @@ public final class StableGearTests {
         int worn = d.bardingItem().getDamageValue();
         StableTestKit.stock(b, new ItemStack(Items.IRON_INGOT, 4));
         StableSelfKit.rancher(t.getLevel(), b, new BlockPos(0, 0, 3));
-        if (level >= 3) t.succeedWhen(() -> {
-            t.assertTrue(d.bardingItem().getDamageValue() < worn, "level " + level + ": worn iron barding repaired with iron ingots (" + d.bardingItem().getDamageValue() + " of " + worn + "; " + StableSelfKit.rancherInfo(b) + ")");
+        t.succeedWhen(() -> {
+            t.assertTrue(d.bardingItem().getDamageValue() < worn, "level 1: worn iron barding repaired with iron ingots (" + d.bardingItem().getDamageValue() + " of " + worn + "; " + StableSelfKit.rancherInfo(b) + ")");
             t.assertTrue(ColonyTestKit.count(b, Items.IRON_INGOT) < 4, "the ingots came from the hut");
             SiteTests.cleanUp(t, p);
             ColonyTestKit.delete((com.minecolonies.api.colony.IColony) c);
         });
-        else {  /* the rancher must be seen working (it equips a guard, a chore it does at level 2) before "no repair" counts */
-            DrekkiEntity guard = drekki(t, p, h, c, 3, Astral.LUNAR, ColonyRules.GUARD);
-            StableTestKit.stock(b, new ItemStack(DrekkiItems.BARDING.get(Barding.STONE).get()));
-            t.startSequence()
-                .thenWaitUntil(() -> t.assertTrue(!guard.bardingItem().isEmpty(), "level 2: the rancher works (it equips the guard; " + StableSelfKit.rancherInfo(b) + ")"))
-                .thenIdle(200)
-                .thenExecute(() -> {
-                    t.assertTrue(d.bardingItem().getDamageValue() == worn && ColonyTestKit.count(b, Items.IRON_INGOT) == 4, "level 2: no repair");
-                    SiteTests.cleanUp(t, p);
-                    ColonyTestKit.delete((com.minecolonies.api.colony.IColony) c);
-                })
-                .thenSucceed();
-        }
     }
 }

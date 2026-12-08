@@ -45,7 +45,7 @@ public final class Abilities {
     private static void spend(DrekkiEntity d) { d.abilityAt = Vitals.now(d) + (Vitals.atHome(d) ? COOLDOWN / 2 : COOLDOWN); }
 
     /** the Pounce begins: the crouch. The leap follows POUNCE_CROUCH ticks later (leap), the bite at POUNCE_LANDS for
-     *  twice a bite; the loop is over at POUNCE_ENDS, and a bite can follow at once */
+     *  twice the base bite plus the barding's bite bonus once (BardingEnchants.strike); the loop is over at POUNCE_ENDS, and a bite can follow at once */
     static void pounce(DrekkiEntity d, LivingEntity t) {
         spend(d);
         d.act(Anim.POUNCE, POUNCE_ENDS);

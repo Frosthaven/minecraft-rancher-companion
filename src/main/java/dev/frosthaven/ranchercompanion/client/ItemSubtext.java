@@ -27,6 +27,7 @@ public final class ItemSubtext {
         var tune = e.getItemStack().get(dev.frosthaven.ranchercompanion.item.DrekkiData.TROUGH_TUNE.get());
         if (tune != null && !e.getToolTip().isEmpty())
             e.getToolTip().add(1, Component.translatable("tooltip.rancher_companion.trough_tuned", tune.name()).withStyle(ChatFormatting.AQUA));
+        bardingStats(e);
         String kind = kind(e.getItemStack());
         if (kind == null || e.getToolTip().isEmpty()) return;
         e.getToolTip().add(1, Component.translatable("tooltip.rancher_companion.kind." + kind).withStyle(ChatFormatting.GRAY));
@@ -34,6 +35,26 @@ public final class ItemSubtext {
             e.getToolTip().add(Component.translatable("item.rancher_companion.small_drekki_carrier.not_yours",
                 e.getItemStack().getOrDefault(dev.frosthaven.ranchercompanion.item.DrekkiData.CARRIED_OWNER_NAME.get(), "?")).withStyle(ChatFormatting.RED));
     }
+
+    /** a barding's damage bonuses (Barding.bite, Barding.ball) as blue stat lines at the bottom, as the knockback line and
+     *  the game's attribute lines; above the advanced lines (durability, id) when those show. Wood has neither. */
+    private static void bardingStats(ItemTooltipEvent e) {
+        if (!(e.getItemStack().getItem() instanceof dev.frosthaven.ranchercompanion.item.BardingItem bi) || e.getToolTip().isEmpty()) return;
+        var lines = e.getToolTip();
+        int at = lines.size();
+        if (e.getFlags().isAdvanced()) {
+            String id = BuiltInRegistries.ITEM.getKey(e.getItemStack().getItem()).toString();
+            for (int i = 1; i < lines.size(); i++) {
+                var c = lines.get(i).getContents();
+                if (c instanceof net.minecraft.network.chat.contents.TranslatableContents tc && tc.getKey().equals("item.durability") || lines.get(i).getString().equals(id)) { at = i; break; }
+            }
+        }
+        if (bi.tier.ball > 0) lines.add(at, Component.translatable("tooltip.rancher_companion.barding.ball", number(bi.tier.ball)).withStyle(ChatFormatting.BLUE));
+        if (bi.tier.bite > 0) lines.add(at, Component.translatable("tooltip.rancher_companion.barding.bite", number(bi.tier.bite)).withStyle(ChatFormatting.BLUE));
+    }
+
+    /** 1.5 as "1.5", 2 as "2" */
+    static String number(float v) { return v == Math.rint(v) ? Integer.toString((int) v) : Float.toString(v); }
 
     /** on the bag a drekki wears, in its screen's accessory slot: how to open it */
     private static boolean wornBag(net.neoforged.neoforge.event.entity.player.ItemTooltipEvent e) {

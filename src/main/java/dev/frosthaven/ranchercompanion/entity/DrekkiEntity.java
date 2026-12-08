@@ -737,8 +737,8 @@ public class DrekkiEntity extends PathfinderMob implements net.minecraft.world.e
     @Override
     protected net.minecraft.world.entity.ai.navigation.PathNavigation createNavigation(Level level) { return new DrekkiGoals.PenNavigation(this, level); }
 
-    /** barding as wolf armor (spec, Barding): while it holds, damage goes into its durability, one point per point of
-     *  damage, and the drekki takes none; vanilla's bypasses_wolf_armor damage still reaches it. Done here, as
+    /** barding as wolf armor (spec, Barding): while it holds, damage goes into its durability, 5 points per 8 points of
+     *  damage (Barding.wear), and the drekki takes none; vanilla's bypasses_wolf_armor damage still reaches it. Done here, as
      *  Wolf.actuallyHurt does it, so a hit the barding takes moves nothing else (mood, events) */
     @Override
     protected void actuallyHurt(net.minecraft.world.damagesource.DamageSource source, float amount) {
@@ -746,13 +746,16 @@ public class DrekkiEntity extends PathfinderMob implements net.minecraft.world.e
         if (!bardingItem.isEmpty() && !source.is(net.minecraft.tags.DamageTypeTags.BYPASSES_WOLF_ARMOR) && level() instanceof net.minecraft.server.level.ServerLevel sl) {
             boolean[] broke = {false};
             /* its enchantments (item/BardingEnchants): the protections cut what the hit costs it, Thorns hits back */
-            int wear = dev.frosthaven.ranchercompanion.item.BardingEnchants.wear(bardingItem, source, amount) + dev.frosthaven.ranchercompanion.item.BardingEnchants.thorns(this, source);
-            if (wear > 0 && bardingItem.getItem() instanceof dev.frosthaven.ranchercompanion.item.BardingItem bi) {
-                /* one barding for both stages: on a Fledgling a point costs Mature/Fledgling durability (Barding.wearScale),
-                   rounded at random so it lasts as many hits as Fledgling barding did */
-                float scaled = wear * bi.tier.wearScale(stage());
+            float absorbed = dev.frosthaven.ranchercompanion.item.BardingEnchants.absorbed(bardingItem, source, amount);
+            int thorns = dev.frosthaven.ranchercompanion.item.BardingEnchants.thorns(this, source);
+            int wear;
+            if (bardingItem.getItem() instanceof dev.frosthaven.ranchercompanion.item.BardingItem bi) {
+                /* the one wear rule (Barding.wear): 5 durability per 8 damage absorbed, Thorns' 2 on top, times the stage's
+                   wearScale (a Fledgling's barding lasts as many hits as Fledgling barding did); the fraction rounded at
+                   random, so on average nothing is lost */
+                float scaled = bi.tier.wear(absorbed, thorns, stage());
                 wear = (int) scaled + (getRandom().nextFloat() < scaled - (int) scaled ? 1 : 0);
-            }
+            } else wear = net.minecraft.util.Mth.ceil(absorbed) + thorns;
             bardingItem.hurtAndBreak(wear, sl, this, item -> {
                 playSound(net.minecraft.sounds.SoundEvents.WOLF_ARMOR_BREAK);
                 setBardingItem(net.minecraft.world.item.ItemStack.EMPTY);

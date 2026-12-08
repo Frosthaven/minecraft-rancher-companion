@@ -30,8 +30,11 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 public final class BardingEnchantTests {
     private BardingEnchantTests() {}
 
-    private static ItemStack barding(GameTestHelper t, Object... enchants) {
-        ItemStack b = GearTests.barding(Barding.DIAMOND);
+    private static ItemStack barding(GameTestHelper t, Object... enchants) { return barding(t, Barding.DIAMOND, enchants); }
+
+    /** wood barding adds nothing to a bite (Barding.bite), so the sword enchantments' numbers show alone */
+    private static ItemStack barding(GameTestHelper t, Barding tier, Object... enchants) {
+        ItemStack b = GearTests.barding(tier);
         var reg = t.getLevel().registryAccess().lookupOrThrow(Registries.ENCHANTMENT);
         for (int i = 0; i < enchants.length; i += 2) {
             @SuppressWarnings("unchecked") ResourceKey<Enchantment> key = (ResourceKey<Enchantment>) enchants[i];
@@ -79,17 +82,20 @@ public final class BardingEnchantTests {
         ServerPlayer p = LifeTests.player(t);
         DrekkiEntity d = mature(t, p, barding(t));
         Husk z = husk(t, -3, 3);
-        d.hurt(d.damageSources().mobAttack(z), 10);
-        t.assertTrue(d.bardingItem().getDamageValue() == 10 && d.getHealth() == d.getMaxHealth(), "plain barding: 10 durability for a hit of 10");
+        /* 5 durability per 8 damage absorbed (Barding.wear): a hit of 32 costs exactly 20; a fraction rounds at random */
+        d.hurt(d.damageSources().mobAttack(z), 32);
+        t.assertTrue(d.bardingItem().getDamageValue() == 20 && d.getHealth() == d.getMaxHealth(), "plain barding: 20 durability for a hit of 32, got " + d.bardingItem().getDamageValue());
         d.setBardingItem(barding(t, Enchantments.PROTECTION, 4)); d.invulnerableTime = 0;
-        d.hurt(d.damageSources().mobAttack(z), 10);
-        t.assertTrue(d.bardingItem().getDamageValue() == 9, "Protection IV: 9 (16% off, rounded up), got " + d.bardingItem().getDamageValue());
+        d.hurt(d.damageSources().mobAttack(z), 32);
+        int prot = d.bardingItem().getDamageValue();
+        t.assertTrue(prot == 16 || prot == 17, "Protection IV: 16.8 (16% off), 16 or 17, got " + prot);
         d.setBardingItem(barding(t, Enchantments.BLAST_PROTECTION, 4)); d.invulnerableTime = 0;
-        d.hurt(d.damageSources().explosion(null, null), 10);
-        t.assertTrue(d.bardingItem().getDamageValue() == 7, "Blast Protection IV against a blast: 7, got " + d.bardingItem().getDamageValue());
+        d.hurt(d.damageSources().explosion(null, null), 32);
+        int blast = d.bardingItem().getDamageValue();
+        t.assertTrue(blast == 13 || blast == 14, "Blast Protection IV against a blast: 13.6 (32% off), got " + blast);
         d.setBardingItem(barding(t, Enchantments.BLAST_PROTECTION, 4)); d.invulnerableTime = 0;
-        d.hurt(d.damageSources().mobAttack(z), 10);
-        t.assertTrue(d.bardingItem().getDamageValue() == 10, "and nothing off a bite");
+        d.hurt(d.damageSources().mobAttack(z), 32);
+        t.assertTrue(d.bardingItem().getDamageValue() == 20, "and nothing off a bite");
         t.succeed();
     }
 
@@ -102,11 +108,11 @@ public final class BardingEnchantTests {
         d.setBardingItem(barding(t, Enchantments.THORNS, 3));
         t.assertTrue(d.bardingGlint(), "enchanted barding glints");
         float full = z.getHealth();
-        for (int i = 0; i < 40; i++) { d.invulnerableTime = 0; z.invulnerableTime = 0; d.hurt(d.damageSources().mobAttack(z), 1); }
-        t.assertTrue(z.getHealth() < full && d.bardingItem().getDamageValue() > 40, "Thorns III hits back and costs the barding more (husk " + z.getHealth() + ", wear " + d.bardingItem().getDamageValue() + ")");
+        for (int i = 0; i < 22; i++) { d.invulnerableTime = 0; z.invulnerableTime = 0; d.hurt(d.damageSources().mobAttack(z), 8); }  /* 110 without Thorns: diamond (169) cannot break */
+        t.assertTrue(z.getHealth() < full && d.bardingItem().getDamageValue() > 110, "Thorns III hits back and costs the barding more (husk " + z.getHealth() + ", wear " + d.bardingItem().getDamageValue() + ")");
         d.setBardingItem(barding(t, Enchantments.UNBREAKING, 3));
-        for (int i = 0; i < 60; i++) { d.invulnerableTime = 0; d.hurt(d.damageSources().mobAttack(z), 1); }
-        t.assertTrue(d.bardingItem().getDamageValue() < 60, "Unbreaking III spares some wear: " + d.bardingItem().getDamageValue() + " of 60");
+        for (int i = 0; i < 20; i++) { d.invulnerableTime = 0; d.hurt(d.damageSources().mobAttack(z), 8); }
+        t.assertTrue(d.bardingItem().getDamageValue() < 75, "Unbreaking III spares some wear: " + d.bardingItem().getDamageValue() + " of 100");
         ItemStack worn = barding(t, Enchantments.MENDING, 1);
         worn.setDamageValue(20);
         d.setBardingItem(worn);
@@ -127,20 +133,20 @@ public final class BardingEnchantTests {
     @GameTest(template = "floor")
     public static void aSwordsEnchantmentsWorkOnItsBite(GameTestHelper t) {
         ServerPlayer p = LifeTests.player(t);
-        DrekkiEntity d = fledgling(t, p, barding(t));
+        DrekkiEntity d = fledgling(t, p, barding(t, Barding.WOOD));
         Husk plain = husk(t, -3, 3);
         float full = plain.getHealth();
         BardingEnchants.strike(d, plain, d.damageSources().mobAttack(d), 4, true);
         float base = full - plain.getHealth();
         t.assertTrue(!plain.isOnFire(), "a plain bite sets nothing on fire");
-        d.setBardingItem(barding(t, Enchantments.SHARPNESS, 5, Enchantments.FIRE_ASPECT, 2, Enchantments.KNOCKBACK, 2, Enchantments.SWEEPING_EDGE, 3));
+        d.setBardingItem(barding(t, Barding.WOOD, Enchantments.SHARPNESS, 5, Enchantments.FIRE_ASPECT, 2, Enchantments.KNOCKBACK, 2, Enchantments.SWEEPING_EDGE, 3));
         Husk hit = husk(t, 3, -3), beside = husk(t, 4, -3), far = husk(t, -3, -3);
         BardingEnchants.strike(d, hit, d.damageSources().mobAttack(d), 4, true);
         float sharp = full - hit.getHealth();
         t.assertTrue(sharp > base + 2.5f, "Sharpness V adds 3 to the bite (" + base + " to " + sharp + ")");
         t.assertTrue(hit.isOnFire() && hit.getDeltaMovement().horizontalDistance() > 0.1, "Fire Aspect lights the target and Knockback throws it");
         t.assertTrue(beside.getHealth() < full && far.getHealth() == full, "Sweeping Edge hurts the mob beside the target, not one across the floor");
-        d.setBardingItem(barding(t, Enchantments.SMITE, 5));
+        d.setBardingItem(barding(t, Barding.WOOD, Enchantments.SMITE, 5));
         Husk undead = husk(t, -3, 0);
         BardingEnchants.strike(d, undead, d.damageSources().mobAttack(d), 4, true);
         t.assertTrue(full - undead.getHealth() > base + 10, "Smite V adds 12.5 against the undead");

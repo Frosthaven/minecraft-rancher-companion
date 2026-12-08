@@ -32,7 +32,7 @@ import net.minecraft.world.item.ItemStack;
  * The rancher's chores at a Drekki Stable (spec, Parts 2 and 3): it keeps the troughs filled through the colony's requests
  * (StableFood: the trough is the filter), hands the nest's egg to its owner when a breeding waits for the nest, feeds
  * hungry hatchlings and hurt drekki by hand (a meal heals), pets the hatchlings, puts gear on the stable's employed drekki
- * and, from level 3, repairs worn barding (RancherGear). It never picks a breeding pair. Every chore is done standing by
+ * and, at every level, repairs worn barding (RancherGear). It never picks a breeding pair. Every chore is done standing by
  * its target (a trough, a drekki): a target it cannot reach in 30 s is left for a minute.
  */
 public class RancherAI extends AbstractEntityAIInteract<RancherJob, StableBuilding> {
@@ -85,7 +85,7 @@ public class RancherAI extends AbstractEntityAIInteract<RancherJob, StableBuildi
     private boolean blocked(Object key) { Long until = unreachable.get(key); return until != null && until > world.getGameTime(); }
 
     /** the next chore: the nest's egg when a breeding waits for it, a trough that runs low, a hatchling or a hurt drekki,
-     *  gear for an employed drekki, worn barding (level 3) */
+     *  gear for an employed drekki, worn barding */
     private IAIState decide() {
         if (building.hatchery() == null || building.getBuildingLevel() < 1) return chose(START_WORKING, "not built");
         if (StableTick.at(building.hatcheryAt()) != building) return chose(START_WORKING, "the hatchery on its spot is not the stable's");
@@ -263,9 +263,9 @@ public class RancherAI extends AbstractEntityAIInteract<RancherJob, StableBuildi
         return START_WORKING;
     }
 
-    /** from level 3: a drekki of the stable (at home or employed from it) with worn barding; its material is asked for */
+    /** at every level (from level 1 since 0.10.1): a drekki of the stable (at home or employed from it) with worn barding;
+     *  its material is asked for */
     private DrekkiEntity needsRepair() {
-        if (building.getBuildingLevel() < 3) return null;
         List<DrekkiEntity> all = new java.util.ArrayList<>(StableTick.live(level(), building.hatcheryAt()));
         all.addAll(employed());
         for (DrekkiEntity d : all) {
