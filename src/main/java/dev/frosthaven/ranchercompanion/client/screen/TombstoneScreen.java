@@ -72,7 +72,7 @@ public final class TombstoneScreen extends AbstractContainerScreen<TombstoneMenu
 
     @Override
     public boolean keyPressed(int key, int scan, int mods) {
-        if (info != null && key == org.lwjgl.glfw.GLFW.GLFW_KEY_ESCAPE) { info = null; return true; }
+        if (info != null && key == org.lwjgl.glfw.GLFW.GLFW_KEY_ESCAPE) { if (!info.closeList()) info = null; return true; }
         if (message != null && message.isFocused()) {
             if (key == org.lwjgl.glfw.GLFW.GLFW_KEY_ENTER || key == org.lwjgl.glfw.GLFW.GLFW_KEY_KP_ENTER) { sendMessage(); message.setFocused(false); return true; }
             if (key != org.lwjgl.glfw.GLFW.GLFW_KEY_ESCAPE) return message.keyPressed(key, scan, mods) || true;  /* typing: no inventory key */
@@ -163,7 +163,7 @@ public final class TombstoneScreen extends AbstractContainerScreen<TombstoneMenu
         if (info == null && b != null && hasInfo(b) && Art.in(mx, my, leftPos + datesX(b), topPos + datesY(b), datesW(b), datesH(b)))
             tip = List.of(Component.translatable("screen.rancher_companion.tombstone.info"));
         if (info != null) { tip = null; info.render(g, mx, my); }
-        if (tip != null) Art.tip(g, font, tip, false, mx, my);
+        if (tip != null) { g.pose().pushPose(); g.pose().translate(0, 0, 700); Art.tip(g, font, tip, false, mx, my); g.pose().popPose(); }  /* over the info popup (z 500 to 600) */
         else if (info == null) renderTooltip(g, mx, my);
     }
 
@@ -186,10 +186,19 @@ public final class TombstoneScreen extends AbstractContainerScreen<TombstoneMenu
     @Override public int infoWidth() { return imageWidth; }
     @Override public void infoTip(List<Component> t) { tip = t; }
     @Override public void infoModel(GuiGraphics g, dev.frosthaven.ranchercompanion.net.HatcheryView.Row r, int x, int y, int w, int h, float k) {
+    /* its ranks and rare blood from the stone's info (the record's, or the one-time roll a revive would give) */
+    @Override public int[] infoRanks(dev.frosthaven.ranchercompanion.net.HatcheryView.Row r) { TombstoneBlockEntity b = be();
+        return b == null || !b.clientInfo().contains("Ranks") ? null : dev.frosthaven.ranchercompanion.life.Ranks.unpack(b.clientInfo().getInt("Ranks")); }
+    @Override public boolean infoBlood(dev.frosthaven.ranchercompanion.net.HatcheryView.Row r) { TombstoneBlockEntity b = be(); return b != null && b.clientInfo().getBoolean("RareBlood"); }
         ModelView.draw(g, "tomb/" + r.id(), r.stage(), r.line(), r.diet(), r.horn(), r.hat(), false, r.astral(), r.astral2(), x, y, w, h, k);
     }
 
     /** the info popup is open (the self test) */
+    /** the self test: the info popup's view, its drop-down's button, and the middle of a part it drew ("coat", "blood", "stat_power") */
+    public void infoView(String v) { if (info != null) info.showView(v); }
+    public int[] infoViewButton() { return info == null ? null : info.viewButton(); }
+    public int[] infoPart(String k) { int[] b = info == null ? null : info.spots.get(k); return b == null ? null : new int[]{b[0] + b[2] / 2, b[1] + b[3] / 2}; }
+
     public boolean infoOpen() { return info != null; }
     public int[] infoSpot() { TombstoneBlockEntity b = be(); return b == null ? new int[]{0, 0} : new int[]{leftPos + datesX(b) + datesW(b) / 2, topPos + datesY(b) + datesH(b) / 2}; }
 

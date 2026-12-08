@@ -52,6 +52,50 @@ public final class RebirthTests {
         t.succeed();
     }
 
+    /** its stat ranks and rare blood through death and revive (0.11.0): the tombstone's info shows the record's, and the
+     *  revived drekki holds them; a record from before 0.11.0 (no ranks) shows the id-seeded one-time roll, and its revive
+     *  gets that same roll */
+    @GameTest(template = "floor", timeoutTicks = 80)
+    public static void ranksLiveThroughDeathAndRevive(GameTestHelper t) { ranksThroughDeath(t, false); }
+
+    @GameTest(template = "floor", timeoutTicks = 80)
+    public static void anOldTombstoneShowsTheRollItsReviveGives(GameTestHelper t) { ranksThroughDeath(t, true); }
+
+    private static void ranksThroughDeath(GameTestHelper t, boolean old) {
+        ServerPlayer p = LifeTests.player(t);
+        {
+            DrekkiEntity d = CombatTests.out(t, p, 3, Diet.RAW, Life.Stance.PASSIVE);
+            d.setLook(3, 4 + 3, d.diet(), d.astral(), d.horn());  /* pure Slate */
+            d.life.ranks = new int[]{dev.frosthaven.ranchercompanion.life.Ranks.S, dev.frosthaven.ranchercompanion.life.Ranks.S, dev.frosthaven.ranchercompanion.life.Ranks.A, dev.frosthaven.ranchercompanion.life.Ranks.B};
+            d.life.rareBlood = true;
+            d.ranksChanged();
+            Ranch.touch(d);
+            java.util.UUID id = d.drekkiId();
+            TombstoneBlockEntity be = TombTests.dieForGood(t, d);
+            if (old) {  /* as a 0.10.x death left it: no ranks on the record, nor on a roster copy */
+                var saved = be.saveWithoutMetadata(t.getLevel().registryAccess());
+                saved.getCompound("Drekki").getCompound("Life").remove("ranks");
+                saved.getCompound("Drekki").getCompound("Life").remove("rareBlood");
+                be.loadWithComponents(saved, t.getLevel().registryAccess());
+                var e = Ranch.roster(t.getLevel().getServer()).get(id);
+                if (e != null) { e.save.getCompound("Life").remove("ranks"); e.save.getCompound("Life").remove("rareBlood"); }
+            }
+            var info = be.getUpdateTag(t.getLevel().registryAccess()).getCompound("Info");
+            int[] shown = dev.frosthaven.ranchercompanion.life.Ranks.unpack(info.getInt("Ranks"));
+            int[] want = old ? dev.frosthaven.ranchercompanion.life.Ranks.oneTime(id, dev.frosthaven.ranchercompanion.life.Ranks.coat(4 + 3, false)) : new int[]{4, 4, 3, 2};
+            t.assertTrue(java.util.Arrays.equals(shown, want) && info.getBoolean("RareBlood") == !old, (old ? "a 0.10.x record: the roll its revive gives, " : "the record's: ") + java.util.Arrays.toString(shown));
+            blossomIn(be);
+            t.assertTrue(be.light(), "lit");
+            be.setReviveStart(Roster.now(t.getLevel().getServer()) - Rebirth.DAY);
+            Rebirth.reclaim(p, be.getBlockPos(), be);
+            DrekkiEntity back = Ranch.liveOf(id);
+            t.assertTrue(back != null, "revived");
+            back.tick();  /* its first tick: a record without ranks settles them */
+            t.assertTrue(java.util.Arrays.equals(back.life.ranks, want) && back.life.rareBlood == !old, "revived with the same ranks: " + java.util.Arrays.toString(back.life.ranks));
+        }
+        t.succeed();
+    }
+
     /** soul soil under it: the rebirth functions work only there */
     private static void soil(TombstoneBlockEntity be) { be.getLevel().setBlock(be.getBlockPos().below(), Blocks.SOUL_SOIL.defaultBlockState(), 3); }
 

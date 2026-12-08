@@ -334,6 +334,8 @@ public final class HatcheryScreen extends AbstractContainerScreen<HatcheryMenu> 
     @Override public int infoWidth() { return dev.frosthaven.ranchercompanion.block.HatcheryMenu.W; }
     @Override public void infoTip(List<Component> t) { tip = t; }
     /** the popup's own model, drawn whatever covers the screen; its eyes in its astral, its body by its diet */
+    @Override public int[] infoRanks(dev.frosthaven.ranchercompanion.net.HatcheryView.Row r) { return StatArt.rowRanks(view.pos(), r.id()); }
+    @Override public boolean infoBlood(dev.frosthaven.ranchercompanion.net.HatcheryView.Row r) { return StatArt.rowBlood(view.pos(), r.id()); }
     @Override public void infoModel(GuiGraphics g, Row r, int x, int y, int w, int h, float k) {
         ModelView.draw(g, r.id() + "/info", r.stage(), r.line(), r.diet(), r.horn(), r.hat(), r.ghost(), r.astral(), r.astral2(), x, y, w, h, k);
     }
@@ -381,7 +383,12 @@ public final class HatcheryScreen extends AbstractContainerScreen<HatcheryMenu> 
     /** the open info popup's trait row i, or null */
     /** scrolls the roster so row i shows (the self test); its index among the shown rows */
     public int showRow(int i) { roster.scroll = Math.max(0, i - ROWS + 1); return i - roster.scroll; }
-    public int[] infoTrait(int i) { return info == null ? null : info.traitSpot(i); }
+    /** the self test: the info popup's view, its drop-down's button, and the middle of a part it drew ("coat", "blood", "stat_power") */
+    public void infoView(String v) { if (info != null) info.showView(v); }
+    public int[] infoViewButton() { return info == null ? null : info.viewButton(); }
+    public int[] infoPart(String k) { int[] b = info == null ? null : info.spots.get(k); return b == null ? null : new int[]{b[0] + b[2] / 2, b[1] + b[3] / 2}; }
+
+    public int[] infoTrait(int i) { if (info != null && !info.view().equals("TRAITS")) info.showView("traits"); return info == null ? null : info.traitSpot(i); }
 
     /** types into the open name popup (as keys or a paste would) */
     public void type(String text) { if (naming != null) naming.set(text); }
@@ -512,7 +519,7 @@ public final class HatcheryScreen extends AbstractContainerScreen<HatcheryMenu> 
             if (picker.open) { picker.open = false; return true; }
             if (views.open) { views.open = false; return true; }
             if (permissions != null) { permissions = null; return true; }
-            if (info != null) { info = null; return true; }
+            if (info != null) { if (!info.closeList()) info = null; return true; }
             if (mentorSettings != null) { mentorSettings = null; return true; }
             if (confirming) { confirming = false; return true; }
             if (breed.picking != 0) { breed.picking = 0; return true; }

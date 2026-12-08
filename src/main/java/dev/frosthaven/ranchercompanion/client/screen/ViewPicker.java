@@ -23,7 +23,15 @@ final class ViewPicker {
     View view;
 
     /** at the screen's top right: its width less the 6 px margin and the drop-down */
-    ViewPicker(ResourceLocation tex, int screenW, View start) { this.drop = new Dropdown(tex, screenW - 6 - W, W); this.view = start; }
+    ViewPicker(ResourceLocation tex, int screenW, View start) { this(tex, screenW, start, true); }
+
+    /** remember: a pick is the next drekki screen's view too; an info popup keeps its own (INFO_LAST), so neither moves the
+     *  other's */
+    ViewPicker(ResourceLocation tex, int screenW, View start, boolean remember) { this.drop = new Dropdown(tex, screenW - 6 - W, W); this.view = start; this.remember = remember; }
+
+    private final boolean remember;
+    /** the info popups' last pick this session */
+    static View infoLast = View.DETAILS;
 
     int x() { return drop.x; }
     boolean open() { return drop.open; }
@@ -40,7 +48,7 @@ final class ViewPicker {
     /** true when the click was the picker's; a pick changes {@link #view} */
     boolean click(double mx, double my, int left, int top) {
         int i = drop.click(mx, my, ENTRIES, left, top);
-        if (i >= 0) { view = View.values()[i]; last = view; }
+        if (i >= 0) { view = View.values()[i]; if (remember) last = view; else infoLast = view; }
         return i != -2;
     }
 

@@ -19,11 +19,18 @@ final class StatsView {
 
     /** draws the view in the info well (x, w: its left and width, screen-relative); returns the tooltip under the mouse */
     static List<Component> draw(GuiGraphics g, Font font, DrekkiEntity d, int x, int w, int rx, int ry, java.util.function.BiConsumer<String, int[]> spot) {
-        int[] ranks = d.ranksSeen();  /* null: none sent yet (or an older server): dashes, no letters */
+        return draw(g, font, d.lineage(), d.rareBloodSeen(), d.ranksSeen(), x, TOP, w, rx, ry, spot);
+    }
+
+    /** the same from a drekki's data (a roster row's or a tombstone's info popup), top at y; ranks null: dashes; line null:
+     *  a coat the viewer never had ("Unknown", as Details shows it) */
+    static List<Component> draw(GuiGraphics g, Font font, dev.frosthaven.ranchercompanion.look.Lineage line, boolean blood, int[] ranks, int x, int top, int w, int rx, int ry,
+            java.util.function.BiConsumer<String, int[]> spot) {
         /* the coat that sets the budget, on top (CoatLine, the same line as Details) */
-        List<Component> tip = CoatLine.draw(g, font, d.lineage(), d.rareBloodSeen(), w, x, TOP, rx, ry, spot);
+        List<Component> tip = line != null ? CoatLine.draw(g, font, line, blood, w, x, top, rx, ry, spot)
+            : CoatLine.draw(g, font, null, null, Component.translatable("screen.rancher_companion.breed.unknown_coat"), Art.DIM, blood ? BloodStar.DORMANT : BloodStar.NONE, w, true, x, top, rx, ry, spot);
         for (Ranks.Stat s : Ranks.Stat.values()) {
-            int y = TOP + CoatLine.H + COAT_GAP + s.ordinal() * ROW, rank = ranks == null ? Ranks.B : ranks[s.ordinal()];
+            int y = top + CoatLine.H + COAT_GAP + s.ordinal() * ROW, rank = ranks == null ? Ranks.B : ranks[s.ordinal()];
             boolean hover = Art.in(rx, ry, x, y - 1, w, ROW);
             if (hover) g.fill(x - 2, y - 1, x + w, y + ROW - 1, Art.HOVER);
             StatArt.icon(g, s, x, y + 1, Art.THREAD);

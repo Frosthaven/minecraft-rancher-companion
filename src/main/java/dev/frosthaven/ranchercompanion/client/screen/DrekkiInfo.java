@@ -10,10 +10,11 @@ import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.network.chat.Component;
 
 /**
- * A roster row's info (its "i" button; Shane, 2026-11-28), over the hatchery screen: the drekki's name and bloodline, a close
- * view of its model, "Astral:" with its eye icon (the names and what they do on hover, as the drekki screen shows them)
- * and the traits it holds, each in its rarity's color with the trait tooltip the drekki screen gives. Close, Escape or a
- * click outside closes it.
+ * A roster row's info (its "i" button; Shane, 2026-11-28), over the hatchery screen or a tombstone: a close view of its
+ * model, its name and the drekki screen's view drop-down (Details / Traits / Stats, read only; 2026-12-08): Details the
+ * shared coat line (rare blood's star) and "Astral:" with its eye icon, Traits the traits it holds in their rarity's colors
+ * with the drekki screen's tooltips, Stats the drekki screen's Stats view (StatsView). Close, Escape or a click outside
+ * closes it.
  */
 final class DrekkiInfo {
     static final int W = 204, H = 128, MODEL = 70;
@@ -28,7 +29,13 @@ final class DrekkiInfo {
         int infoWidth();
         void infoTip(List<Component> tip);
         void infoModel(GuiGraphics g, Row r, int x, int y, int w, int h, float k);
+        /** its ranks (null: dashes) and rare blood, as this host knows them */
+        default int[] infoRanks(Row r) { return null; }
+        default boolean infoBlood(Row r) { return false; }
     }
+
+    /** its own view drop-down (the popup's pick is kept apart from the drekki screen's) */
+    private final ViewPicker views = new ViewPicker(HatcheryScreen.SPR, W, ViewPicker.infoLast, false);
 
     private final Host s;
     /** a tombstone's (Shane, 2026-11-28): only how many traits it holds (shown, unnamed, by hiddenTraits), and an undiscovered
@@ -53,7 +60,7 @@ final class DrekkiInfo {
     private int closeY() { return y + h - 22; }
 
     /** the middle of trait row i (the self test hovers it) */
-    int[] traitSpot(int i) { return new int[]{x + MODEL + 14 + 20, y + 56 + i * 10 + 4}; }
+    int[] traitSpot(int i) { return new int[]{x + MODEL + 14 + 20, y + 33 + i * 10 + 4}; }
 
     boolean inside(double mx, double my) { return Art.in(mx, my, x, y, W, h); }
 
@@ -67,23 +74,54 @@ final class DrekkiInfo {
         g.fill(x + 6, y + 6, x + 6 + MODEL, y + 6 + MODEL + 14, Art.SUNK);
         g.renderOutline(x + 6, y + 6, MODEL, MODEL + 14, Art.EDGE);
         int tx = x + MODEL + 14, tw = W - MODEL - 20;
-        Art.name(g, font, row.name(), tx, y + 8, tw, Art.THREAD);
-        g.drawString(font, font.plainSubstrByWidth(coatKnown ? Lineage.of(row.line()).name() : Component.translatable("screen.rancher_companion.breed.unknown_coat").getString(), tw), tx, y + 18, Art.DIM, false);
+        Art.nameCut(g, font, row.name(), tx, y + 8, x + views.x() - 4 - tx, Art.THREAD);
+        List<Component> tip = null;
+        switch (views.view) {
+            case DETAILS -> tip = details(g, font, tx, tw, mx, my);
+            case TRAITS -> traits(g, font, tx, tw, mx, my);
+            case STATS -> tip = StatsView.draw(g, font, coatKnown ? Lineage.of(row.line()) : null, s.infoBlood(row), s.infoRanks(row), tx, y + 22, tw, mx, my, (k, b) -> spots.put(k, b));
+        }
+        if (tip != null) s.infoTip(tip);
+        Art.button(g, HatcheryScreen.SPR, font, closeX(), closeY(), BW, Art.in(mx, my, closeX(), closeY(), BW, Art.BTN_H) ? Art.Btn.HOVER : Art.Btn.NORMAL,
+            Component.translatable("screen.rancher_companion.info.close"));
+        var vt = views.button(g, font, x, y, mx, my);
+        if (vt != null && !views.open()) s.infoTip(vt);
+        /* the model, closer than the row's portrait, above the panel */
+        g.pose().translate(0, 0, 100);
+        float k = row.stage() == 1 ? 60 : row.stage() == 2 ? 40 : 26;  /* stage 2 and 3 models are at 75% (Dims.scale) */
+        if (coatKnown) s.infoModel(g, row, x + 6, y + 6, MODEL, MODEL + 14, k);
+        else g.blit(HatcheryScreen.SPR, x + 6 + (MODEL - 28) / 2, y + 6 + (MODEL + 14 - 28) / 2, BreedTab.UNKNOWN_U, BreedTab.UNKNOWN_V, 28, 28);  /* the "?" badge */
+        if (views.open()) { g.pose().translate(0, 0, 100); views.list(g, font, x, y, mx, my); s.infoTip(null); }
+        g.pose().popPose();
+    }
+
+    /** the spots its views drew (the self test hovers them), screen coordinates x, y, w, h */
+    final java.util.Map<String, int[]> spots = new java.util.HashMap<>();
+
+    /** Details: the shared coat line (an undiscovered coat "Unknown", no swatch) and "Astral:" with its eye */
+    private List<Component> details(GuiGraphics g, Font font, int tx, int tw, int mx, int my) {
+        Lineage line = Lineage.of(row.line());
+        int blood = !s.infoBlood(row) ? BloodStar.NONE : coatKnown ? BloodStar.of(true, row.line()) : BloodStar.DORMANT;  /* an unknown coat: the star, not whether it is awake */
+        List<Component> tip = coatKnown ? CoatLine.draw(g, font, line, null, CoatLine.name(line), Art.THREAD, blood, tw, true, tx, y + 22, mx, my, (k, b) -> spots.put(k, b))
+            : CoatLine.draw(g, font, null, null, Component.translatable("screen.rancher_companion.breed.unknown_coat"), Art.DIM, blood, tw, true, tx, y + 22, mx, my, (k, b) -> spots.put(k, b));
         /* "Astral:" and its eye, the names and effects on hover (the drekki screen's line) */
         Component label = Component.translatable("screen.rancher_companion.drekki.astral", "");
-        g.drawString(font, label, tx, y + 31, Art.THREAD, false);
+        g.drawString(font, label, tx, y + 35, Art.THREAD, false);
         int ix = tx + font.width(label);
-        Art.eye(g, ix, y + 31, row.astral(), row.astral2());
-        if (Art.in(mx, my, tx, y + 30, ix + Art.EYE_W - tx, 10)) s.infoTip(dev.frosthaven.ranchercompanion.trait.Tips.astral(row.astral(), row.astral2()));
-        g.drawString(font, Component.translatable("screen.rancher_companion.drekki.traits"), tx, y + 45, Art.THREAD, false);
-        if (hiddenTraits >= 0) {  /* a tombstone: how many, not which */
-            g.drawString(font, Component.translatable("screen.rancher_companion.info.trait_count", hiddenTraits), tx, y + 56, Art.DIM, false);
-        }
+        Art.eye(g, ix, y + 35, row.astral(), row.astral2());
+        if (Art.in(mx, my, tx, y + 34, ix + Art.EYE_W - tx, 10)) tip = dev.frosthaven.ranchercompanion.trait.Tips.astral(row.astral(), row.astral2());
+        return tip;
+    }
+
+    /** Traits: those it holds (a tombstone: how many, not which) */
+    private void traits(GuiGraphics g, Font font, int tx, int tw, int mx, int my) {
+        g.drawString(font, Component.translatable("screen.rancher_companion.drekki.traits"), tx, y + 22, Art.THREAD, false);
+        if (hiddenTraits >= 0) g.drawString(font, Component.translatable("screen.rancher_companion.info.trait_count", hiddenTraits), tx, y + 33, Art.DIM, false);
         List<String> traits = hiddenTraits >= 0 ? List.of() : row.traits();
-        if (traits.isEmpty() && hiddenTraits < 0) g.drawString(font, Component.translatable("screen.rancher_companion.info.no_traits"), tx, y + 56, Art.DIM, false);
+        if (traits.isEmpty() && hiddenTraits < 0) g.drawString(font, Component.translatable("screen.rancher_companion.info.no_traits"), tx, y + 33, Art.DIM, false);
         for (int i = 0; i < traits.size(); i++) {
             String id = traits.get(i);
-            int ty = y + 56 + i * 10, tier = 0xFF000000 | Trait.color(id);
+            int ty = y + 33 + i * 10, tier = 0xFF000000 | Trait.color(id);
             /* the slot Horizons opened: the last of the slots, as the drekki screen marks it, with an emerald */
             boolean extra = row.horizons() && i == Math.max(Trait.cap(row.stage(), true), traits.size()) - 1;
             if (extra) {
@@ -97,18 +135,20 @@ final class DrekkiInfo {
             g.drawString(font, font.plainSubstrByWidth(Component.translatable("trait.rancher_companion." + id).getString(), tw - 8), tx + 7, ty, tier, false);
             if (Art.in(mx, my, tx + 3, ty - 1, tw - 3, 10)) s.infoTip(dev.frosthaven.ranchercompanion.trait.Tips.trait(id, 0, row.ghost()));
         }
-        Art.button(g, HatcheryScreen.SPR, font, closeX(), closeY(), BW, Art.in(mx, my, closeX(), closeY(), BW, Art.BTN_H) ? Art.Btn.HOVER : Art.Btn.NORMAL,
-            Component.translatable("screen.rancher_companion.info.close"));
-        /* the model, closer than the row's portrait, above the panel */
-        g.pose().translate(0, 0, 100);
-        float k = row.stage() == 1 ? 60 : row.stage() == 2 ? 40 : 26;  /* stage 2 and 3 models are at 75% (Dims.scale) */
-        if (coatKnown) s.infoModel(g, row, x + 6, y + 6, MODEL, MODEL + 14, k);
-        else g.blit(HatcheryScreen.SPR, x + 6 + (MODEL - 28) / 2, y + 6 + (MODEL + 14 - 28) / 2, BreedTab.UNKNOWN_U, BreedTab.UNKNOWN_V, 28, 28);  /* the "?" badge */
-        g.pose().popPose();
     }
 
     /** a click: Close or outside closes it (true), anything else on the panel is its own */
     boolean click(double mx, double my) {
+        if (views.click(mx, my, x, y)) return false;  /* its view drop-down (read only: it changes nothing but the view) */
         return Art.in(mx, my, closeX(), closeY(), BW, Art.BTN_H) || !inside(mx, my);
     }
+
+    /** Escape: an open view list closes first (true), else the popup closes */
+    boolean closeList() { if (!views.open()) return false; views.close(); return true; }
+
+    /** the self test: its view drop-down's button and a row, and the view shown */
+    int[] viewButton() { return views.buttonSpot(x, y); }
+    int[] viewRow(String v) { return views.rowSpot(ViewPicker.View.valueOf(v.toUpperCase()), x, y); }
+    String view() { return views.view.name(); }
+    void showView(String v) { views.view = ViewPicker.View.valueOf(v.toUpperCase()); }
 }

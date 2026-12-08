@@ -61,7 +61,7 @@ public record Lineage(int index, String name, int fur, int trim, int sheenHex, f
             String[] f = FAMILY[fam];
             int fur = tierColor(fam, tier);
             int sheenHex = f.length > 3 ? Palette.hex(f[3]) : fur;
-            return new Lineage(i, f[0] + " " + TIER_NAMES[tier], fur, -1, sheenHex, TIER_SHEEN[tier], fam % 6 + 1, List.of(), null);
+            return new Lineage(i, f[0] + " " + Character.toUpperCase(TIER_NAMES[tier].charAt(0)) + TIER_NAMES[tier].substring(1), fur, -1, sheenHex, TIER_SHEEN[tier], fam % 6 + 1, List.of(), null);
         }
         Object[] s = SPECIAL[i - BLOODLINES];
         String[] pc = (String[]) s[5];

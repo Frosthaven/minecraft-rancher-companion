@@ -333,6 +333,13 @@ public final class TombstoneBlockEntity extends BlockEntity {
             CompoundTag life = drekki.getCompound("Life");
             i.putInt("Traits", life.getList("traits", 8).size());
             i.putBoolean("Horizons", life.getBoolean("horizons"));
+            /* its stat ranks and rare blood (0.11.0): the record's; a drekki that died before 0.11.0 has none, and shows the
+               id-seeded one-time roll its revive gives it (DrekkiEntity.settleRanks: a rare line carries rare blood) */
+            boolean rare = dev.frosthaven.ranchercompanion.look.Lineage.of(drekki.getInt("Line")).rare(), blood = rare || life.getBoolean("rareBlood");
+            int[] ranks = dev.frosthaven.ranchercompanion.life.Ranks.valid(life.getIntArray("ranks"));
+            if (ranks == null) ranks = dev.frosthaven.ranchercompanion.life.Ranks.oneTime(drekki.getUUID("DrekkiId"), dev.frosthaven.ranchercompanion.life.Ranks.coat(drekki.getInt("Line"), blood));
+            i.putInt("Ranks", dev.frosthaven.ranchercompanion.life.Ranks.pack(ranks));
+            i.putBoolean("RareBlood", blood);
             t.put("Info", i);
         }
         return t;
