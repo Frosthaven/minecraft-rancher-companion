@@ -22,15 +22,15 @@ import net.minecraft.network.chat.Component;
 
 /**
  * 0.11.0's stat ranks in the real game (`./gradlew runSelfTestStats`; spec, Drekki stats): the drekki screen's view
- * drop-down open, the Stats view of a pure drekki (S A A B C) and its Power hover, a muted drekki's, the roster's letters
+ * drop-down open, the Stats view of a pure drekki (S A B B) and its Power hover, a muted drekki's, the roster's letters
  * and the pairing tab's parents with their shared ranks framed. Each step logs PASS or FAIL and takes a screenshot.
  */
 final class SelfTestStats {
     private SelfTestStats() {}
 
     private static final String[] NAMES = {"Ashford", "Bramble", "Cinder", "Dune"};
-    /** pure Slate (S A A B C, budget 3), pure Slate (A A B B A), vivid Rose (S B B C A: 2), muted Moss (B A C B B: 0) */
-    private static final int[][] RANKS = {{4, 3, 3, 2, 1}, {3, 3, 2, 2, 3}, {4, 2, 2, 1, 3}, {2, 3, 1, 2, 2}};
+    /** pure Slate (S A B B, budget 3), pure Slate (A A A B), vivid Rose (S A C B: 2), muted Moss (B A C B: 0) */
+    private static final int[][] RANKS = {{4, 3, 2, 2}, {3, 3, 3, 2}, {4, 3, 1, 2}, {2, 3, 1, 2}};
     private static final int[] LINES = {4 + 3, 4 + 3, 8 + 2, 0};
 
     private static HatcheryScreen hs() { return mc().screen instanceof HatcheryScreen s ? s : null; }
@@ -59,6 +59,9 @@ final class SelfTestStats {
         step("drekki_screen_stats_muted", 10, () -> DrekkiScreen.testMouse = new int[]{2, 2},
             () -> ds() != null && java.util.Arrays.equals(ranksOf(SelfTest.pup()), RANKS[3]));
         step("drekki_screen_stats_coat_hover", 10, () -> DrekkiScreen.testMouse = ds().spot("coat"), () -> ds() != null && ds().shownTip() != null);
+        step("drekki_screen_details_coat_line", 10, () -> { DrekkiScreen.testMouse = new int[]{2, 2}; ds().showView("details"); }, () -> ds() != null && ds().spot("coat") != null);
+        step("drekki_screen_details_coat_hover", 10, () -> DrekkiScreen.testMouse = ds().spot("coat"),
+            () -> ds() != null && ds().shownTip() != null && ds().shownTip().size() == 2);
         /* four Matures at the hatchery with set ranks, for the roster and the pairing tab */
         quiet("stats_herd", 60, () -> {
             DrekkiScreen.testMouse = null;
@@ -87,15 +90,60 @@ final class SelfTestStats {
         });
         step("roster_stat_letters", 30, () -> { SelfTest.close(); useOn(hatch, Direction.NORTH); HatcheryScreen.testMouse = new int[]{2, 2}; },
             () -> hs() != null && hs().view().rows().size() >= 4);
+        step("hatchery_view_dropdown_open", 15, () -> { int[] b = hs().spot("view"); HatcheryScreen.testMouse = b; hs().mouseClicked(b[0], b[1], 0); },
+            () -> hs() != null);
+        quiet("hatchery_view_dropdown_close", 5, () -> { int[] b = hs().spot("view"); hs().mouseClicked(b[0], b[1], 0); HatcheryScreen.testMouse = new int[]{2, 2}; });
         step("roster_stat_letter_hover", 15, () -> { int[] r = hs().spot("row0"); HatcheryScreen.testMouse = new int[]{hs().getGuiLeft() + 79 + 138 - 35 - 3 + 1 + 7, r[1] + 7}; },
             () -> hs() != null);
         step("pairing_tab", 15, () -> { HatcheryScreen.testMouse = new int[]{2, 2}; hs().press("tab_breeding"); }, () -> hs() != null && hs().getMenu().breeding);
         step("pairing_pick_a", 15, () -> { hs().press("parent0"); hs().press("pick" + pickIndex("Ashford")); }, () -> hs().parentName(0).equals("Ashford"));
         step("pairing_parent_stats", 15, () -> { hs().press("parent1"); hs().press("pick" + pickIndex("Bramble")); HatcheryScreen.testMouse = new int[]{2, 2}; },
             () -> hs().parentName(1).equals("Bramble"));
-        step("pairing_parent_stats_hover", 15, () -> { int[] a = hs().spot("parent0"); HatcheryScreen.testMouse = new int[]{hs().getGuiLeft() + 9 + 27 - 20 + 9 + 2, hs().getGuiTop() + 22 + 60 + 3}; },
+        step("pairing_parent_stats_hover", 15, () -> { int[] a = hs().spot("parent0"); HatcheryScreen.testMouse = new int[]{hs().getGuiLeft() + 9 + 27 - 16 + 9 + 2, hs().getGuiTop() + 22 + 60 + 3}; },
             () -> hs() != null);
         hold("pairing_parent_stats");
+        /* a long hatchery name with the picker on the left and the drop-down on the right */
+        quiet("stats_long_name", 30, () -> {
+            SelfTest.close();
+            var server = mc().getSingleplayerServer();
+            if (server != null) server.execute(() -> { if (server.overworld().getBlockEntity(hatch) instanceof dev.frosthaven.ranchercompanion.block.HatcheryBlockEntity be)
+                be.setName(Component.literal("Whispering Willows North Paddock")); });
+        });
+        step("hatchery_view_dropdown_long_name", 30, () -> { useOn(hatch, Direction.NORTH); HatcheryScreen.testMouse = new int[]{2, 2}; }, () -> hs() != null);
+        step("hatchery_view_dropdown_long_name_hover", 15, () -> HatcheryScreen.testMouse = hs().spot("picker"), () -> hs() != null && hs().shownTip() != null);
+        quiet("stats_name_back", 10, () -> { HatcheryScreen.testMouse = null; SelfTest.close();
+            var server = mc().getSingleplayerServer();
+            if (server != null) server.execute(() -> { if (server.overworld().getBlockEntity(hatch) instanceof dev.frosthaven.ranchercompanion.block.HatcheryBlockEntity be) be.setName(null); }); });
+        /* the Elemental breath as a channel, mid-breath (0.11.0): a Cooked Mature breathing on a standing husk, from the side */
+        quiet("breath_setup", 40, () -> {
+            HatcheryScreen.testMouse = null; SelfTest.close();
+            BlockPos f = hatch.offset(-12, 0, 8);
+            cmd("fill " + SelfTest.at(f.offset(-6, -1, -6)) + " " + SelfTest.at(f.offset(6, -1, 6)) + " grass_block");
+            cmd("fill " + SelfTest.at(f.offset(-6, 0, -6)) + " " + SelfTest.at(f.offset(6, 5, 6)) + " air");
+            cmd("difficulty easy");
+            cmd("tp @s " + (f.getX() + 1.5) + " " + (f.getY() + 1) + " " + (f.getZ() - 6.5) + " 0 15");
+            var server = mc().getSingleplayerServer();
+            java.util.UUID me = mc().player.getUUID();
+            DrekkiEntity c = SelfTest.pup();
+            if (server == null || c == null) return;
+            java.util.UUID id = c.getUUID();
+            server.execute(() -> {
+                var l = server.overworld();
+                if (!(l.getEntity(id) instanceof DrekkiEntity d)) return;
+                d.setLook(3, LINES[0], dev.frosthaven.ranchercompanion.look.Diet.COOKED.ordinal(), Astral.SOLAR, 2);
+                d.setStaying(true);
+                d.moveTo(f.getX() - 1.5, f.getY(), f.getZ() + 0.5, -90, 0);
+                d.setYBodyRot(-90); d.setYHeadRot(-90);
+                var h = net.minecraft.world.entity.EntityType.HUSK.create(l);
+                h.moveTo(f.getX() + 1.5, f.getY(), f.getZ() + 0.5, 90, 0);
+                h.setNoAi(true); h.setPersistenceRequired();
+                h.getAttribute(net.minecraft.world.entity.ai.attributes.Attributes.MAX_HEALTH).setBaseValue(200); h.setHealth(200);
+                l.addFreshEntity(h);
+            });
+        });
+        quiet("breath_go", 2, () -> SelfTest.life(d -> { d.act(dev.frosthaven.ranchercompanion.look.Anim.BREATH, 60); d.breathIn = dev.frosthaven.ranchercompanion.combat.Abilities.BREATH_LEN; }));
+        step("breath_channel", 22, () -> {}, () -> SelfTest.pup() != null);
+        quiet("breath_done", 40, () -> cmd("kill @e[type=husk]"));
         quiet("stats_end", 10, () -> { HatcheryScreen.testMouse = null; SelfTest.close(); });
     }
 

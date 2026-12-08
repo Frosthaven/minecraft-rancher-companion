@@ -17,7 +17,7 @@ import net.minecraft.network.chat.Component;
  * on each hatchery whose name the viewer may change. A pick shows that place's Roster and Breeding tabs.
  */
 final class SitePicker {
-    static final int X = 6, Y = 4, W = 112, H = 12, LIST_Y = 17, LIST_W = 176, ROW = 14, ROWS = 7;
+    static final int X = 6, Y = 4, W = HatcheryScreen.VIEW_X - 4 - 6, H = 12, LIST_Y = 17, LIST_W = 176, ROW = 14, ROWS = 7;
     /** the pencil's spot from a list row's right end */
     private static final int PEN = 12;
 
@@ -27,8 +27,8 @@ final class SitePicker {
 
     SitePicker(HatcheryScreen s) { this.s = s; }
 
-    /** the closed button's width: narrower while the permissions button sits beside it (its owner's screen) */
-    int w() { return s.access.permsShown() ? W - PermissionsWindow.BUTTON - 2 : W; }
+    /** the closed button's width: to the view drop-down (0.11.0; the permissions button sat between them before) */
+    int w() { return W; }
 
     private List<Place> places() { return s.sites.places(); }
 

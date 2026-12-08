@@ -76,8 +76,8 @@ public final class DrekkiScreen extends AbstractContainerScreen<DrekkiMenu> {
 
     public DrekkiScreen(DrekkiMenu menu, Inventory inv, Component title) {
         super(menu, inv, title);
-        views = new ViewPicker(SPR, menu.traitsTab ? ViewPicker.View.TRAITS : ViewPicker.last);
         imageWidth = 220;
+        views = new ViewPicker(SPR, INFO_X + INFO_W + 6, menu.traitsTab ? ViewPicker.View.TRAITS : ViewPicker.last);  /* right-aligned with the info well */
         imageHeight = 220;
         inventoryLabelY = 10000;  /* the steel panel needs no label */
     }
@@ -139,10 +139,10 @@ public final class DrekkiScreen extends AbstractContainerScreen<DrekkiMenu> {
         if (menu.gear) spot("accessory", DrekkiMenu.HAT_X, DrekkiMenu.ACCESSORY_Y, 16, 16);  /* the self test right-clicks the bag here */
         int rx = mx - leftPos, ry = my - topPos;
         /* the name only (2026-11-20: no stage, no ghost tag), at the right where the tabs were; the view picker has the left */
-        int nameW = Math.min(font.width(title), INFO_X + INFO_W - ViewPicker.X - ViewPicker.W - 6);
-        Art.nameCut(g, font, title, INFO_X + INFO_W - nameW, 6, nameW, Art.THREAD);
+        /* the name at the left, the view drop-down at the right (Shane, 2026-12-08) */
+        Art.nameCut(g, font, title, 8, 6, views.x() - 8 - 4, Art.THREAD);
         if (d == null) return;
-        spot("view", ViewPicker.X, ViewPicker.Y, ViewPicker.W, ViewPicker.H);
+        spot("view", views.x(), Dropdown.Y, ViewPicker.W, Dropdown.H);
         switch (views.view) {
             case TRAITS -> traitsView.traits(g, d, rx, ry);
             case STATS -> { var t = StatsView.draw(g, font, d, INFO_X, INFO_W, rx, ry, (k, b) -> spot(k, b[0], b[1], b[2], b[3])); if (t != null) tip = t; }
@@ -190,7 +190,9 @@ public final class DrekkiScreen extends AbstractContainerScreen<DrekkiMenu> {
         Component diet = d.stage() == 1 ? Component.translatable("screen.rancher_companion.drekki.diet_open")
             : Component.translatable("screen.rancher_companion.drekki.diet", Diet.of(d.diet()).label);
         boolean pick = dev.frosthaven.ranchercompanion.life.DietPick.shown(d, minecraft.getConnection());  /* a pup: its diet pick in the diet line's place (spec, Pup diet pick) */
-        ty = text(g, Component.literal(d.lineage().name()), ty, Art.THREAD) + 2;
+        var coat = CoatLine.draw(g, font, d.lineage(), x, ty, rx, ry, (k, b) -> spot(k, b[0], b[1], b[2], b[3]));  /* the Stats view's coat line */
+        if (coat != null) tip = coat;
+        ty += CoatLine.H + 2;
         /* the astral name in its eye color (Dormant's brown is too dark on the panel: dim instead), its tooltip on hover,
            the same lines as the chat message when it settles */
         ty = astral(g, d, x, ty, rx, ry) + 2;
@@ -426,7 +428,7 @@ public final class DrekkiScreen extends AbstractContainerScreen<DrekkiMenu> {
         if (menu.drekki != null) {
             var t = views.button(g, font, leftPos, topPos, mx, my);
             if (t != null && tip == null) tip = t;
-            if (views.open) { views.list(g, font, leftPos, topPos, mx, my); return; }  /* no tooltip over the open list */
+            if (views.open()) { views.list(g, font, leftPos, topPos, mx, my); return; }  /* no tooltip over the open list */
         }
         if (tip != null && menu.getCarried().isEmpty()) Art.tip(g, font, tip, true, mx, my);
         else renderTooltip(g, mx, my);

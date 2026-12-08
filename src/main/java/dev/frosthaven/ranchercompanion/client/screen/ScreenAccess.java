@@ -84,20 +84,4 @@ final class ScreenAccess {
         return m != null && m.mode() != dev.frosthaven.ranchercompanion.ranch.AccessModes.MANUAL && here().equals(shownPlace());
     }
 
-    private int bx() { return s.getGuiLeft() + SitePicker.X + s.picker.w() + 2; }
-    private int by() { return s.getGuiTop() + SitePicker.Y; }
-
-    /** the header's permissions button, beside the picker: the owner's only */
-    void button(GuiGraphics g, int mx, int my) {
-        if (!permsShown()) return;
-        int bx = bx(), by = by(), w = PermissionsWindow.BUTTON, th = HatcheryScreen.TAB_H;
-        boolean hover = !s.picker.open && Art.in(mx, my, bx, by, w, th);
-        int v = s.permissions != null ? th : hover ? th * 2 : 0;
-        g.blit(HatcheryScreen.TABS, bx, by, 0, v, w - 3, th);
-        g.blit(HatcheryScreen.TABS, bx + w - 3, by, 37, v, 3, th);
-        Art.people(g, bx + (w - 9) / 2, by + 3, hover || s.permissions != null ? Art.THREAD : Art.DIM);
-        if (hover) s.tip = List.of(Component.translatable("screen.rancher_companion.perms.button"));
-    }
-
-    boolean buttonClicked(double mx, double my) { return permsShown() && !s.picker.open && Art.in(mx, my, bx(), by(), PermissionsWindow.BUTTON, HatcheryScreen.TAB_H); }
 }

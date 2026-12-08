@@ -37,7 +37,10 @@ public final class HatcheryScreen extends AbstractContainerScreen<HatcheryMenu> 
         TABS = ResourceLocation.fromNamespaceAndPath(RancherCompanion.ID, "textures/gui/drekki_sprites.png");
     static final int ROWS = 4, ROW_H = 21, LIST_X = 79, LIST_Y = 34, LIST_W = 138;
     static final int BAR_Y = 124, OUT_X = 10, IN_X = 86, REL_X = 162, BW = 60, HATCH_X = 12, HATCH_Y = 50, HATCH_W = 56;
-    static final int TAB_W = 52, TAB_H = 12, TAB1 = 122, TAB2 = 174;  /* wider than the drekki screen's 40: "Breeding" needs 44 */
+    static final int TAB_H = 12;
+    /** the view drop-down at the header's right (Shane, 2026-12-08: Roster, Breeding and Permissions in one; the two tabs and
+     *  the people button before): "Permissions" and the caret need 80 */
+    static final int VIEW_W = 80, VIEW_X = dev.frosthaven.ranchercompanion.block.HatcheryMenu.W - 6 - VIEW_W;
     static final int REST = 0xFFE0B860, BREEDING = 0xFFF09AC8;
 
     HatcheryView view;
@@ -62,6 +65,7 @@ public final class HatcheryScreen extends AbstractContainerScreen<HatcheryMenu> 
     final BreedTab breed = new BreedTab(this);
     final RosterTab roster = new RosterTab(this);
     final SitePicker picker = new SitePicker(this);
+    final Dropdown views = new Dropdown(TABS, VIEW_X, VIEW_W);
     /** what the mouse is over this frame, set while drawing, shown after the slots */
     List<Component> tip;
 
@@ -204,7 +208,7 @@ public final class HatcheryScreen extends AbstractContainerScreen<HatcheryMenu> 
     @Override
     protected void renderBg(GuiGraphics g, float pt, int mx, int my) {
         g.blit(breeding() ? TEX_BREED : TEX, leftPos, topPos, 0, 0, imageWidth, imageHeight);
-        boolean shut = confirming || picker.open;
+        boolean shut = confirming || picker.open || views.open;
         int cx = shut ? -1 : mx, cy = shut ? -1 : my;
         header(g, confirming ? -1 : mx, confirming ? -1 : my);
         if (breeding()) breed.render(g, cx, cy);
@@ -223,6 +227,7 @@ public final class HatcheryScreen extends AbstractContainerScreen<HatcheryMenu> 
         menu.sharedMember = access.stable() && access.member();
         if (openPermissionsNext && modesHere() != null) { openPermissionsNext = false; if (access.permsShown() && permissions == null) permissions = new PermissionsWindow(this); }
         if (sites != null) picker.list(g, font, naming != null || permissions != null ? -1 : mx, naming != null || permissions != null ? -1 : my, pt);
+        if (views.open) { var t = views.list(g, font, viewEntries(), breeding() ? 1 : 0, leftPos, topPos, mx, my); tip = t; }
         if (permissions != null) {  /* the name popup (Add player) draws over it */
             permissions.render(g, naming != null ? -1 : mx, naming != null ? -1 : my);
             if (naming != null) naming.render(g, mx, my, pt);
@@ -248,31 +253,35 @@ public final class HatcheryScreen extends AbstractContainerScreen<HatcheryMenu> 
     /** the title on the left, clipped before the tabs; a named one says what it is in the dimmer thread (spec, Checkout:
      *  Names). No coordinates: they do not matter to a player (Shane, 2026-11-24) */
     private void header(GuiGraphics g, int mx, int my) {
-        if (sites != null) {
-            picker.button(g, font, mx, my);
-            access.button(g, mx, my);
-            tabButton(g, TAB1, false, picker.open ? -1 : mx, my);
-            tabButton(g, TAB2, true, picker.open ? -1 : mx, my);
-            return;
+        if (sites != null) picker.button(g, font, views.open ? -1 : mx, my);
+        else {
+            int room = VIEW_X - 8 - 6;
+            g.drawString(font, font.plainSubstrByWidth(title.getString(), room), leftPos + 8, topPos + 6, Art.THREAD, false);
+            Component kind = Component.translatable("block.rancher_companion.hatchery");
+            if (view.named() && font.width(title) + 6 + font.width(kind) <= room)
+                g.drawString(font, kind, leftPos + 8 + font.width(title) + 6, topPos + 6, Art.DIM, false);
         }
-        int room = TAB1 - 8 - 6;
-        g.drawString(font, font.plainSubstrByWidth(title.getString(), room), leftPos + 8, topPos + 6, Art.THREAD, false);
-        Component kind = Component.translatable("block.rancher_companion.hatchery");
-        if (view.named() && font.width(title) + 6 + font.width(kind) <= room)
-            g.drawString(font, kind, leftPos + 8 + font.width(title) + 6, topPos + 6, Art.DIM, false);
-        tabButton(g, TAB1, false, mx, my);
-        tabButton(g, TAB2, true, mx, my);
+        var t = views.button(g, font, Component.translatable("screen.rancher_companion.tab." + (breeding() ? "breeding" : "roster")),
+            Component.translatable("screen.rancher_companion.tab.tip"), leftPos, topPos, picker.open ? -1 : mx, my);
+        if (t != null) tip = t;
     }
 
-    private void tabButton(GuiGraphics g, int x, boolean isBreeding, int mx, int my) {
-        boolean shut = isBreeding && remote();  /* breeding is done at the hatchery itself (Shane, 2026-11-28) */
-        boolean on = breeding() == isBreeding, over = Art.in(mx, my, leftPos + x, topPos + 4, TAB_W, TAB_H), hover = !on && !shut && over;
-        if (shut && over) tip = List.of(Component.translatable("screen.rancher_companion.tab.breeding_there"));
-        int v = on ? TAB_H : hover ? TAB_H * 2 : 0, tx = leftPos + x, ty = topPos + 4;  /* the 40 px sprite widened: its left part, its middle again, its right edge */
-        Art.tabStrip(g, TABS, tx, ty, TAB_W, v);
-        Component l = Component.translatable("screen.rancher_companion.tab." + (isBreeding ? "breeding" : "roster"));
-        g.drawString(font, l, leftPos + x + (TAB_W - font.width(l)) / 2, topPos + 6, on ? Art.THREAD : shut ? 0xFF6F6650 : Art.DIM, false);
+    /** the view drop-down's entries: Roster; Breeding, shut on another place (breed at that hatchery; Shane, 2026-11-28);
+     *  Permissions only where the people button showed (ScreenAccess.permsShown: the owner's screen, a member's) */
+    List<Dropdown.Entry> viewEntries() {
+        List<Dropdown.Entry> out = new java.util.ArrayList<>();
+        out.add(new Dropdown.Entry(Component.translatable("screen.rancher_companion.tab.roster"), null));
+        out.add(new Dropdown.Entry(Component.translatable("screen.rancher_companion.tab.breeding"), remote() ? Component.translatable("screen.rancher_companion.tab.breeding_there") : null));
+        if (access.permsShown()) out.add(new Dropdown.Entry(Component.translatable("screen.rancher_companion.perms.button"), null));
+        return out;
     }
+
+    /** a pick from the view drop-down, as a click on its entry does: 0 Roster, 1 Breeding, 2 Permissions */
+    void pickView(int i) {
+        if (i == 2) { if (access.permsShown()) { permissions = new PermissionsWindow(this); click(); } }
+        else tab(i == 1);
+    }
+
 
     void bar(GuiGraphics g, int mx, int my, int x, Component label, Component why, boolean danger) { bar(g, mx, my, x, BW, label, why, danger); }
 
@@ -315,7 +324,7 @@ public final class HatcheryScreen extends AbstractContainerScreen<HatcheryMenu> 
     void model(GuiGraphics g, String key, int stage, int line, int diet, int horn, int hat, boolean ghost, int x, int y, int w, int h, float k) {
         Minecraft mc = Minecraft.getInstance();
         /* models draw above the GUI: none under a box (the confirm box, the picker's list, a popup) */
-        if (mc.level == null || confirming && !breeding() || picker.covers(x, y, w, h) || naming != null || info != null || mentorSettings != null || permissions != null) return;
+        if (mc.level == null || confirming && !breeding() || picker.covers(x, y, w, h) || views.covers(leftPos, topPos, viewEntries().size(), x, y, w, h) || naming != null || info != null || mentorSettings != null || permissions != null) return;
         ModelView.draw(g, key, stage, line, diet, horn, hat, ghost, 0, 0, x, y, w, h, k);
     }
 
@@ -402,6 +411,13 @@ public final class HatcheryScreen extends AbstractContainerScreen<HatcheryMenu> 
 
     /** presses a named control, as a click on it would (ScreenSpots) */
     public boolean press(String what) {
+        /* the old tabs and people button, now the view drop-down's entries: picked as a click on the entry picks it */
+        if (what.equals("tab_roster") || what.equals("tab_breeding") || what.equals("perms")) {
+            int i = what.equals("tab_roster") ? 0 : what.equals("tab_breeding") ? 1 : 2;
+            if (i == 2 && !access.permsShown() || i == 1 && remote()) return false;
+            pickView(i);
+            return true;
+        }
         if (what.equals("format_help")) { int[] a = spot(what); return a != null && mouseClicked(a[0], a[1], 0); }
         int[] at = ScreenSpots.press(this, what);
         return at != null && mouseClicked(at[0], at[1], 0);
@@ -464,10 +480,12 @@ public final class HatcheryScreen extends AbstractContainerScreen<HatcheryMenu> 
             if (Art.in(mx, my, px + 8, py + ph - 22, BW, Art.BTN_H) || Art.in(mx, my, px + pw - 8 - BW, py + ph - 22, BW, Art.BTN_H)) confirming = false;
             return true;
         }
-        if (access.buttonClicked(mx, my)) { permissions = new PermissionsWindow(this); click(); return true; }
+        if (!picker.open) {
+            int v = views.click(mx, my, viewEntries(), leftPos, topPos);
+            if (v >= 0) { pickView(v); return true; }
+            if (v == -1) { click(); return true; }
+        }
         if (sites != null && picker.click(mx, my)) return true;
-        if (Art.in(mx, my, leftPos + TAB1, topPos + 4, TAB_W, TAB_H)) { tab(false); return true; }
-        if (Art.in(mx, my, leftPos + TAB2, topPos + 4, TAB_W, TAB_H)) { tab(true); return true; }
         if (breeding()) return breed.click(mx, my) || super.mouseClicked(mx, my, button);
         return roster.click(mx, my) || super.mouseClicked(mx, my, button);
     }
@@ -491,6 +509,7 @@ public final class HatcheryScreen extends AbstractContainerScreen<HatcheryMenu> 
         if (naming != null) { naming.key(key, scan, mods); return true; }
         if (key == org.lwjgl.glfw.GLFW.GLFW_KEY_ESCAPE) {
             if (picker.open) { picker.open = false; return true; }
+            if (views.open) { views.open = false; return true; }
             if (permissions != null) { permissions = null; return true; }
             if (info != null) { info = null; return true; }
             if (mentorSettings != null) { mentorSettings = null; return true; }

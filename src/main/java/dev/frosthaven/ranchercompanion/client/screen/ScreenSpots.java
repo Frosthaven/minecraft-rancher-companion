@@ -10,8 +10,6 @@ import static dev.frosthaven.ranchercompanion.client.screen.HatcheryScreen.LIST_
 import static dev.frosthaven.ranchercompanion.client.screen.HatcheryScreen.OUT_X;
 import static dev.frosthaven.ranchercompanion.client.screen.HatcheryScreen.REL_X;
 import static dev.frosthaven.ranchercompanion.client.screen.HatcheryScreen.ROW_H;
-import static dev.frosthaven.ranchercompanion.client.screen.HatcheryScreen.TAB1;
-import static dev.frosthaven.ranchercompanion.client.screen.HatcheryScreen.TAB2;
 
 /** The hatchery screen's controls by name, for the self test (client/SelfTest*): where a click on each lands, in screen coordinates. */
 final class ScreenSpots {
@@ -37,9 +35,7 @@ final class ScreenSpots {
             case "mentor" -> new int[]{L + HATCH_X + 5, T + RosterTab.MENTOR_BTN_Y + 5};
             case "mentor_gear" -> new int[]{L + RosterTab.gearX() + 4, T + RosterTab.MENTOR_TITLE_Y + 4};
             case "raise_done" -> mentorSettings == null ? null : mentorSettings.doneSpot();
-            case "tab_roster" -> new int[]{L + TAB1 + 5, T + 6};
-            case "tab_breeding" -> new int[]{L + TAB2 + 5, T + 6};
-            case "perms" -> new int[]{L + SitePicker.X + s.picker.w() + 6, T + SitePicker.Y + 5};
+            case "tab_roster", "tab_breeding", "perms", "view" -> s.views.buttonSpot(L, T);
             case "perms_add", "perms_done" -> s.permissions == null ? null : s.permissions.buttonSpot(what.equals("perms_add"));
             case "parent0" -> new int[]{L + BreedTab.A_X + 20, T + BreedTab.P_Y + 20};
             case "parent1" -> new int[]{L + BreedTab.B_X + 20, T + BreedTab.P_Y + 20};
@@ -83,9 +79,10 @@ final class ScreenSpots {
             case "eyes" -> new int[]{L + BreedTab.C_X + 40, T + 87 + 3};
             case "pair", "transfer" -> new int[]{L + BreedTab.PAIR_X + 5 - (what.equals("transfer") ? BreedTab.PAIR_X - OUT_X : 0), T + BAR_Y + 5};
             case "picker" -> picker.buttonSpot();
-            case "tab_breeding" -> new int[]{L + TAB2 + 5, T + 6};
+            case "tab_breeding", "view" -> s.views.buttonSpot(L, T);
             case "out" -> new int[]{L + OUT_X + 5, T + BAR_Y + 5};
-            case "perms" -> new int[]{L + SitePicker.X + s.picker.w() + 6, T + SitePicker.Y + 5};
+            case "perms" -> s.views.buttonSpot(L, T);
+            case "view_roster", "view_breeding", "view_perms" -> s.views.rowSpot(what.equals("view_roster") ? 0 : what.equals("view_breeding") ? 1 : 2, s.viewEntries().size(), L, T);
             case "mentor" -> new int[]{L + HATCH_X + 5, T + RosterTab.MENTOR_BTN_Y + 5};
             case "mentor_gear" -> new int[]{L + RosterTab.gearX() + 4, T + RosterTab.MENTOR_TITLE_Y + 4};
             case "hatch" -> new int[]{L + HATCH_X + 5, T + HATCH_Y + 5};
