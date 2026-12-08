@@ -274,6 +274,7 @@ public final class SelfTest {
         if (COMBAT) { SelfTestCombat.steps(o); return; }
         if (STATS) { SelfTestStats.steps(hatch); return; }
         if (MAIL && Boolean.getBoolean("rancher_companion.selftest.mailnames")) { SelfTestMailNames.steps(o); return; }
+        if (MAIL && Boolean.getBoolean("rancher_companion.selftest.ponderall")) { SelfTestPonderAll.steps(); return; }
         if (MAIL) { SelfTestMail.steps(o, hatch); return; }
         if (COLONIES) { SelfTestColonies.steps(o, hatch); return; }
         if (STABLE) { SelfTestStable.steps(o, hatch); return; }

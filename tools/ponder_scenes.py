@@ -17,11 +17,13 @@ from nbtlib.tag import Byte, Compound, Int, List, String
 OUT = Path(__file__).resolve().parent.parent / "src/main/resources/assets/rancher_companion/ponder"
 NS = "rancher_companion"
 DATA_VERSION = 3955  # 1.21.1
+SIZES = {}  # schematic path -> its size, for check()
 
 
 class Schematic:
     def __init__(self, w, h, d, floor="minecraft:grass_block"):
         self.size = (w, h, d)
+        assert w == d, f"a Ponder plate is square: its grass must be too ({w} x {d})"
         self.blocks = {}
         for x in range(w):
             for z in range(d):
@@ -42,6 +44,7 @@ class Schematic:
             blocks.append(Compound({"pos": List[Int]([Int(c) for c in pos]), "state": Int(index[state])}))
         root = Compound({"DataVersion": Int(DATA_VERSION), "size": List[Int]([Int(c) for c in self.size]),
                          "palette": List[Compound](palette), "blocks": List[Compound](blocks), "entities": List[Compound]([])})
+        SIZES[path] = self.size
         out = OUT / f"{path}.nbt"
         out.parent.mkdir(parents=True, exist_ok=True)
         nbtlib.File(root, gzipped=True).save(out)
@@ -96,7 +99,7 @@ def stable():
 
 # ---- trough/line: 13 x 3 x 6, ten troughs at z 3 from x 1 (facing north: left is east), an 11th at x 11 ----
 def line():
-    s = Schematic(13, 3, 6)
+    s = Schematic(13, 3, 13)
     for x in range(1, 11):
         trough(s, x, 1, 3, left=x < 10, right=x > 1)
     trough(s, 11, 1, 3)
@@ -105,7 +108,7 @@ def line():
 
 # ---- trough/diets: 9 x 3 x 5, four single troughs at x 1, 3, 5, 7 holding Raw, Cooked, Seed, Root ----
 def diets():
-    s = Schematic(9, 3, 5)
+    s = Schematic(9, 3, 9)
     for i, x in enumerate((1, 3, 5, 7)):
         trough(s, x, 1, 2, diet=i + 1)
     s.save("trough/diets")
@@ -113,7 +116,7 @@ def diets():
 
 # ---- trough/feeding: 9 x 3 x 7, a line of 5 at z 3 (x 2..6), a stone block walling off x 5's open side ----
 def feeding():
-    s = Schematic(9, 3, 7)
+    s = Schematic(9, 3, 9)
     for x in range(2, 7):
         trough(s, x, 1, 3, left=x < 6, right=x > 2, diet=3)
     s.set(5, 1, 2, "minecraft:stone")
@@ -123,7 +126,7 @@ def feeding():
 # ---- trough/links: 13 x 3 x 7, hatchery A at (2, 1, 3) and B at (10, 1, 3); a trough near A at (4, 1, 5) and one
 # tuned to B at (6, 1, 5) (TroughScenes.links) ----
 def links():
-    s = Schematic(13, 3, 7)
+    s = Schematic(13, 3, 13)
     s.set(2, 1, 3, f"{NS}:hatchery", facing="south", color=0)
     s.set(10, 1, 3, f"{NS}:hatchery", facing="south", color=0)
     trough(s, 4, 1, 5)
@@ -134,7 +137,7 @@ def links():
 # ---- mailbox/link: 13 x 3 x 7, hatchery A at (2, 1, 3) and B at (10, 1, 3); a mailbox near A at (4, 1, 5) and one
 # tuned to B at (8, 1, 5), both facing south (MailScenes.link) ----
 def mailbox_link():
-    s = Schematic(13, 3, 7)
+    s = Schematic(13, 3, 13)
     s.set(2, 1, 3, f"{NS}:hatchery", facing="south", color=0)
     s.set(10, 1, 3, f"{NS}:hatchery", facing="south", color=0)
     s.set(4, 1, 5, f"{NS}:mailbox", facing="south", flag=False)
@@ -145,7 +148,7 @@ def mailbox_link():
 # ---- mailbox/courier: 13 x 3 x 9, the mailbox at (4, 1, 3) facing south, a hatchery at (1, 1, 2) (MailScenes.send and
 # MailScenes.receive) ----
 def mailbox_courier():
-    s = Schematic(13, 3, 9)
+    s = Schematic(13, 3, 13)
     s.set(4, 1, 3, f"{NS}:mailbox", facing="south", flag=False)
     s.set(1, 1, 2, f"{NS}:hatchery", facing="south", color=0)
     s.save("mailbox/courier")
@@ -166,7 +169,7 @@ def rebirth():
 def whistle():
     """the whistle's commands and Create jobs: a grass plate, a plain Create seat at (6, 1, 5), and a seat at (6, 1, 1)
     beside a Stock Ticker at (7, 1, 1) (a job seat: the stock keeper's)"""
-    s = Schematic(9, 2, 7, floor="minecraft:grass_block")
+    s = Schematic(9, 2, 9, floor="minecraft:grass_block")
     s.set(6, 1, 5, "create:white_seat")
     s.set(6, 1, 1, "create:brown_seat")
     s.set(7, 1, 1, "create:stock_ticker")
@@ -177,7 +180,7 @@ def trail():
     """footprint trails: a grass plate 13 x 9, the hatchery at (1, 1, 4); prints from (3, 1, 4) east to a fork at
     (7, 1, 4): one branch east along z 4 to its end at (11, 1, 4), one south along x 8 to (8, 1, 7) with Straw Bedding
     beside it at (10, 1, 7), a rest stop"""
-    s = Schematic(13, 2, 9, floor="minecraft:grass_block")
+    s = Schematic(13, 2, 13, floor="minecraft:grass_block")
     s.set(1, 1, 4, f"{NS}:hatchery")
     for x in range(3, 12):
         s.set(x, 1, 4, f"{NS}:drekki_footprints", facing="east")
@@ -205,6 +208,47 @@ def lang():
     p.write_text(json.dumps(data, indent=2, ensure_ascii=False) + "\n")
 
 
+SCENE_FILES = ("DrekkiPonder.java", "TroughScenes.java", "MailScenes.java")
+
+
+def check():
+    """every scene's ground plate (configureBasePlate's size, a square Ponder shades) is its schematic's grass exactly,
+    and every position the scene scripts for an entity, a run or particles (literal Vec3s, pup(...), vector().of(...),
+    topOf(x, y, z)) stands on that grass. Fails (exit 1) otherwise"""
+    root = Path(__file__).resolve().parent.parent / "src/main/java/dev/frosthaven/ranchercompanion/compat/ponder"
+    src = {f: (root / f).read_text() for f in SCENE_FILES}
+    boards = re.findall(r'addStoryBoard\("([a-z_/]+)", (\w+)::(\w+)\)', src["DrekkiPonder.java"])
+    problems = []
+    num = r"(-?\d+(?:\.\d+)?)"
+    for path, cls, method in boards:
+        body = None
+        for text in src.values():
+            m = re.search(r"static void " + method + r"\(SceneBuilder[^)]*\) \{(.*?)\n    \}\n", text, re.S)
+            if m and (cls + ".java") in [f for f, t in src.items() if t is text]:
+                body = m.group(1)
+        if body is None:
+            problems.append(f"{cls}.{method}: not found")
+            continue
+        plate = re.search(r"configureBasePlate\(\s*(\d+),\s*(\d+),\s*(\d+)\)", body)
+        w, _, d = SIZES[path]
+        n = int(plate.group(3))
+        if int(plate.group(1)) != 0 or int(plate.group(2)) != 0 or n != w or n != d:
+            problems.append(f"{method}: plate {plate.groups()} but grass {w} x {d} ({path})")
+        for pat in (r"new Vec3\(" + num + r", " + num + r", " + num + r"\)", r"pup\(scene, " + num + r", " + num + r", " + num,
+                    r"vector\(\)\.of\(" + num + r", " + num + r", " + num + r"\)", r"topOf\(" + num + r", " + num + r", " + num + r"\)"):
+            for m in re.finditer(pat, body):
+                x, z = float(m.group(1)), float(m.group(3))
+                if "of(0," in m.group(0) or m.group(0).startswith("vector().of(0, "):
+                    continue  # a motion, not a place
+                if not (0 <= x <= n and 0 <= z <= n):
+                    problems.append(f"{method}: {m.group(0)} is off its {n} x {n} plate")
+    for p in problems:
+        print("ponder check:", p)
+    if problems:
+        raise SystemExit(1)
+    print(f"ponder check: {len(boards)} scenes, every plate is its grass and every scripted place on it")
+
+
 if __name__ == "__main__":
     lang()
     stable()
@@ -217,3 +261,4 @@ if __name__ == "__main__":
     rebirth()
     whistle()
     trail()
+    check()
