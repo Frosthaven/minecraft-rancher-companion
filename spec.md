@@ -3268,3 +3268,74 @@ handler, the block's removal, the dismount event, the colony's guard tick, the r
 5. The diet pick only with a server that has it (`ReviewFixTests.theDietPickShowsOnlyWithAServerThatHasIt`).
 6. The diet refusal before "Not hungry" (`ReviewFixTests.theWrongDietIsSaidBeforeNotHungry`).
 7. Off a staying drekki: its Stay spot is where it stands (`ReviewFixTests.offAStayingDrekkiItStaysWhereItWasLeft`).
+
+## Mail (Shane, 2026-12-08; 0.11.0)
+
+Shane's decisions:
+- A **courier drekki** carries the mail (required). One courier per mailbox, hired at the mailbox: a Fledgling with a
+  satchel or a Mature with a saddlebag (the colony courier rule). While hired it is tied to the mailbox: no check out or
+  other job until dismissed; it eats from the linked hatchery's troughs.
+- No limit on how many letters go out at once. Delivery time by the courier's Speed rank only, distance not counted:
+  S 1, A 2, B 3, C 4, D 5 minutes.
+- A **mailbox** links to the owner's nearest hatchery and is tuned as a trough is (hold the item, right-click a
+  hatchery; glint; crafting it alone clears it).
+- All of a player's mailboxes show that player's **one mail list**. Access: the owner, and a new **Mail** group in the
+  Permissions window (a partner reads, collects and sends).
+- New mail: a marker floats over the mailbox in the mod's own style, and the model changes (the flag goes up). Chat:
+  "<sender> sent you a letter" when it arrives while the recipient is online; on login one line with the unread count.
+- A mail holds a letter and 3 item stacks. The sender can take back mail the recipient has not opened. Unopened mail
+  goes back to its sender with its items after 7 real days.
+- Sender's view: the courier runs off, fades to nothing, ends in a poof. Receiver's view: the sender's courier poofs in
+  at the same distance, fades in while running to the mailbox, stays a moment, runs back and fades out.
+- A received letter shows "Delivered by <drekki>" and a View button: the read-only details popup (tombstones' one).
+- Lore: "The Benefactor" (who supplied the traders with eggs) writes once, when the player first places a mailbox. It is
+  the only lore mail for now; the data keeps a sender id and a letter id (text from lang) for more later.
+- Three views: **Inbox**, **Sent**, **Quest** (a filter: lore mail only). Inbox and Sent mail can be deleted once it
+  holds no items. Lore mail is never deleted, only archived: out of the Inbox, still in Quest. Player mail cannot be
+  archived.
+- Job hat: a hired courier with no hat wears a new **Newsboy Cap**, as Create's job hats work. The cap joins the
+  wandering trader's hats, and the trader stocks at most 2 of each hat (was 3).
+- Not now: daily request pools, release rewards, the adventure board.
+
+Decided by Claude where the design was silent (for Shane to confirm):
+- **Addressing:** the compose view's "To" takes a name through the name popup Lend uses; a player online or one who has
+  joined this world (Add player's rule). A player with no mailbox can be mailed: the mail waits in their list and shows
+  when they place one (the To hover says "No mailbox yet"). The owner cannot mail themselves.
+- **Sending** needs a hired courier at this mailbox (else Send is grayed, the reason on hover). A courier already out
+  does not block another send: each mail has its own timer from the courier's Speed rank when sent. The run-off plays
+  when the courier is at the mailbox; it comes back when the trip it left on ends.
+- **Timers** count server game time (they pause while the server is down) and are saved with the mail and its items.
+  A courier dismissed, dead or its mailbox broken while mail is in flight: the mail still arrives (the courier's look
+  and name are copied onto the mail when it leaves).
+- **Opened** = the recipient's side opened that letter in the window. Recall (Sent view) works until then: the letter
+  comes back at once, into the sender's Inbox marked Returned, with its items. The 7 days count wall-clock time (a saved
+  timestamp), also while the server is down; the returned letter lands in the sender's Inbox, unread. Returns go in even
+  past the Inbox cap (items are never lost).
+- **Capacity:** at most 54 mails in a player's Inbox (archived lore and mail in flight to them count); full: Send is
+  refused with a hover reason and nothing is taken. Text at most 256 characters, formatting codes removed (names are
+  not filtered by the mod, so neither is mail). No subject line.
+- **Item safety:** the list is one per player in the server's saved data; every item move is a server transaction. The
+  compose slots are a real menu (shift-click and number keys go through the menu's own rules; closing gives the items
+  back); a letter's attachments are taken by a packet (letter id and slot) that empties the slot in the same tick and
+  re-sends the list to every open viewer. The mailbox has no item handler (no hopper, funnel or pipe).
+- **Permissions:** a seventh group, Mail (read, collect, send, recall, delete, archive), in the grid and the follow
+  modes' tiers; off by default, and never for "Everyone else" (as Take out and Owner rights). It is asked at the
+  mailbox's linked hatchery (No hatchery while unlinked). Mail alone does not open a hatchery screen. Hiring is the
+  owner's, with their own drekki out with them (the colony hire rule); dismissing is a call back: the owner or Take
+  out on the courier (as Recall from a job).
+- **The courier** stays by its mailbox (told to stay: it sits there), shows "Mail courier" on the roster, eats from the
+  linked hatchery's troughs from where it sits (as an employed drekki eats from its base). Dismissed or its mailbox
+  broken: home to its base hatchery when it has room, else No hatchery.
+- **Animations** are client-side puppets driven by one optional packet, shown to players within 48 blocks: never an
+  entity on the server, nothing to click, nothing left when a chunk unloads. The run-off is 8 blocks in the freest of
+  the four directions from the mailbox (its front first). The real courier leaves the world while away (its record
+  keeps it), and comes back at the mailbox after the run-in.
+- **Marker and flag:** the flag (a blockstate) is up while the owner has unread mail, seen by everyone; the floating
+  envelope marker only by the owner and Mail grantees.
+- **Breaking a mailbox** drops the plain mailbox; the mail list is untouched (it belongs to the player); the courier is
+  dismissed.
+- **Newsboy cap as a job hat:** Create's job hats are drawn on a bare head and never put in the hat slot; the cap does
+  the same (no item is given or taken, so a player's hat is never touched). The item is sold by the trader.
+- **Recipe:** Rancher Planks, an iron ingot, a chest and a stick (the post), shaped.
+- **Network:** new registry entries (block, block entity, items, menu): 0.11.0 does not join 0.10.1 either way, as
+  the stat tonics already did. The mail packets are optional.
