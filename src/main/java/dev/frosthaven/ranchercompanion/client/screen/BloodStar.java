@@ -26,12 +26,9 @@ public final class BloodStar {
     public static int width(Font font) { return font.width(STAR); }
 
     /** draws the star at x, y; its tooltip when the mouse is on it, else null */
-    public static List<Component> draw(GuiGraphics g, Font font, int kind, int x, int y, int mx, int my) { return draw(g, font, kind, x, y, mx, my, false); }
-
-    /** the same, with the text shadow (on MineColonies' light paper) */
-    public static List<Component> draw(GuiGraphics g, Font font, int kind, int x, int y, int mx, int my, boolean shadow) {
+    public static List<Component> draw(GuiGraphics g, Font font, int kind, int x, int y, int mx, int my) {
         if (kind == NONE) return null;
-        g.drawString(font, kind == POSSIBLE ? HOLLOW : STAR, x, y, kind == DORMANT ? GRAY : YELLOW, shadow);
+        g.drawString(font, kind == POSSIBLE ? HOLLOW : STAR, x, y, kind == DORMANT ? GRAY : YELLOW, false);
         return Art.in(mx, my, x - 1, y - 1, width(font) + 2, 10) ? tip(kind) : null;
     }
 

@@ -63,7 +63,7 @@ public class StableWindow extends AbstractModuleWindow<StableModuleView> {
                 java.util.UUID id = dev.frosthaven.ranchercompanion.client.screen.StatArt.rowId(moduleView.getBuildingView().getPosition(), i);
                 var strip = dev.frosthaven.ranchercompanion.compat.minecolonies.client.RankStrip.put(row.findPaneOfTypeByID("ranks", com.ldtteam.blockui.views.View.class),
                     moduleView.getBuildingView().getPosition(), id == null ? new java.util.UUID(0, 0) : id);
-                dev.frosthaven.ranchercompanion.compat.minecolonies.client.DrekkiWindow.name(row.findPaneOfTypeByID("name", Text.class), r.name(), 162 - (strip.shown() > 0 ? strip.shown() + 3 : 0));
+                dev.frosthaven.ranchercompanion.compat.minecolonies.client.DrekkiWindow.name(row.findPaneOfTypeByID("name", Text.class), r.name(), 155 - (strip.shown() > 0 ? strip.shown() + 3 : 0));  /* the list's scroll bar takes the right 7 */
                 Text d = row.findPaneOfTypeByID("detail", Text.class);
                 d.setText(r.where());
                 d.setColors(GRAY);

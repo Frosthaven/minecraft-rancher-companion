@@ -76,14 +76,11 @@ public final class StatArt {
     /** four small letters in stat order, STRIP_STEP apart, from x; the stat under the mouse (or -1) */
     public static int strip(GuiGraphics g, Font font, int[] ranks, int x, int y, int mx, int my) { return strip(g, font, ranks, x, y, STRIP_STEP, mx, my); }
 
-    public static int strip(GuiGraphics g, Font font, int[] ranks, int x, int y, int step, int mx, int my) { return strip(g, font, ranks, x, y, step, mx, my, false); }
-
-    /** the same, with the text shadow (on MineColonies' light paper) */
-    public static int strip(GuiGraphics g, Font font, int[] ranks, int x, int y, int step, int mx, int my, boolean shadow) {
+    public static int strip(GuiGraphics g, Font font, int[] ranks, int x, int y, int step, int mx, int my) {
         int over = -1;
         for (int i = 0; i < Ranks.COUNT; i++) {
             int cx = x + i * step;
-            g.drawString(font, letter(ranks[i]), cx, y, COLOR[ranks[i]], shadow);
+            g.drawString(font, letter(ranks[i]), cx, y, COLOR[ranks[i]], false);
             if (Art.in(mx, my, cx - 1, y - 1, step, 10)) over = i;
         }
         return over;
@@ -110,6 +107,9 @@ public final class StatArt {
     public static boolean rowBlood(net.minecraft.core.BlockPos pos, java.util.UUID id) { return rows != null && rows.pos().equals(pos) && rows.blood(id); }
 
 
+
+    /** the mod's panel color: the chip rank letters sit on in another mod's light window (RankStrip) */
+    public static final int CHIP = Art.PANEL;
 
     public static final int STRIP_STEP = 7, STRIP_W = STRIP_STEP * Ranks.COUNT;
 }

@@ -14,12 +14,15 @@ import net.minecraft.network.chat.Component;
 /**
  * A drekki's four rank letters in a MineColonies row (the Drekki tab's hired rows, the Stable tab's rows), as the
  * hatchery roster shows them: the rare blood star first where it applies, then the letters in stat order in the rank
- * colors (a shadow on the light paper). Hover: a letter names its stat and rank, the star gives the Rare Blood tooltip.
+ * colors, on a chip of the mod's own panel color (the colors are made for it; MineColonies' paper washed out D and the
+ * gray star). Hover: a letter names its stat and rank, the star gives the Rare Blood tooltip.
  * Nothing drawn without ranks (an older server, or none sent yet).
  */
 public final class RankStrip extends Pane {
-    /** the room it takes at most: the star, a gap and four letters */
-    public static final int W = 11 + StatArt.STRIP_W;
+    /** the chip's padding each side */
+    static final int PAD = 3;
+    /** the room it takes at most: the chip around the star, a gap and four letters */
+    public static final int W = PAD + 11 + StatArt.STRIP_W + PAD - 2;
 
     private int[] ranks;
     private int blood;
@@ -39,15 +42,16 @@ public final class RankStrip extends Pane {
     }
 
     /** the width it draws now (0 without ranks), so the name beside it can be cut to the rest */
-    public int shown() { return ranks == null ? 0 : StatArt.STRIP_W + (blood != BloodStar.NONE ? 11 : 0); }
+    public int shown() { return ranks == null ? 0 : PAD + StatArt.STRIP_W + (blood != BloodStar.NONE ? 11 : 0) + PAD - 2; }
 
     @Override
     public void drawSelf(BOGuiGraphics g, double mx, double my) {
         tip = null;
         if (ranks == null) return;
-        int lx = x + width - StatArt.STRIP_W, ty = y + (height - 8) / 2;
-        if (blood != BloodStar.NONE) tip = BloodStar.draw(g, mc.font, blood, lx - 11, ty, (int) mx, (int) my, true);
-        int over = StatArt.strip(g, mc.font, ranks, lx, ty, StatArt.STRIP_STEP, (int) mx, (int) my, true);
+        int lx = x + width - (PAD - 2) - StatArt.STRIP_W + 1, ty = y + (height - 8) / 2 + 1;
+        g.fill(x + width - shown(), y, x + width, y + height, StatArt.CHIP);  /* the chip: the roster's colors as they are */
+        if (blood != BloodStar.NONE) tip = BloodStar.draw(g, mc.font, blood, lx - 11, ty, (int) mx, (int) my);
+        int over = StatArt.strip(g, mc.font, ranks, lx, ty, StatArt.STRIP_STEP, (int) mx, (int) my);
         if (over >= 0 && ty <= my && my < ty + 9) tip = StatArt.cellTip(Ranks.Stat.values()[over], ranks[over]);
     }
 

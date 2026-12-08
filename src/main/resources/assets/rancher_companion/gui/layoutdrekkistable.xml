@@ -10,7 +10,7 @@
         <view size="100% 22">
             <box size="100% 22" linewidth="0">
                 <text id="name" size="162 11" pos="0 0" textalign="MIDDLE_LEFT" color="black"/>
-                <view id="ranks" size="39 11" pos="123 0"/>
+                <view id="ranks" size="43 11" pos="112 0"/>
                 <text id="detail" size="162 11" pos="0 11" textalign="MIDDLE_LEFT" color="black"/>
             </box>
         </view>

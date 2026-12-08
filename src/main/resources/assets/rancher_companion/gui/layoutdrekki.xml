@@ -9,7 +9,7 @@
         <view size="100% 30">
             <box size="100% 30" linewidth="0">
                 <text id="name" size="118 11" pos="0 3" textalign="MIDDLE_LEFT" color="black"/>
-                <view id="ranks" size="39 11" pos="78 3"/>
+                <view id="ranks" size="43 11" pos="72 3"/>
                 <text id="detail" size="118 11" pos="0 15" textalign="MIDDLE_LEFT" color="black"/>
                 <button id="recall" size="44 14" pos="118 0" textcolor="black"
                         source="minecolonies:textures/gui/builderhut/builder_button_mini.png"

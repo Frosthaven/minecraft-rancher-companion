@@ -159,6 +159,7 @@ final class SelfTestStable {
         step("stable_tab_slots", 30, () -> { useOn(hut, Direction.UP); }, StableSelfKit::anyWindow);
         step("stable_tab_with_guard", 30, () -> StableSelfKit.openStableTab(hut), () -> StableSelfKit.stableRows() >= 1);
         hold("stable_tab_with_guard");
+        step("stable_tab_ranks", 20, () -> {}, () -> StableSelfKit.stableRows() >= 1);  /* its row's rank letters (RankStrip) */
         /* a member's view: the stable's hatchery held by another owner for a moment, the player's guard based there: the
            permissions window shows the player's own list for their own drekki at the stable */
         java.util.UUID[] was = new java.util.UUID[1];

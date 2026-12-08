@@ -73,7 +73,7 @@ public class DrekkiWindow extends AbstractModuleWindow<DrekkiModuleView> {
             @Override public void updateElement(int i, Pane row) {
                 var h = moduleView.hired.get(i);
                 var strip = RankStrip.put(row.findPaneOfTypeByID("ranks", com.ldtteam.blockui.views.View.class), buildingView.getPosition(), h.id());
-                name(row.findPaneOfTypeByID("name", Text.class), h.name(), NAME_W - (strip.shown() > 0 ? strip.shown() + 3 : 0));  /* the name gives way to its letters */
+                name(row.findPaneOfTypeByID("name", Text.class), h.name(), NAME_W - (strip.shown() > 0 ? strip.shown() + 3 + 3 : 0));  /* 3 to the buttons, 3 to the name */  /* the name gives way to its letters */
                 Text detail = row.findPaneOfTypeByID("detail", Text.class);
                 Component status = Component.translatable("message.rancher_companion." + h.status());
                 detail.setText(t("detail", h.ownerName(), status));
