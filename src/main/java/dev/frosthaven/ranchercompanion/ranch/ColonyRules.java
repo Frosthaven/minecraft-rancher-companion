@@ -52,6 +52,10 @@ public final class ColonyRules {
     public static java.util.function.BiPredicate<dev.frosthaven.ranchercompanion.entity.DrekkiEntity, net.minecraft.world.entity.LivingEntity> guardFair = (d, t) -> false;
 
     /** at a colony guard job now (both sides read the synced job and move state) */
+    /** a colony guard may stand here in a fight (a ranged one backing off, combat/RangedMoves): within its hut's patrol
+     *  range, on its colony's land; answered by compat/minecolonies (ColonyGuards.area), else nowhere */
+    public static java.util.function.BiPredicate<dev.frosthaven.ranchercompanion.entity.DrekkiEntity, net.minecraft.core.BlockPos> guardArea = (d, p) -> false;
+
     public static boolean guarding(dev.frosthaven.ranchercompanion.entity.DrekkiEntity d) { return d.atColonyWork() && d.job() == GUARD; }
 
     /** set by the compat: a colony drekki's meal, one item of its diet from the hut it works at (none: EMPTY) */

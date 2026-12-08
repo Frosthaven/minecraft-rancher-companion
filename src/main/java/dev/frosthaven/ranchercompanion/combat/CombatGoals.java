@@ -126,10 +126,14 @@ public final class CombatGoals {
         private final DrekkiEntity d;
         private int cooldown, strikeIn, repath, leapIn;
         private boolean pouncing;
+        /** a ranged drekki's moves (RangedMoves): backing off, the breath dash and its ticks, no dash before this time */
+        private boolean backing, dashing;
+        private int backRepath, dashTicks;
+        private long noDashUntil;
 
         public Attack(DrekkiEntity d) { this.d = d; setFlags(EnumSet.of(Flag.MOVE, Flag.LOOK)); }
 
-        private boolean ranged() { Diet diet = Diet.of(d.diet()); return diet == Diet.COOKED || diet == Diet.ROOT; }
+        private boolean ranged() { return RangedMoves.ranged(d); }
 
         @Override
         public boolean canUse() { return fights(d) && fair(d, d.getTarget()); }
@@ -138,7 +142,7 @@ public final class CombatGoals {
         public boolean canContinueToUse() { return canUse() && d.getTarget().distanceToSqr(d) <= (d.ordered == d.getTarget() ? ORDER * ORDER : LEASH * LEASH); }
 
         @Override
-        public void start() { repath = 0; strikeIn = 0; leapIn = 0; pouncing = false; }
+        public void start() { repath = 0; strikeIn = 0; leapIn = 0; pouncing = false; backing = false; dashing = false; backRepath = 0; }
 
         /** a Mature attacks a third faster than a Fledgling, bite and ball (Shane, 2026-11-23): 3/4 of the wait */
         private int pace(int ticks) { return d.stage() >= 3 ? Math.round(ticks * 0.75f) : ticks; }
@@ -169,13 +173,12 @@ public final class CombatGoals {
             if (strikeIn > 0 && --strikeIn == 0) strike(t);
             boolean sees = d.hasLineOfSight(t);
             if (ranged()) {
-                if ((dist > 8 * 8 || !sees) && --repath <= 0) { d.getNavigation().moveTo(t, 1.1); repath = 10; }
-                else if (dist <= 8 * 8 && sees) d.getNavigation().stop();
+                rangedMoves(t, dist, sees);
                 /* it turns to its target first and breathes or throws only once it faces it; standing, it keeps facing
                    it, so the cone goes where it looks (Shane, 2026-11-24: a breath went out sideways, then it turned) */
                 boolean faces = d.getNavigation().isDone() ? face(t) : aimed(t);
-                if (cooldown == 0 && faces && sees && dist <= Abilities.BREATH_RANGE * Abilities.BREATH_RANGE && Abilities.ready(d)) { Abilities.breath(d); cooldown = 50; }
-                else if (cooldown == 0 && faces && sees && dist <= 10 * 10) { d.act(Anim.BALL, 56); strikeIn = 8; cooldown = pace(d.surged() ? 20 : 40); }
+                if (cooldown == 0 && faces && sees && dist <= Abilities.BREATH_RANGE * Abilities.BREATH_RANGE && Abilities.ready(d)) { Abilities.breath(d); cooldown = 50; dashing = false; }
+                else if (!dashing && cooldown == 0 && faces && sees && dist <= RangedMoves.THROW * RangedMoves.THROW) { d.act(Anim.BALL, 56); strikeIn = 8; cooldown = pace(d.surged() ? 20 : 40); }
             } else {
                 /* it reaches as far as the game's melee mobs do (a zombie's rule: its box grown 0.83 a side meets the
                    target's), and never less than before. A zombie hit it from further off than it could bite */
@@ -185,6 +188,37 @@ public final class CombatGoals {
                     Abilities.pounce(d, t); pouncing = true; leapIn = Abilities.POUNCE_CROUCH; strikeIn = Abilities.POUNCE_LANDS; cooldown = Abilities.POUNCE_ENDS; repath = 0;
                 } else if (cooldown == 0 && (dist <= reach * reach || d.isWithinMeleeAttackRange(t))) { d.act(Anim.BITE, 32); strikeIn = 6; cooldown = pace(d.surged() ? 12 : 24); }
             }
+        }
+
+        /** a ranged drekki's footwork (RangedMoves, Shane 2026-12-07): the breath dash while it runs; else backing off
+         *  from a near target to a safe spot (from under CLOSE until past CLEAR), else in to STAND and stand */
+        private void rangedMoves(LivingEntity t, double distSqr, boolean sees) {
+            /* a breath on its way out (it lands BREATH_AT ticks after it starts): it stands, or the cone goes out of reach */
+            if (d.breathIn > 0) { d.getNavigation().stop(); backing = false; return; }
+            double dist = Math.sqrt(distSqr);
+            long now = dev.frosthaven.ranchercompanion.life.Vitals.now(d);
+            if (!dashing && cooldown == 0) {
+                var path = RangedMoves.dash(d, t, now, noDashUntil);
+                if (path != null) { dashing = true; dashTicks = 0; backing = false; d.getNavigation().moveTo(path, 1.25); repath = 8; }
+            }
+            if (dashing) {
+                if (!Abilities.ready(d)) { dashing = false; }  /* breathed (or spent elsewhere): back to its spacing */
+                else if (++dashTicks > RangedMoves.DASH_TICKS || !RangedMoves.mayMove(d)) { dashing = false; noDashUntil = now + Abilities.COOLDOWN; d.getNavigation().stop(); }
+                else {
+                    if (dist <= Abilities.BREATH_RANGE && sees) d.getNavigation().stop();
+                    else if (--repath <= 0) { d.getNavigation().moveTo(t, 1.25); repath = 8; }
+                    return;
+                }
+            }
+            if (backing && (dist >= RangedMoves.CLEAR || d.getNavigation().isDone())) backing = false;
+            if (!backing && dist < RangedMoves.CLOSE && --backRepath <= 0) {
+                backRepath = RangedMoves.BACK_REPATH;
+                var path = RangedMoves.mayMove(d) ? RangedMoves.backOff(d, t) : null;
+                if (path != null) { backing = true; d.getNavigation().moveTo(path, 1.25); }
+            }
+            if (backing) return;
+            if ((dist > RangedMoves.STAND || !sees) && --repath <= 0) { d.getNavigation().moveTo(t, 1.1); repath = 10; }
+            else if (dist <= RangedMoves.STAND && sees) d.getNavigation().stop();
         }
 
         /** degrees its body is off the way to its target */

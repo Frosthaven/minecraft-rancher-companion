@@ -236,6 +236,16 @@ final class ColonyGuards {
         return l.getBlockState(at).getCollisionShape(l, at).isEmpty() && l.getBlockState(at.above()).getCollisionShape(l, at.above()).isEmpty();
     }
 
+    /** a spot a guard may stand on in a fight (a ranged one backing off): within its hut's patrol range, on its colony's
+     *  land, as its patrol spots are */
+    static boolean area(DrekkiEntity d, BlockPos p) {
+        IColony c = colonyOf(d);
+        IBuilding b = c == null ? null : hutOf(d, c);
+        if (b == null) return false;
+        int range = b instanceof IGuardBuilding g ? g.getPatrolDistance() : 32;
+        return p.distSqr(b.getPosition()) <= (double) range * range && c.isCoordInColony(d.level(), p);
+    }
+
     /** a spot no farther from the hut than its patrol range, in loaded ground (else the hut) */
     static BlockPos clamp(BlockPos hut, IGuardBuilding g, BlockPos to) {
         if (to == null) return hut;
