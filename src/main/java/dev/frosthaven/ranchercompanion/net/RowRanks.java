@@ -32,7 +32,10 @@ public record RowRanks(BlockPos pos, List<Row> rows) implements CustomPacketPayl
         b -> new RowRanks(b.readBlockPos(), Row.CODEC.apply(ByteBufCodecs.list(256)).decode(b)));
 
     /** a row's ranks, or null when none were sent for it */
-    public int[] of(UUID id) { for (Row r : rows) if (r.id.equals(id)) return Ranks.unpack(r.ranks); return null; }
+    public int[] of(UUID id) { for (Row r : rows) if (r.id.equals(id)) return Ranks.unpack(r.ranks & 0x7FFF); return null; }
+
+    /** a row's drekki carries rare blood (bit 15 of its packed ranks) */
+    public boolean blood(UUID id) { for (Row r : rows) if (r.id.equals(id)) return (r.ranks & 1 << 15) != 0; return false; }
 
     /** the shown rows' ranks to a game that takes it */
     public static void send(ServerPlayer p, BlockPos pos, List<HatcheryView.Row> shown) {
@@ -43,7 +46,7 @@ public record RowRanks(BlockPos pos, List<Row> rows) implements CustomPacketPayl
             if (out.size() >= 256) break;
             var e = roster.get(row.id());
             int[] r = e == null ? null : Ranks.valid(e.save.getCompound("Life").getIntArray("ranks"));
-            if (r != null) out.add(new Row(row.id(), Ranks.pack(r)));
+            if (r != null) out.add(new Row(row.id(), Ranks.pack(r) | (e.save.getCompound("Life").getBoolean("rareBlood") ? 1 << 15 : 0)));
         }
         PacketDistributor.sendToPlayer(p, new RowRanks(pos, out));
     }

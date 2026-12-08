@@ -221,6 +221,8 @@ public final class Pairing {
         /* the parents' stat ranks, for the child's at its hatch (Drekki stats, 0.11.0); the egg's tooltip shows none */
         int[] ra = ranks(ea), rb = ranks(eb);
         if (ra != null && rb != null) { bred.putIntArray("RanksA", ra); bred.putIntArray("RanksB", rb); }
+        if (life(ea).rareBlood) bred.putBoolean("BloodA", true);  /* the parents' rare blood, for the pup's at the hatch */
+        if (life(eb).rareBlood) bred.putBoolean("BloodB", true);
         int favor = dev.frosthaven.ranchercompanion.item.StatTonics.pack(dev.frosthaven.ranchercompanion.item.StatTonics.favor(be.breedTonic()));
         if (favor != 0) bred.putInt("Favor", favor);  /* a stat tonic's favor, for the hatch */
         bred.putString("A", Ranch.label(ea.save).getString());
@@ -248,7 +250,9 @@ public final class Pairing {
         /* its stat ranks (Drekki stats): from both parents' when the egg carries them, else a parentless egg's (an egg laid
            before 0.11.0); the budget is its own coat's */
         int[] ra = Ranks.valid(bred.getIntArray("RanksA")), rb = Ranks.valid(bred.getIntArray("RanksB"));
-        Ranks.Coat coat = Ranks.coat(d.line());
+        /* rare blood (Shane, 2026-12-08): both parents carry, the pup does; one, at even odds; a rare line always */
+        d.life.rareBlood = Ranks.carries(bred.getBoolean("BloodA"), bred.getBoolean("BloodB"), d.lineage().rare(), rng(rnd));
+        Ranks.Coat coat = Ranks.coat(d.line(), d.life.rareBlood);
         d.life.ranks = ra != null && rb != null ? Ranks.inherit(ra, rb, coat, dev.frosthaven.ranchercompanion.item.StatTonics.unpack(bred.getInt("Favor")), rng(rnd))
             : Ranks.fresh(coat, rng(rnd));
     }

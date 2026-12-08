@@ -150,10 +150,12 @@ hatching, the roster, check in and out, the small carrier, petting, names, the t
 - `trait/RoamTraits` (the fifteen former biome traits: learning, and the effects that need no rider), `entity/Riding`
   (a ridden Mature: the rider's game steers it, `look/RideMath` its numbers; the server's rules for a rider),
   `combat/Abilities` (Pounce, Elemental breath, Steel edge, Rejuvenate), `look/FootTint` (the birth biome's tint).
-  Drekki stats (0.11.0, spec "Drekki stats"): `life/Ranks` (pure: budgets, inheritance, the parentless roll, Power's
-  bite cap; `Ranks.pinned` fixes the GameTest server's rolls), saved as `ranks` in Life; `item/StatTonics` (the eight
+  Drekki stats (0.11.0, spec "Drekki stats"): `life/Ranks` (pure: budgets, inheritance, the parentless roll, Power on a
+  bite; `Ranks.pinned` fixes the GameTest server's rolls), saved as `ranks` in Life; `item/StatTonics` (the eight
   Greater/Lesser tonics); screens `client/screen/StatsView`, `StatArt`, `CoatLine`, `Dropdown` (both header drop-downs),
-  roster letters by the optional `net/RowRanks`. The one-time roll of an older drekki is seeded from its id (`Ranks.oneTime`); a rollback
+  roster letters by the optional `net/RowRanks`. Budget, top rank and S allowance come only from `Ranks.coat(line,
+  rareBlood)` (rare blood: `Life.rareBlood`, awake on pure coats and rare lines, +5 and two S; spec "Rare blood"); a
+  change of ranks or flag calls `DrekkiEntity.ranksChanged()` (max health, speed, sync). The one-time roll of an older drekki is seeded from its id (`Ranks.oneTime`); a rollback
   to 0.10.1 drops `ranks`, and a drekki bred under 0.11.0 then loses its inherited ranks (known limit, spec). Barding is armor since 0.11.0 (spec "Barding as armor"): the split in
   `DrekkiEntity.actuallyHurt` (NeoForge reads the hit from its damage container: set it there). GameTests `test/StatTests`,
   `StatTonicTests`, `BardingArmorTests`, `BreathTests`; logged fights `test/DamageLog`; real game `./gradlew

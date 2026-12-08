@@ -197,6 +197,8 @@ public final class Life {
 
     /** its four stat ranks (Ranks; 0.11.0), null until it has them (a drekki from before 0.11.0 gets them once) */
     public int[] ranks;
+    /** rare blood (Ranks.coat: +5 and two S on a pure coat or a rare line); passed on at the hatch (Ranks.carries) */
+    public boolean rareBlood;
 
     /** a rank of its, B while it has none */
     public int rank(Ranks.Stat s) { return Ranks.of(ranks, s); }

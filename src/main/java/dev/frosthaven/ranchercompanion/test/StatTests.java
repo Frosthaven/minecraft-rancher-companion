@@ -145,6 +145,55 @@ public final class StatTests {
         t.succeed();
     }
 
+    /** rare blood over two generations, its save and the join path: a vivid pup of two carriers carries it dormant (+1);
+     *  its pure child of two carriers holds +5 and may hold two S; the flag survives a save and load; a rare-line drekki
+     *  saved without the flag gets it at load; an old save joining takes its record's flag with its ranks */
+    @GameTest(template = "floor", timeoutTicks = 60)
+    public static void rareBloodDormantThenAwake(GameTestHelper t) {
+        var pinned = Ranks.pinned;
+        Ranks.pinned = null;
+        try {
+            var bred = new net.minecraft.nbt.CompoundTag();
+            bred.putInt("Line", 4 + 2);  /* vivid Slate */
+            bred.putIntArray("RanksA", new int[]{Ranks.A, Ranks.B, Ranks.B, Ranks.B});
+            bred.putIntArray("RanksB", new int[]{Ranks.A, Ranks.B, Ranks.B, Ranks.B});
+            bred.putBoolean("BloodA", true); bred.putBoolean("BloodB", true);
+            DrekkiEntity vivid = RancherCompanion.DREKKI.get().create(t.getLevel());
+            dev.frosthaven.ranchercompanion.ranch.Pairing.hatchBred(vivid, bred, t.getLevel().getRandom());
+            t.assertTrue(vivid.life.rareBlood && Ranks.sum(vivid.life.ranks) == 1, "a vivid carrier, dormant: +1 (" + Arrays.toString(vivid.life.ranks) + ")");
+            bred.putInt("Line", 4 + 3);  /* its pure child, both parents carrying */
+            bred.putIntArray("RanksA", vivid.life.ranks);
+            DrekkiEntity pure = RancherCompanion.DREKKI.get().create(t.getLevel());
+            dev.frosthaven.ranchercompanion.ranch.Pairing.hatchBred(pure, bred, t.getLevel().getRandom());
+            t.assertTrue(pure.life.rareBlood && Ranks.sum(pure.life.ranks) == 5 && Ranks.sCount(pure.life.ranks) <= 2, "awake on a pure coat: +5 (" + Arrays.toString(pure.life.ranks) + ")");
+            var copy = RancherCompanion.DREKKI.get().create(t.getLevel());
+            copy.load(pure.saveWithoutId(new net.minecraft.nbt.CompoundTag()));
+            t.assertTrue(copy.life.rareBlood, "kept over a save and load");
+            DrekkiEntity rare = RancherCompanion.DREKKI.get().create(t.getLevel());
+            rare.setLook(3, dev.frosthaven.ranchercompanion.look.Lineage.BLOODLINES + 2, 0, 1, 0);
+            var tag = rare.saveWithoutId(new net.minecraft.nbt.CompoundTag());
+            tag.getCompound("Life").remove("rareBlood");
+            DrekkiEntity loaded = RancherCompanion.DREKKI.get().create(t.getLevel());
+            loaded.load(tag);
+            t.assertTrue(loaded.life.rareBlood, "a rare-line drekki saved without the flag gets it at load");
+            vivid.discard(); pure.discard(); copy.discard(); rare.discard(); loaded.discard();
+        } finally { Ranks.pinned = pinned; }
+        /* the join path: an old save (no ranks, no flag) takes both from its record */
+        ServerPlayer p = LifeTests.player(t);
+        DrekkiEntity d = LifeTests.hatchOne(t, p, LifeTests.stable(t));
+        Roster.Entry e = Ranch.roster(t.getLevel().getServer()).get(d.drekkiId());
+        var tag = d.saveWithoutId(new net.minecraft.nbt.CompoundTag());
+        tag.getCompound("Life").remove("ranks"); tag.getCompound("Life").remove("rareBlood");
+        d.discard();
+        e.save.getCompound("Life").putIntArray("ranks", Ranks.average());
+        e.save.getCompound("Life").putBoolean("rareBlood", true);
+        DrekkiEntity joined = RancherCompanion.DREKKI.get().create(t.getLevel());
+        joined.load(tag);
+        t.getLevel().addFreshEntity(joined);
+        t.assertTrue(joined.life.rareBlood && joined.life.ranks != null, "joined with its record's flag and ranks");
+        t.succeed();
+    }
+
     /** Toughness on max health (S 55, D 45 for a Mature; Hearty's 6 on top), keeping the health's fraction; Speed on the
      *  walking speed attribute; Stamina on hunger and the ability cooldown */
     @GameTest(template = "floor", timeoutTicks = 40)

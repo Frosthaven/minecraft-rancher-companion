@@ -295,6 +295,9 @@ public class DrekkiEntity extends PathfinderMob implements net.minecraft.world.e
     public dev.frosthaven.ranchercompanion.life.Life.Stance stance() { return dev.frosthaven.ranchercompanion.life.Life.Stance.values()[entityData.get(STANCE)]; }
     public CompoundTag traitView() { return entityData.get(TRAITS); }
     /** its ranks as every game has them (the server's own; a game's from the synced trait view), null for none */
+    /** it carries rare blood, as every game has it */
+    public boolean rareBloodSeen() { return level().isClientSide ? traitView().getBoolean("rareBlood") : life.rareBlood; }
+
     public int[] ranksSeen() {
         if (!level().isClientSide) return life.ranks;
         int p = traitView().getInt("ranks");
@@ -332,7 +335,8 @@ public class DrekkiEntity extends PathfinderMob implements net.minecraft.world.e
         if (l.offer != null) v.putString("offer", l.offer);
         if (l.horizons) v.putBoolean("horizons", true);
         if (l.dietPick != 0) v.putInt("dietPick", l.dietPick);  /* a pup's diet pick for its screen (life/DietPick); an older game ignores it */
-        if (l.ranks != null) v.putInt("ranks", dev.frosthaven.ranchercompanion.life.Ranks.pack(l.ranks) | 1 << 15);  /* its stat ranks for its screen (0.11.0); an older game ignores it */
+        if (l.ranks != null) v.putInt("ranks", dev.frosthaven.ranchercompanion.life.Ranks.pack(l.ranks) | 1 << 15);
+        if (l.rareBlood) v.putBoolean("rareBlood", true);  /* its coat line's star */  /* its stat ranks for its screen (0.11.0); an older game ignores it */
         /* the trait index changes with the traits or the ghost state, not with a cooldown */
         if (!t.equals(entityData.get(TRAITS).getList("traits", net.minecraft.nbt.Tag.TAG_STRING)) || l.ghost != entityData.get(GHOST))
             dev.frosthaven.ranchercompanion.trait.Traits.changed();
@@ -372,7 +376,9 @@ public class DrekkiEntity extends PathfinderMob implements net.minecraft.world.e
     private void settleRanks() {
         var e = drekkiId == null || getServer() == null ? null : dev.frosthaven.ranchercompanion.ranch.Ranch.roster(getServer()).get(drekkiId);
         int[] kept = e == null ? null : dev.frosthaven.ranchercompanion.life.Ranks.valid(e.save.getCompound("Life").getIntArray("ranks"));
-        life.ranks = kept != null ? kept : dev.frosthaven.ranchercompanion.life.Ranks.oneTime(drekkiId != null ? drekkiId : getUUID(), dev.frosthaven.ranchercompanion.life.Ranks.coat(line()));
+        if (lineage().rare()) life.rareBlood = true;  /* a rare line always carries rare blood */
+        if (kept != null && e.save.getCompound("Life").getBoolean("rareBlood")) life.rareBlood = true;
+        life.ranks = kept != null ? kept : dev.frosthaven.ranchercompanion.life.Ranks.oneTime(drekkiId != null ? drekkiId : getUUID(), dev.frosthaven.ranchercompanion.life.Ranks.coat(line(), life.rareBlood));
         ranksChanged();
         dev.frosthaven.ranchercompanion.ranch.Ranch.touch(this);
     }
@@ -1230,6 +1236,7 @@ public class DrekkiEntity extends PathfinderMob implements net.minecraft.world.e
         if (tag.contains("Saddle")) setSaddle(net.minecraft.world.item.ItemStack.parseOptional(registryAccess(), tag.getCompound("Saddle")));
         if (tag.contains("Anim")) setAnim(Anim.of(tag.getInt("Anim")), tag.getFloat("Lane"));
         life.settleSlots(dev.frosthaven.ranchercompanion.trait.Trait.cap(stage(), false));
+        if (lineage().rare()) life.rareBlood = true;  /* a rare line always carries rare blood: a save without the flag gets it */
         ranksChanged();  /* max health and speed from its saved ranks, whatever an older build saved in its attributes */
         if (tag.hasUUID("Owner")) bind(tag.getUUID("Owner"), tag.getUUID("DrekkiId"), tag.contains("Home") ? BlockPos.of(tag.getLong("Home")) : null);
         setWildHome(tag.contains("WildHome") ? BlockPos.of(tag.getLong("WildHome")) : null);

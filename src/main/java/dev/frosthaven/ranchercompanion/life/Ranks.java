@@ -25,7 +25,7 @@ public final class Ranks {
      *  counts as pure (Breeding.tier) */
     public static final int[] BUDGET = {-2, -1, 1, 3};
 
-    public static int budget(int line) { return BUDGET[Breeding.tier(line)]; }
+    public static int budget(int line) { return coat(line).budget(); }
 
     /** the best rank a coat can hold in any stat (Shane, 2026-12-08): muted and clear A, vivid, pure and every rare line S.
      *  Every budget stays reachable: muted -2 and clear -1 lie between all D (-8) and all A (+4) */
@@ -40,14 +40,37 @@ public final class Ranks {
     /** what a coat allows: its budget, its top rank, its number of S */
     public record Coat(int budget, int top, int maxS) {}
 
-    public static Coat coat(int line) {
+    /** rare blood (Shane, 2026-12-08), awake: a rare line's coat, or a pure coat that carries it, holds +5 and two S */
+    public static final int RARE_BLOOD_BUDGET = 5, RARE_BLOOD_S = 2;
+    /** the chance a pup of exactly one carrier carries rare blood */
+    public static final double CARRY = 0.5;
+
+    /** a coat without rare blood (or a rare line, which always carries) */
+    public static Coat coat(int line) { return coat(line, false); }
+
+    /** a coat by its line and whether it carries rare blood: the one place budget, top and S allowance come from. Rare blood
+     *  wakes only on a pure coat or a rare line (+5, two S); on a lower coat it is carried and passed on, no more */
+    public static Coat coat(int line, boolean rareBlood) {
         int t = Breeding.tier(line);
-        return new Coat(BUDGET[t], TOP[t], Breeding.family(line) < 0 ? RARE_S : S_COUNT[t]);
+        boolean awake = Breeding.family(line) < 0 || rareBlood && t == TOP.length - 1;
+        if (awake) return new Coat(RARE_BLOOD_BUDGET, S, RARE_BLOOD_S);
+        return new Coat(BUDGET[t], TOP[t], S_COUNT[t]);
     }
 
-    /** the coat a bare budget names (each tier has its own; +3 is pure); any other budget (the pure tests): S, no S limit */
+    /** rare blood is awake on this coat */
+    public static boolean bloodAwake(int line, boolean rareBlood) { return Breeding.family(line) < 0 || rareBlood && Breeding.tier(line) == TOP.length - 1; }
+
+    /** a pup's rare blood: a rare line always; both parents carrying, always; one, at CARRY; none, never */
+    public static boolean carries(boolean a, boolean b, boolean rareLine, Breeding.Rng rng) {
+        if (rareLine || a && b) return true;
+        return (a || b) && rng.unit() < CARRY;
+    }
+
+    /** the coat a bare budget names (each tier has its own; +3 is pure, +5 awake rare blood); any other budget (the pure
+     *  tests): S, no S limit */
     public static Coat coatFor(int budget) {
         for (int i = 0; i < BUDGET.length; i++) if (BUDGET[i] == budget) return new Coat(budget, TOP[i], S_COUNT[i]);
+        if (budget == RARE_BLOOD_BUDGET) return new Coat(budget, S, RARE_BLOOD_S);
         return new Coat(budget, S, COUNT);
     }
 
@@ -105,7 +128,7 @@ public final class Ranks {
     /** the GameTests' spread for a budget (see {@link #pinned}) */
     public static int[] testSpread(int budget) {
         int[] r = average();
-        for (int k = 0; k < budget; k++) r[r[Stat.STAMINA.ordinal()] < S ? Stat.STAMINA.ordinal() : Stat.SPEED.ordinal()]++;  /* one S at most: pure's Stamina */
+        for (int k = 0; k < budget; k++) r[r[Stat.STAMINA.ordinal()] < S ? Stat.STAMINA.ordinal() : r[Stat.SPEED.ordinal()] < A ? Stat.SPEED.ordinal() : Stat.TOUGHNESS.ordinal()]++;  /* one S: Stamina's */
         for (int k = 0; k > budget; k--) r[r[Stat.STAMINA.ordinal()] > D ? Stat.STAMINA.ordinal() : Stat.SPEED.ordinal()]--;
         return r;
     }

@@ -146,7 +146,14 @@ final class BreedTab {
         s.model(g, r.id() + "/big", r.stage(), r.line(), r.diet(), r.horn(), r.hat(), r.ghost(), L + x + 2, T + P_Y + 2, P_W - 4, 46, 16);
         int nw = Math.min(font.width(r.name()), P_W - 4);
         Art.name(g, font, r.name(), cx - nw / 2, T + P_Y + 49, P_W - 4, Art.THREAD);
+        boolean starTip = false;  /* a carrier of rare blood: a star in its panel's corner (a name keeps its whole width) */
+        if (StatArt.rowBlood(s.view.pos(), r.id())) {
+            int stx = L + x + P_W - 3 - font.width(StatArt.STAR), sty = T + P_Y + 3;
+            StatArt.star(g, font, stx, sty, false);
+            starTip = Art.in(mx, my, stx - 1, sty - 1, font.width(StatArt.STAR) + 2, 10);
+        }
         if (ranks(g, font, r, cx - (PARENT_STEP * (dev.frosthaven.ranchercompanion.life.Ranks.COUNT - 1) + 5) / 2, T + P_Y + 60, mx, my)) return;
+        if (starTip) { s.tip = List.of(Component.translatable("screen.rancher_companion.drekki.blood").withStyle(st -> st.withColor(StatArt.COLOR[4] & 0xFFFFFF))); return; }
         if (hover) s.tip = s.view.breeding() ? List.of(r.name(), Component.literal(Lineage.of(r.line()).name()).withStyle(ChatFormatting.GRAY))
             : List.of(r.name(), Component.literal(Lineage.of(r.line()).name()).withStyle(ChatFormatting.GRAY),
                 Component.translatable("screen.rancher_companion.breed.change").withStyle(ChatFormatting.DARK_GRAY));
@@ -227,7 +234,17 @@ final class BreedTab {
            coat "Unknown" with no swatch */
         Component name = !same ? Component.translatable("screen.rancher_companion.breed.any_line", CoatLine.tier(tier))
             : seen ? CoatLine.name(Lineage.of(line)) : Component.translatable("screen.rancher_companion.breed.unknown_coat");
-        var coatTip = CoatLine.draw(g, font, seen || !same ? Lineage.of(line) : null, name, seen || !same ? Art.THREAD : Art.DIM, x, T + 67, mx, my, (k, b) -> {});
+        /* rare blood: a full star when both parents carry (awake on a pure or rare child, else dormant), dim at even odds */
+        boolean ba = StatArt.rowBlood(s.view.pos(), ra.id()), bb = StatArt.rowBlood(s.view.pos(), rb.id());
+        int blood = ba && bb ? (same && dev.frosthaven.ranchercompanion.life.Ranks.bloodAwake(line, true) ? CoatLine.AWAKE : CoatLine.DORMANT) : ba || bb ? CoatLine.ODDS : CoatLine.NONE;
+        var coatTip = CoatLine.draw(g, font, seen || !same ? Lineage.of(line) : null, name, seen || !same ? Art.THREAD : Art.DIM, blood | CoatLine.NO_STAR, x, T + 67, mx, my, (k, b) -> {});
+        if (blood != CoatLine.NONE) {  /* the star by "Child" (the coat line has no room); hover: the coat line's rare blood line */
+            int stx = L + C_X + C_W - 5 - font.width(StatArt.STAR);
+            StatArt.star(g, font, stx, T + 25, blood == CoatLine.ODDS);
+            if (coatTip == null && Art.in(mx, my, stx - 1, T + 24, font.width(StatArt.STAR) + 2, 10))
+                coatTip = List.of(Component.translatable("screen.rancher_companion.drekki.blood." + (blood == CoatLine.AWAKE ? "awake" : blood == CoatLine.DORMANT ? "dormant" : "odds"))
+                    .withStyle(st -> st.withColor(StatArt.COLOR[4] & 0xFFFFFF)));
+        }
         if (coatTip != null) s.tip = coatTip;
         String horns = ghostPair ? "random" : same ? ra.horn() == rb.horn() ? "same" : "either" : "random";
         g.drawString(font, Component.translatable("screen.rancher_companion.breed.horns." + horns), x, T + 77, Art.DIM, false);

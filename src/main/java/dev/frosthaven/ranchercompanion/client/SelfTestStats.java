@@ -40,6 +40,24 @@ final class SelfTestStats {
 
     private static void hold(String n) { quiet(n + "_hold", 40, () -> {}); }
 
+    /** Ashford a carrier with ranks a; Bramble with ranks b, a carrier when both */
+    private static void blood(int[] a, int[] b, boolean both) {
+        var server = mc().getSingleplayerServer();
+        if (server != null) server.execute(() -> {
+            for (var e : Ranch.roster(server).of(mc().player.getUUID())) {
+                DrekkiEntity d = Ranch.liveOf(e.id);
+                if (d == null || d.getCustomName() == null) continue;
+                String n = d.getCustomName().getString();
+                if (!n.equals(NAMES[0]) && !n.equals(NAMES[1])) continue;
+                boolean ash = n.equals(NAMES[0]);
+                d.life.rareBlood = ash ? !java.util.Arrays.equals(a, RANKS[0]) : both;
+                d.life.ranks = (ash ? a : b).clone();
+                d.ranksChanged();
+                Ranch.touch(d);
+            }
+        });
+    }
+
     static void steps(BlockPos hatch) {
         /* the checked-out pup becomes a pure Mature with mixed ranks */
         quiet("stats_pure", 30, () -> SelfTest.life(d -> {
@@ -63,6 +81,18 @@ final class SelfTestStats {
         step("drekki_screen_details_coat_line", 10, () -> { DrekkiScreen.testMouse = new int[]{2, 2}; ds().showView("details"); }, () -> ds() != null && ds().spot("coat") != null);
         step("drekki_screen_details_coat_hover", 10, () -> DrekkiScreen.testMouse = ds().spot("coat"),
             () -> ds() != null && ds().shownTip() != null && ds().shownTip().size() == 2);
+        /* rare blood on the coat line: a pure carrier (awake, S S A B), then a vivid one (dormant) */
+        quiet("rare_blood_pure", 30, () -> { DrekkiScreen.testMouse = new int[]{2, 2}; SelfTest.life(d -> {
+            d.setLook(3, LINES[0], 1, Astral.SOLAR, 2); d.life.rareBlood = true; d.life.ranks = new int[]{4, 4, 3, 2}; d.ranksChanged(); }); });
+        step("coat_line_rare_blood", 15, () -> { ds().showView("stats"); DrekkiScreen.testMouse = new int[]{2, 2}; },
+            () -> ds() != null && SelfTest.pup() != null && SelfTest.pup().rareBloodSeen() && java.util.Arrays.equals(ranksOf(SelfTest.pup()), new int[]{4, 4, 3, 2}));
+        step("coat_line_rare_blood_hover_active", 10, () -> DrekkiScreen.testMouse = ds().spot("coat"),
+            () -> ds() != null && ds().shownTip() != null && ds().shownTip().size() == 3 && ds().shownTip().get(2).getString().contains("two S"));
+        quiet("rare_blood_vivid", 30, () -> { DrekkiScreen.testMouse = new int[]{2, 2}; SelfTest.life(d -> {
+            d.setLook(3, LINES[2], 1, Astral.SOLAR, 2); d.life.ranks = RANKS[2].clone(); d.ranksChanged(); }); });
+        step("coat_line_rare_blood_hover_dormant", 15, () -> DrekkiScreen.testMouse = ds().spot("coat"),
+            () -> ds() != null && ds().shownTip() != null && ds().shownTip().size() == 3 && ds().shownTip().get(2).getString().contains("wakes"));
+        quiet("rare_blood_off", 20, () -> { DrekkiScreen.testMouse = new int[]{2, 2}; SelfTest.life(d -> { d.life.rareBlood = false; d.ranksChanged(); }); });
         /* four Matures at the hatchery with set ranks, for the roster and the pairing tab */
         quiet("stats_herd", 60, () -> {
             DrekkiScreen.testMouse = null;
@@ -119,6 +149,24 @@ final class SelfTestStats {
             mc().setScreen(new net.minecraft.client.gui.screens.inventory.InventoryScreen(mc().player)); SelfTest.hover(invSlot(8)); }, () -> mc().screen != null);
         step("stat_tonic_tooltip_lesser", 15, () -> SelfTest.hover(invSlot(7)), () -> mc().screen != null);
         quiet("tonic_tooltips_end", 10, () -> { SelfTest.close(); cmd("gamemode creative"); });
+        /* rare blood at the hatchery: Ashford and Bramble carry (pure, +5); the roster's star, then the pairing with both and
+         *  with one carrier */
+        quiet("rare_blood_herd", 30, () -> { SelfTest.close(); blood(new int[]{4, 4, 3, 2}, new int[]{4, 3, 3, 3}, true); });
+        step("roster_rare_blood_star", 30, () -> { useOn(hatch, Direction.NORTH); HatcheryScreen.testMouse = new int[]{2, 2}; },
+            () -> hs() != null && hs().view().rows().size() >= 4);
+        step("pairing_rare_blood_both", 20, () -> { hs().press("tab_breeding"); hs().press("parent0"); hs().press("pick" + pickIndex("Ashford"));
+                hs().press("parent1"); hs().press("pick" + pickIndex("Bramble")); HatcheryScreen.testMouse = new int[]{2, 2}; },
+            () -> hs() != null && hs().parentName(1).equals("Bramble"));
+        step("pairing_rare_blood_both_hover", 15, () -> HatcheryScreen.testMouse = new int[]{hs().getGuiLeft() + 9 + 54 - 3 - 3, hs().getGuiTop() + 22 + 6},
+            () -> hs() != null && hs().shownTip() != null && hs().shownTip().get(0).getString().equals("Rare blood"));
+        quiet("rare_blood_one", 30, () -> { SelfTest.close(); blood(new int[]{4, 4, 3, 2}, RANKS[1], false); });
+        quiet("rare_blood_one_open", 30, () -> { useOn(hatch, Direction.NORTH); HatcheryScreen.testMouse = new int[]{2, 2}; });
+        step("pairing_rare_blood_one", 20, () -> { hs().press("tab_breeding"); hs().press("parent0"); hs().press("pick" + pickIndex("Ashford"));
+                hs().press("parent1"); hs().press("pick" + pickIndex("Bramble")); HatcheryScreen.testMouse = new int[]{2, 2}; },
+            () -> hs() != null && hs().parentName(1).equals("Bramble"));
+        step("pairing_rare_blood_one_hover", 15, () -> HatcheryScreen.testMouse = new int[]{hs().getGuiLeft() + 125 + 98 - 5 - 3, hs().getGuiTop() + 28},
+            () -> hs() != null && hs().shownTip() != null && hs().shownTip().get(0).getString().contains("even odds"));
+        quiet("rare_blood_herd_off", 20, () -> { SelfTest.close(); blood(RANKS[0], RANKS[1], false); });
         /* a long hatchery name with the picker on the left and the drop-down on the right */
         quiet("stats_long_name", 30, () -> {
             SelfTest.close();

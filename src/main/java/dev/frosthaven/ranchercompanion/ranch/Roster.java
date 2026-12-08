@@ -311,8 +311,10 @@ public final class Roster extends SavedData {
         for (Entry e : byId.values()) {
             if (!e.save.contains("Life")) continue;  /* a save from before 0.4.0: its entity rolls at its first tick */
             CompoundTag life = e.save.getCompound("Life");
+            int line = e.save.getInt("Line");
+            if (dev.frosthaven.ranchercompanion.look.Lineage.of(line).rare() && !life.getBoolean("rareBlood")) { life.putBoolean("rareBlood", true); any = true; }  /* a rare line carries */
             if (dev.frosthaven.ranchercompanion.life.Ranks.valid(life.getIntArray("ranks")) != null) continue;
-            life.putIntArray("ranks", dev.frosthaven.ranchercompanion.life.Ranks.oneTime(e.id, dev.frosthaven.ranchercompanion.life.Ranks.coat(e.save.getInt("Line"))));
+            life.putIntArray("ranks", dev.frosthaven.ranchercompanion.life.Ranks.oneTime(e.id, dev.frosthaven.ranchercompanion.life.Ranks.coat(line, life.getBoolean("rareBlood"))));
             any = true;
         }
         return any;

@@ -94,5 +94,13 @@ public final class StatArt {
     /** a roster row's ranks at this hatchery screen, or null (an older server, or none sent) */
     static int[] rowRanks(net.minecraft.core.BlockPos pos, java.util.UUID id) { return rows != null && rows.pos().equals(pos) ? rows.of(id) : null; }
 
+    /** a roster row's drekki carries rare blood */
+    static boolean rowBlood(net.minecraft.core.BlockPos pos, java.util.UUID id) { return rows != null && rows.pos().equals(pos) && rows.blood(id); }
+
+    /** rare blood's star (the S color), dim when it is only a chance */
+    static void star(GuiGraphics g, Font font, int x, int y, boolean dim) { g.drawString(font, STAR, x, y, dim ? Art.dim(COLOR[4]) : COLOR[4], false); }
+
+    public static final String STAR = "\u2605";
+
     public static final int STRIP_STEP = 7, STRIP_W = STRIP_STEP * Ranks.COUNT;
 }

@@ -29,7 +29,7 @@ class RanksTest {
     void everyHatchSumsToItsBudget() {
         Breeding.Rng r = rng(7);
         for (int i = 0; i < 40_000; i++) {
-            Ranks.Coat ca = Ranks.coat(line(r)), cb = Ranks.coat(line(r)), cc = Ranks.coat(line(r));
+            Ranks.Coat ca = Ranks.coat(line(r), r.below(2) == 0), cb = Ranks.coat(line(r), r.below(2) == 0), cc = Ranks.coat(line(r), r.below(2) == 0);
             int[] a = Ranks.fresh(ca, r), b = Ranks.fresh(cb, r);
             Ranks.Favor f = r.below(3) == 0 ? null : new Ranks.Favor(Ranks.Stat.values()[r.below(4)], r.below(2) == 0);
             int[] child = Ranks.inherit(a, b, cc, f, r);
@@ -140,7 +140,7 @@ class RanksTest {
         assertEquals(-1, Ranks.budget(1));                              /* clear */
         assertEquals(1, Ranks.budget(2));                               /* vivid */
         assertEquals(3, Ranks.budget(3));                               /* pure */
-        assertEquals(3, Ranks.budget(Breeding.BLOODLINES + 4));         /* a rare line */
+        assertEquals(5, Ranks.budget(Breeding.BLOODLINES + 4));         /* a rare line: rare blood awake, +5 */
     }
 
     /** Power on a bite and a Pounce: the base and barding bonus times the rank's share, at every tier, no cap */
@@ -244,6 +244,43 @@ class RanksTest {
             assertEquals(Ranks.S, c[1], "Greater Speed takes the single S: " + Arrays.toString(c));
             assertTrue(Ranks.sCount(c) == 1 && Ranks.sum(c) == 3, "one S, the sum exact: " + Arrays.toString(c));
         }
+    }
+
+    /** rare blood: +5 and two S only on a pure coat or a rare line; a pure non-carrier stays at +3 and one S; a pure carrier
+     *  reaches S S A B (+5 with ranks to S and two S: reachable); carried on a vivid coat it does nothing */
+    @Test
+    void rareBloodWakesOnAPureCoat() {
+        assertEquals(new Ranks.Coat(5, Ranks.S, 2), Ranks.coat(3, true));
+        assertEquals(new Ranks.Coat(3, Ranks.S, 1), Ranks.coat(3, false));
+        assertEquals(new Ranks.Coat(1, Ranks.S, 1), Ranks.coat(2, true), "vivid: dormant");
+        assertEquals(new Ranks.Coat(-1, Ranks.A, 0), Ranks.coat(1, true), "clear: dormant");
+        assertEquals(new Ranks.Coat(5, Ranks.S, 2), Ranks.coat(Breeding.BLOODLINES + 1, false), "a rare line: awake whatever the flag");
+        Breeding.Rng r = rng(29);
+        int ssab = 0;
+        int[] p = {Ranks.S, Ranks.A, Ranks.A, Ranks.B};
+        for (int i = 0; i < 5000; i++) {
+            int[] c = Ranks.inherit(p, new int[]{Ranks.A, Ranks.S, Ranks.A, Ranks.B}, Ranks.coat(3, true), null, r);
+            assertEquals(5, Ranks.sum(c)); assertTrue(Ranks.sCount(c) <= 2);
+            int[] sorted = c.clone(); Arrays.sort(sorted);
+            if (Arrays.equals(sorted, new int[]{Ranks.B, Ranks.A, Ranks.S, Ranks.S})) ssab++;
+            int[] n = Ranks.inherit(p, p, Ranks.coat(3, false), null, r);
+            assertTrue(Ranks.sum(n) == 3 && Ranks.sCount(n) <= 1, "a pure non-carrier: +3, one S: " + Arrays.toString(n));
+        }
+        assertTrue(ssab > 0, "a pure carrier reaches S S A B");
+    }
+
+    /** rare blood's inheritance: both parents carry, always; one, about half; none, never (a rare line always) */
+    @Test
+    void rareBloodPassesAtTheseOdds() {
+        Breeding.Rng r = rng(37);
+        int one = 0, n = 10_000;
+        for (int i = 0; i < n; i++) {
+            assertTrue(Ranks.carries(true, true, false, r));
+            assertTrue(!Ranks.carries(false, false, false, r));
+            assertTrue(Ranks.carries(false, false, true, r), "a rare line always carries");
+            if (Ranks.carries(true, false, false, r)) one++;
+        }
+        assertTrue(Math.abs(one - n * Ranks.CARRY) < n * 0.03, one + " of " + n + " with one carrier");
     }
 
     @Test
