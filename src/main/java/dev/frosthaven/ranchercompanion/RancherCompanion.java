@@ -125,6 +125,7 @@ public final class RancherCompanion {
                     net.minecraft.network.chat.Component.translatable("message.rancher_companion.colony.mod_gone.ended", dev.frosthaven.ranchercompanion.ranch.Ranch.label(en.save)));
             });
         }
+        dev.frosthaven.ranchercompanion.mail.Mail.register(NeoForge.EVENT_BUS);  /* deliveries, returns and the login line (spec, Mail) */
         if (net.neoforged.fml.ModList.get().isLoaded("ftbchunks")) dev.frosthaven.ranchercompanion.compat.ftb.ChunkMode.init();
         if (FMLEnvironment.dist.isClient()) RancherCompanionClient.init(modBus);
     }

@@ -180,6 +180,9 @@ public class DrekkiEntity extends PathfinderMob implements net.minecraft.world.e
     public int horn() { return entityData.get(HORN); }
     /** Gear.HATS index, 0 none */
     public int hat() { return entityData.get(HAT); }
+    /** the hat it shows: its own, else a mail courier's job hat, the Newsboy Cap (spec, Mail: drawn on a bare head as
+     *  Create's job hats are; the hat slot stays empty) */
+    public int shownHat() { int h = hat(); return h != 0 || job() != dev.frosthaven.ranchercompanion.mail.MailCourier.ROLE ? h : dev.frosthaven.ranchercompanion.look.Gear.NEWSBOY_CAP; }
     /** Gear.BARDING tier, 0 none; drawn from stage 2 */
     public int barding() { return entityData.get(BARDING); }
     /** the barding's dyes as RGB, -1 undyed: plates (main) and rims (trim) */

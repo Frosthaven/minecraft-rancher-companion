@@ -197,6 +197,17 @@ def hatchery_breed():
     s.save("hatchery_breed")
 
 
+# ---- the mail window (spec, Mail): the hatchery's frame and header band, one well for the list, a letter or the compose
+# view, the bar under it for the buttons and the courier, then the player's inventory. MailMenu and MailScreen use the
+# same numbers (the compose slots' frames are drawn by the screen, a copy of an inventory slot) ----
+def mail():
+    s = Sheet()
+    hatchery_top(s)
+    s.well(9, 22, 214, 98)
+    inventory(s, HW, HTOP)
+    s.save("mail")
+
+
 # the child preview's "?" (a coat its owner never had): 28 x 28 at QMARK on hatchery_sprites, the screens' own parts: a sunk
 # well in a worn steel frame and the question mark in the glow teal of unknown and magic states, with a dark drop shadow
 QMARK = (156, 220)
@@ -398,6 +409,7 @@ if __name__ == "__main__":
     hatchery_sprites()
     trough()
     tombstone()
+    mail()
     drekki(False)
     drekki(True)
     drekki(True, True)

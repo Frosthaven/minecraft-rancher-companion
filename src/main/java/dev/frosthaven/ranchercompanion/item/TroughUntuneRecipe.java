@@ -10,7 +10,7 @@ import net.minecraft.world.item.crafting.CustomRecipe;
 import net.minecraft.world.item.crafting.RecipeSerializer;
 import net.minecraft.world.level.Level;
 
-/** A tuned trough alone in the crafting grid comes out untuned, its dye kept (spec, trough links: crafting it alone clears the tuning). */
+/** A tuned trough (or mailbox; spec, Mail) alone in the crafting grid comes out untuned, its dye kept (spec, trough links: crafting it alone clears the tuning). */
 public final class TroughUntuneRecipe extends CustomRecipe {
     public TroughUntuneRecipe(CraftingBookCategory category) { super(category); }
 
@@ -19,7 +19,7 @@ public final class TroughUntuneRecipe extends CustomRecipe {
         for (int i = 0; i < in.size(); i++) {
             ItemStack s = in.getItem(i);
             if (s.isEmpty()) continue;
-            if (!found.isEmpty() || !s.is(DrekkiBlocks.TROUGH.get().asItem()) || !s.has(DrekkiData.TROUGH_TUNE.get())) return ItemStack.EMPTY;
+            if (!found.isEmpty() || !TroughLinks.tunes(s) || !s.has(DrekkiData.TROUGH_TUNE.get())) return ItemStack.EMPTY;
             found = s;
         }
         return found;

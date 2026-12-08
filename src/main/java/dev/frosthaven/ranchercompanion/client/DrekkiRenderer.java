@@ -29,8 +29,12 @@ public final class DrekkiRenderer extends MobRenderer<DrekkiEntity, DrekkiModel>
         addLayer(new Glint(this));
     }
 
+    /** a mail courier's run (client/MailPuppets): how opaque the next drawn drekki is, 1 for every ordinary one */
+    public static float fade = 1f;
+
     @Override
     public void render(DrekkiEntity e, float yaw, float partial, PoseStack ps, MultiBufferSource buf, int light) {
+        if (fade < 1f) { float a = Math.max(0f, fade); MultiBufferSource src = buf; buf = type -> new Faded(src.getBuffer(type), a); }
         model = DrekkiModels.get(e);
         DrekkiDebug.drawn(e);
         shadowRadius = Dims.of(e.stage()).shadow * Dims.of(e.stage()).scale;
@@ -68,12 +72,23 @@ public final class DrekkiRenderer extends MobRenderer<DrekkiEntity, DrekkiModel>
     /** a see-through line (Bakeneko) draws translucent; its texture carries the alpha, so barding stays solid */
     @Override
     protected RenderType getRenderType(DrekkiEntity e, boolean visible, boolean translucent, boolean glowing) {
-        return e.lineage().seeThrough() || e.ghost() ? RenderType.entityTranslucent(getTextureLocation(e)) : super.getRenderType(e, visible, translucent, glowing);
+        return e.lineage().seeThrough() || e.ghost() || fade < 1f ? RenderType.entityTranslucent(getTextureLocation(e)) : super.getRenderType(e, visible, translucent, glowing);
     }
 
     @Override
     public ResourceLocation getTextureLocation(DrekkiEntity e) {
         return DrekkiModels.get(e).baked.texture;
+    }
+
+    /** a vertex consumer that scales every vertex's alpha (a fading courier); the bulk vertex call is the interface's own
+     *  default, so it comes through setColor here */
+    private record Faded(VertexConsumer in, float a) implements VertexConsumer {
+        @Override public VertexConsumer addVertex(float x, float y, float z) { in.addVertex(x, y, z); return this; }
+        @Override public VertexConsumer setColor(int r, int g, int b, int al) { in.setColor(r, g, b, Math.round(al * a)); return this; }
+        @Override public VertexConsumer setUv(float u, float v) { in.setUv(u, v); return this; }
+        @Override public VertexConsumer setUv1(int u, int v) { in.setUv1(u, v); return this; }
+        @Override public VertexConsumer setUv2(int u, int v) { in.setUv2(u, v); return this; }
+        @Override public VertexConsumer setNormal(float x, float y, float z) { in.setNormal(x, y, z); return this; }
     }
 
     /** the eyes again, unlit, like spider eyes */

@@ -13,6 +13,7 @@ final class Hats {
         BROWN = 0x6b4a2b, BROWN2 = 0x4a3119, CAN = 0xc8ccd0, LAMP = 0xfff2a8, BONE = Rig.BONE,
         /* the aviator's leather and goggles, the satellite's board and tape */
         BRASS = 0xd9ad4e,
+        TWEED = 0x7a6a55, TWEED2 = 0x93826a, TWEED_DARK = 0x4f4436, BAND = 0x2b2622, BUTTON = 0x3a3128,
         LEATHER = 0x7a4a2a, LEATHER2 = 0x5e3a1a, FLEECE = 0xe8dcc0, STRAP = 0x2b2e35, GLASS = 0x9ad0e0, BOARD = 0x2f7a3a, CHIP = 0x1b1b1f, TAPE = 0xd8d2c0, LED = 0x7dff7a;
 
     private static double rad(double d) { return Math.toRadians(d); }
@@ -79,6 +80,12 @@ final class Hats {
                 q.c(h, 1, 3, 4, -5, 2, 0.5, BOARD);  /* a circuit board taped to the other side, its chip, a lit LED and a wire */
                 q.c(h, 1, 1, 1, -5.6, 2.6, 1.2, CHIP); q.c(h, 1, 1, 1, -5.6, 1.2, -0.6, LED, 3);
                 q.c(h, 2, 1, 5, -5, 3.6, 0.5, TAPE); q.c(h, 2, 1, 5, -5, 0.4, 0.5, TAPE); q.c(h, 1, 1, 3, -4.6, 3.8, -2.5, RED); }
+            case 20 -> { q.c(h, 9, 2.5, 9, 0, 1.25, 0, TWEED);  /* newsboy cap: a soft eight-panel crown puffed forward over a short brim, a button on top */
+                q.c(h, 10, 1.5, 10, 0, 3.2, 0.6, TWEED); q.c(h, 8, 1, 8, 0, 4.4, 0.8, TWEED2);
+                q.c(h, 9.6, 1, 9.6, 0, 0.6, 0, BAND);
+                Node b = q.g(h, 0, 0.8, 4.6); b.rx = (float) rad(12); q.c(b, 8, 0.8, 3, 0, 0, 1.4, TWEED_DARK);
+                q.c(h, 1.4, 0.8, 1.4, 0, 5.2, 0.8, BUTTON);
+                for (int s : new int[]{-1, 1}) q.c(h, 0.5, 0.6, 6, s * 2.2, 4.0, 0.8, TWEED_DARK); }  /* the panel seams */
             default -> {}
         }
         return null;

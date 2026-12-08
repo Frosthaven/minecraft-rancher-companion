@@ -1,0 +1,20 @@
+{
+ "type": "minecraft:block",
+ "random_sequence": "rancher_companion:blocks/mailbox",
+ "pools": [
+  {
+   "rolls": 1,
+   "entries": [
+    {
+     "type": "minecraft:item",
+     "name": "rancher_companion:mailbox"
+    }
+   ],
+   "conditions": [
+    {
+     "condition": "minecraft:survives_explosion"
+    }
+   ]
+  }
+ ]
+}

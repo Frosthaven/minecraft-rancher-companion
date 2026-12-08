@@ -44,6 +44,7 @@ public final class RancherCompanionClient {
                 e.register(dev.frosthaven.ranchercompanion.block.DrekkiMenus.BAG.get(), dev.frosthaven.ranchercompanion.client.screen.BagScreen::new);
                 e.register(dev.frosthaven.ranchercompanion.block.DrekkiMenus.TOMBSTONE.get(), dev.frosthaven.ranchercompanion.client.screen.TombstoneScreen::new);
                 e.register(dev.frosthaven.ranchercompanion.block.DrekkiMenus.HATCHERY.get(), dev.frosthaven.ranchercompanion.client.screen.HatcheryScreen::new);
+                e.register(dev.frosthaven.ranchercompanion.block.DrekkiMenus.MAIL.get(), dev.frosthaven.ranchercompanion.client.screen.MailScreen::new);
                 if (dev.frosthaven.ranchercompanion.item.Bags.sophisticated()) dev.frosthaven.ranchercompanion.compat.sophisticated.client.SophBagScreen.register(e);
             });
         /* Ponder's build guides, only with Ponder loaded (it comes with Create); compat/ponder is never touched otherwise */
@@ -57,6 +58,9 @@ public final class RancherCompanionClient {
         dev.frosthaven.ranchercompanion.net.DrekkiNet.onModes = dev.frosthaven.ranchercompanion.client.screen.HatcheryScreen::showModes;
         dev.frosthaven.ranchercompanion.net.DrekkiNet.onPupDiets = dev.frosthaven.ranchercompanion.client.screen.DietIcons::roster;
         dev.frosthaven.ranchercompanion.net.DrekkiNet.onRowRanks = dev.frosthaven.ranchercompanion.client.screen.StatArt::rows;
+        /* the mail (spec, Mail): the window's list, the couriers' runs */
+        dev.frosthaven.ranchercompanion.net.DrekkiNet.onMailSync = dev.frosthaven.ranchercompanion.client.screen.MailScreen::show;
+        MailPuppets.register();
         NeoForge.EVENT_BUS.addListener(net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent.LoggingOut.class,
             e -> dev.frosthaven.ranchercompanion.client.screen.HatcheryScreen.showGrants(new dev.frosthaven.ranchercompanion.net.GrantSync(java.util.List.of(), java.util.List.of())));
         /* MineColonies: the Drekki button on its town hall's pages (spec, MineColonies jobs: Town hall) */

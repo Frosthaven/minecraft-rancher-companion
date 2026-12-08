@@ -33,6 +33,7 @@ public interface Seats {
             case STOCK_KEEPER -> "role.rancher_companion.stock_keeper";
             case ColonyRules.GUARD -> "role.rancher_companion.colony_guard";
             case ColonyRules.COURIER -> "role.rancher_companion.colony_courier";
+            case dev.frosthaven.ranchercompanion.mail.MailCourier.ROLE -> "role.rancher_companion.mail_courier";
             default -> "screen.rancher_companion.where.employed";
         });
     }

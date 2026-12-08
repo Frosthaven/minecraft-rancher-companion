@@ -1,0 +1,48 @@
+package dev.frosthaven.ranchercompanion.mail;
+
+/**
+ * The mail's numbers and pure rules (spec, Mail), no Minecraft types: delivery time by the courier's Speed rank, the
+ * Inbox cap, the 7 real days before unopened mail goes back, and a letter's text.
+ */
+public final class MailRules {
+    private MailRules() {}
+
+    /** a game minute of server ticks */
+    public static final long MINUTE = 1200;
+    /** a mail holds a letter and this many item stacks */
+    public static final int ATTACH = 3;
+    /** a player's Inbox holds at most this many mails (mail in flight to them counts; archived lore does not) */
+    public static final int INBOX_CAP = 54;
+    /** a letter's text, in characters */
+    public static final int TEXT_MAX = 256;
+    /** unopened mail goes back to its sender after this long, wall-clock */
+    public static final long EXPIRE_MS = 7L * 24 * 60 * 60 * 1000;
+
+    /** Speed rank (Ranks: D 0 .. S 4) to minutes on the road: S 1, A 2, B 3, C 4, D 5; distance does not count */
+    public static int minutes(int speedRank) { return 5 - Math.max(0, Math.min(4, speedRank)); }
+
+    public static long deliveryTicks(int speedRank) { return minutes(speedRank) * MINUTE; }
+
+    /** room for one more mail to a player who has this many */
+    public static boolean room(int held) { return held < INBOX_CAP; }
+
+    /** sent at sentMs and still unopened at nowMs: back to its sender */
+    public static boolean expired(long sentMs, long nowMs) { return nowMs - sentMs >= EXPIRE_MS; }
+
+    /** a letter's text as kept: formatting codes and control characters out, line breaks kept as spaces, trimmed, at most
+     *  TEXT_MAX characters (whole code points) */
+    public static String clean(String raw) {
+        if (raw == null) return "";
+        StringBuilder b = new StringBuilder();
+        for (int i = 0; i < raw.length(); ) {
+            int c = raw.codePointAt(i);
+            i += Character.charCount(c);
+            if (c == '§') { if (i < raw.length()) i += Character.charCount(raw.codePointAt(i)); continue; }
+            if (c == '\n' || c == '\r' || c == '\t') c = ' ';
+            if (Character.isISOControl(c)) continue;
+            b.appendCodePoint(c);
+        }
+        String s = b.toString().strip();
+        return s.codePointCount(0, s.length()) <= TEXT_MAX ? s : s.substring(0, s.offsetByCodePoints(0, TEXT_MAX));
+    }
+}

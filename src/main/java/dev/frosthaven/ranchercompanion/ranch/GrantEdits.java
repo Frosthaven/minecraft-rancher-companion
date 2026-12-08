@@ -73,7 +73,7 @@ public final class GrantEdits {
     }
 
     /** this player has played in this world */
-    static boolean joined(MinecraftServer s, UUID id) {
+    public static boolean joined(MinecraftServer s, UUID id) {
         return java.nio.file.Files.exists(s.getWorldPath(net.minecraft.world.level.storage.LevelResource.PLAYER_DATA_DIR).resolve(id + ".dat"));
     }
 
@@ -151,7 +151,7 @@ public final class GrantEdits {
         return out;
     }
 
-    static String name(MinecraftServer s, UUID id) {
+    public static String name(MinecraftServer s, UUID id) {
         ServerPlayer on = s.getPlayerList().getPlayer(id);
         if (on != null) return on.getGameProfile().getName();
         return s.getProfileCache() == null ? "?" : s.getProfileCache().get(id).map(com.mojang.authlib.GameProfile::getName).orElse("?");

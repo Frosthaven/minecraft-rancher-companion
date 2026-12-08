@@ -31,6 +31,9 @@ public final class DrekkiNet {
     /** client: each roster pup's diet pick (set by the client) */
     public static java.util.function.Consumer<PupDiets> onPupDiets = m -> {};
     public static java.util.function.Consumer<RowRanks> onRowRanks = m -> {};
+    /** client: the mail window's list, and a courier's run near a mailbox (spec, Mail; set by the client) */
+    public static java.util.function.Consumer<MailSync> onMailSync = m -> {};
+    public static java.util.function.Consumer<MailRun> onMailRun = m -> {};
 
     public static void register(RegisterPayloadHandlersEvent e) {
         var r = e.registrar("2");  /* 2: the hatchery action carries a second drekki (pairing), its view the rest and pairing state */
@@ -60,6 +63,10 @@ public final class DrekkiNet {
         /* the roster's stat ranks (Drekki stats, 0.11.0): optional, so 0.10.1 and 0.11.0 join each other */
         opt.playToClient(RowRanks.TYPE, RowRanks.CODEC, (m, ctx) -> ctx.enqueueWork(() -> onRowRanks.accept(m)));
         opt.playToServer(LendAct.TYPE, LendAct.CODEC, (a, ctx) -> ctx.enqueueWork(() -> { if (ctx.player() instanceof ServerPlayer p) onLend(p, a); }));
+        /* the mail (spec, Mail): optional both ways, so a game without it joins and the reverse */
+        opt.playToServer(MailAct.TYPE, MailAct.CODEC, (a, ctx) -> ctx.enqueueWork(() -> { if (ctx.player() instanceof ServerPlayer p) onMail(p, a); }));
+        opt.playToClient(MailSync.TYPE, MailSync.CODEC, (m, ctx) -> ctx.enqueueWork(() -> onMailSync.accept(m)));
+        opt.playToClient(MailRun.TYPE, MailRun.CODEC, (m, ctx) -> ctx.enqueueWork(() -> onMailRun.accept(m)));
         /* a decorative tombstone's message, typed in its screen */
         r.playToServer(TombMessage.TYPE, TombMessage.CODEC, (m, ctx) -> ctx.enqueueWork(() -> {
             if (ctx.player() instanceof ServerPlayer p) dev.frosthaven.ranchercompanion.block.TombstoneBlockEntity.editMessage(p, m.pos(), m.text());
@@ -78,6 +85,8 @@ public final class DrekkiNet {
     public static void onEdit(ServerPlayer p, HatcheryEdit a) { if (p.blockPosition().closerThan(a.pos(), 8)) dev.frosthaven.ranchercompanion.ranch.Sites.edit(p, a); }
 
     public static void onGrantEdit(ServerPlayer p, GrantEdit a) { if (p.blockPosition().closerThan(a.pos(), 8)) dev.frosthaven.ranchercompanion.ranch.GrantEdits.apply(p, a); }
+
+    public static void onMail(ServerPlayer p, MailAct a) { dev.frosthaven.ranchercompanion.mail.Mail.act(p, a); }
 
     public static void onLend(ServerPlayer p, LendAct a) { dev.frosthaven.ranchercompanion.ranch.Lends.apply(p, a); }
 

@@ -155,11 +155,14 @@ public final class Feeding {
     public static ItemStack fromHome(DrekkiEntity d) {
         var s = d.getServer();
         var e = s == null || d.drekkiId() == null ? null : dev.frosthaven.ranchercompanion.ranch.Ranch.roster(s).get(d.drekkiId());
-        if (e == null || e.base == null) return ItemStack.EMPTY;
-        net.minecraft.server.level.ServerLevel level = s.getLevel(e.base.dimension());
-        if (level == null || !level.isLoaded(e.base.pos())
-            || !(level.getBlockEntity(e.base.pos()) instanceof dev.frosthaven.ranchercompanion.block.HatcheryBlockEntity be)) return ItemStack.EMPTY;
-        BlockPos home = e.base.pos();
+        if (e == null) return ItemStack.EMPTY;
+        /* a mail courier eats from its mailbox's linked hatchery (spec, Mail); every other employed drekki from its base */
+        net.minecraft.core.GlobalPos base = e.role == dev.frosthaven.ranchercompanion.mail.MailCourier.ROLE ? dev.frosthaven.ranchercompanion.mail.MailCourier.mealPlace(s, e) : e.base;
+        if (base == null) return ItemStack.EMPTY;
+        net.minecraft.server.level.ServerLevel level = s.getLevel(base.dimension());
+        if (level == null || !level.isLoaded(base.pos())
+            || !(level.getBlockEntity(base.pos()) instanceof dev.frosthaven.ranchercompanion.block.HatcheryBlockEntity be)) return ItemStack.EMPTY;
+        BlockPos home = base.pos();
         java.util.List<BlockPos> byDistance = new java.util.ArrayList<>(be.troughs());
         byDistance.sort(java.util.Comparator.comparingDouble(p -> p.distSqr(home)));
         java.util.Set<BlockPos> seen = new java.util.HashSet<>();
@@ -167,7 +170,7 @@ public final class Feeding {
             if (seen.contains(p)) continue;  /* a trough of a line already looked at */
             if (!(level.getBlockEntity(p) instanceof TroughBlockEntity tb)
                 || !java.util.Objects.equals(tb.owner(), d.owner()) && !(tb.link() != null && dev.frosthaven.ranchercompanion.ranch.Stables.shared.test(tb.link()))
-                || !dev.frosthaven.ranchercompanion.block.TroughLinks.feedsBase(tb, e.base)) continue;  /* linked to its base or unlinked; any owner's at a stable */  /* linked to its base or unlinked */
+                || !dev.frosthaven.ranchercompanion.block.TroughLinks.feedsBase(tb, base)) continue;  /* linked to its base or unlinked; any owner's at a stable */  /* linked to its base or unlinked */
             int diet = level.getBlockState(p).getValue(TroughBlock.DIET);
             if (diet == 0 || DietPick.wants(d) >= 0 && diet - 1 != DietPick.wants(d)) continue;
             java.util.List<BlockPos> line = TroughBlock.line(level, p);

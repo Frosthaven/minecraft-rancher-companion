@@ -116,6 +116,13 @@ public final class Ranch {
         return d;
     }
 
+    /** a drekki at a job comes back into the world at a spot (a mail courier back from its trip; MailCourier) */
+    public static DrekkiEntity placeAt(ServerLevel level, Entry e, BlockPos at) {
+        DrekkiEntity d = spawn(level, e, at, null);
+        if (d != null) add(level, d);
+        return d;
+    }
+
     static void add(ServerLevel level, DrekkiEntity d) {
         LIVE.put(d.drekkiId(), d);
         dev.frosthaven.ranchercompanion.trait.Traits.changed();
@@ -344,6 +351,8 @@ public final class Ranch {
         /* a colony drekki's copy anywhere in its colony's level: its load is on its record, never on the entity, so an
            older copy duplicates nothing; one live copy at a time (above) */
         if (ok && other != d && e.where == Where.WORK && ColonyRules.colonyRole(e.role) && (e.post == null || !e.post.dimension().equals(ev.getLevel().dimension()))) ok = false;
+        /* a mail courier away on a trip is only its record: a chunk's old copy never comes back early (spec, Mail) */
+        if (ok && e.where == Where.WORK && e.role == dev.frosthaven.ranchercompanion.mail.MailCourier.ROLE && dev.frosthaven.ranchercompanion.mail.MailCourier.away(ev.getLevel().getServer(), e)) ok = false;
         if (!ok) { dev.frosthaven.ranchercompanion.Debug.log("server: refused a copy, {} (roster {}, live copy {})", dev.frosthaven.ranchercompanion.Debug.of(d), e == null ? "none" : e.where, other != null); ev.setCanceled(true); return; }
         d.setStaying(e.stay != null);
         d.setJob(e.where == Where.WORK ? e.role : 0);

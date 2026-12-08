@@ -71,6 +71,8 @@ public final class SelfTest {
     private static final boolean STATS = Boolean.getBoolean("rancher_companion.selftest.stats");
     /* MineColonies jobs (client/SelfTestColonies; MineColonies and its libraries in run/mods) */
     private static final boolean COLONIES = Boolean.getBoolean("rancher_companion.selftest.colonies");
+    /** with -Drancher_companion.selftest.mail=true: the mail (SelfTestMail) */
+    private static final boolean MAIL = Boolean.getBoolean("rancher_companion.selftest.mail");
     /* the Drekki Stable (client/SelfTestStable; MineColonies and its libraries in run/mods) */
     private static final boolean STABLE = Boolean.getBoolean("rancher_companion.selftest.stable"), STABLE_LIVE = Boolean.getBoolean("rancher_companion.selftest.stablelive");
 
@@ -271,6 +273,7 @@ public final class SelfTest {
         if (DIET) { SelfTestDiet.steps(hatch); return; }
         if (COMBAT) { SelfTestCombat.steps(o); return; }
         if (STATS) { SelfTestStats.steps(hatch); return; }
+        if (MAIL) { SelfTestMail.steps(o, hatch); return; }
         if (COLONIES) { SelfTestColonies.steps(o, hatch); return; }
         if (STABLE) { SelfTestStable.steps(o, hatch); return; }
         if (STABLE_LIVE) { SelfTestStableLive.steps(o); return; }

@@ -1,0 +1,27 @@
+{
+ "type": "minecraft:crafting_shaped",
+ "category": "misc",
+ "pattern": [
+  "PIP",
+  "PCP",
+  " S "
+ ],
+ "key": {
+  "P": {
+   "item": "rancher_companion:rancher_planks"
+  },
+  "I": {
+   "item": "minecraft:iron_ingot"
+  },
+  "C": {
+   "item": "minecraft:chest"
+  },
+  "S": {
+   "item": "minecraft:stick"
+  }
+ },
+ "result": {
+  "id": "rancher_companion:mailbox",
+  "count": 1
+ }
+}

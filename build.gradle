@@ -126,6 +126,14 @@ neoForge {
             jvmArgument '-Drancher_companion.selftest.stats=true'
             jvmArgument "-Drancher_companion.selftest.hold=${project.findProperty('rancher_hold') ?: '40'}"
         }
+        // the mail (client/SelfTestMail): the mailbox in both states, the marker, the window's views, a courier's runs
+        selfTestMail {
+            client()
+            programArguments.addAll '--quickPlaySingleplayer', 'selftest'
+            jvmArgument '-Drancher_companion.selftest=true'
+            jvmArgument '-Drancher_companion.selftest.mail=true'
+            jvmArgument "-Drancher_companion.selftest.hold=${project.findProperty('rancher_hold') ?: '40'}"
+        }
         // MineColonies jobs in the real game (client/SelfTestColonies; MineColonies and its libraries in run/mods)
         selfTestColonies {
             client()

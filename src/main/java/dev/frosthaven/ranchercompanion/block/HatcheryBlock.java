@@ -94,7 +94,7 @@ public class HatcheryBlock extends HorizontalDirectionalBlock implements EntityB
             return ItemInteractionResult.sidedSuccess(level.isClientSide);
         }
         /* troughs in hand tune to this hatchery: they link to it where they are placed (spec, trough links; as Create's stock links) */
-        if (stack.is(DrekkiBlocks.TROUGH.get().asItem())) {
+        if (TroughLinks.tunes(stack)) {
             if (!level.isClientSide && level.getBlockEntity(pos) instanceof HatcheryBlockEntity be) TroughLinks.tune((ServerPlayer) player, be, stack);
             return ItemInteractionResult.sidedSuccess(level.isClientSide);
         }

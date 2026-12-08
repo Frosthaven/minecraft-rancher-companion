@@ -62,6 +62,26 @@ public final class Jobs {
         ColonyRules.onChanged.accept(e);
     }
 
+    /** hired as a mail courier (spec, Mail; the checks are done: its owner's own, out with them): off its owner, told to
+     *  stay at its spot by the mailbox (it sits there), Passive, its job synced (the roster's "Mail courier") */
+    public static void employMail(DrekkiEntity d, GlobalPos post, BlockPos spot) {
+        Roster r = Ranch.roster(d.getServer());
+        Entry e = d.drekkiId() == null ? null : r.get(d.drekkiId());
+        if (e == null || e.where != Where.OUT) return;
+        if (d.isPassenger()) d.stopRiding();
+        if (d.isVehicle()) d.ejectPassengers();
+        r.move(e, Where.WORK, null);
+        e.role = dev.frosthaven.ranchercompanion.mail.MailCourier.ROLE; e.post = post; e.hiredAt = Roster.now(d.getServer());
+        r.stay(e, GlobalPos.of(d.level().dimension(), spot));
+        Follow.STAYS.remove(d.keeper());
+        d.goHere = null;
+        d.teleportTo(spot.getX() + 0.5, spot.getY(), spot.getZ() + 0.5);
+        d.setStaying(true);
+        d.setJob(e.role);
+        d.setStance(dev.frosthaven.ranchercompanion.life.Life.Stance.PASSIVE);
+        Ranch.touch(d);
+    }
+
     /** once a second for a drekki at a colony job: never a passenger (a boat or cart picks mobs up); the compat does the rest */
     public static void colonyTick(DrekkiEntity d) {
         if (d.tickCount % 20 != 0 || d.drekkiId() == null) return;
@@ -79,6 +99,7 @@ public final class Jobs {
         Roster r = Ranch.roster(d.getServer());
         Entry e = r.get(d.drekkiId());
         if (e == null || e.stay == null) return;
+        if (e.where == Where.WORK && e.role == dev.frosthaven.ranchercompanion.mail.MailCourier.ROLE) return;  /* a mail courier: its mailbox keeps it (MailCourier.upkeep) */
         if (e.where == Where.WORK && !d.isPassenger()) {
             if (Seats.get().reseat(d)) { d.offJob = 0; return; }  /* dropped at a portal: back on its train seat */
             if ((d.offJob += 20) < 40) return;
@@ -112,6 +133,7 @@ public final class Jobs {
         Roster r = Ranch.roster(p.server);
         Entry e = d.drekkiId() == null ? null : r.get(d.drekkiId());
         if (e == null || e.where != Where.WORK) return;
+        if (e.role == dev.frosthaven.ranchercompanion.mail.MailCourier.ROLE) { Ranch.msg(p, "mail.courier_busy", Ranch.label(e.save)); return; }  /* tied to its mailbox: Dismiss there */
         if (!Keep.takeOut(p, e)) { Ranch.denied(p, e.owner, Access.Group.TAKE_OUT); return; }  /* a call back: its owner or Take out */
         if (!ColonyRules.colonyRole(e.role)) Seats.get().returnTools(p, e.workplace != null ? e.workplace : Seats.get().workplace(d), d.getUUID());
         if (d.isPassenger()) d.stopRiding();
@@ -135,6 +157,14 @@ public final class Jobs {
      *  (as data). Its owner hears why (Notices: now, or at their next login). Returns false for a drekki not in a colony job */
     public static boolean dismissFromColony(MinecraftServer s, Entry e, Component why) {
         if (e == null || e.where != Where.WORK || !ColonyRules.colonyRole(e.role)) return false;
+        dismiss(s, e, why);
+        return true;
+    }
+
+    /** any job ends without a player's call back (a colony job's end, a mail courier's mailbox broken or its Dismiss): home to
+     *  its hatchery when it has room, else to No hatchery, as data when it is not loaded; its owner hears why (Notices) */
+    public static void dismiss(MinecraftServer s, Entry e, Component why) {
+        if (e == null || e.where != Where.WORK) return;
         Roster r = Ranch.roster(s);
         GlobalPos to = e.base != null && r.at(e.base).size() < HatcheryBlockEntity.CAP ? e.base : null;
         DrekkiEntity d = Ranch.live(e.id);
@@ -149,7 +179,6 @@ public final class Jobs {
         Component where = to != null ? Component.translatable("message.rancher_companion.colony.home", Ranch.label(e.save), Sites.hatcheryName(s, to))
             : Component.translatable("message.rancher_companion.colony.none", Ranch.label(e.save));
         Notices.tell(s, e.owner, why.copy().append(" ").append(where));
-        return true;
     }
 
 }

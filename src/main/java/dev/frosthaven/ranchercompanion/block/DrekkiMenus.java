@@ -43,5 +43,8 @@ public final class DrekkiMenus {
     public static final DeferredHolder<MenuType<?>, MenuType<HatcheryMenu>> HATCHERY = MENUS.register("hatchery",
         () -> IMenuTypeExtension.create(HatcheryMenu::client));
 
+    /** the mailbox's mail window (spec, Mail): the compose slots and the inventory; the letters come as MailSync */
+    public static final DeferredHolder<MenuType<?>, MenuType<MailMenu>> MAIL = MENUS.register("mail", () -> IMenuTypeExtension.create(MailMenu::client));
+
     public static void register(IEventBus modBus) { MENUS.register(modBus); }
 }

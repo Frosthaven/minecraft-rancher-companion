@@ -8,6 +8,7 @@
   "rancher_companion:rancher_beam",
   "rancher_companion:rancher_beam_slab",
   "rancher_companion:rancher_fence",
-  "rancher_companion:rancher_fence_gate"
+  "rancher_companion:rancher_fence_gate",
+  "rancher_companion:mailbox"
  ]
 }

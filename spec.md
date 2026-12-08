@@ -3311,7 +3311,7 @@ Decided by Claude where the design was silent (for Shane to confirm):
   comes back at once, into the sender's Inbox marked Returned, with its items. The 7 days count wall-clock time (a saved
   timestamp), also while the server is down; the returned letter lands in the sender's Inbox, unread. Returns go in even
   past the Inbox cap (items are never lost).
-- **Capacity:** at most 54 mails in a player's Inbox (archived lore and mail in flight to them count); full: Send is
+- **Capacity:** at most 54 mails in a player's Inbox (mail in flight to them counts; archived lore does not); full: Send is
   refused with a hover reason and nothing is taken. Text at most 256 characters, formatting codes removed (names are
   not filtered by the mod, so neither is mail). No subject line.
 - **Item safety:** the list is one per player in the server's saved data; every item move is a server transaction. The

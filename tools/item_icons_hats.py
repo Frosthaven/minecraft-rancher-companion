@@ -231,4 +231,14 @@ HATS = {
         ".boiiiiiiiiiiio.",
         "..oooooooooooo..",
     ], 3), {"w": "f2f2ee", "r": "b8352b", "a": "b9bec3", "o": "3a3e44", "i": "8e9297", "I": "b9bec3", "b": "2f7a3a", "L": "7dff7a"}),
+    "newsboy_cap": (_pad([
+        ".......oo.......",
+        ".....ooBBoo.....",
+        "...ootTttTtoo...",
+        "..otTttttttTto..",
+        ".otttTttttTttto.",
+        ".obbbbbbbbbbbbo.",
+        "..oooooooodddddo",
+        "..........ooooo.",
+    ], 4), {"o": "2b2420", "t": "7a6a55", "T": "93826a", "b": "2b2622", "B": "3a3128", "d": "4f4436"}),
 }

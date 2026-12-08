@@ -162,7 +162,7 @@ public final class TickGrid {
         int label = 0;  /* the row names' column: as wide as the widest name (no cut "Everyone else"), at most 70 */
         for (Row r : rows) label = Math.max(label, Art.smallWidth(font, r.label()) + 4);
         label = Math.min(70, Math.max(40, label));
-        int col = (w - label) / 6;
+        int col = (w - label) / Access.Group.values().length;
         for (Access.Group gr : Access.Group.values()) {
             Component l = head(gr);
             int cx = x + label + gr.ordinal() * col, lw = Art.smallWidth(font, l), hy = y + (gr.ordinal() % 2) * 8;

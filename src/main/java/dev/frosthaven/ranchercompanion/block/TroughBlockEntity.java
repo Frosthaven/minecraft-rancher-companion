@@ -18,7 +18,7 @@ import net.minecraft.world.level.block.state.BlockState;
  *  eat from it (spec, Feeding at troughs); and the hatchery of its owner it links to (TroughLinks), whose drekki it feeds.
  *  The troughs of a line share their slots: {@link TroughLine}. A trough saved with the four stacks it held before 0.4.9
  *  keeps the first and moves the rest into the line (see settle). */
-public class TroughBlockEntity extends BlockEntity {
+public class TroughBlockEntity extends BlockEntity implements Linked {
     public static final int SLOTS = 1;
     /** stacks from the four slots it had before 0.4.9, until the next server tick puts them in the line */
     private final List<ItemStack> overflow = new ArrayList<>();

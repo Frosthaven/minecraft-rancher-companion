@@ -1,0 +1,290 @@
+package dev.frosthaven.ranchercompanion.client.screen;
+
+import dev.frosthaven.ranchercompanion.RancherCompanion;
+import dev.frosthaven.ranchercompanion.block.MailMenu;
+import dev.frosthaven.ranchercompanion.net.HatcheryView;
+import dev.frosthaven.ranchercompanion.net.MailAct;
+import dev.frosthaven.ranchercompanion.net.MailSync;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.UUID;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.chat.Component;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.entity.player.Inventory;
+import net.neoforged.neoforge.network.PacketDistributor;
+
+/**
+ * The mail window (spec, Mail), over the player's inventory, in the hatchery screen's frame: the title, the view drop-down
+ * (Inbox, Sent, Quest; the hatchery's header drop-down), one well that shows the list, an open letter or the compose view
+ * ({@link MailViews}, {@link MailCompose}), and the bar under it (Write, the courier with Hire or Dismiss; in a letter Back,
+ * its action and View). Labels only: every explanation is hover text. The list is the server's (MailSync); every action
+ * goes to the server (MailAct), which checks it again.
+ */
+public final class MailScreen extends AbstractContainerScreen<MailMenu> implements DrekkiInfo.Host {
+    static final ResourceLocation TEX = ResourceLocation.fromNamespaceAndPath(RancherCompanion.ID, "textures/gui/mail.png");
+    static final int WELL_X = 9, WELL_Y = 22, WELL_W = 214, WELL_H = 98, BAR_Y = 124, BW = 60, VIEW_W = 64, VIEW_X = MailMenu.W - 6 - VIEW_W;
+    static final int GOLD = 0xFFE0B860;
+
+    enum View { INBOX, SENT, QUEST }
+
+    /** a mailbox opens on its Inbox */
+    View view = View.INBOX;
+    MailSync sync;
+    /** the letter shown, or null (the list) */
+    UUID open;
+    boolean composing;
+    final Dropdown views = new Dropdown(HatcheryScreen.TABS, VIEW_X, VIEW_W);
+    final MailViews list = new MailViews(this);
+    final MailCompose compose = new MailCompose(this);
+    NameDialog naming;
+    DrekkiInfo info;
+    /** what the mouse is over this frame, shown after everything */
+    List<Component> tip;
+
+    public MailScreen(MailMenu menu, Inventory inv, Component title) {
+        super(menu, inv, title);
+        imageWidth = MailMenu.W;
+        imageHeight = MailMenu.H;
+        inventoryLabelY = 10000;
+        titleLabelY = 10000;
+    }
+
+    /** the server's list: for the open window at that mailbox */
+    public static void show(MailSync s) {
+        if (Minecraft.getInstance().screen instanceof MailScreen m && m.menu.pos.equals(s.pos())) m.update(s);
+    }
+
+    private void update(MailSync s) {
+        int sentBefore = sync == null ? -1 : count(View.SENT);
+        sync = s;
+        if (open != null && letter(open) == null) open = null;
+        if (composing && sentBefore >= 0 && count(View.SENT) > sentBefore) compose.sent();
+        list.clampScroll();
+    }
+
+    @Override
+    protected void init() {
+        super.init();
+        compose.init();
+    }
+
+    @Override
+    public boolean isPauseScreen() { return false; }
+
+    /** a widget of this screen (the compose view's text) */
+    void widget(net.minecraft.client.gui.components.AbstractWidget w) { addRenderableWidget(w); }
+
+    // ---- the list ----
+
+    MailSync.Mail letter(UUID id) {
+        if (sync == null || id == null) return null;
+        for (MailSync.Mail m : sync.letters()) if (m.id().equals(id)) return m;
+        return null;
+    }
+
+    static int bit(View v) { return v == View.INBOX ? MailSync.Mail.INBOX : v == View.SENT ? MailSync.Mail.SENT : MailSync.Mail.QUEST; }
+
+    /** the letters the view shows, in the server's order (newest first) */
+    List<MailSync.Mail> shown() {
+        List<MailSync.Mail> out = new ArrayList<>();
+        if (sync != null) for (MailSync.Mail m : sync.letters()) if (m.in(bit(view))) out.add(m);
+        return out;
+    }
+
+    int count(View v) { int n = 0; if (sync != null) for (MailSync.Mail m : sync.letters()) if (m.in(bit(v))) n++; return n; }
+
+    int unread() { int n = 0; if (sync != null) for (MailSync.Mail m : sync.letters()) if (m.in(MailSync.Mail.INBOX) && !m.has(MailSync.Mail.OPENED)) n++; return n; }
+
+    void act(int op, UUID letter, int value) { PacketDistributor.sendToServer(MailAct.of(menu.pos, op, letter, value)); HatcheryScreen.click(); }
+
+    void act(MailAct a) { PacketDistributor.sendToServer(a); HatcheryScreen.click(); }
+
+    /** opens a letter (the Inbox's unread ones are marked read on the server) */
+    void openLetter(MailSync.Mail m) {
+        open = m.id();
+        list.textScroll = 0;
+        if (m.in(MailSync.Mail.INBOX) && !m.has(MailSync.Mail.OPENED)) act(MailAct.OPEN, m.id(), 0); else HatcheryScreen.click();
+    }
+
+    void pick(View v) { view = v; open = null; list.scroll = 0; setComposing(false); }
+
+    void setComposing(boolean on) {
+        if (composing == on) return;
+        composing = on;
+        menu.composing = on;
+        if (minecraft != null && minecraft.gameMode != null) minecraft.gameMode.handleInventoryButtonClick(menu.containerId, on ? 1 : 0);
+        compose.shown(on);
+    }
+
+    // ---- drawing ----
+
+    @Override
+    protected void renderBg(GuiGraphics g, float pt, int mx, int my) {
+        g.blit(TEX, leftPos, topPos, 0, 0, imageWidth, imageHeight);
+        boolean shut = views.open || naming != null || info != null;
+        int cx = shut ? -1 : mx, cy = shut ? -1 : my;
+        header(g, naming != null || info != null ? -1 : mx, my);
+        if (sync == null) return;
+        if (composing) compose.render(g, cx, cy);
+        else if (open != null) list.letter(g, letter(open), cx, cy);
+        else list.list(g, cx, cy);
+    }
+
+    @Override
+    protected void renderLabels(GuiGraphics g, int mx, int my) {}
+
+    private void header(GuiGraphics g, int mx, int my) {
+        Component title = sync == null || sync.owner().equals(Minecraft.getInstance().player.getGameProfile().getName())
+            ? Component.translatable("block.rancher_companion.mailbox") : Component.translatable("screen.rancher_companion.mail.of", sync.owner());
+        int room = VIEW_X - 8 - 6;
+        g.drawString(font, font.plainSubstrByWidth(title.getString(), room - 40), leftPos + 8, topPos + 6, Art.THREAD, false);
+        int n = unread();
+        if (n > 0) {  /* a chip with the unread count, the new mail's color */
+            Component c = Component.translatable("screen.rancher_companion.mail.new", n);
+            int x = leftPos + 8 + Math.min(font.width(title), room - 40) + 6;
+            g.drawString(font, c, x, topPos + 6, Art.GLOW, false);
+            if (Art.in(mx, my, x, topPos + 4, font.width(c), 11)) tip = List.of(Component.translatable("screen.rancher_companion.mail.new.tip", n));
+        }
+        var t = views.button(g, font, label(view), Component.translatable("screen.rancher_companion.mail.view.tip"), leftPos, topPos, mx, my);
+        if (t != null) tip = t;
+    }
+
+    static Component label(View v) { return Component.translatable("screen.rancher_companion.mail." + v.name().toLowerCase(java.util.Locale.ROOT)); }
+
+    List<Dropdown.Entry> entries() {
+        List<Dropdown.Entry> out = new ArrayList<>();
+        for (View v : View.values()) out.add(new Dropdown.Entry(label(v), null));
+        return out;
+    }
+
+    /** a bar button: its tip when it is shut and hovered (why) */
+    boolean bar(GuiGraphics g, int mx, int my, int x, int w, Component label, Component why, boolean danger) {
+        int bx = leftPos + x, by = topPos + BAR_Y;
+        boolean hover = Art.in(mx, my, bx, by, w, Art.BTN_H);
+        Art.Btn st = why != null ? Art.Btn.DISABLED : danger && hover ? Art.Btn.DANGER : hover ? Art.Btn.HOVER : Art.Btn.NORMAL;
+        Art.button(g, HatcheryScreen.SPR, font, bx, by, w, st, label);
+        if (hover && why != null) tip = List.of(why);
+        return hover;
+    }
+
+    boolean inBar(double mx, double my, int x, int w) { return Art.in(mx, my, leftPos + x, topPos + BAR_Y, w, Art.BTN_H); }
+
+    @Override
+    public void render(GuiGraphics g, int mx, int my, float pt) {
+        if (testMouse != null) { mx = testMouse[0]; my = testMouse[1]; }
+        ModelView.pointer(mx, my);
+        tip = null;
+        super.render(g, mx, my, pt);
+        if (views.open) { var t = views.list(g, font, entries(), view.ordinal(), leftPos, topPos, mx, my); if (t != null) tip = t; }
+        if (naming != null) { naming.render(g, mx, my, pt); return; }
+        if (info != null) {
+            info.render(g, mx, my);
+            if (tip != null) { g.pose().pushPose(); g.pose().translate(0, 0, 700); Art.tip(g, font, tip, true, mx, my); g.pose().popPose(); }
+            return;
+        }
+        if (tip != null) { g.pose().pushPose(); g.pose().translate(0, 0, 400); Art.tip(g, font, tip, false, mx, my); g.pose().popPose(); }
+        else renderTooltip(g, mx, my);
+    }
+
+    /** a drekki model in a box, when nothing covers it (models draw above the GUI) */
+    void model(GuiGraphics g, String key, CompoundTag look, int x, int y, int w, int h, float k) {
+        if (look == null || look.isEmpty() || views.covers(leftPos, topPos, View.values().length, x, y, w, h) || naming != null || info != null) return;
+        ModelView.draw(g, key, look.getInt("Stage"), look.getInt("Line"), look.getInt("Diet"), look.getInt("Horn"), look.getInt("Hat"), false,
+            look.contains("Astral") ? look.getInt("Astral") : 1, look.getInt("Astral2"), x, y, w, h, k);
+    }
+
+    // ---- the courier's details (DrekkiInfo.Host): "Delivered by" and the bar's portrait ----
+
+    /** the read-only details of a courier as a letter keeps it */
+    void details(UUID key, CompoundTag look) {
+        if (look == null || look.isEmpty()) return;
+        Component name = dev.frosthaven.ranchercompanion.mail.MailLook.name(look, Minecraft.getInstance().level.registryAccess());
+        HatcheryView.Row row = new HatcheryView.Row(key, name, look.getInt("Line"), look.getInt("Horn"), look.getInt("Hat"), look.getInt("Stage"), 0, Component.empty(),
+            0, false, false, dev.frosthaven.ranchercompanion.mail.MailLook.traits(look), look.contains("Astral") ? look.getInt("Astral") : 1, look.getInt("Astral2"),
+            0, false, false, look.getInt("Diet"), false, Component.empty(), false);
+        infoLook = look;
+        info = new DrekkiInfo(this, row);
+        HatcheryScreen.click();
+    }
+
+    private CompoundTag infoLook;
+
+    @Override public int infoLeft() { return leftPos; }
+    @Override public int infoTop() { return topPos; }
+    @Override public int infoWidth() { return MailMenu.W; }
+    @Override public void infoTip(List<Component> t) { tip = t; }
+    @Override public int[] infoRanks(HatcheryView.Row r) { return infoLook == null || !infoLook.contains("Ranks") ? null : dev.frosthaven.ranchercompanion.life.Ranks.valid(infoLook.getIntArray("Ranks")); }
+    @Override public boolean infoBlood(HatcheryView.Row r) { return infoLook != null && infoLook.getBoolean("RareBlood"); }
+    @Override public void infoModel(GuiGraphics g, HatcheryView.Row r, int x, int y, int w, int h, float k) {
+        ModelView.draw(g, r.id() + "/mailinfo", r.stage(), r.line(), r.diet(), r.horn(), r.hat(), false, r.astral(), r.astral2(), x, y, w, h, k);
+    }
+
+    // ---- input ----
+
+    @Override
+    public boolean mouseClicked(double mx, double my, int button) {
+        if (naming != null) { naming.click(mx, my, button); return true; }
+        if (info != null) { if (info.click(mx, my)) { info = null; HatcheryScreen.click(); } return true; }
+        if (button == 0) {
+            int v = views.click(mx, my, entries(), leftPos, topPos);
+            if (v >= 0) { pick(View.values()[v]); HatcheryScreen.click(); return true; }
+            if (v == -1) { HatcheryScreen.click(); return true; }
+            if (sync != null) {
+                if (composing ? compose.click(mx, my) : open != null ? list.letterClick(mx, my) : list.listClick(mx, my)) return true;
+            }
+        }
+        return super.mouseClicked(mx, my, button);
+    }
+
+    @Override
+    public boolean mouseScrolled(double mx, double my, double dx, double dy) {
+        if (naming != null || info != null || views.open) return true;
+        if (!composing && list.scroll(dy)) return true;
+        return super.mouseScrolled(mx, my, dx, dy);
+    }
+
+    @Override
+    public boolean charTyped(char c, int mods) {
+        if (naming != null) { naming.typed(c, mods); return true; }
+        return super.charTyped(c, mods);
+    }
+
+    @Override
+    public boolean keyPressed(int key, int scan, int mods) {
+        if (naming != null) { naming.key(key, scan, mods); return true; }
+        if (key == org.lwjgl.glfw.GLFW.GLFW_KEY_ESCAPE) {
+            if (views.open) { views.open = false; return true; }
+            if (info != null) { if (!info.closeList()) info = null; return true; }
+            if (composing) { setComposing(false); return true; }
+            if (open != null) { open = null; return true; }
+        }
+        /* the letter's text takes every other key (E, the number keys) while it is being typed */
+        if (composing && compose.typing()) return compose.key(key, scan, mods);
+        return super.keyPressed(key, scan, mods);
+    }
+
+    // ---- for the self test ----
+
+    /** the self test's mouse (screen coordinates), or null */
+    public static int[] testMouse;
+
+    public MailSync sync() { return sync; }
+    public String viewName() { return composing ? "COMPOSE" : open != null ? "LETTER" : view.name(); }
+    public boolean infoOpen() { return info != null; }
+    public boolean naming() { return naming != null; }
+    public List<Component> shownTip() { return tip; }
+
+    /** presses or points at a named control (MailSpots) */
+    public boolean press(String what) { int[] a = MailSpots.spot(this, what); return a != null && mouseClicked(a[0], a[1], 0); }
+    public int[] spot(String what) { return MailSpots.spot(this, what); }
+    public void showView(String v) { pick(View.valueOf(v)); }
+    public void openFirst() { var s = shown(); if (!s.isEmpty()) openLetter(s.get(0)); }
+    public void openLetter(UUID id) { var m = letter(id); if (m != null) openLetter(m); }
+    public void type(String text) { if (naming != null) naming.set(text); else compose.setText(text); }
+    public void enter() { if (naming != null) naming.keep(); }
+    public void writeTo(String name, String text) { compose.setTo(name); compose.setText(text); }
+}

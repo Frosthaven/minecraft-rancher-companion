@@ -67,6 +67,7 @@ public final class Checkout {
         /* No hatchery: it must be given one first (Transfer here), then it checks out from there (Shane, 2026-11-28) */
         if (e.where == Where.NONE) { Ranch.msg(p, "checkout.no_hatchery", Ranch.label(e.save)); return; }
         if (e.where == Where.TOMB) return;
+        if (e.where == Where.WORK && e.role == dev.frosthaven.ranchercompanion.mail.MailCourier.ROLE) { Ranch.msg(p, "mail.courier_busy", Ranch.label(e.save)); return; }  /* tied to its mailbox (spec, Mail) */
         if (Mentors.mentoring(p.server, e)) { Ranch.msg(p, "checkout.mentoring", Ranch.label(e.save)); return; }  /* it mentors: Cancel first */
         long now = Roster.now(p.server);
         if (e.breeding(now)) { Ranch.msg(p, "checkout.breeding", Ranch.label(e.save)); return; }  /* breeding, then resting after it: it stays home */

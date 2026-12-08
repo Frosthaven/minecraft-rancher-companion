@@ -48,7 +48,7 @@ final class EatGoal extends Goal {
         boolean still = !d.isOut() || ownerStill();
         if (--nextLook > 0) return false;
         nextLook = adjustedTickDelay(LOOK_EVERY);
-        if (still && !colony() && (spot = Feeding.claim(d)) != null) return true;  /* a colony drekki does not walk to a trough: packMeal */
+        if (still && !colony() && d.job() != dev.frosthaven.ranchercompanion.mail.MailCourier.ROLE && (spot = Feeding.claim(d)) != null) return true;  /* a mail courier sits by its mailbox: packMeal */  /* a colony drekki does not walk to a trough: packMeal */
         packMeal();  /* no usable trough, or on the move with its owner: its pack (spec, Hunger) */
         return false;
     }

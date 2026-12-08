@@ -1,0 +1,288 @@
+package dev.frosthaven.ranchercompanion.client.screen;
+
+import dev.frosthaven.ranchercompanion.block.MailMenu;
+import dev.frosthaven.ranchercompanion.mail.MailLook;
+import dev.frosthaven.ranchercompanion.mail.MailRules;
+import dev.frosthaven.ranchercompanion.net.MailAct;
+import dev.frosthaven.ranchercompanion.net.MailSync;
+import java.util.List;
+import net.minecraft.ChatFormatting;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.Font;
+import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.network.chat.Component;
+import net.minecraft.util.FormattedCharSequence;
+import net.minecraft.world.item.ItemStack;
+
+/**
+ * The mail window's list and open letter (spec, Mail). A list row: its state glyph (new, opened, returned, in flight, lore),
+ * who it is from (or to, in Sent), its attachments small, and its state word at the right; in Sent an unopened letter's
+ * row has a Recall word (as the permissions grid's All and None). An open letter: who, its text, its three attachment
+ * cells (a click takes one, in the Inbox), "Delivered by" its courier; the bar has Back, its action and View.
+ */
+final class MailViews {
+    static final int ROW = 13, ROWS = 7, LIST_Y = 25, ROW_X = 11, ROW_W = 200, TEXT_Y = 38, TEXT_LINES = 7, CELL_X = MailMenu.SLOT_X, CELL_Y = MailMenu.SLOT_Y;
+
+    private final MailScreen s;
+    int scroll, textScroll;
+
+    MailViews(MailScreen s) { this.s = s; }
+
+    private Font font() { return Minecraft.getInstance().font; }
+
+    void clampScroll() { scroll = Math.max(0, Math.min(scroll, Math.max(0, s.shown().size() - ROWS))); }
+
+    // ---- glyphs, 9 x 7 ----
+    private static final String[] CLOSED = {"XXXXXXXXX", "XX.....XX", "X.X...X.X", "X..X.X..X", "X...X...X", "X.......X", "XXXXXXXXX"};
+    private static final String[] OPENED = {"....X....", "..XX.XX..", "XX.....XX", "XXX...XXX", "X..X.X..X", "X...X...X", "XXXXXXXXX"};
+    private static final String[] RETURNED = {"...X.....", "..XX.....", ".XXXXXXX.", "..XX....X", "...X....X", "........X", "...XXXXX."};
+    private static final String[] SEAL = {"....X....", "...XXX...", "XXXXXXXXX", ".XXXXXXX.", "..XXXXX..", ".XX...XX.", "X.......X"};
+
+    static void glyph(GuiGraphics g, String[] rows, int x, int y, int color) {
+        for (int r = 0; r < rows.length; r++) for (int c = 0; c < rows[r].length(); c++) if (rows[r].charAt(c) == 'X') g.fill(x + c, y + r, x + c + 1, y + r + 1, color);
+    }
+
+    static String time(int seconds) { return seconds / 60 + ":" + String.format("%02d", seconds % 60); }
+
+    /** who a letter is from as a row and the letter say it: lore its sender (gold), a returned one "Returned", else the name */
+    private Component who(MailSync.Mail m, boolean sentView) {
+        if (m.has(MailSync.Mail.LORE)) return Component.translatable("mail.rancher_companion.lore." + m.lore()).withColor(MailScreen.GOLD);
+        if (sentView) return Component.literal(m.to());
+        if (m.has(MailSync.Mail.RETURNED)) return Component.literal(m.to());
+        return Component.literal(m.from());
+    }
+
+    /** the state glyph and its color */
+    private void stateGlyph(GuiGraphics g, MailSync.Mail m, int x, int y) {
+        if (m.has(MailSync.Mail.LORE)) glyph(g, SEAL, x, y, m.has(MailSync.Mail.OPENED) ? Art.DIM : MailScreen.GOLD);
+        else if (m.has(MailSync.Mail.IN_FLIGHT)) Art.hourglass(g, x + 2, y - 1);
+        else if (m.has(MailSync.Mail.RETURNED)) glyph(g, RETURNED, x, y, m.has(MailSync.Mail.OPENED) ? Art.DIM : Art.WARN);
+        else glyph(g, m.has(MailSync.Mail.OPENED) ? OPENED : CLOSED, x, y, m.has(MailSync.Mail.OPENED) ? Art.DIM : Art.GLOW);
+    }
+
+    /** the state word at a row's right, its color, and its hover */
+    private Component status(MailSync.Mail m, boolean sentView) {
+        if (m.has(MailSync.Mail.IN_FLIGHT)) return Component.literal(time(m.secondsLeft())).withColor(Art.THREAD);
+        if (m.has(MailSync.Mail.RETURNED)) return Component.translatable("screen.rancher_companion.mail.returned").withColor(Art.WARN);
+        if (m.has(MailSync.Mail.ARCHIVED)) return Component.translatable("screen.rancher_companion.mail.archived").withColor(Art.DIM);
+        if (sentView) return Component.translatable(m.has(MailSync.Mail.OPENED) ? "screen.rancher_companion.mail.opened" : "screen.rancher_companion.mail.delivered").withColor(Art.DIM);
+        return m.has(MailSync.Mail.OPENED) ? Component.empty() : Component.translatable("screen.rancher_companion.mail.unread").withColor(Art.GLOW);
+    }
+
+    private List<Component> statusTip(MailSync.Mail m, boolean sentView) {
+        String k = m.has(MailSync.Mail.IN_FLIGHT) ? "in_flight" : m.has(MailSync.Mail.RETURNED) ? "returned" : m.has(MailSync.Mail.ARCHIVED) ? "archived"
+            : sentView ? (m.has(MailSync.Mail.OPENED) ? "opened" : "delivered") : m.has(MailSync.Mail.OPENED) ? null : "unread";
+        return k == null ? null : List.of(Component.translatable("screen.rancher_companion.mail." + k + ".tip").withStyle(ChatFormatting.GRAY));
+    }
+
+    /** a letter's attachments drawn small (8 px each) from x, at y */
+    private void smallItems(GuiGraphics g, MailSync.Mail m, int x, int y) {
+        int i = 0;
+        for (ItemStack it : m.items()) {
+            if (it.isEmpty()) continue;
+            g.pose().pushPose();
+            g.pose().translate(x + i * 9, y, 0);
+            g.pose().scale(0.5f, 0.5f, 1);
+            g.renderItem(it, 0, 0);
+            g.pose().popPose();
+            i++;
+        }
+    }
+
+    // ---- the list ----
+
+    int rowY(int i) { return s.getGuiTop() + LIST_Y + i * ROW; }
+    int recallX() { return s.getGuiLeft() + ROW_X + ROW_W - 2 - Art.smallWidth(font(), Component.translatable("screen.rancher_companion.mail.recall")); }
+
+    void list(GuiGraphics g, int mx, int my) {
+        Font font = font();
+        List<MailSync.Mail> rows = s.shown();
+        boolean sentView = s.view == MailScreen.View.SENT;
+        int x0 = s.getGuiLeft() + ROW_X;
+        if (rows.isEmpty()) {
+            Component none = Component.translatable("screen.rancher_companion.mail.empty");
+            g.drawString(font, none, s.getGuiLeft() + MailScreen.WELL_X + (MailScreen.WELL_W - font.width(none)) / 2, s.getGuiTop() + MailScreen.WELL_Y + 44, Art.DIM, false);
+        }
+        for (int i = 0; i < ROWS && i + scroll < rows.size(); i++) {
+            MailSync.Mail m = rows.get(i + scroll);
+            int y = rowY(i);
+            boolean hover = Art.in(mx, my, x0, y, ROW_W, ROW);
+            if (hover) g.fill(x0, y, x0 + ROW_W, y + ROW, Art.HOVER);
+            stateGlyph(g, m, x0 + 3, y + 3);
+            Art.nameCut(g, font, who(m, sentView), x0 + 16, y + 3, 100, Art.THREAD);
+            smallItems(g, m, x0 + 122, y + 2);
+            boolean recall = sentView && !m.has(MailSync.Mail.OPENED);
+            Component st = status(m, sentView);
+            int right = recall ? recallX() - 4 : x0 + ROW_W - 2;
+            g.drawString(font, st, right - font.width(st), y + 3, -1, false);
+            if (Art.in(mx, my, right - font.width(st), y, font.width(st), ROW)) { var t = statusTip(m, sentView); if (t != null) s.tip = t; }
+            if (recall) {
+                Component r = Component.translatable("screen.rancher_companion.mail.recall");
+                boolean hr = Art.in(mx, my, recallX() - 1, y + 1, Art.smallWidth(font, r) + 2, ROW - 2);
+                Art.small(g, font, r, recallX(), y + 4, 40, hr ? Art.GLOW : Art.DIM);
+                if (hr) s.tip = List.of(Component.translatable("screen.rancher_companion.mail.recall.tip").withStyle(ChatFormatting.GRAY));
+            }
+        }
+        if (rows.size() > ROWS) {  /* the scroll knob on the well's right */
+            int track = ROWS * ROW - 15;
+            g.blit(HatcheryScreen.SPR, s.getGuiLeft() + ROW_X + ROW_W + 3, s.getGuiTop() + LIST_Y + track * scroll / (rows.size() - ROWS), 144, 220, 6, 15);
+        }
+        listBar(g, mx, my);
+    }
+
+    /** the list's bar: Write, then the courier (its portrait, name and state) and Hire or Dismiss */
+    private void listBar(GuiGraphics g, int mx, int my) {
+        Font font = font();
+        MailSync v = s.sync;
+        s.bar(g, mx, my, 10, 50, Component.translatable("screen.rancher_companion.mail.write"), null, false);
+        int px = s.getGuiLeft() + 66, py = s.getGuiTop() + MailScreen.BAR_Y;
+        if (v.courierState() == MailSync.NONE) {
+            g.drawString(font, Component.translatable("screen.rancher_companion.mail.no_courier_label"), px, py + 4, Art.DIM, false);
+            if (Art.in(mx, my, px, py, 90, 16)) s.tip = List.of(Component.translatable("screen.rancher_companion.mail.no_courier.tip").withStyle(ChatFormatting.GRAY));
+            s.bar(g, mx, my, 162, 60, Component.translatable("screen.rancher_companion.mail.hire"), why(v.hireWhy()), false);
+            return;
+        }
+        g.fill(px, py, px + 16, py + 16, Art.SUNK);
+        g.renderOutline(px, py, 16, 16, Art.EDGE);
+        s.model(g, "mail/courier", v.courierLook(), px, py, 16, 16, v.courierLook().getInt("Stage") == 1 ? 14 : v.courierLook().getInt("Stage") == 2 ? 10 : 7);
+        Art.nameCut(g, font, v.courierName(), px + 20, py, 72, Art.THREAD);
+        boolean away = v.courierState() == MailSync.AWAY;
+        Art.small(g, font, Component.translatable(away ? "screen.rancher_companion.mail.away" : "screen.rancher_companion.mail.here"), px + 20, py + 10, 72, away ? Art.DIM : Art.ON);
+        if (Art.in(mx, my, px, py, 92, 16)) s.tip = List.of(v.courierName(), Component.translatable("screen.rancher_companion.mail.courier.tip",
+            String.valueOf(dev.frosthaven.ranchercompanion.life.Ranks.LETTERS.charAt(v.courierSpeed())), MailRules.minutes(v.courierSpeed())).withStyle(ChatFormatting.GRAY));
+        s.bar(g, mx, my, 162, 60, Component.translatable("screen.rancher_companion.mail.dismiss"), why(v.dismissWhy()), true);
+    }
+
+    static Component why(Component c) { return c == null || c.getString().isEmpty() ? null : c; }
+
+    boolean listClick(double mx, double my) {
+        if (s.inBar(mx, my, 10, 50)) { s.setComposing(true); HatcheryScreen.click(); return true; }
+        if (s.inBar(mx, my, 162, 60)) {
+            MailSync v = s.sync;
+            if (v.courierState() == MailSync.NONE) { if (why(v.hireWhy()) == null) s.act(MailAct.HIRE, null, 0); }
+            else if (why(v.dismissWhy()) == null) s.act(MailAct.DISMISS, null, 0);
+            return true;
+        }
+        List<MailSync.Mail> rows = s.shown();
+        int x0 = s.getGuiLeft() + ROW_X;
+        for (int i = 0; i < ROWS && i + scroll < rows.size(); i++) {
+            int y = rowY(i);
+            if (!Art.in(mx, my, x0, y, ROW_W, ROW)) continue;
+            MailSync.Mail m = rows.get(i + scroll);
+            if (s.view == MailScreen.View.SENT && !m.has(MailSync.Mail.OPENED) && Art.in(mx, my, recallX() - 1, y, 40, ROW)) { s.act(MailAct.RECALL, m.id(), 0); return true; }
+            s.openLetter(m);
+            return true;
+        }
+        return false;
+    }
+
+    boolean scroll(double dy) {
+        if (s.open != null) { textScroll = Math.max(0, textScroll - (int) Math.signum(dy)); return true; }
+        int before = scroll;
+        scroll -= (int) Math.signum(dy);
+        clampScroll();
+        return before != scroll || s.shown().size() > ROWS;
+    }
+
+    // ---- an open letter ----
+
+    private boolean takeable(MailSync.Mail m) { return m.in(MailSync.Mail.INBOX) && s.view != MailScreen.View.SENT; }
+
+    private Component body(MailSync.Mail m) {
+        return m.has(MailSync.Mail.LORE) ? Component.translatable("mail.rancher_companion.lore." + m.lore() + "." + m.loreLetter()) : Component.literal(m.text());
+    }
+
+    void letter(GuiGraphics g, MailSync.Mail m, int mx, int my) {
+        if (m == null) return;
+        Font font = font();
+        int l = s.getGuiLeft(), t = s.getGuiTop();
+        boolean sentView = s.view == MailScreen.View.SENT;
+        Component label = Component.translatable(sentView ? "screen.rancher_companion.mail.to" : m.has(MailSync.Mail.RETURNED) ? "screen.rancher_companion.mail.returned_from" : "screen.rancher_companion.mail.from");
+        g.drawString(font, label, l + 14, t + 26, Art.DIM, false);
+        Art.nameCut(g, font, who(m, sentView), l + 14 + font.width(label) + 4, t + 26, 110, Art.THREAD);
+        Component st = status(m, sentView);
+        g.drawString(font, st, l + 218 - font.width(st), t + 26, -1, false);
+        if (Art.in(mx, my, l + 218 - font.width(st), t + 24, font.width(st), 11)) { var tp = statusTip(m, sentView); if (tp != null) s.tip = tp; }
+        /* the text at the small size, the mod's own (TickGrid's scope); the wheel scrolls a long one */
+        List<FormattedCharSequence> lines = font.split(body(m), (int) ((MailScreen.WELL_W - 12) / 0.75f));
+        boolean bare = m.has(MailSync.Mail.LORE) && !m.hasItems();  /* lore without items: the text takes the cells' room */
+        int shown = bare ? TEXT_LINES + 3 : TEXT_LINES;
+        textScroll = Math.max(0, Math.min(textScroll, Math.max(0, lines.size() - shown)));
+        g.pose().pushPose();
+        g.pose().translate(l + 14, t + TEXT_Y, 0);
+        g.pose().scale(0.75f, 0.75f, 1);
+        for (int i = 0; i < shown && i + textScroll < lines.size(); i++) g.drawString(font, lines.get(i + textScroll), 0, i * 11, m.has(MailSync.Mail.LORE) ? 0xFFE8DCC0 : Art.THREAD, false);
+        g.pose().popPose();
+        if (lines.size() > shown + textScroll) Art.caret(g, l + 212, t + TEXT_Y + shown * 8 - 2, false, Art.DIM);
+        /* the three attachment cells (slot frames), a click takes one */
+        for (int i = 0; i < MailRules.ATTACH && !bare; i++) {
+            int cx = l + CELL_X + i * 20, cy = t + CELL_Y;
+            g.blit(MailScreen.TEX, cx - 1, cy - 1, MailMenu.INV_X - 1, MailMenu.INV_Y - 1, 18, 18);
+            ItemStack it = i < m.items().size() ? m.items().get(i) : ItemStack.EMPTY;
+            if (it.isEmpty()) continue;
+            g.renderItem(it, cx, cy);
+            g.renderItemDecorations(font, it, cx, cy);
+            if (Art.in(mx, my, cx, cy, 16, 16)) {
+                g.fill(cx, cy, cx + 16, cy + 16, 0x80FFFFFF);
+                List<Component> tp = new java.util.ArrayList<>(net.minecraft.client.gui.screens.Screen.getTooltipFromItem(Minecraft.getInstance(), it));
+                tp.add(Component.translatable(takeable(m) ? "screen.rancher_companion.mail.take.tip" : "screen.rancher_companion.mail.attached.tip").withStyle(ChatFormatting.GRAY));
+                s.tip = tp;
+            }
+        }
+        if (!m.courier().isEmpty()) {  /* "Delivered by <name>": the View button opens its details */
+            Component by = Component.translatable(m.has(MailSync.Mail.IN_FLIGHT) ? "screen.rancher_companion.mail.carried_by" : "screen.rancher_companion.mail.delivered_by");
+            int bx = l + CELL_X + 3 * 20 + 6;
+            g.drawString(font, by, bx, t + CELL_Y + 4, Art.DIM, false);
+            Art.nameCut(g, font, MailLook.name(m.courier(), Minecraft.getInstance().level.registryAccess()), bx + font.width(by) + 4, t + CELL_Y + 4, l + 218 - bx - font.width(by) - 4, Art.THREAD);
+        }
+        letterBar(g, m, mx, my);
+    }
+
+    /** the letter's one action: Archive (lore), Recall (sent, not opened), Delete (no items left), or none */
+    private String action(MailSync.Mail m) {
+        if (m.has(MailSync.Mail.LORE)) return m.has(MailSync.Mail.ARCHIVED) || s.view == MailScreen.View.QUEST && !m.in(MailSync.Mail.INBOX) ? null : "archive";
+        if (s.view == MailScreen.View.SENT && !m.has(MailSync.Mail.OPENED)) return "recall";
+        return "delete";
+    }
+
+    private Component actionWhy(MailSync.Mail m, String a) {
+        if (a.equals("delete") && m.hasItems()) return Component.translatable(s.view == MailScreen.View.SENT ? "screen.rancher_companion.mail.delete_held" : "screen.rancher_companion.mail.delete_items");
+        return null;
+    }
+
+    private void letterBar(GuiGraphics g, MailSync.Mail m, int mx, int my) {
+        s.bar(g, mx, my, 10, 50, Component.translatable("screen.rancher_companion.mail.back"), null, false);
+        String a = action(m);
+        if (a != null) {
+            boolean hover = s.bar(g, mx, my, 64, 60, Component.translatable("screen.rancher_companion.mail." + a), actionWhy(m, a), a.equals("delete"));
+            if (hover && actionWhy(m, a) == null) s.tip = List.of(Component.translatable("screen.rancher_companion.mail." + a + ".tip").withStyle(ChatFormatting.GRAY));
+        }
+        if (!m.courier().isEmpty()) {
+            boolean hover = s.bar(g, mx, my, 162, 60, Component.translatable("screen.rancher_companion.mail.view"), null, false);
+            if (hover) s.tip = List.of(Component.translatable("screen.rancher_companion.mail.view.courier_tip").withStyle(ChatFormatting.GRAY));
+        }
+    }
+
+    boolean letterClick(double mx, double my) {
+        MailSync.Mail m = s.letter(s.open);
+        if (m == null) { s.open = null; return true; }
+        if (s.inBar(mx, my, 10, 50)) { s.open = null; HatcheryScreen.click(); return true; }
+        String a = action(m);
+        if (a != null && s.inBar(mx, my, 64, 60)) {
+            if (actionWhy(m, a) != null) return true;
+            switch (a) {
+                case "archive" -> s.act(MailAct.ARCHIVE, m.id(), 0);
+                case "recall" -> s.act(MailAct.RECALL, m.id(), 0);
+                default -> { s.act(MailAct.DELETE, m.id(), s.view == MailScreen.View.SENT ? 1 : 0); s.open = null; }
+            }
+            return true;
+        }
+        if (!m.courier().isEmpty() && s.inBar(mx, my, 162, 60)) { s.details(m.id(), m.courier()); return true; }
+        for (int i = 0; i < MailRules.ATTACH; i++)
+            if (Art.in(mx, my, s.getGuiLeft() + CELL_X + i * 20, s.getGuiTop() + CELL_Y, 16, 16)) {
+                if (takeable(m) && i < m.items().size() && !m.items().get(i).isEmpty()) s.act(MailAct.TAKE, m.id(), i);
+                return true;
+            }
+        return false;
+    }
+}

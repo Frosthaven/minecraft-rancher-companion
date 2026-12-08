@@ -20,8 +20,9 @@ public final class ItemHooks {
         CauldronInteraction.WATER.map().put(dev.frosthaven.ranchercompanion.block.DrekkiBlocks.TROUGH.get().asItem(), LeatherWash.INSTANCE);
     }
 
-    /** hats per visit, and how many of each the trader has */
-    static final int HAT_OFFERS = 2, HAT_STOCK = 3;
+    /** hats per visit, and how many of each the trader has (at most 2 of each hat item since 0.11.0; was 3) */
+    static final int HAT_OFFERS = 2;
+    public static final int HAT_STOCK = 2;
 
     /**
      * Every wandering trader sells two different hats, picked at random from all of them, three of each (spec, Pup
@@ -29,7 +30,18 @@ public final class ItemHooks {
      */
     public static void ensureHats(net.minecraft.world.entity.npc.WanderingTrader trader) {
         var offers = trader.getOffers();
-        for (MerchantOffer o : offers) if (DrekkiItems.hatIndex(o.getResult()) > 0) return;
+        boolean has = false;
+        for (int i = 0; i < offers.size(); i++) {
+            MerchantOffer o = offers.get(i);
+            if (DrekkiItems.hatIndex(o.getResult()) <= 0) continue;
+            has = true;
+            /* a trader stocked before the cap (3 of a hat): the same offer with at most HAT_STOCK, its sales kept */
+            if (o.getMaxUses() > HAT_STOCK) {
+                MerchantOffer capped = new MerchantOffer(o.getItemCostA(), o.getItemCostB(), o.getResult(), Math.min(o.getUses(), HAT_STOCK), HAT_STOCK, o.getXp(), o.getPriceMultiplier());
+                offers.set(i, capped);
+            }
+        }
+        if (has) return;
         var hats = new java.util.ArrayList<>(DrekkiItems.allHats());
         /* the conductor's and stock keeper's caps are Create's models: offered only with Create */
         if (!net.neoforged.fml.ModList.get().isLoaded("create")) hats.removeIf(h -> DrekkiItems.hatIndex(new ItemStack(h.get())) >= 16 && DrekkiItems.hatIndex(new ItemStack(h.get())) <= 17);
