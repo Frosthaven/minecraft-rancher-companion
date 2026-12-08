@@ -77,25 +77,38 @@ public final class BardingEnchantTests {
         t.succeed();
     }
 
+    /** a hit's health loss and wear, from full health with the barding as it is */
+    private static float[] hit(DrekkiEntity d, net.minecraft.world.damagesource.DamageSource src, float amount) {
+        d.setHealth(d.getMaxHealth()); d.invulnerableTime = 0;
+        int wear = d.bardingItem().isEmpty() ? 0 : d.bardingItem().getDamageValue();
+        d.hurt(src, amount);
+        return new float[]{d.getMaxHealth() - d.getHealth(), (d.bardingItem().isEmpty() ? 0 : d.bardingItem().getDamageValue()) - wear};
+    }
+
+    private static boolean about(float a, double b) { return Math.abs(a - b) < 0.01; }
+
+    /** barding as armor (0.11.0): the protections cut the whole hit before the diamond barding's 80% is split off, with
+     *  the game's numbers for one armor piece (4% a level, 8% for the matching one); Protection cuts magic too, which
+     *  skips the barding; a specialized one only its own type */
     @GameTest(template = "floor")
-    public static void theProtectionsCutWhatAHitCostsTheBarding(GameTestHelper t) {
+    public static void theProtectionsCutTheWholeHit(GameTestHelper t) {
         ServerPlayer p = LifeTests.player(t);
         DrekkiEntity d = mature(t, p, barding(t));
         Husk z = husk(t, -3, 3);
-        /* 5 durability per 8 damage absorbed (Barding.wear): a hit of 32 costs exactly 20; a fraction rounds at random */
-        d.hurt(d.damageSources().mobAttack(z), 32);
-        t.assertTrue(d.bardingItem().getDamageValue() == 20 && d.getHealth() == d.getMaxHealth(), "plain barding: 20 durability for a hit of 32, got " + d.bardingItem().getDamageValue());
-        d.setBardingItem(barding(t, Enchantments.PROTECTION, 4)); d.invulnerableTime = 0;
-        d.hurt(d.damageSources().mobAttack(z), 32);
-        int prot = d.bardingItem().getDamageValue();
-        t.assertTrue(prot == 16 || prot == 17, "Protection IV: 16.8 (16% off), 16 or 17, got " + prot);
-        d.setBardingItem(barding(t, Enchantments.BLAST_PROTECTION, 4)); d.invulnerableTime = 0;
-        d.hurt(d.damageSources().explosion(null, null), 32);
-        int blast = d.bardingItem().getDamageValue();
-        t.assertTrue(blast == 13 || blast == 14, "Blast Protection IV against a blast: 13.6 (32% off), got " + blast);
-        d.setBardingItem(barding(t, Enchantments.BLAST_PROTECTION, 4)); d.invulnerableTime = 0;
-        d.hurt(d.damageSources().mobAttack(z), 32);
-        t.assertTrue(d.bardingItem().getDamageValue() == 20, "and nothing off a bite");
+        float[] plain = hit(d, d.damageSources().mobAttack(z), 32);
+        t.assertTrue(about(plain[0], 6.4) && (plain[1] == 6 || plain[1] == 7), "plain diamond: 6.4 health and 6.4 wear (6 or 7) of 32, got " + plain[0] + " / " + plain[1]);
+        d.setBardingItem(barding(t, Enchantments.PROTECTION, 4));
+        float[] prot = hit(d, d.damageSources().mobAttack(z), 32);
+        t.assertTrue(about(prot[0], 32 * 0.84 * 0.2) && (prot[1] == 5 || prot[1] == 6), "Protection IV: 16% off the whole hit, 5.376 health, wear 5 or 6, got " + prot[0] + " / " + prot[1]);
+        float[] magic = hit(d, d.damageSources().magic(), 10);
+        t.assertTrue(about(magic[0], 8.4) && magic[1] == 0, "Protection IV on magic, which skips the barding: 8.4, no wear, got " + magic[0] + " / " + magic[1]);
+        d.setBardingItem(barding(t, Enchantments.BLAST_PROTECTION, 4));
+        float[] blast = hit(d, d.damageSources().explosion(null, null), 32);
+        t.assertTrue(about(blast[0], 32 * 0.68 * 0.2) && (blast[1] == 4 || blast[1] == 5), "Blast Protection IV against a blast: 32% off, got " + blast[0] + " / " + blast[1]);
+        float[] bite = hit(d, d.damageSources().mobAttack(z), 32);
+        t.assertTrue(about(bite[0], 6.4), "and nothing off a bite: " + bite[0]);
+        float[] magicBlast = hit(d, d.damageSources().magic(), 10);
+        t.assertTrue(about(magicBlast[0], 10), "nor off magic: " + magicBlast[0]);
         t.succeed();
     }
 
@@ -108,10 +121,11 @@ public final class BardingEnchantTests {
         d.setBardingItem(barding(t, Enchantments.THORNS, 3));
         t.assertTrue(d.bardingGlint(), "enchanted barding glints");
         float full = z.getHealth();
-        for (int i = 0; i < 22; i++) { d.invulnerableTime = 0; z.invulnerableTime = 0; d.hurt(d.damageSources().mobAttack(z), 8); }  /* 110 without Thorns: diamond (169) cannot break */
-        t.assertTrue(z.getHealth() < full && d.bardingItem().getDamageValue() > 110, "Thorns III hits back and costs the barding more (husk " + z.getHealth() + ", wear " + d.bardingItem().getDamageValue() + ")");
+        /* 22 hits of 10 on diamond: 8 absorbed each, 2 wear a hit, 44 without Thorns (whose 2 a firing come on top) */
+        for (int i = 0; i < 22; i++) { d.setHealth(d.getMaxHealth()); d.invulnerableTime = 0; z.invulnerableTime = 0; d.hurt(d.damageSources().mobAttack(z), 10); }
+        t.assertTrue(z.getHealth() < full && d.bardingItem().getDamageValue() > 44, "Thorns III hits back and costs the barding more (husk " + z.getHealth() + ", wear " + d.bardingItem().getDamageValue() + ")");
         d.setBardingItem(barding(t, Enchantments.UNBREAKING, 3));
-        for (int i = 0; i < 20; i++) { d.invulnerableTime = 0; d.hurt(d.damageSources().mobAttack(z), 8); }
+        for (int i = 0; i < 50; i++) { d.setHealth(d.getMaxHealth()); d.invulnerableTime = 0; d.hurt(d.damageSources().mobAttack(z), 10); }
         t.assertTrue(d.bardingItem().getDamageValue() < 90, "Unbreaking III spares some wear (about 70 on armor's rule): " + d.bardingItem().getDamageValue() + " of 100");
         ItemStack worn = barding(t, Enchantments.MENDING, 1);
         worn.setDamageValue(20);

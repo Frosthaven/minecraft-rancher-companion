@@ -29,54 +29,63 @@ public final class GearTests {
     static ItemStack barding(Barding tier) { return new ItemStack(DrekkiItems.BARDING.get(tier).get()); }
     static ItemStack bag(int kind) { return new ItemStack(DrekkiItems.BAGS.get(kind - 1).get()); }
 
-    /** as wolf armor, barding gives armor points too: on when worn, off when removed or broken, never stacked by a reload */
+    /** barding as armor (0.11.0): no armor points (the armor would cut the health share a second time); a hit's health
+     *  share is exactly its tier's, with the barding worn, swapped, reloaded or gone */
     @GameTest(template = "floor")
-    public static void bardingGivesArmorPointsWhileWorn(GameTestHelper t) {
+    public static void bardingGivesNoArmorPoints(GameTestHelper t) {
         ServerPlayer p = LifeTests.player(t);
-        DrekkiEntity d = CombatTests.out(t, p, 2, Diet.RAW, Life.Stance.PASSIVE);
-        t.assertTrue(d.getArmorValue() == 0, "bare: " + d.getArmorValue());
-        d.setBardingItem(barding(Barding.IRON));
-        t.assertTrue(d.getArmorValue() == 13, "iron on a Fledgling (74 durability): " + d.getArmorValue());
-        d.setBardingItem(barding(Barding.WOOD));
-        t.assertTrue(d.getArmorValue() == 4, "swapped for wood, not added to it: " + d.getArmorValue());
-        d.setBardingItem(barding(Barding.IRON));
-        d.load(d.saveWithoutId(new net.minecraft.nbt.CompoundTag()));
-        d.load(d.saveWithoutId(new net.minecraft.nbt.CompoundTag()));
-        t.assertTrue(d.getArmorValue() == 13, "loaded twice, still one modifier: " + d.getArmorValue());
-        d.invulnerableTime = 0;
-        d.hurt(d.damageSources().generic(), 200);
-        t.assertTrue(d.bardingItem().isEmpty() && d.getArmorValue() == 0, "broken, the points go: " + d.getArmorValue());
-        d.setBardingItem(barding(Barding.NETHERITE));
-        t.assertTrue(d.getArmorValue() == 20, "capped at 20: " + d.getArmorValue());
-        d.setBardingItem(ItemStack.EMPTY);
-        t.assertTrue(d.getArmorValue() == 0, "taken off: " + d.getArmorValue());
+        DrekkiEntity d = CombatTests.out(t, p, 3, Diet.RAW, Life.Stance.PASSIVE);
+        for (Barding tier : new Barding[]{Barding.IRON, Barding.NETHERITE}) {
+            d.setBardingItem(barding(tier));
+            d.load(d.saveWithoutId(new net.minecraft.nbt.CompoundTag()));
+            t.assertTrue(d.getArmorValue() == 0, tier + ": no armor points, got " + d.getArmorValue());
+            d.setHealth(d.getMaxHealth()); d.invulnerableTime = 0;
+            d.hurt(d.damageSources().generic(), 10);
+            t.assertTrue(Math.abs(d.getMaxHealth() - d.getHealth() - 10 * (1 - tier.absorbs)) < 0.01f, tier + ": a hit of 10 costs " + 10 * (1 - tier.absorbs) + " health, got " + (d.getMaxHealth() - d.getHealth()));
+        }
         t.succeed();
     }
 
-    /** as wolf armor: hits go into the barding's durability until it breaks; starving goes through (a damage that passes armor) */
+    /** each hit is split (Shane, 2026-12-08): the tier's share into the barding at 1 durability per 4, the rest to health;
+     *  starving skips the barding; the hit that breaks it costs its health share only; the wear reaches every game */
     @GameTest(template = "floor", timeoutTicks = 40)
-    public static void bardingSoaksUpDamageUntilItBreaks(GameTestHelper t) {
+    public static void bardingSplitsEachHit(GameTestHelper t) {
         ServerPlayer p = LifeTests.player(t);
-        DrekkiEntity d = CombatTests.out(t, p, 3, Diet.RAW, Life.Stance.PASSIVE);  /* a Mature: 5 points per 8 (a Fledgling: aFledglingWearsTheBardingFaster) */
+        DrekkiEntity d = CombatTests.out(t, p, 3, Diet.RAW, Life.Stance.PASSIVE);
+        for (Barding tier : Barding.values()) {
+            d.setBardingItem(barding(tier));
+            d.setHealth(d.getMaxHealth()); d.invulnerableTime = 0;
+            d.hurt(d.damageSources().generic(), 40);
+            float lost = d.getMaxHealth() - d.getHealth(), wear = 40 * tier.absorbs / 4;
+            int worn = d.bardingItem().getDamageValue();
+            t.assertTrue(Math.abs(lost - 40 * (1 - tier.absorbs)) < 0.01f && (worn == (int) Math.floor(wear) || worn == (int) Math.ceil(wear)),
+                tier + ": 40 costs " + 40 * (1 - tier.absorbs) + " health and " + wear + " wear, got " + lost + " / " + worn);
+        }
         d.setBardingItem(barding(Barding.IRON));
-        float full = d.getHealth();
-        d.hurt(d.damageSources().generic(), 16);
-        t.assertTrue(d.getHealth() == full && d.bardingItem().getDamageValue() == 10, "the barding took the hit of 16 for 10 durability: health " + d.getHealth() + ", wear " + d.bardingItem().getDamageValue());
-        d.invulnerableTime = 0;
+        d.setHealth(d.getMaxHealth()); d.invulnerableTime = 0;
+        d.hurt(d.damageSources().generic(), 10);
+        t.assertTrue(Math.abs(d.getMaxHealth() - d.getHealth() - 3) < 0.01f, "iron: a hit of 10 costs 3 health and the barding takes 7: " + (d.getMaxHealth() - d.getHealth()));
+        d.setBardingItem(barding(Barding.IRON));
+        float full = d.getMaxHealth();
+        d.setHealth(full); d.invulnerableTime = 0;
         d.hurt(d.damageSources().starve(), 4);
-        t.assertTrue(d.getHealth() == full - 4 && d.bardingItem().getDamageValue() == 10, "starving goes through: health " + d.getHealth());
-        d.invulnerableTime = 0;
-        d.hurt(d.damageSources().generic(), 152);  /* 104 durability: 10 + 152 x 5/8 = 105 breaks it */
-        t.assertTrue(d.bardingItem().isEmpty() && d.barding() == 0, "it broke and comes off");
-        d.invulnerableTime = 0;
+        t.assertTrue(d.getHealth() == full - 4 && d.bardingItem().getDamageValue() == 0, "starving skips the barding: health " + d.getHealth());
+        ItemStack last = barding(Barding.IRON);
+        last.setDamageValue(last.getMaxDamage() - 1);  /* one durability left */
+        d.setBardingItem(last);
+        d.setHealth(full); d.invulnerableTime = 0;
+        d.hurt(d.damageSources().generic(), 40);
+        t.assertTrue(d.bardingItem().isEmpty() && d.barding() == 0 && Math.abs(full - d.getHealth() - 12) < 0.01f,
+            "it broke on a hit of 40 and comes off; that hit cost its 30% (12), not the 28 it could not take: " + (full - d.getHealth()));
+        d.setHealth(full); d.invulnerableTime = 0;
         d.hurt(d.damageSources().generic(), 5);
-        t.assertTrue(d.getHealth() == full - 9, "now hits land: health " + d.getHealth());
-        /* every game sees the barding and its wear (another mod's health bar reads it there) */
+        t.assertTrue(d.getHealth() == full - 5, "now hits land whole: health " + d.getHealth());
+        /* every game sees the barding and its wear (another mod's health bar reads it there): 28 absorbed, 7 wear */
         d.setBardingItem(barding(Barding.IRON));
         d.invulnerableTime = 0;
-        d.hurt(d.damageSources().generic(), 8);
+        d.hurt(d.damageSources().generic(), 40);
         t.runAfterDelay(8, () -> {
-            t.assertTrue(d.bardingSeen().getDamageValue() == 5 && d.bardingSeen().getItem() == d.bardingItem().getItem(), "the wear is synced: " + d.bardingSeen() + " " + d.bardingSeen().getDamageValue());
+            t.assertTrue(d.bardingSeen().getDamageValue() == 7 && d.bardingSeen().getItem() == d.bardingItem().getItem(), "the wear is synced: " + d.bardingSeen() + " " + d.bardingSeen().getDamageValue());
             d.setBardingItem(net.minecraft.world.item.ItemStack.EMPTY);
             t.runAfterDelay(8, () -> { t.assertTrue(d.bardingSeen().isEmpty(), "taken off, it is gone for every game"); t.succeed(); });
         });
@@ -145,43 +154,44 @@ public final class GearTests {
         t.assertTrue(on.is(DrekkiItems.BARDING.get(Barding.IRON).get()), "worn, it is the one iron barding: " + on);
         t.assertTrue(dev.frosthaven.ranchercompanion.item.Dyeing.main(on) == 0x3355aa && dev.frosthaven.ranchercompanion.item.Dyeing.trim(on) == 0xcc2211,
             "both dye channels kept: " + Integer.toHexString(dev.frosthaven.ranchercompanion.item.Dyeing.main(on)) + "/" + Integer.toHexString(dev.frosthaven.ranchercompanion.item.Dyeing.trim(on)));
-        t.assertTrue(on.getDamageValue() == 20 && d.getArmorValue() == 18, "its wear kept (" + on.getDamageValue() + "), a Mature's armor points (" + d.getArmorValue() + ")");
+        t.assertTrue(on.getDamageValue() == 20 && d.getArmorValue() == 0, "its wear kept (" + on.getDamageValue() + "), no armor points since 0.11.0 (" + d.getArmorValue() + ")");
         t.succeed();
     }
 
-    /** a huge hit (/damage 1e10, a mod's Float.MAX_VALUE) breaks the barding and costs no health; its wear once wrapped
-     *  to a negative number and repaired it */
+    /** a huge hit (/damage 1e10, a mod's Float.MAX_VALUE) breaks the barding (its wear once wrapped to a negative number
+     *  and repaired it); its health share still lands (since 0.11.0 such a hit kills the drekki, as it kills a player in
+     *  armor). The part the barding could not take is never added: bardingSplitsEachHit */
     @GameTest(template = "floor", timeoutTicks = 40)
     public static void aHugeHitBreaksTheBarding(GameTestHelper t) {
         ServerPlayer p = LifeTests.player(t);
-        DrekkiEntity d = CombatTests.out(t, p, 3, Diet.RAW, Life.Stance.PASSIVE);
-        float full = d.getHealth();
-        for (float hit : new float[]{1e10f, Float.MAX_VALUE}) {
-            d.setBardingItem(barding(Barding.IRON));
+        for (float hit : new float[]{Float.MAX_VALUE}) {  /* the worst of the two: its wear is infinite before the clamp */
+            DrekkiEntity d = CombatTests.out(t, p, 3, Diet.RAW, Life.Stance.PASSIVE);
+            float full = d.getHealth();
+            ItemStack worn = barding(Barding.IRON);
+            d.setBardingItem(worn);
             d.invulnerableTime = 0;
             d.hurt(d.damageSources().generic(), hit);
-            t.assertTrue(d.bardingItem().isEmpty() && d.getHealth() == full, "a hit of " + hit + " breaks the barding (" + d.bardingItem() + ", wear "
-                + d.bardingItem().getDamageValue() + ") and costs no health (" + d.getHealth() + ")");
+            t.assertTrue(d.bardingItem().isEmpty() && worn.isEmpty(), "a hit of " + hit + " breaks the barding, never repairs it (" + worn + ", wear " + worn.getDamageValue() + ")");
+            t.assertTrue(d.getHealth() < full, "and its health share lands (" + d.getHealth() + ")");
         }
         t.succeed();
     }
 
     /** on a Fledgling the barding (the Mature's durability) wears by Mature/Fledgling a point, so it takes as many hits as
-     *  the Fledgling barding did, each at 5 durability per 8 damage: iron, about 118 points of hits break it there and 166
-     *  on a Mature */
+     *  the Fledgling barding did, each at 1 durability per 4 damage absorbed (0.11.0) */
     @GameTest(template = "floor", timeoutTicks = 40)
     public static void aFledglingWearsTheBardingFaster(GameTestHelper t) {
         ServerPlayer p = LifeTests.player(t);
         for (int stage : new int[]{2, 3}) {
             DrekkiEntity d = CombatTests.out(t, p, stage, Diet.RAW, Life.Stance.PASSIVE);
-            int hits = 0, worn = 0, runs = 40;
+            int hits = 0, worn = 0, runs = 10;
             for (int r = 0; r < runs; r++) {
                 d.setBardingItem(barding(Barding.IRON));
-                while (!d.bardingItem().isEmpty() && hits < 100_000) { d.hurt(d.damageSources().generic(), 1); d.invulnerableTime = 0; hits++; }
+                while (!d.bardingItem().isEmpty() && hits < 100_000) { d.setHealth(d.getMaxHealth()); d.hurt(d.damageSources().generic(), 1); d.invulnerableTime = 0; hits++; }
                 worn++;
             }
-            /* a one-point hit costs 5/8 of a point (Barding.wear), rounded at random: 1.6 hits per durability */
-            double perBarding = (double) hits / worn, expected = (stage == 2 ? Barding.IRON.fledglingDurability : Barding.IRON.matureDurability) * 1.6;
+            /* a one-point hit on iron puts 0.7 into the barding at 1 per 4 (Barding.wear), rounded at random: 5.7 hits per durability */
+            double perBarding = (double) hits / worn, expected = (stage == 2 ? Barding.IRON.fledglingDurability : Barding.IRON.matureDurability) * 4 / Barding.IRON.absorbs;
             t.assertTrue(Math.abs(perBarding - expected) < expected * 0.05, "stage " + stage + ": " + perBarding + " one-point hits a barding, expected about " + expected);
             d.discard();
         }

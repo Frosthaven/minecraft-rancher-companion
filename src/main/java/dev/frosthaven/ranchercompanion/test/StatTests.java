@@ -1,0 +1,158 @@
+package dev.frosthaven.ranchercompanion.test;
+
+import dev.frosthaven.ranchercompanion.RancherCompanion;
+import dev.frosthaven.ranchercompanion.combat.Abilities;
+import dev.frosthaven.ranchercompanion.combat.CombatGoals;
+import dev.frosthaven.ranchercompanion.entity.DrekkiEntity;
+import dev.frosthaven.ranchercompanion.life.Life;
+import dev.frosthaven.ranchercompanion.life.Ranks;
+import dev.frosthaven.ranchercompanion.life.Vitals;
+import dev.frosthaven.ranchercompanion.look.Diet;
+import dev.frosthaven.ranchercompanion.ranch.Ranch;
+import dev.frosthaven.ranchercompanion.ranch.Roster;
+import dev.frosthaven.ranchercompanion.trait.Trait;
+import java.util.Arrays;
+import net.minecraft.gametest.framework.GameTest;
+import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.neoforged.neoforge.gametest.GameTestHolder;
+import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
+
+/** The drekki stat ranks in the world (spec, Drekki stats): the one-time roll and its save, and each stat's effect
+ *  measured where the game applies it. The GameTest server's own rolls are fixed (Ranks.pinned); these set ranks. */
+@GameTestHolder(RancherCompanion.ID)
+@PrefixGameTestTemplate(false)
+public final class StatTests {
+    private StatTests() {}
+
+    private static int[] with(Ranks.Stat s, int rank) { int[] r = Ranks.average(); r[s.ordinal()] = rank; return r; }
+
+    private static DrekkiEntity mature(GameTestHelper t, ServerPlayer p) { return CombatTests.out(t, p, 3, Diet.RAW, Life.Stance.PASSIVE); }
+
+    /** a drekki saved before 0.11.0 (no ranks, on the entity or its record) rolls once at its first tick within its
+     *  coat's budget; the roll is saved on both and a later tick or a save and load never rolls again */
+    @GameTest(template = "floor", timeoutTicks = 60)
+    public static void anOldDrekkiRollsOnceAndKeepsIt(GameTestHelper t) {
+        ServerPlayer p = LifeTests.player(t);
+        DrekkiEntity d = mature(t, p);
+        d.setLook(3, 4 + 2, d.diet(), d.astral(), d.horn());  /* vivid Slate: budget 2 */
+        Roster.Entry e = Ranch.roster(t.getLevel().getServer()).get(d.drekkiId());
+        d.life.ranks = null;
+        Ranch.touch(d);
+        e.save.getCompound("Life").remove("ranks");
+        t.assertTrue(Ranks.valid(e.save.getCompound("Life").getIntArray("ranks")) == null, "setup: no ranks on the record either");
+        t.runAfterDelay(3, () -> {
+            int[] rolled = d.life.ranks;
+            t.assertTrue(rolled != null && Ranks.sum(rolled) == 2, "rolled at its first tick within the vivid budget: " + Arrays.toString(rolled));
+            t.assertTrue(Arrays.equals(Ranks.valid(e.save.getCompound("Life").getIntArray("ranks")), rolled), "the record keeps the same ranks");
+            d.life.ranks = with(Ranks.Stat.POWER, Ranks.S);  /* a roll from now on would show as a change */
+            d.life.ranks[1] = Ranks.C; d.life.ranks[2] = Ranks.A;
+            int[] marked = d.life.ranks.clone();
+            DrekkiEntity copy = RancherCompanion.DREKKI.get().create(t.getLevel());
+            copy.load(d.saveWithoutId(new net.minecraft.nbt.CompoundTag()));
+            t.assertTrue(Arrays.equals(copy.life.ranks, marked), "a save and load keeps them: " + Arrays.toString(copy.life.ranks));
+            copy.discard();
+            t.runAfterDelay(25, () -> {
+                t.assertTrue(Arrays.equals(d.life.ranks, marked), "later ticks never roll again");
+                /* the roster's one-time roll for records that are not loaded: once, then never again */
+                e.save.getCompound("Life").remove("ranks");
+                t.assertTrue(Ranch.roster(t.getLevel().getServer()).rollRanks(new java.util.Random(1)), "a record without ranks is rolled");
+                int[] r = Ranks.valid(e.save.getCompound("Life").getIntArray("ranks"));
+                t.assertTrue(r != null && Ranks.sum(r) == Ranks.budget(e.save.getInt("Line")), "within its budget: " + Arrays.toString(r));
+                t.assertFalse(Ranch.roster(t.getLevel().getServer()).rollRanks(new java.util.Random(2)), "and not again");
+                t.succeed();
+            });
+        });
+    }
+
+    /** Toughness on max health (S 55, D 45 for a Mature; Hearty's 6 on top), keeping the health's fraction; Speed on the
+     *  walking speed attribute; Spirit on the ability cooldown and mood gains; Stamina on hunger */
+    @GameTest(template = "floor", timeoutTicks = 40)
+    public static void eachStatChangesItsNumber(GameTestHelper t) {
+        ServerPlayer p = LifeTests.player(t);
+        DrekkiEntity d = mature(t, p);
+        d.life.ranks = with(Ranks.Stat.TOUGHNESS, Ranks.S);
+        d.applyStageHealth(true);
+        t.assertTrue(Math.abs(d.getMaxHealth() - 55) < 0.01f, "Toughness S: 55, got " + d.getMaxHealth());
+        d.setHealth(27.5f);
+        d.life.ranks = with(Ranks.Stat.TOUGHNESS, Ranks.D);
+        d.applyStageHealth(false);
+        t.assertTrue(Math.abs(d.getMaxHealth() - 45) < 0.01f && Math.abs(d.getHealth() - 22.5f) < 0.01f, "Toughness D: 45, half health kept as half: " + d.getHealth() + " of " + d.getMaxHealth());
+        d.life.traits.add(Trait.HEARTY.id);
+        d.applyStageHealth(true);
+        t.assertTrue(Math.abs(d.getMaxHealth() - 51) < 0.01f, "Hearty adds its 6 to D's 45: " + d.getMaxHealth());
+        d.life.traits.remove(Trait.HEARTY.id);
+        var speed = d.getAttribute(Attributes.MOVEMENT_SPEED);
+        for (int rank : new int[]{Ranks.S, Ranks.D, Ranks.B}) {
+            d.life.ranks = with(Ranks.Stat.SPEED, rank);
+            Vitals.speedRank(d, speed);
+            t.assertTrue(Math.abs(speed.getValue() - 0.25 * Ranks.more(rank)) < 1e-6, "Speed " + Ranks.LETTERS.charAt(rank) + ": " + speed.getValue());
+        }
+        long base = Vitals.atHome(d) ? Abilities.COOLDOWN / 2 : Abilities.COOLDOWN;
+        d.life.ranks = with(Ranks.Stat.SPIRIT, Ranks.S);
+        t.assertTrue(Abilities.cooldown(d) == Math.round(base * 0.9), "Spirit S: a tenth off the cooldown, " + Abilities.cooldown(d) + " of " + base);
+        d.life.mood = 50; d.life.addMood(10); d.life.addMood(-10);
+        t.assertTrue(Math.abs(d.life.mood - 51) < 1e-9, "Spirit S: a rise of 10 is 11, a fall of 10 is 10: " + d.life.mood);
+        d.life.ranks = with(Ranks.Stat.SPIRIT, Ranks.D);
+        t.assertTrue(Abilities.cooldown(d) == Math.round(base * 1.1), "Spirit D: a tenth on: " + Abilities.cooldown(d));
+        /* Stamina: the same 199 ticks of living cost S 0.9 and D 1.1 of the plain hunger */
+        double[] spent = new double[2];
+        int[] ranks = {Ranks.S, Ranks.D};
+        for (int i = 0; i < 2; i++) {
+            d.life.ranks = with(Ranks.Stat.STAMINA, ranks[i]);
+            d.life.food = 10; d.life.sat = 0;
+            d.life.stamp = Vitals.now(d) - 199;  /* within the live gap of one update: counted */
+            long dt = Vitals.now(d) - d.life.stamp;
+            Vitals.update(d);
+            spent[i] = (10 - d.life.food) / dt;
+        }
+        t.assertTrue(spent[0] > 0 && Math.abs(spent[0] / spent[1] - 0.9 / 1.1) < 1e-6, "Stamina S eats 0.9 / 1.1 of D: " + spent[0] + " / " + spent[1]);
+        d.life.traits.add(Trait.HIBERNATION_PLAN);
+        d.life.ranks = with(Ranks.Stat.STAMINA, Ranks.S);
+        t.assertTrue(Math.abs(Vitals.hungerShare(d.life) - 0.57) < 1e-9, "Hibernation Plan and S add: 0.57 of the rate, got " + Vitals.hungerShare(d.life));
+        t.succeed();
+    }
+
+    /** Power through the real Attack goal: the first bite of a bare Mature on an armorless husk takes 4.4 at S and 3.6 at D */
+    @GameTest(template = "floor", timeoutTicks = 200)
+    public static void powerOnARealBite(GameTestHelper t) {
+        ServerPlayer p = LifeTests.player(t);
+        float[][] first = {{-1}, {-1}};
+        int[] ranks = {Ranks.S, Ranks.D};
+        net.minecraft.world.entity.monster.Husk[] hs = new net.minecraft.world.entity.monster.Husk[2];
+        DrekkiEntity d = mature(t, p);
+        d.life.ranks = with(Ranks.Stat.POWER, ranks[0]);
+        d.abilityAt = Long.MAX_VALUE;
+        hs[0] = husk(t, -2);
+        bite(d, hs[0]);
+        t.onEachTick(() -> {
+            if (first[0][0] < 0 && hs[0].getHealth() < 100) {
+                first[0][0] = 100 - hs[0].getHealth();
+                hs[0].discard();
+                d.life.ranks = with(Ranks.Stat.POWER, ranks[1]);
+                hs[1] = husk(t, 2);
+                bite(d, hs[1]);
+            }
+            if (hs[1] != null && first[1][0] < 0 && hs[1].getHealth() < 100) first[1][0] = 100 - hs[1].getHealth();
+        });
+        t.succeedWhen(() -> t.assertTrue(Math.abs(first[0][0] - CombatGoals.BITE * 1.1f) < 0.01f && Math.abs(first[1][0] - CombatGoals.BITE * 0.9f) < 0.01f,
+            "the first real bites took " + first[0][0] + " (S) and " + first[1][0] + " (D)"));
+    }
+
+    private static net.minecraft.world.entity.monster.Husk husk(GameTestHelper t, int dx) {
+        var h = t.spawn(EntityType.HUSK, LifeTests.H.offset(dx, 0, 3));
+        h.setNoAi(true);
+        h.getAttribute(Attributes.ARMOR).setBaseValue(0);
+        h.getAttribute(Attributes.MAX_HEALTH).setBaseValue(100);
+        h.setHealth(100);
+        return h;
+    }
+
+    private static void bite(DrekkiEntity d, net.minecraft.world.entity.monster.Husk h) {
+        d.moveTo(h.getX() + 1.5, h.getY(), h.getZ());
+        d.ordered = h;
+        d.setTarget(h);
+    }
+}

@@ -147,7 +147,8 @@ public final class NewTraitTests {
         d.setBardingItem(wornBarding());
         d.invulnerableTime = 0;
         d.hurt(d.damageSources().explosion(null, null), 10);
-        t.assertTrue(d.bardingItem().isEmpty() && d.life.offer == null && d.getHealth() == d.getMaxHealth(), "barding broken by another blast takes the hit and teaches nothing");
+        t.assertTrue(d.bardingItem().isEmpty() && d.life.offer == null && Math.abs(d.getHealth() - (d.getMaxHealth() - 10 * (1 - Barding.IRON.absorbs))) < 0.01f,
+            "barding broken by another blast costs only the hit's health share (0.11.0) and teaches nothing: " + d.getHealth());
         var creeper = t.spawn(EntityType.CREEPER, LifeTests.H.offset(-4, 0, -4));
         creeper.setNoAi(true);
         d.setBardingItem(wornBarding());
@@ -166,7 +167,8 @@ public final class NewTraitTests {
         d.invulnerableTime = 0;
         d.hurt(d.damageSources().mobAttack(foe), 5);
         t.assertTrue(d.bardingItem().isEmpty() && foe.getHealth() < foeHealth - 5, "the blast hurts the enemy beside it (" + foeHealth + " to " + foe.getHealth() + ")");
-        t.assertTrue(friend.getHealth() == friendHealth && d.getHealth() == ownHealth, "it hurts neither a villager nor the drekki");
+        t.assertTrue(friend.getHealth() == friendHealth && Math.abs(d.getHealth() - (ownHealth - 5 * (1 - Barding.IRON.absorbs))) < 0.01f,
+            "it hurts neither a villager nor the drekki (which pays only the bite's health share): " + d.getHealth());
         t.assertBlockPresent(Blocks.DIRT, wall);
         float after = foe.getHealth();
         d.setBardingItem(wornBarding());

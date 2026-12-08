@@ -351,8 +351,8 @@ Inventory by stage. Items stay in their slots when the drekki grows.
   by stage (Fledgling barding `M _ M / M L M`, Mature barding the original ids and recipes). Now each tier is one item
   on the Mature's id and recipe, named "<Material> Drekki Barding", and Fledglings and Matures both wear it:
   - The item holds the Mature's durability. On a Fledgling each point of wear costs Mature/Fledgling durability (iron
-    104/74), rounded at random so the expected cost is exact: it lasts as many hits as Fledgling barding did. Armor points
-    go by the wearer's stage (iron: 13 on a Fledgling, 18 on a Mature), as before.
+    104/74), rounded at random so the expected cost is exact: it lasts as many hits as Fledgling barding did. (Armor points
+    went by the wearer's stage until 0.11.0, which removed them: "Barding as armor".)
   - The old Fledgling ids stay registered for good as legacy items (`DrekkiItems.LEGACY_FLEDGLING_BARDING`): the same
     barding (both stages, same name), not in the creative tab, no recipe, hidden from recipe viewers. A dedicated server
     makes every stack under an old id the one barding as it is made (`mixin/LegacyBardingStackMixin`, the end of
@@ -364,10 +364,11 @@ Inventory by stage. Items stay in their slots when the drekki grows.
     Mature's durability, so an old Fledgling barding comes back a little less worn, never more. Not registry aliases: a
     game whose own registry lacks ids the server has is refused ("The server send registries with unknown keys",
     traintest rig 2026-11-25), and a pack update reaches players minutes before the server restarts on it.
-  - A drekki that grows up keeps its barding on (its armor points move to the Mature's).
-- Barding works as wolf armor does (2026-11-20): while it holds, damage goes into its durability, one point per point
-  of damage (5 points per 8 since 0.10.1, "Combat balance as built"), and the drekki takes none; damage in vanilla's `bypasses_wolf_armor` tag still reaches the drekki. It
-  breaks when used up and is repaired with its material on an anvil. The armor values above only show in tooltips.
+  - A drekki that grows up keeps its barding on.
+- Barding worked as wolf armor does from 2026-11-20 to 0.10.1 (every hit into its durability, none to health). Since
+  0.11.0 it is armor: each hit is split, its tier's share into the barding and the rest to health ("Barding as armor").
+  Damage in vanilla's `bypasses_wolf_armor` tag still skips it. It breaks when used up and is repaired with its material
+  on an anvil.
   Durability (Fledgling 30 health, Mature 50; a wolf in wolf armor is 40 + 64 = 104):
 
   | Tier | Fledgling | Mature |
@@ -393,8 +394,8 @@ Inventory by stage. Items stay in their slots when the drekki grows.
   a Mature pile is bigger with a face and a knee plate peeking out from under it. Plates show the main dye (or the tier's color) with the tier's material pattern, rims the trim dye.
 - Barding: new craftable drekki armor in seven tiers, drawn on the rig as plates over the chest, neck, head, legs (a greave down the front of each
   shank and a sabaton wrapping the front half of the foot, from the ankle to just before the toes and talons) and tail (a ring on each segment but the tip).
-  - Armor: wood 2, leather 3, stone 4, iron 5, gold 7, diamond 11 (horse armor's values where it has the tier);
-    netherite 13, 2 toughness, 10% knockback resistance.
+  - Share of each hit it takes (0.11.0, replaces the armor values): wood 50%, leather 55%, stone 60%, iron 70%, gold 70%,
+    diamond 80%, netherite 85%.
   - Recipe, shaped: `M _ M / M L M / M M _` (6 of the material, 1 leather in the middle; mirrored works too).
     Leather barding is 7 leather in the same shape. Every tier takes dye the way leather armor does (barding plus
     dyes in a crafting grid; dyes mix as vanilla, a water cauldron washes it): the dye becomes the plate color and
@@ -2408,9 +2409,9 @@ From the investigation (`stable-shots/reports/combat-balance.md`); everywhere, n
   The bite bonus is added in `BardingEnchants.strike` (every bite; the Pounce, twice the base bite, gets it once); the
   ball's in `ElementalBall`. The breath (4) has its own number and no bonus. A Mature bites 20/18 a second: diamond
   11.1 and netherite 12.2 damage a second, under a player's diamond (11.2) and netherite (12.8) sword.
-- **Wear:** 5 durability per 8 damage absorbed (`Barding.wear`, the one rule in `DrekkiEntity.actuallyHurt`; was 1 per
-  1), times the Fledgling's wearScale; the fraction rounds at random; Thorns' 2 on top; never more than breaks it (a
-  huge hit breaks it and costs no health). Max durability unchanged.
+- **Wear:** 5 durability per 8 damage absorbed in 0.10.1 (1 per 1 before); since 0.11.0 1 per 4 of the absorbed share
+  ("Barding as armor"), times the Fledgling's wearScale; the fraction rounds at random; Thorns' 2 on top; never more
+  than breaks it. Max durability unchanged.
 - **Stable ladder:** level 1 leather, 2 stone, 3 iron, 4 diamond, 5 netherite (gold left it; the Blacksmith makes
   netherite barding from its level 4: diamond barding, a netherite ingot, 7 diamonds and netherrack, the template
   given back). The rancher repairs from level 1. An open gear request for an item no employed drekki wants any more
@@ -2442,6 +2443,21 @@ From the investigation (`stable-shots/reports/combat-balance.md`); everywhere, n
   from before 0.11.0 gets the same roll once, when the world loads it (the roster's copies too), saved and never rolled
   again. Ranks are fixed for life; trades, lends and Take ownership keep them. The egg shows nothing of them.
 - Not built: mentor influence on ranks, a tonic that changes ranks.
+- As built (0.11.0): `life/Ranks` (pure; budgets, inherit, fresh, Power's bite), saved as `ranks` in the drekki's Life
+  (an int array, stat order); the screens read it from the synced trait view (`ranks`, packed) and the roster from the
+  optional `net/RowRanks`. Each effect in one place: Toughness on the max health attribute's base with the stage's
+  health (`Vitals.maxHealth`: stage x rank share, then Hearty's 6 added; a change keeps the health's fraction), Speed a
+  modifier on the walking speed's base (`Vitals.speedRank`) and on the ridden speed (`getRiddenSpeed`: Open Road's
+  tenth and the rank's share added; a glide's pace along is that speed), Stamina on the hunger rate
+  (`Vitals.hungerShare`: Hibernation Plan's third and the rank's share added) and on a colony guard's doze chance,
+  Spirit on the ability cooldown (`Abilities.cooldown`) and on every rise of mood (`Life.addMood`), Power on the
+  Elemental ball (base and barding bonus, `ElementalBall`) and on the bite and Pounce (`Ranks.bite` from
+  `BardingEnchants.strike`: the base and barding bonus, before Sharpness and the other enchantments, and never past the
+  same tier's sword a bite: sword damage x 1.6 swings / (20/18 bites) a second; none, wood, leather and gold against
+  the wood or gold sword's 4, stone 5, iron 6, diamond 7, netherite 8; gold's plain bite is past that already, so Power
+  only lowers it). The breath (4) has no Power. A drekki with no ranks (a guardian) counts as all B.
+- Rolls on the GameTest server are fixed (`Ranks.pinned`: all B, the budget on Spirit then Stamina), so older tests keep
+  their numbers.
 - Drekki screen: a drop-down at the top left in the hatchery picker's style picks the view: **Details**, **Traits**,
   **Stats** (remembered for the game session). Stats: five rows, an icon, the name, the rank letter large in its rank
   color (D grey, C green, B blue, A purple, S orange: the trait rarity colors); hover: the name in the rank color with

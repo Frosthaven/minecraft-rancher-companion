@@ -651,12 +651,13 @@ final class SelfTestTraits {
         quiet("gear_close", 10, () -> mc().setScreen(null));
         check("gear_hit_into_barding", 10, 3, () -> { server(m -> { var d = sd(); if (d != null) { d.invulnerableTime = 0; d.hurt(d.damageSources().generic(), 10); } }); },
             "barding wear and health", () -> sd() == null ? "-" : sd().bardingItem().getDamageValue() + " " + sd().getHealth(),
-            () -> sd() != null && sd().bardingItem().getDamageValue() == 10 && sd().getHealth() == sd().getMaxHealth());
+            /* barding as armor (0.11.0): iron takes 7 of the 10 at 1 per 4, times a Fledgling's 104/74 (2.46: 2 or 3), 3 reach health */
+            () -> sd() != null && (sd().bardingItem().getDamageValue() == 2 || sd().bardingItem().getDamageValue() == 3) && Math.abs(sd().getHealth() - (sd().getMaxHealth() - 3)) < 0.01f);
         check("gear_this_game_sees_the_wear", 10, 3, () -> {}, "the barding's wear on this game's drekki", () -> pup() == null ? "-" : pup().bardingItem() + " " + pup().bardingItem().getDamageValue(),
-            () -> pup() != null && !pup().bardingItem().isEmpty() && pup().bardingItem().getDamageValue() == 10);
-        /* its armor points on this game, and (with Jade) the tooltip: Jade's own armor icons, as for wolf armor */
-        check("gear_armor_points_and_jade", 20, 2, () -> { mc().setScreen(null); look(); }, "this game's armor points for iron Fledgling barding", () -> pup() == null ? "-" : pup().getArmorValue(),
-            () -> pup() != null && pup().getArmorValue() == 13);
+            () -> pup() != null && !pup().bardingItem().isEmpty() && pup().bardingItem().getDamageValue() >= 2);
+        /* no armor points since 0.11.0: the barding takes its share itself */
+        check("gear_no_armor_points", 20, 2, () -> { mc().setScreen(null); look(); }, "this game's armor points with iron Fledgling barding", () -> pup() == null ? "-" : pup().getArmorValue(),
+            () -> pup() != null && pup().getArmorValue() == 0);
         check("gear_dye_barding", 5, 0, () -> {}, "barding dyed red left, blue right", () -> {
                 var r = craft(net.minecraft.world.item.crafting.CraftingInput.of(3, 1, java.util.List.of(new ItemStack(Items.RED_DYE), new ItemStack(DrekkiItems.BARDING.get(dev.frosthaven.ranchercompanion.item.Barding.IRON).get()), new ItemStack(Items.BLUE_DYE))));
                 return Integer.toHexString(dev.frosthaven.ranchercompanion.item.Dyeing.main(r)) + "/" + Integer.toHexString(dev.frosthaven.ranchercompanion.item.Dyeing.trim(r)); },

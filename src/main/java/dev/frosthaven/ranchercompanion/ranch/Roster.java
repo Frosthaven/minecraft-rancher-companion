@@ -300,7 +300,7 @@ public final class Roster extends SavedData {
     /** the one-time roll of stat ranks (Drekki stats, 0.11.0) for each record saved before them: within its coat's budget,
      *  as a parentless egg's (Ranks.fresh). Every copy of a drekki reads its ranks from here (DrekkiEntity.settleRanks),
      *  so a record off the world (No hatchery, carried, at work, a ghost) and the entity agree. True when any was rolled */
-    boolean rollRanks(java.util.Random rnd) {
+    public boolean rollRanks(java.util.Random rnd) {
         var rng = new dev.frosthaven.ranchercompanion.life.Breeding.Rng() {
             public int below(int n) { return rnd.nextInt(n); }
             public double unit() { return rnd.nextDouble(); }

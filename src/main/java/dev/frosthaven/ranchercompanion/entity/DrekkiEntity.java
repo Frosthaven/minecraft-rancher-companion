@@ -788,6 +788,8 @@ public class DrekkiEntity extends PathfinderMob implements net.minecraft.world.e
             dev.frosthaven.ranchercompanion.ranch.Ranch.touch(this);
             if (amount <= 0) return;
         }
+        /* NeoForge's actuallyHurt reads the hit from its damage container, not from this argument: the health share goes there */
+        if (!damageContainers.isEmpty()) damageContainers.peek().setNewDamage(amount);
         super.actuallyHurt(source, amount);
     }
 
