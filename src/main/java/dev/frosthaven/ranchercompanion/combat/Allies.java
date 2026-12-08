@@ -26,8 +26,9 @@ import net.minecraft.world.entity.player.Player;
  * <li>Friendly mobs: villagers and wandering traders, iron and snow golems, other drekki, tame pets with an owner (wolves,
  *     cats, parrots, horses), MineColonies citizens and guards (through ColonyRules.citizenColony; a colony drekki only its
  *     own colony's).</li>
- * <li>Never: the drekki itself, anything it may fight (CombatGoals.fair), a mob whose target is its owner or the player it
- *     is out with, a drekki or pet whose owner it may fight (PvP), armor stands.</li>
+ * <li>Never: the drekki itself, a mob it may fight (CombatGoals.fair), a mob whose target is its owner or the player it is
+ *     out with, a drekki or pet of a player fighting this drekki or its owner now (a hit either way within 10 s), armor
+ *     stands. Players are never excluded by PvP: an ability helps every player in range, as in 0.10.1.</li>
  * </ul>
  */
 public final class Allies {
@@ -40,14 +41,15 @@ public final class Allies {
     /** e is one this drekki helps */
     public static boolean is(DrekkiEntity d, LivingEntity e, Players players) {
         if (e == null || e == d || !e.isAlive() || e instanceof ArmorStand || e.isSpectator()) return false;
-        if (CombatGoals.fair(d, e)) return false;
         UUID owner = d.owner(), keeper = d.keeper();
+        /* players: an ability helps every one in range, PvP or not, as it always did; a trait its owner */
         if (e instanceof Player p) return players == Players.ANY || p.getUUID().equals(owner);
+        if (CombatGoals.fair(d, e)) return false;
         if (e instanceof Mob m && m.getTarget() != null && (m.getTarget().getUUID().equals(owner) || m.getTarget().getUUID().equals(keeper))) return false;
         int colony = ColonyRules.citizenColony.applyAsInt(e);
         if (colony >= 0) return !ColonyRules.guarding(d) && !d.atColonyWork() || colony == colonyOf(d);
-        if (e instanceof DrekkiEntity o) return !o.guardian() && !o.wild() && o.owned() && !pvp(d, o.owner());
-        if (e instanceof OwnableEntity o && o.getOwnerUUID() != null) return !pvp(d, o.getOwnerUUID());
+        if (e instanceof DrekkiEntity o) return !o.guardian() && !o.wild() && o.owned() && !fighting(d, o.owner());
+        if (e instanceof OwnableEntity o && o.getOwnerUUID() != null) return !fighting(d, o.getOwnerUUID());
         if (e instanceof AbstractHorse h && h.isTamed()) return true;
         return e instanceof AbstractVillager || e instanceof IronGolem || e instanceof SnowGolem;
     }
@@ -59,11 +61,20 @@ public final class Allies {
         return e == null || e.colony == 0 ? -1 : e.colony;
     }
 
-    /** another player's drekki or pet whose owner this drekki may fight (a PvP server) */
-    private static boolean pvp(DrekkiEntity d, UUID other) {
+    /** FIGHT_TICKS: "currently fighting" is a hit either way within 10 s */
+    static final int FIGHT_TICKS = 200;
+
+    /** another player whose drekki or pet this is fights this drekki or its owner now: a hit either way in the last 10 s */
+    private static boolean fighting(DrekkiEntity d, UUID other) {
         if (other == null || other.equals(d.owner()) || d.getServer() == null) return false;
         Player p = d.getServer().getPlayerList().getPlayer(other);
-        return p != null && CombatGoals.fair(d, p);
+        if (p == null) return false;
+        Player owner = d.getServer().getPlayerList().getPlayer(d.owner());
+        boolean hitUs = p.getLastHurtMob() != null && p.tickCount - p.getLastHurtMobTimestamp() < FIGHT_TICKS && (p.getLastHurtMob() == d || p.getLastHurtMob() == owner);
+        boolean hitBy = d.getLastHurtByMob() == p && d.tickCount - d.getLastHurtByMobTimestamp() < FIGHT_TICKS
+            || owner != null && owner.getLastHurtByMob() == p && owner.tickCount - owner.getLastHurtByMobTimestamp() < FIGHT_TICKS
+            || owner != null && owner.getLastHurtMob() == p && owner.tickCount - owner.getLastHurtMobTimestamp() < FIGHT_TICKS;
+        return hitUs || hitBy;
     }
 
     /** every ally within range of the drekki, nearest first */

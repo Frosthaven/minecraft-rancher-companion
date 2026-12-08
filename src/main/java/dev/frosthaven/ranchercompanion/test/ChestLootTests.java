@@ -38,7 +38,7 @@ public final class ChestLootTests {
 
     /** a drekki tonic or potion's name, or null */
     private static String drekki(ItemStack st) {
-        boolean tonic = DrekkiItems.TONICS.stream().anyMatch(x -> st.is(x.get()));
+        boolean tonic = DrekkiItems.TONICS.stream().anyMatch(x -> st.is(x.get())) || DrekkiItems.STAT_TONICS.stream().anyMatch(x -> st.is(x.get()));
         return tonic || DrekkiPotions.step(st) > 0 ? st.getHoverName().getString() : null;
     }
 
@@ -50,8 +50,10 @@ public final class ChestLootTests {
         List<String> want = new java.util.ArrayList<>();
         for (int i : new int[]{1, 3, 6, 7, 8, 9}) want.add(new ItemStack(DrekkiItems.TONICS.get(i).get()).getHoverName().getString());
         for (var p : List.of(DrekkiPotions.DISTANCE, DrekkiPotions.TWILIGHT, DrekkiPotions.HORIZONS)) want.add(DrekkiPotions.stack(p).getHoverName().getString());
+        for (var st : DrekkiItems.STAT_TONICS) want.add(new ItemStack(st.get()).getHoverName().getString());  /* the eight stat tonics, a quarter weight each */
         want = want.stream().sorted().toList();
-        t.assertTrue(pool.equals(want), "the brewed tonics and the three potions, no unbuilt tonic: " + pool);
+        t.assertTrue(pool.equals(want), "the brewed tonics, the three potions and the stat tonics, no unbuilt tonic: " + pool);
+        t.assertTrue(ChestLoot.weights(ChestLoot.pool(t.getLevel().getServer(), true)) == 9 * ChestLoot.WEIGHT + 8 * ChestLoot.STAT_WEIGHT, "9 at full weight, 8 at a quarter");
         t.assertTrue(ChestLoot.pool(t.getLevel().getServer(), false).size() == want.size() - 2, "without the two in-between potions");
         t.succeed();
     }
@@ -59,7 +61,7 @@ public final class ChestLootTests {
     @GameTest(template = "floor", timeoutTicks = 400)
     public static void aChestRollGainsOneAtTheInkRate(GameTestHelper t) {
         LootTable dungeon = table(t, "minecraft:chests/simple_dungeon");
-        int rolls = 4000, with = 0;
+        int rolls = 12000, with = 0;  /* a stat tonic is 1 in 44 of the picks: every one shows within 12,000 chests */
         Map<String, Integer> seen = new HashMap<>();
         for (int i = 0; i < rolls; i++) {
             SimpleContainer box = new SimpleContainer(27);

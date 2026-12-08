@@ -48,7 +48,7 @@ public final class AllyTests {
     }
 
     /** the cast of a test: a villager, a wandering trader, an iron golem, a snow golem, the owner's tame wolf and horse, its
-     *  other drekki; and what is never an ally: a zombie, an armor stand, the drekki itself, a wolf after its owner */
+     *  other drekki; and what is never an ally: a zombie, an armor stand, the drekki itself, a golem after its owner */
     @GameTest(template = "floor", timeoutTicks = 40)
     public static void theResolverPicksFriendsNotFoes(GameTestHelper t) {
         ServerPlayer p = LifeTests.player(t);
@@ -60,7 +60,7 @@ public final class AllyTests {
         var wolf = at(t, EntityType.WOLF, d, 0, 3); wolf.tame(p);
         var horse = at(t, EntityType.HORSE, d, 2, -3); horse.tameWithName(p);
         var zombie = at(t, EntityType.ZOMBIE, d, -2, -3);
-        var angry = at(t, EntityType.WOLF, d, 4, 0); angry.setTarget(p);
+        var angry = at(t, EntityType.IRON_GOLEM, d, 4, 0); angry.setTarget(p);  /* a golem after its owner: never an ally */
         var stand = EntityType.ARMOR_STAND.create(t.getLevel()); stand.moveTo(d.getX() + 1, d.getY(), d.getZ() - 1); t.getLevel().addFreshEntity(stand);
         DrekkiEntity other = second(t, p, d);
         for (LivingEntity e : List.<LivingEntity>of(villager, trader, golem, snow, wolf, horse, other))
@@ -83,8 +83,8 @@ public final class AllyTests {
         DrekkiEntity root = CombatTests.out(t, p, 3, Diet.ROOT, Life.Stance.PASSIVE);
         var villager = at(t, EntityType.VILLAGER, root, 2, 0);
         var golem = at(t, EntityType.IRON_GOLEM, root, -2, 2);
-        villager.setHealth(villager.getMaxHealth() - 10);
-        golem.setHealth(golem.getMaxHealth() - 10);
+        villager.hurt(villager.damageSources().generic(), 10);  /* hurt now: a call for Rejuvenate */
+        golem.hurt(golem.damageSources().generic(), 10);
         float v0 = villager.getHealth(), g0 = golem.getHealth();
         root.abilityAt = 0; root.tickCount = 10;
         Abilities.tick(root);
@@ -147,5 +147,135 @@ public final class AllyTests {
             skel.discard();
             t.succeed();
         });
+    }
+
+    /** abilities help every player in range, PvP on or off (0.10.1's rule) */
+    @GameTest(template = "floor", timeoutTicks = 20)
+    @SuppressWarnings("removal")
+    public static void anAbilityHelpsAnyPlayerWithPvpOn(GameTestHelper t) {
+        ServerPlayer p = LifeTests.player(t);
+        DrekkiEntity d = CombatTests.out(t, p, 3, Diet.SEED, Life.Stance.PASSIVE);
+        ServerPlayer other = t.makeMockServerPlayerInLevel();
+        other.moveTo(d.getX() + 2, d.getY(), d.getZ());
+        other.setGameMode(net.minecraft.world.level.GameType.SURVIVAL);
+        var server = t.getLevel().getServer();
+        boolean was = server.isPvpAllowed();
+        try {
+            for (boolean pvp : new boolean[]{true, false}) {
+                server.setPvpAllowed(pvp);
+                t.assertTrue(Allies.is(d, other, Allies.Players.ANY), "PvP " + pvp + ": another player is helped by an ability");
+                t.assertFalse(Allies.is(d, other, Allies.Players.OWNER), "PvP " + pvp + ": not by a trait (its owner only)");
+            }
+        } finally { server.setPvpAllowed(was); }
+        t.succeed();
+    }
+
+    /** Steel edge's bonus comes off after its 5 s */
+    @GameTest(template = "floor", timeoutTicks = 200)
+    public static void aTimedBonusWearsOff(GameTestHelper t) {
+        ServerPlayer p = LifeTests.player(t);
+        DrekkiEntity d = CombatTests.out(t, p, 3, Diet.SEED, Life.Stance.PASSIVE);
+        var golem = at(t, EntityType.IRON_GOLEM, d, 2, 0);
+        Abilities.STEEL_EDGE.apply(d, golem);
+        t.assertTrue(Abilities.edged(golem), "on");
+        t.runAfterDelay(Abilities.EDGE_TICKS + 10, () -> { t.assertFalse(Abilities.edged(golem), "gone after 5 s"); t.succeed(); });
+    }
+
+    /** Rejuvenate's heal reaches one recipient once in 15 s, however many Root drekki cast it; a villager hurt long ago
+     *  does not call for it */
+    @GameTest(template = "floor", timeoutTicks = 200)
+    public static void rejuvenateHealsARecipientOnceIn15Seconds(GameTestHelper t) {
+        ServerPlayer p = LifeTests.player(t);
+        p.moveTo(p.getX() + 30, p.getY(), p.getZ());
+        DrekkiEntity d = CombatTests.out(t, p, 3, Diet.ROOT, Life.Stance.PASSIVE);
+        DrekkiEntity e = second(t, p, d);
+        e.setLook(3, e.line(), Diet.ROOT.ordinal(), e.astral(), e.horn());
+        var villager = at(t, EntityType.VILLAGER, d, 2, 0);
+        villager.setHealth(villager.getMaxHealth() - 12);
+        d.abilityAt = 0; d.tickCount = 10;
+        Abilities.tick(d);
+        t.assertTrue(d.abilityAt == 0, "a villager hurt long ago (no recent damage) does not call for Rejuvenate");
+        villager.hurt(villager.damageSources().generic(), 1);  /* hurt now */
+        float before = villager.getHealth();
+        Abilities.tick(d);
+        e.abilityAt = 0; e.tickCount = 10;
+        Abilities.tick(e);  /* a second Root drekki at once */
+        t.assertTrue(Math.abs(villager.getHealth() - before - Abilities.HEAL) < 0.01f, "one heal of 4 from two drekki: " + before + " to " + villager.getHealth());
+        t.succeed();
+    }
+
+    /** Duck & Cover never turns an ally's own shot: the owner's arrow into the villager lands */
+    @GameTest(template = "floor", timeoutTicks = 60)
+    public static void duckAndCoverLetsTheOwnersArrowThrough(GameTestHelper t) {
+        ServerPlayer p = LifeTests.player(t);
+        DrekkiEntity d = CombatTests.out(t, p, 3, Diet.SEED, Life.Stance.PASSIVE);
+        d.life.traits.add(Trait.DUCK_COVER.id); d.syncLife();
+        var villager = at(t, EntityType.VILLAGER, d, 3, 0);
+        float full = villager.getHealth();
+        var arrow = new net.minecraft.world.entity.projectile.Arrow(t.getLevel(), p, new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.ARROW), null);
+        arrow.setPos(villager.getX(), villager.getY() + 1, villager.getZ() + 1.5);
+        arrow.shoot(0, 0, -1, 1.5f, 0);
+        t.getLevel().addFreshEntity(arrow);
+        t.runAfterDelay(20, () -> {
+            t.assertTrue(!d.life.cooldowns.containsKey(Trait.DUCK_COVER.id) && villager.getHealth() < full, "the owner's arrow was not turned (" + villager.getHealth() + ")");
+            t.succeed();
+        });
+    }
+
+    /** Patchwork mends an ally's tool, never a drekki's barding */
+    @GameTest(template = "floor", timeoutTicks = 20)
+    public static void patchworkLeavesBardingAlone(GameTestHelper t) {
+        ServerPlayer p = LifeTests.player(t);
+        DrekkiEntity d = CombatTests.out(t, p, 3, Diet.SEED, Life.Stance.PASSIVE);
+        d.life.traits.add(Trait.PATCHWORK.id); d.syncLife();
+        DrekkiEntity e = second(t, p, d);
+        var b = GearTests.barding(dev.frosthaven.ranchercompanion.item.Barding.WOOD);
+        t.assertFalse(dev.frosthaven.ranchercompanion.trait.Effects.patch(b, e), "a sibling's barding is not patched");
+        var sword = new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.IRON_SWORD);
+        var golem = at(t, EntityType.IRON_GOLEM, d, 2, 0);
+        t.assertTrue(dev.frosthaven.ranchercompanion.trait.Effects.patch(sword, golem), "an ally's tool is");
+        t.succeed();
+    }
+
+    /** Frost Strider on the server: an unridden horse near the holder walks on powder snow; ridden by a player, the
+     *  rider's game answers (false), so the server says the same */
+    @GameTest(template = "floor", timeoutTicks = 20)
+    public static void aMountAPlayerSteersIsLeftToItsRidersGame(GameTestHelper t) {
+        ServerPlayer p = LifeTests.player(t);
+        DrekkiEntity d = CombatTests.out(t, p, 3, Diet.SEED, Life.Stance.PASSIVE);
+        d.life.traits.add(Trait.FROST_STRIDER.id); d.syncLife();
+        var horse = at(t, EntityType.HORSE, d, 2, 0); horse.tameWithName(p); horse.setNoAi(false);
+        t.assertTrue(dev.frosthaven.ranchercompanion.trait.RoamTraits.near(horse, Trait.FROST_STRIDER), "an unridden horse: yes");
+        horse.equipSaddle(new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.SADDLE), null);
+        p.startRiding(horse, true);
+        t.assertTrue(horse.getControllingPassenger() == p, "setup: ridden and steered by the player");
+        t.assertFalse(dev.frosthaven.ranchercompanion.trait.RoamTraits.near(horse, Trait.FROST_STRIDER), "ridden: no (the rider's game decides)");
+        p.stopRiding();
+        t.succeed();
+    }
+
+    /** a colony drekki's citizens are its own colony's only (the colony hook stood in: a villager as a citizen of colony 7) */
+    @GameTest(template = "floor", timeoutTicks = 20)
+    public static void aColonyDrekkiHelpsOnlyItsOwnColony(GameTestHelper t) {
+        ServerPlayer p = LifeTests.player(t);
+        DrekkiEntity d = CombatTests.out(t, p, 3, Diet.SEED, Life.Stance.PASSIVE);
+        var villager = at(t, EntityType.VILLAGER, d, 2, 0);
+        var hook = dev.frosthaven.ranchercompanion.ranch.ColonyRules.citizenColony;
+        var e = dev.frosthaven.ranchercompanion.ranch.Ranch.roster(t.getLevel().getServer()).get(d.drekkiId());
+        int was = e.colony;
+        try {
+            dev.frosthaven.ranchercompanion.ranch.ColonyRules.citizenColony = x -> x == villager ? 7 : -1;
+            t.assertTrue(Allies.is(d, villager, Allies.Players.ANY), "out with its owner: any colony's citizen");
+            e.colony = 5;
+            d.setColonyWork();
+            t.assertFalse(Allies.is(d, villager, Allies.Players.ANY), "at work for colony 5: not colony 7's citizen");
+            e.colony = 7;
+            t.assertTrue(Allies.is(d, villager, Allies.Players.ANY), "its own colony's citizen");
+        } finally {
+            dev.frosthaven.ranchercompanion.ranch.ColonyRules.citizenColony = hook;
+            e.colony = was;
+            d.setStaying(false);
+        }
+        t.succeed();
     }
 }

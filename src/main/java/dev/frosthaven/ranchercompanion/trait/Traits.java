@@ -165,7 +165,7 @@ public final class Traits {
 
     public static DrekkiEntity near(Entity e, Trait t, double range) {
         for (DrekkiEntity d : holders(t))
-            if (d.level() == e.level() && d.isAlive() && helps(d, e) && d.distanceToSqr(e) <= range * range) return d;
+            if (d.level() == e.level() && d.isAlive() && d.distanceToSqr(e) <= range * range && helps(d, e)) return d;  /* the cheap tests first */
         return null;
     }
 
@@ -186,7 +186,7 @@ public final class Traits {
         for (DrekkiEntity d : holders(t)) {
             double dx = d.getX() - e.getX(), dz = d.getZ() - e.getZ();
             boolean near = flat ? dx * dx + dz * dz <= range * range : d.distanceToSqr(e) <= range * range;
-            if (d.level() == e.level() && d.isAlive() && near && helps(d, e) && d.life.cooldowns.getOrDefault(t.id, Long.MIN_VALUE) <= Vitals.now(d)) return d;
+            if (d.level() == e.level() && d.isAlive() && near && d.life.cooldowns.getOrDefault(t.id, Long.MIN_VALUE) <= Vitals.now(d) && helps(d, e) && d.life.cooldowns.getOrDefault(t.id, Long.MIN_VALUE) <= Vitals.now(d)) return d;
         }
         return null;
     }

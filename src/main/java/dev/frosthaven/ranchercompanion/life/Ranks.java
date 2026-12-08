@@ -3,7 +3,7 @@ package dev.frosthaven.ranchercompanion.life;
 /**
  * A drekki's four stat ranks (spec, Drekki stats; Shane, 2026-12-08). Pure: no Minecraft types, unit tested.
  * A rank is 0..4 for D, C, B, A, S; its points are rank - 2 (D -2 .. S +2), and a drekki's points sum to its coat's
- * budget (muted 0, clear 1, vivid 2, pure and every rare line 3). Each rank changes its stat by 5% a step from B.
+ * budget (muted -2, clear -1, vivid +1, pure and every rare line +3). Each rank changes its stat by 5% a step from B.
  */
 public final class Ranks {
     private Ranks() {}
@@ -57,15 +57,16 @@ public final class Ranks {
         throw new IllegalStateException("no stat to move");
     }
 
-    /** the GameTest server's rolls (RancherCompanion sets it there; null in a game): all B, a positive budget on Stamina,
-     *  then Speed, and a muted or clear coat's negative budget left out (all B), so the tests written before ranks keep
-     *  their health, speed and damage. The stat tests set ranks themselves */
+    /** the GameTest server's rolls (RancherCompanion sets it there; null in a game): all B, then the budget on Stamina and
+     *  Speed (a negative one taken from Stamina, then Speed), always summing to the budget, so the tests written before
+     *  ranks keep their health and damage. The stat tests set ranks themselves */
     public static java.util.function.IntFunction<int[]> pinned;
 
     /** the GameTests' spread for a budget (see {@link #pinned}) */
     public static int[] testSpread(int budget) {
         int[] r = average();
-        for (int k = 0; k < budget; k++) r[r[Stat.STAMINA.ordinal()] < S ? Stat.STAMINA.ordinal() : Stat.SPEED.ordinal()]++;  /* none for a budget at or under 0 */
+        for (int k = 0; k < budget; k++) r[r[Stat.STAMINA.ordinal()] < S ? Stat.STAMINA.ordinal() : Stat.SPEED.ordinal()]++;
+        for (int k = 0; k > budget; k--) r[r[Stat.STAMINA.ordinal()] > D ? Stat.STAMINA.ordinal() : Stat.SPEED.ordinal()]--;
         return r;
     }
 
@@ -156,6 +157,17 @@ public final class Ranks {
         return balance(r, budget, rng);
     }
 
+    /** the one-time roll of a drekki from before 0.11.0 (or a tamed stray), seeded from its id: whenever and wherever it
+     *  is rolled (its record at load, the entity at its first tick, again after a rollback and re-upgrade) it gives the
+     *  same ranks */
+    public static int[] oneTime(java.util.UUID id, int budget) {
+        java.util.Random r = new java.util.Random(id.getMostSignificantBits() ^ id.getLeastSignificantBits());
+        return fresh(budget, new Breeding.Rng() {
+            public int below(int n) { return r.nextInt(n); }
+            public double unit() { return r.nextDouble(); }
+        });
+    }
+
     /** packed 3 bits a stat, stat order, for saves and the screens */
     public static int pack(int[] r) { int p = 0; for (int i = 0; i < COUNT; i++) p |= (r[i] & 7) << 3 * i; return p; }
 
@@ -165,7 +177,7 @@ public final class Ranks {
         return r;
     }
 
-    /** a saved array, or null when it is not five ranks in D..S */
+    /** a saved array, or null when it is not four ranks in D..S */
     public static int[] valid(int[] r) {
         if (r == null || r.length != COUNT) return null;
         for (int x : r) if (x < D || x > S) return null;

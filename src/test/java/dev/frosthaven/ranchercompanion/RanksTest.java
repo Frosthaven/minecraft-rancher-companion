@@ -57,13 +57,21 @@ class RanksTest {
         }
     }
 
-    /** a vivid egg's two swaps move points, they do not always cancel out: some stat leaves B */
+    /** a muted egg (budget -2): its two swaps and the fit spread the points, not always the same stat */
     @Test
-    void aMutedEggIsNotAlwaysAllB() {
+    void aMutedEggIsNotAlwaysTheSame() {
         Breeding.Rng r = rng(3);
-        int plain = 0;
-        for (int i = 0; i < 1000; i++) { int[] x = Ranks.fresh(1, r); x[0]--; if (Arrays.stream(x).allMatch(v -> v == Ranks.B)) plain++; }
-        assertTrue(plain < 200, plain + " of 1000 all B but the point");
+        java.util.Set<String> seen = new java.util.HashSet<>();
+        int[] lowered = new int[Ranks.COUNT];
+        for (int i = 0; i < 1000; i++) {
+            int[] x = Ranks.fresh(-2, r);
+            assertEquals(-2, Ranks.sum(x));
+            inRange(x);
+            seen.add(Arrays.toString(x));
+            for (int k = 0; k < Ranks.COUNT; k++) if (x[k] < Ranks.B) lowered[k]++;
+        }
+        assertTrue(seen.size() > 10, seen.size() + " different muted spreads");
+        for (int k = 0; k < Ranks.COUNT; k++) assertTrue(lowered[k] > 100, "stat " + k + " lowered " + lowered[k] + " times");
     }
 
     /** two A-Power parents give an A-Power pup, or one rank off by the drift, never C or D (the rest B, a vivid pup) */

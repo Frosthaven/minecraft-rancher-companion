@@ -2446,7 +2446,11 @@ From the investigation (`stable-shots/reports/combat-balance.md`); everywhere, n
   with no known parents (a trader or found egg, an egg laid before 0.11.0): all B, two random one-point moves from one
   stat to another, then the budget at random (under: a random stat below S up; over, a muted or clear coat: a random
   stat above D down). A drekki from before 0.11.0 gets the same roll once, when the world loads it (the roster's copies
-  too), saved and never rolled again. Ranks are fixed for life; trades, lends and Take ownership keep them. The egg
+  too), seeded from the drekki's id so any later roll of it gives the same ranks (an entity that never ticked takes its
+  record's ranks when it joins the world, and a rank-less save never replaces a record's ranks), saved and never rolled
+  again. Known limit: a rollback to 0.10.1 drops the saved ranks; a pre-0.11.0 drekki gets the same ranks again on
+  re-upgrade (the id seed), but a drekki bred under 0.11.0 loses its inherited ranks and gets the one-time roll instead.
+  Ranks are fixed for life; trades, lends and Take ownership keep them. The egg
   shows nothing of them.
 - Stat tonics (Shane, 2026-12-08): "Tonic of Greater X" and "Tonic of Lesser X" for each of the four stats, in the
   hatchery's tonic slot like any breeding tonic (one a pairing, used up at Pair). Greater X: the pup takes the higher
@@ -2522,11 +2526,12 @@ From the investigation (`stable-shots/reports/combat-balance.md`); everywhere, n
 
 "Anything that affects players should affect nearby guards, citizens, villagers, other drekki, iron golems the same way
 as players", in a way that later traits and abilities follow without code of their own.
-- One rule (`combat/Allies`): players: its owner for a trait, every player it may not fight for an ability (as Steel
-  edge and Rejuvenate always did); villagers and wandering traders, iron and snow golems, other owned drekki (not a
+- One rule (`combat/Allies`): players: its owner for a trait, every living player in range for an ability, PvP on or
+  off (as Steel edge and Rejuvenate always did); villagers and wandering traders, iron and snow golems, other owned drekki (not a
   guardian or stray), tame pets with an owner, tamed horses, MineColonies citizens and guards (a colony drekki: its own
-  colony's). Never: the drekki itself, anything it may fight (`CombatGoals.fair`, so on a PvP server a player it may fight
-  and that player's drekki and pets), a mob whose target is its owner or the player it is out with, armor stands.
+  colony's). Never: the drekki itself, a mob it may fight (`CombatGoals.fair`), a drekki or pet of a player fighting this
+  drekki or its owner now (a hit either way in the last 10 s), a mob whose target is its owner or the player it is out
+  with, armor stands.
 - One way to give help (`combat/AllyEffects`): an effect (heal, a mob effect, a timed attribute bonus with one id, so
   two drekki never stack it) and a trigger (an ally fighting, an ally hurt), given to every ally the rule returns.
   `Traits.near`/`ready` ask the same rule, so trait triggers come from allies too.
@@ -2534,7 +2539,14 @@ as players", in a way that later traits and abilities follow without code of the
   attribute once and doubles its hit (`MeleeCombatAI.getAttackDamage` adds `EnchantmentHelper.modifyDamage`, which returns
   the whole damage), so a flat 2 was +20% to +29%; the eighth is +12.5% at every tower level. Rangers, spear and axe
   Knights, villagers and drekki take nothing (their damage does not read the attribute).
-- Rejuvenate: 4 health and 5 s of Regeneration I on every ally in 10 blocks, called by any hurt ally.
+- Rejuvenate: 4 health and 5 s of Regeneration I on every ally in 10 blocks, called by an ally hurt in the last 5 s (a
+  player: any missing health, as before); a recipient takes the 4 at most once in 15 s from any number of drekki
+  (Regeneration does not stack), so four Root drekki heal one ally at most about 0.27 a second by the 4s plus
+  Regeneration I's 0.4. Steel edge goes on cooldown only when some ally took the bonus.
+- Duck & Cover never turns an ally's own shot (the owner's, a colony Ranger's). Patchwork mends an ally's tools and
+  weapons, never a drekki's barding. Web Cutter and Frost Strider: a mount a player steers is left to the rider's game
+  (the server answers no for it, as the rider's game does). A breath ends when its drekki is told off (Passive, Stay) or
+  mounted.
 - Traits for every ally: Balm & Salve, Stamp Out, Huddle Up, Undertow, Duck & Cover (one deflection per drekki per 6 s,
   whoever it covers), Hide & Seek, Open Road and Downstream (mob allies: a 1.5 s aura renewed each second), Web Cutter,
   Frost Strider, Patchwork (an ally's tool or weapon), Creature Comforts. Soft Landing: a mob ally's landing damage is

@@ -111,6 +111,7 @@ public final class Abilities {
 
     /** each server tick of an owned Mature: the breath's hit, and the support abilities when they are of use */
     public static void tick(DrekkiEntity d) {
+        if (d.breathIn > 0 && (!CombatGoals.fights(d) || d.isVehicle())) d.breathIn = 0;  /* told off (Passive, Stay) or mounted: the breath ends */
         if (d.breathIn > 0) {
             int at = BREATH_LEN - d.breathIn--;  /* ticks since it began */
             if (at >= BREATH_AT && (at - BREATH_AT) % BREATH_EVERY == 0 && d.isAlive()) breathHits(d);
@@ -122,12 +123,14 @@ public final class Abilities {
             /* Steel edge: +2 attack damage (+1 for a mob ally: STEEL_EDGE) for every ally within 10 blocks, 5 s; when one of
                them, or the drekki, is in a fight (combat/Allies, AllyEffects) */
             if (!AllyEffects.any(d, SUPPORT_RANGE, Allies.Players.ANY, true, AllyEffects.FIGHTING)) return;
-            if (AllyEffects.apply(d, SUPPORT_RANGE, Allies.Players.ANY, false, STEEL_EDGE) == 0) return;
+            /* only when some ally takes the bonus (a villager or a drekki has no attack damage to raise) */
+            if (Allies.near(d, SUPPORT_RANGE, Allies.Players.ANY).stream().noneMatch(a -> a.getAttribute(Attributes.ATTACK_DAMAGE) != null)) return;
+            AllyEffects.apply(d, SUPPORT_RANGE, Allies.Players.ANY, false, STEEL_EDGE);
             spend(d);
             d.act(Anim.GUARD, 60);
         } else {
             /* Rejuvenate: heals itself and every ally within 10 blocks, then very slow regeneration for 5 s; when one is hurt */
-            if (!AllyEffects.any(d, SUPPORT_RANGE, Allies.Players.ANY, true, AllyEffects.hurt(HEAL))) return;
+            if (!AllyEffects.any(d, SUPPORT_RANGE, Allies.Players.ANY, true, AllyEffects.hurtLately(HEAL))) return;
             spend(d);
             d.act(Anim.REJUV, 60);
             AllyEffects.apply(d, SUPPORT_RANGE, Allies.Players.ANY, true, REJUVENATE);
@@ -140,8 +143,14 @@ public final class Abilities {
     public static final float EDGE_MOB = 0.125f;
     public static final AllyEffects.Effect STEEL_EDGE = AllyEffects.timed(EDGE_ID, Attributes.ATTACK_DAMAGE, EDGE, AttributeModifier.Operation.ADD_VALUE,
         EDGE_MOB, AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL, EDGE_TICKS);
-    /** Rejuvenate on one ally (the drekki too): 4 health, then 5 s of Regeneration I */
-    public static final AllyEffects.Effect REJUVENATE = (by, a) -> { AllyEffects.heal(HEAL).apply(by, a); AllyEffects.effect(MobEffects.REGENERATION, EDGE_TICKS, 0).apply(by, a); };
+    /** Rejuvenate on one ally (the drekki too): 4 health at most once in 15 s per recipient from any number of drekki
+     *  (REJUV_ONCE: a pack of Root drekki does not out-heal a fight), then 5 s of Regeneration I (one instance) */
+    public static final int REJUV_ONCE = COOLDOWN;
+    private static final ResourceLocation REJUV_ID = ResourceLocation.fromNamespaceAndPath(RancherCompanion.ID, "rejuvenate");
+    public static final AllyEffects.Effect REJUVENATE = (by, a) -> {
+        AllyEffects.once(REJUV_ID, REJUV_ONCE, AllyEffects.heal(HEAL)).apply(by, a);
+        AllyEffects.effect(MobEffects.REGENERATION, EDGE_TICKS, 0).apply(by, a);
+    };
 
     public static boolean edged(LivingEntity p) { return AllyEffects.has(p, EDGE_ID, Attributes.ATTACK_DAMAGE); }
 }

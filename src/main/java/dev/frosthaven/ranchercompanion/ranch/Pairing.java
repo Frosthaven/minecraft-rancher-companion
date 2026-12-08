@@ -52,6 +52,14 @@ public final class Pairing {
         return d != null ? d.stage() : Math.max(1, e.save.getInt("Stage"));
     }
 
+    /** a parent's ranks: the live drekki's, else its record's (a copy that has not ticked yet has the record's: Ranch.onJoin) */
+    public static int[] parentRanks(Entry e) { return ranks(e); }
+
+    static int[] ranks(Entry e) {
+        int[] r = life(e).ranks;
+        return r != null ? r : Ranks.valid(e.save.getCompound("Life").getIntArray("ranks"));
+    }
+
     private static Life life(Entry e) {
         DrekkiEntity d = Ranch.liveOf(e.id);
         if (d != null) return d.life;
@@ -211,7 +219,7 @@ public final class Pairing {
         bred.put("Traits", t);
         if (unstable(be.breedTonic())) bred.putBoolean("Horizons", true);
         /* the parents' stat ranks, for the child's at its hatch (Drekki stats, 0.11.0); the egg's tooltip shows none */
-        int[] ra = life(ea).ranks, rb = life(eb).ranks;
+        int[] ra = ranks(ea), rb = ranks(eb);
         if (ra != null && rb != null) { bred.putIntArray("RanksA", ra); bred.putIntArray("RanksB", rb); }
         int favor = dev.frosthaven.ranchercompanion.item.StatTonics.pack(dev.frosthaven.ranchercompanion.item.StatTonics.favor(be.breedTonic()));
         if (favor != 0) bred.putInt("Favor", favor);  /* a stat tonic's favor, for the hatch */

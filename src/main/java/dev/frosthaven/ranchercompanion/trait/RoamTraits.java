@@ -180,7 +180,9 @@ public final class RoamTraits {
     /** a drekki with the trait helps this entity here: the server asks the trait index, the client the drekki it sees
      *  (their traits and owner are synched). For rules the game checks on both sides: movement, powder snow. */
     public static boolean near(Entity e, Trait t) {
-        if (!e.level().isClientSide) return Traits.near(e, t) != null;  /* the server: any ally (combat/Allies) */
+        /* the server: any ally (combat/Allies), except a mount a player steers: its rider's game moves it and answers only
+           for its own player, so the server gives the same answer (no "moved wrongly" snap-backs on powder snow) */
+        if (!e.level().isClientSide) return !(e instanceof Player) && e.getControllingPassenger() instanceof Player ? false : Traits.near(e, t) != null;
         if (!(e instanceof Player p)) return false;  /* a game moves only its player */
         for (DrekkiEntity d : e.level().getEntitiesOfClass(DrekkiEntity.class, e.getBoundingBox().inflate(Traits.RANGE), x -> p.getUUID().equals(x.owner())))
             if (holds(d, t) && d.distanceToSqr(e) <= Traits.RANGE * Traits.RANGE) return true;

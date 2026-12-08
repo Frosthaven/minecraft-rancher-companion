@@ -372,7 +372,7 @@ public class DrekkiEntity extends PathfinderMob implements net.minecraft.world.e
     private void settleRanks() {
         var e = drekkiId == null || getServer() == null ? null : dev.frosthaven.ranchercompanion.ranch.Ranch.roster(getServer()).get(drekkiId);
         int[] kept = e == null ? null : dev.frosthaven.ranchercompanion.life.Ranks.valid(e.save.getCompound("Life").getIntArray("ranks"));
-        life.ranks = kept != null ? kept : dev.frosthaven.ranchercompanion.life.Ranks.fresh(dev.frosthaven.ranchercompanion.life.Ranks.budget(line()), dev.frosthaven.ranchercompanion.ranch.Pairing.rng(getRandom()));
+        life.ranks = kept != null ? kept : dev.frosthaven.ranchercompanion.life.Ranks.oneTime(drekkiId != null ? drekkiId : getUUID(), dev.frosthaven.ranchercompanion.life.Ranks.budget(line()));
         applyStageHealth(false);
         syncLife();
         dev.frosthaven.ranchercompanion.ranch.Ranch.touch(this);
@@ -758,14 +758,15 @@ public class DrekkiEntity extends PathfinderMob implements net.minecraft.world.e
      *  share only. Done here, as Wolf.actuallyHurt does it */
     @Override
     protected void actuallyHurt(net.minecraft.world.damagesource.DamageSource source, float amount) {
-        if (amount <= 0) return;  /* a player's hit: the push only */
+        if (Float.isNaN(amount) || amount <= 0) return;  /* a player's hit: the push only; a NaN hit is no hit */
+        if (Float.isInfinite(amount)) amount = Float.MAX_VALUE;  /* an infinite hit kills: kept finite, so no share of it is NaN */
         if (level() instanceof net.minecraft.server.level.ServerLevel) hurtAt = level().getGameTime();
         /* its protections (item/BardingEnchants): the whole hit, also one that bypasses the barding (Protection on magic) */
         amount = dev.frosthaven.ranchercompanion.item.BardingEnchants.guarded(bardingItem, source, amount);
         if (!bardingItem.isEmpty() && !source.is(net.minecraft.tags.DamageTypeTags.BYPASSES_WOLF_ARMOR) && level() instanceof net.minecraft.server.level.ServerLevel sl) {
             var bi = bardingItem.getItem() instanceof dev.frosthaven.ranchercompanion.item.BardingItem b ? b : null;
-            float absorbed = amount * (bi == null ? 1 : bi.tier.absorbs);
-            amount -= absorbed;
+            float share = bi == null ? 1 : bi.tier.absorbs, absorbed = amount * share;
+            amount = amount * (1 - share);  /* the health share, never a difference of two huge numbers */
             int thorns = dev.frosthaven.ranchercompanion.item.BardingEnchants.thorns(this, source);
             int wear;
             if (bi != null) {
@@ -793,6 +794,12 @@ public class DrekkiEntity extends PathfinderMob implements net.minecraft.world.e
         /* NeoForge's actuallyHurt reads the hit from its damage container, not from this argument: the health share goes there */
         if (!damageContainers.isEmpty()) damageContainers.peek().setNewDamage(amount);
         super.actuallyHurt(source, amount);
+    }
+
+    /** the GameTests: a hit's arithmetic straight, without the death that follows a killing one */
+    public void actuallyHurtForTest(net.minecraft.world.damagesource.DamageSource source, float amount) {
+        damageContainers.push(new net.neoforged.neoforge.common.damagesource.DamageContainer(source, amount));
+        try { actuallyHurt(source, amount); } finally { damageContainers.pop(); }
     }
 
     /** an owned drekki never goes through a portal itself: its owner's crossing brings it along (dev.frosthaven.ranchercompanion.ranch.Follow.follow). One

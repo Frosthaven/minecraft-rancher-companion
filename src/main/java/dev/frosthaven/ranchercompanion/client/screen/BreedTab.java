@@ -155,7 +155,7 @@ final class BreedTab {
     /** the letters' spacing in a parent's well (wider than the roster's, room for the shared marks) */
     static final int PARENT_STEP = 9;
 
-    /** a parent's five stat ranks under its name (Drekki stats, 0.11.0), each one both parents share underlined in its
+    /** a parent's four stat ranks under its name (Drekki stats, 0.11.0), each one both parents share underlined in its
      *  color; the stat on hover ("Both parents: A" for a shared one). True when the mouse is on one */
     private boolean ranks(GuiGraphics g, Font font, Row r, int x, int y, int mx, int my) {
         int[] mine = StatArt.rowRanks(s.view.pos(), r.id());
@@ -167,7 +167,7 @@ final class BreedTab {
         int over = StatArt.strip(g, font, mine, x, y, PARENT_STEP, mx, my);
         /* a stat tonic in the slot (or in this breeding): its stat's letter gets an arrow, up for Greater, down for Lesser */
         var favor = dev.frosthaven.ranchercompanion.item.StatTonics.favor(s.tonic());
-        if (favor != null) StatArt.arrow(g, x + favor.stat().ordinal() * PARENT_STEP + 6, y, favor.greater());
+        if (favor != null) StatArt.marked(g, x + favor.stat().ordinal() * PARENT_STEP, y, favor.greater());
         if (over < 0) return false;
         var stat = dev.frosthaven.ranchercompanion.life.Ranks.Stat.values()[over];
         List<Component> tip = new ArrayList<>(StatArt.cellTip(stat, mine[over]));

@@ -236,7 +236,7 @@ final class RosterTab {
             s.rowBox(g, x, y, LIST_W, r.id().equals(s.selected), Art.in(mx, my, x, y, LIST_W, ROW_H - 1));
             s.portrait(g, r, x + 1, y);
             Art.name(g, font, r.name(), x + 22, y + 2, LIST_W - 22 - 26 - 12 * icons(r), Art.THREAD);
-            /* its stat ranks (Drekki stats, 0.11.0): five small letters at the line's right end, the stat named on hover; the
+            /* its stat ranks (Drekki stats, 0.11.0): four small letters at the line's right end, the stat named on hover; the
                where line gives up that width (cut, whole on hover) */
             int[] ranks = StatArt.rowRanks(view().pos(), r.id());
             int whereW = LIST_W - 22 - (ranks == null ? 2 : StatArt.STRIP_W + 6);

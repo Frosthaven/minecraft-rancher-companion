@@ -128,7 +128,7 @@ public final class Guardians extends SavedData {
         if (!(d.level() instanceof ServerLevel level)) return;
         RandomSource r = level.random;
         List<ItemStack> brews = ChestLoot.pool(level.getServer(), true);
-        for (int i = 1 + r.nextInt(3); i > 0 && !brews.isEmpty(); i--) d.spawnAtLocation(brews.get(r.nextInt(brews.size())).copy());
+        for (int i = 1 + r.nextInt(3); i > 0 && !brews.isEmpty(); i--) d.spawnAtLocation(ChestLoot.pick(brews, r.nextInt(ChestLoot.weights(brews))).copy());  /* the chests' weights */
         d.spawnAtLocation(new ItemStack(DrekkiItems.LOTUS_BLOSSOM.get(), 2 + r.nextInt(2)));
         d.spawnAtLocation(new ItemStack(DrekkiItems.LOTUS_SEEDS.get(), 2 + r.nextInt(2)));
         if (r.nextBoolean()) d.spawnAtLocation(Wild.guardianBarding(r));

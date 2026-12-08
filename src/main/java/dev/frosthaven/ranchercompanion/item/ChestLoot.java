@@ -60,7 +60,7 @@ public final class ChestLoot extends LootModifier {
     protected ObjectArrayList<ItemStack> doApply(ObjectArrayList<ItemStack> loot, LootContext ctx) {
         if (ctx.getRandom().nextFloat() >= chance) return loot;
         List<ItemStack> pool = pool(ctx.getLevel().getServer(), inBetween);
-        if (!pool.isEmpty()) loot.add(pool.get(ctx.getRandom().nextInt(pool.size())).copy());
+        if (!pool.isEmpty()) loot.add(pick(pool, ctx.getRandom().nextInt(weights(pool))).copy());
         return loot;
     }
 
@@ -78,6 +78,7 @@ public final class ChestLoot extends LootModifier {
         if (rm != cachedFor) {
             List<ItemStack> out = new ArrayList<>();
             for (var t : DrekkiItems.TONICS) { ItemStack st = new ItemStack(t.get()); if (made(s, st)) out.add(st); }
+            for (var t : DrekkiItems.STAT_TONICS) { ItemStack st = new ItemStack(t.get()); if (made(s, st)) out.add(st); }
             for (var p : DrekkiPotions.POTIONS.getEntries()) { ItemStack st = DrekkiPotions.stack(p); if (made(s, st)) out.add(st); }
             cached = List.copyOf(out);
             cachedFor = rm;
@@ -85,6 +86,20 @@ public final class ChestLoot extends LootModifier {
         }
         if (inBetween) return cached;
         return cached.stream().filter(st -> DrekkiPotions.step(st) == 0 || DrekkiPotions.step(st) == 3).toList();
+    }
+
+    /** a pick's weight: a stat tonic (item/StatTonics) a quarter of any other tonic or potion (Shane, 2026-12-08: the eight
+     *  together are 2 units on top of the others' one each, so the older ones stay nearly as common) */
+    public static final int WEIGHT = 4, STAT_WEIGHT = 1;
+
+    public static int weight(ItemStack st) { return StatTonics.favor(st) != null ? STAT_WEIGHT : WEIGHT; }
+
+    public static int weights(List<ItemStack> pool) { int w = 0; for (ItemStack st : pool) w += weight(st); return w; }
+
+    /** the item at this point of the pool's weights */
+    public static ItemStack pick(List<ItemStack> pool, int at) {
+        for (ItemStack st : pool) { at -= weight(st); if (at < 0) return st; }
+        return pool.get(pool.size() - 1);
     }
 
     /** some recipe makes it: a brewing-stand mix or brewing recipe, or any recipe of the recipe manager (crafting, Create) */

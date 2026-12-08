@@ -348,6 +348,9 @@ public final class Ranch {
         d.setStaying(e.stay != null);
         d.setJob(e.where == Where.WORK ? e.role : 0);
         if (e.where == Where.WORK && ColonyRules.colonyRole(e.role)) d.setColonyWork();
+        /* a copy saved before 0.11.0 takes its record's ranks at once (the record was rolled at load), before any tick:
+           an unloaded chunk's copy must never write a rank-less save back, nor breed without ranks */
+        if (d.life.ranks == null) d.life.ranks = dev.frosthaven.ranchercompanion.life.Ranks.valid(e.save.getCompound("Life").getIntArray("ranks"));
         LIVE.put(d.drekkiId(), d);
         dev.frosthaven.ranchercompanion.trait.Traits.changed();
     }

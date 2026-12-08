@@ -75,4 +75,56 @@ public final class StatTonicTests {
         for (Roster.Entry e : Ranch.roster(t.getLevel().getServer()).of(p.getUUID())) Ranch.act(p, h, Ranch.Action.RELEASE, e.id);
         t.succeed();
     }
+
+    /** a pairing with Lesser Speed: the egg carries it, the tonic is used up, and the pups neglect Speed (never above the
+     *  higher parent's, lower than both parents' A most of the time) */
+    @GameTest(template = "floor")
+    public static void aLesserTonicThroughARealPairing(GameTestHelper t) {
+        BlockPos h = PairingTests.stable(t);
+        ServerPlayer p = PairingTests.player(t);
+        Roster.Entry a = PairingTests.mature(t, p, h, 3, 0), b = PairingTests.mature(t, p, h, 3, 0);
+        Ranch.liveOf(a.id).life.ranks = new int[]{Ranks.A, Ranks.A, Ranks.B, Ranks.B};
+        Ranch.liveOf(b.id).life.ranks = new int[]{Ranks.B, Ranks.A, Ranks.A, Ranks.B};
+        Ranch.touch(Ranch.liveOf(a.id)); Ranch.touch(Ranch.liveOf(b.id));
+        Ranch.act(p, h, Ranch.Action.PAIR, a.id, b.id);
+        var be = PairingTests.be(t, h);
+        be.startBreeding(be.breedA(), be.breedB(), be.breedStart(), new ItemStack(DrekkiItems.statTonic(Ranks.Stat.SPEED, false)));
+        PairingTests.dayPasses(t, h, a, b);
+        var bred = be.egg().get(DrekkiData.BRED.get());
+        if (bred == null) throw new GameTestAssertException("no bred egg");
+        Ranks.Favor f = StatTonics.unpack(bred.getInt("Favor"));
+        t.assertTrue(f != null && !f.greater() && f.stat() == Ranks.Stat.SPEED, "the egg carries Lesser Speed");
+        t.assertTrue(be.breedTonic().isEmpty(), "the tonic is used up");
+        var pinned = Ranks.pinned;
+        Ranks.pinned = null;
+        try {
+            int below = 0;
+            for (int i = 0; i < 40; i++) {
+                DrekkiEntity pup = RancherCompanion.DREKKI.get().create(t.getLevel());
+                Pairing.hatchBred(pup, bred, t.getLevel().getRandom());
+                t.assertTrue(Ranks.sum(pup.life.ranks) == 3 && pup.life.ranks[1] <= Ranks.A, "Speed never above the parents' A: " + java.util.Arrays.toString(pup.life.ranks));
+                if (pup.life.ranks[1] < Ranks.A) below++;
+                pup.discard();
+            }
+            t.assertTrue(below >= 30, "mostly under A: " + below + " of 40");
+        } finally { Ranks.pinned = pinned; }
+        for (Roster.Entry e : Ranch.roster(t.getLevel().getServer()).of(p.getUUID())) Ranch.act(p, h, Ranch.Action.RELEASE, e.id);
+        t.succeed();
+    }
+
+    /** a cancelled pairing gives its tonic back to the hatchery's owner, a stat tonic as any other */
+    @GameTest(template = "floor")
+    public static void aCancelledPairingGivesTheStatTonicBack(GameTestHelper t) {
+        BlockPos h = PairingTests.stable(t);
+        ServerPlayer p = PairingTests.player(t);
+        Roster.Entry a = PairingTests.mature(t, p, h, 3, 0), b = PairingTests.mature(t, p, h, 3, 0);
+        Ranch.act(p, h, Ranch.Action.PAIR, a.id, b.id);
+        var be = PairingTests.be(t, h);
+        ItemStack tonic = new ItemStack(DrekkiItems.statTonic(Ranks.Stat.POWER, true));
+        be.startBreeding(be.breedA(), be.breedB(), be.breedStart(), tonic);
+        Ranch.act(p, h, Ranch.Action.CANCEL_PAIR, null);
+        t.assertTrue(p.getInventory().contains(tonic), "the tonic is back in the owner's inventory");
+        for (Roster.Entry e : Ranch.roster(t.getLevel().getServer()).of(p.getUUID())) Ranch.act(p, h, Ranch.Action.RELEASE, e.id);
+        t.succeed();
+    }
 }

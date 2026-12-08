@@ -494,6 +494,7 @@ public final class HatcheryScreen extends AbstractContainerScreen<HatcheryMenu> 
     public boolean mouseScrolled(double mx, double my, double dx, double dy) {
         if (permissions != null) return permissions.scroll(dy);
         if (picker.scroll(dy)) return true;
+        if (views.open) return true;  /* nothing under the open view list scrolls */
         if (breeding()) return breed.scroll(dy) || super.mouseScrolled(mx, my, dx, dy);
         return roster.scroll(mx, my, dy) || super.mouseScrolled(mx, my, dx, dy);
     }

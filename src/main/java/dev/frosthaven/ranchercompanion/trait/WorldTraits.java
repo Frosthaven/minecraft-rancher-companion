@@ -79,7 +79,7 @@ public final class WorldTraits {
      *  blocks of it. The client asks the drekki it can see (their traits and owner are synched). */
     public static boolean cutsWebs(Entity e) {
         if (e instanceof DrekkiEntity d && holds(d)) return true;
-        if (!e.level().isClientSide) return Traits.near(e, Trait.WEB_CUTTER) != null;  /* the server: any ally (combat/Allies) */
+        if (!e.level().isClientSide) return !(e instanceof Player) && e.getControllingPassenger() instanceof Player ? false : Traits.near(e, Trait.WEB_CUTTER) != null;  /* the server: any ally (combat/Allies), not a mount a player steers (its rider's game moves it: RoamTraits.near) */
         if (!(e instanceof Player p)) return false;  /* a game moves only its player */
         for (DrekkiEntity d : e.level().getEntitiesOfClass(DrekkiEntity.class, e.getBoundingBox().inflate(Traits.RANGE), x -> p.getUUID().equals(x.owner())))
             if (holds(d) && d.distanceToSqr(e) <= Traits.RANGE * Traits.RANGE) return true;

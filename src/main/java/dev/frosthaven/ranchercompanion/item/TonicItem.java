@@ -20,6 +20,6 @@ public final class TonicItem extends Item {
         /* a stat tonic: what the pup will do with its stat, as the pairing tab's marker says it */
         var f = StatTonics.favor(stack);
         if (f != null) lines.add(Component.translatable(f.greater() ? "screen.rancher_companion.breed.favors" : "screen.rancher_companion.breed.neglects",
-            Component.translatable("stat.rancher_companion." + f.stat().name().toLowerCase())).withStyle(f.greater() ? ChatFormatting.GREEN : ChatFormatting.RED));
+            Component.translatable("stat.rancher_companion." + f.stat().name().toLowerCase(java.util.Locale.ROOT))).withStyle(f.greater() ? ChatFormatting.GREEN : ChatFormatting.RED));
     }
 }

@@ -243,7 +243,13 @@ public final class Roster extends SavedData {
     /** sets a drekki's base hatchery (tests, and moves that keep the record) */
     public void setBase(Entry e, GlobalPos to) { base(e, to); setDirty(); }
 
-    public void snapshot(Entry e, CompoundTag save) { e.save = save; coat(e); setDirty(); }
+    /** the record's save from the entity now; ranks the record has and the save lacks (a copy that never ticked) are kept */
+    public void snapshot(Entry e, CompoundTag save) {
+        int[] kept = dev.frosthaven.ranchercompanion.life.Ranks.valid(e.save.getCompound("Life").getIntArray("ranks"));
+        if (kept != null && save.contains("Life") && dev.frosthaven.ranchercompanion.life.Ranks.valid(save.getCompound("Life").getIntArray("ranks")) == null)
+            save.getCompound("Life").putIntArray("ranks", kept);
+        e.save = save; coat(e); setDirty();
+    }
 
     public void stay(Entry e, GlobalPos at) { e.stay = at; setDirty(); }
 
@@ -291,26 +297,22 @@ public final class Roster extends SavedData {
             homes.entrySet().stream().max(Map.Entry.comparingByValue()).ifPresent(h -> r.base(e, h.getKey()));
             if (e.base != null) r.setDirty();
         }
-        if (r.rollRanks(new java.util.Random())) r.setDirty();
+        if (r.rollRanks()) r.setDirty();
         CompoundTag c = tag.getCompound("coats");
         for (String k : c.getAllKeys()) try { r.coats.put(UUID.fromString(k), c.getLong(k)); } catch (IllegalArgumentException ignored) {}
         return r;
     }
 
     /** the one-time roll of stat ranks (Drekki stats, 0.11.0) for each record saved before them: within its coat's budget,
-     *  as a parentless egg's (Ranks.fresh). Every copy of a drekki reads its ranks from here (DrekkiEntity.settleRanks),
+     *  as a parentless egg's, seeded from its id (Ranks.oneTime: any later roll of it gives the same ranks). Every copy of a drekki reads its ranks from here (DrekkiEntity.settleRanks),
      *  so a record off the world (No hatchery, carried, at work, a ghost) and the entity agree. True when any was rolled */
-    public boolean rollRanks(java.util.Random rnd) {
-        var rng = new dev.frosthaven.ranchercompanion.life.Breeding.Rng() {
-            public int below(int n) { return rnd.nextInt(n); }
-            public double unit() { return rnd.nextDouble(); }
-        };
+    public boolean rollRanks() {
         boolean any = false;
         for (Entry e : byId.values()) {
             if (!e.save.contains("Life")) continue;  /* a save from before 0.4.0: its entity rolls at its first tick */
             CompoundTag life = e.save.getCompound("Life");
             if (dev.frosthaven.ranchercompanion.life.Ranks.valid(life.getIntArray("ranks")) != null) continue;
-            life.putIntArray("ranks", dev.frosthaven.ranchercompanion.life.Ranks.fresh(dev.frosthaven.ranchercompanion.life.Ranks.budget(e.save.getInt("Line")), rng));
+            life.putIntArray("ranks", dev.frosthaven.ranchercompanion.life.Ranks.oneTime(e.id, dev.frosthaven.ranchercompanion.life.Ranks.budget(e.save.getInt("Line"))));
             any = true;
         }
         return any;

@@ -31,6 +31,15 @@ public final class StatArt {
         for (int r = 0; r < rows.length; r++) for (int c = 0; c < 8; c++) if (rows[r].charAt(c) == 'X') g.fill(x + c, y + r, x + c + 1, y + r + 1, color);
     }
 
+    /** a stat tonic's stat on the pairing tab: the letter's cell tinted and framed in green (Greater) or red (Lesser), its
+     *  arrow inside at the right; drawn over the letter at x, y */
+    static void marked(GuiGraphics g, int x, int y, boolean up) {
+        int c = up ? 0xFF60E060 : 0xFFE05050;
+        g.fill(x - 2, y - 2, x + 9, y + 9, (c & 0xFFFFFF) | 0x40000000);
+        g.renderOutline(x - 2, y - 2, 11, 11, c);
+        arrow(g, x + 5, y - 1, up);
+    }
+
     /** a stat tonic's mark, 3 x 4 beside a letter: up (green) for Greater, down (red) for Lesser, as on the tonic's bottle */
     static void arrow(GuiGraphics g, int x, int y, boolean up) {
         String[] rows = up ? new String[]{".a.", "aaa", ".a.", ".a."} : new String[]{".a.", ".a.", "aaa", ".a."};
@@ -40,7 +49,7 @@ public final class StatArt {
 
     public static String letter(int rank) { return String.valueOf(Ranks.LETTERS.charAt(rank)); }
 
-    public static Component name(Ranks.Stat s) { return Component.translatable("stat.rancher_companion." + s.name().toLowerCase()); }
+    public static Component name(Ranks.Stat s) { return Component.translatable("stat.rancher_companion." + s.name().toLowerCase(java.util.Locale.ROOT)); }
 
     /** a rank letter at a scale (1 the font's own size), its top left at x, y */
     public static void letter(GuiGraphics g, Font font, int rank, float x, float y, float scale) {
@@ -53,7 +62,7 @@ public final class StatArt {
 
     /** a stat's hover: its name and rank in the rank's color, what it changes, the rank in words (dim) */
     public static List<Component> tip(Ranks.Stat s, int rank) {
-        String k = "stat.rancher_companion." + s.name().toLowerCase();
+        String k = "stat.rancher_companion." + s.name().toLowerCase(java.util.Locale.ROOT);
         return List.of(Component.translatable("stat.rancher_companion.title", name(s), letter(rank)).withStyle(st -> st.withColor(COLOR[rank] & 0xFFFFFF)),
             Component.translatable(k + ".desc").withStyle(ChatFormatting.GRAY),
             Component.translatable("stat.rancher_companion.rank." + WORD[rank]).withStyle(st -> st.withColor(WORD_DIM)));
@@ -64,7 +73,7 @@ public final class StatArt {
         return List.of(Component.translatable("stat.rancher_companion.title", name(s), letter(rank)).withStyle(st -> st.withColor(COLOR[rank] & 0xFFFFFF)));
     }
 
-    /** five small letters in stat order, STRIP_STEP apart, from x; the stat under the mouse (or -1) */
+    /** four small letters in stat order, STRIP_STEP apart, from x; the stat under the mouse (or -1) */
     public static int strip(GuiGraphics g, Font font, int[] ranks, int x, int y, int mx, int my) { return strip(g, font, ranks, x, y, STRIP_STEP, mx, my); }
 
     public static int strip(GuiGraphics g, Font font, int[] ranks, int x, int y, int step, int mx, int my) {

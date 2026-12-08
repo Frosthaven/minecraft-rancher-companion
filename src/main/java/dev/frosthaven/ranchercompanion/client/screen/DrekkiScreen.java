@@ -73,6 +73,8 @@ public final class DrekkiScreen extends AbstractContainerScreen<DrekkiMenu> {
     void spot(String key, int x, int y, int w, int h) { spots.put(key, new int[]{leftPos + x + w / 2, topPos + y + h / 2}); }
     /** what the mouse is over this frame, set while drawing, shown after */
     List<Component> tip;
+    /** this frame's tip is a stat row's: drawn at the window's right edge, not under the mouse */
+    private boolean tipRight;
 
     public DrekkiScreen(DrekkiMenu menu, Inventory inv, Component title) {
         super(menu, inv, title);
@@ -134,6 +136,7 @@ public final class DrekkiScreen extends AbstractContainerScreen<DrekkiMenu> {
     protected void renderLabels(GuiGraphics g, int mx, int my) {
         DrekkiEntity d = menu.drekki;
         tip = null;
+        tipRight = false;
         spots.clear();
         pickX = -1;
         if (menu.gear) spot("accessory", DrekkiMenu.HAT_X, DrekkiMenu.ACCESSORY_Y, 16, 16);  /* the self test right-clicks the bag here */
@@ -145,7 +148,10 @@ public final class DrekkiScreen extends AbstractContainerScreen<DrekkiMenu> {
         spot("view", views.x(), Dropdown.Y, ViewPicker.W, Dropdown.H);
         switch (views.view) {
             case TRAITS -> traitsView.traits(g, d, rx, ry);
-            case STATS -> { var t = StatsView.draw(g, font, d, INFO_X, INFO_W, rx, ry, (k, b) -> spot(k, b[0], b[1], b[2], b[3])); if (t != null) tip = t; }
+            case STATS -> {
+                var t = StatsView.draw(g, font, d, INFO_X, INFO_W, rx, ry, (k, b) -> spot(k, b[0], b[1], b[2], b[3]));
+                if (t != null) { tip = t; tipRight = ry >= StatsView.TOP + CoatLine.H; }  /* a stat row's hover beside the window, the rows stay in view */
+            }
             default -> details(g, d, rx, ry);
         }
         if (d.stage() >= 2) stances(g, d, rx, ry);
@@ -352,6 +358,7 @@ public final class DrekkiScreen extends AbstractContainerScreen<DrekkiMenu> {
     @Override
     public boolean keyPressed(int keyCode, int scanCode, int modifiers) {
         if (deals.lending != null) { deals.lending.key(keyCode, scanCode, modifiers); return true; }
+        if (keyCode == org.lwjgl.glfw.GLFW.GLFW_KEY_ESCAPE && views.open()) { views.close(); return true; }  /* Escape closes the open view list first */
         if (menu.gear && menu.drekki != null && hoveredSlot != null && hoveredSlot.index == 2 && hoveredSlot.hasItem() && menu.getCarried().isEmpty()
             && dev.frosthaven.ranchercompanion.item.Bags.sophisticated()
             && dev.frosthaven.ranchercompanion.compat.sophisticated.client.SophKeys.isOpenKey(keyCode, scanCode)) {
@@ -430,7 +437,7 @@ public final class DrekkiScreen extends AbstractContainerScreen<DrekkiMenu> {
             if (t != null && tip == null) tip = t;
             if (views.open()) { views.list(g, font, leftPos, topPos, mx, my); return; }  /* no tooltip over the open list */
         }
-        if (tip != null && menu.getCarried().isEmpty()) Art.tip(g, font, tip, true, mx, my);
+        if (tip != null && menu.getCarried().isEmpty()) Art.tip(g, font, tip, true, tipRight ? leftPos + imageWidth - 8 : mx, tipRight ? topPos + 26 : my);
         else renderTooltip(g, mx, my);
     }
 }

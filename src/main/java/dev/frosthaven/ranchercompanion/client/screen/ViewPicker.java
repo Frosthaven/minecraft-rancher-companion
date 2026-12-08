@@ -27,8 +27,9 @@ final class ViewPicker {
 
     int x() { return drop.x; }
     boolean open() { return drop.open; }
+    void close() { drop.open = false; }
 
-    static Component label(View v) { return Component.translatable("screen.rancher_companion.drekki." + v.name().toLowerCase()); }
+    static Component label(View v) { return Component.translatable("screen.rancher_companion.drekki." + v.name().toLowerCase(java.util.Locale.ROOT)); }
 
     List<Component> button(GuiGraphics g, Font font, int left, int top, int mx, int my) {
         return drop.button(g, font, label(view), Component.translatable("screen.rancher_companion.drekki.view.tip"), left, top, mx, my);

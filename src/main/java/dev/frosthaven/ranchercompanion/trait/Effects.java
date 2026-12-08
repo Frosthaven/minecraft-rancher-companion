@@ -4,6 +4,7 @@ import dev.frosthaven.ranchercompanion.entity.DrekkiEntity;
 import dev.frosthaven.ranchercompanion.life.Vitals;
 import dev.frosthaven.ranchercompanion.ranch.Ranch;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import net.minecraft.core.BlockPos;
@@ -61,6 +62,12 @@ public final class Effects {
         bus.addListener(net.neoforged.neoforge.event.entity.living.LivingFallEvent.class, Effects::landing);
         bus.addListener(net.neoforged.neoforge.event.entity.living.LivingDamageEvent.Post.class, Effects::drowned);
         bus.addListener(net.neoforged.neoforge.event.entity.ProjectileImpactEvent.class, Effects::duck);
+        /* the timers of every ally (any mob's id now): what has run out goes, every 10 s */
+        bus.addListener(net.neoforged.neoforge.event.tick.ServerTickEvent.Post.class, e -> {
+            if (e.getServer().getTickCount() % 200 != 0) return;
+            long now = e.getServer().overworld().getGameTime();
+            for (Map<UUID, Long> m : List.of(WARDED, DOUSED, THAWED, LIFTING)) m.values().removeIf(until -> until <= now);
+        });
     }
 
     /** Duck & Cover: an arrow or trident (not the ally's own) about to hit an ally (its owner, a friendly mob) bounces off
@@ -71,6 +78,9 @@ public final class Effects {
         if (!(e.getRayTraceResult() instanceof net.minecraft.world.phys.EntityHitResult hit) || !(hit.getEntity() instanceof LivingEntity p) || a.getOwner() == p) return;
         DrekkiEntity d = Traits.ready(p, Trait.DUCK_COVER);
         if (d == null) return;
+        /* never an ally's own shot: the owner's arrow into their wolf, a colony Ranger's clipping a citizen */
+        if (a.getOwner() != null && (a.getOwner().getUUID().equals(d.owner()) || a.getOwner() == d
+            || a.getOwner() instanceof LivingEntity shooter && dev.frosthaven.ranchercompanion.combat.Allies.is(d, shooter, dev.frosthaven.ranchercompanion.combat.Allies.Players.ANY))) return;
         e.setCanceled(true);
         a.deflect(net.minecraft.world.entity.projectile.ProjectileDeflection.REVERSE, p, a.getOwner(), false);
         p.level().playSound(null, p.blockPosition(), net.minecraft.sounds.SoundEvents.SHIELD_BLOCK, net.minecraft.sounds.SoundSource.NEUTRAL, 1f, 0.8f + p.getRandom().nextFloat() * 0.4f);
@@ -237,7 +247,7 @@ public final class Effects {
 
     /** Patchwork: an item about to break is restored to 25% durability instead, once per 7 days of game time */
     public static boolean patch(ItemStack stack, LivingEntity holder) {
-        if (holder == null || holder.level().isClientSide) return false;
+        if (holder == null || holder.level().isClientSide || stack.getItem() instanceof dev.frosthaven.ranchercompanion.item.BardingItem) return false;  /* tools and weapons, never barding */
         LivingEntity p = holder;  /* any ally's item (combat/Allies): a guard's sword, a citizen's tool */
         DrekkiEntity d = Traits.ready(p, Trait.PATCHWORK);
         if (d == null) { if (p instanceof ServerPlayer sp) Traits.activity(sp, Trait.PATCHWORK); return false; }  /* it breaks: the activity that teaches it */

@@ -195,7 +195,7 @@ public final class Life {
     /** each counted activity counts this many times in a band */
     public static int countedStep(Band b) { return b == Band.THRIVING ? 2 : 1; }
 
-    /** its five stat ranks (Ranks; 0.11.0), null until it has them (a drekki from before 0.11.0 gets them once) */
+    /** its four stat ranks (Ranks; 0.11.0), null until it has them (a drekki from before 0.11.0 gets them once) */
     public int[] ranks;
 
     /** a rank of its, B while it has none */

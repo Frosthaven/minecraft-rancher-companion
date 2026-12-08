@@ -37,7 +37,7 @@ public final class StatTests {
     public static void anOldDrekkiRollsOnceAndKeepsIt(GameTestHelper t) {
         ServerPlayer p = LifeTests.player(t);
         DrekkiEntity d = mature(t, p);
-        d.setLook(3, 4 + 2, d.diet(), d.astral(), d.horn());  /* vivid Slate: budget 2 */
+        d.setLook(3, 4 + 2, d.diet(), d.astral(), d.horn());  /* vivid Slate: budget +1 */
         Roster.Entry e = Ranch.roster(t.getLevel().getServer()).get(d.drekkiId());
         d.life.ranks = null;
         Ranch.touch(d);
@@ -58,13 +58,51 @@ public final class StatTests {
                 t.assertTrue(Arrays.equals(d.life.ranks, marked), "later ticks never roll again");
                 /* the roster's one-time roll for records that are not loaded: once, then never again */
                 e.save.getCompound("Life").remove("ranks");
-                t.assertTrue(Ranch.roster(t.getLevel().getServer()).rollRanks(new java.util.Random(1)), "a record without ranks is rolled");
+                t.assertTrue(Ranch.roster(t.getLevel().getServer()).rollRanks(), "a record without ranks is rolled");
                 int[] r = Ranks.valid(e.save.getCompound("Life").getIntArray("ranks"));
                 t.assertTrue(r != null && Ranks.sum(r) == Ranks.budget(e.save.getInt("Line")), "within its budget: " + Arrays.toString(r));
-                t.assertFalse(Ranch.roster(t.getLevel().getServer()).rollRanks(new java.util.Random(2)), "and not again");
+                t.assertFalse(Ranch.roster(t.getLevel().getServer()).rollRanks(), "and not again");
+                /* a copy that never ticked (no ranks) saving into its record keeps the record's ranks */
+                int[] onRecord = Ranks.valid(e.save.getCompound("Life").getIntArray("ranks"));
+                int[] live = d.life.ranks;
+                d.life.ranks = null;
+                Ranch.touch(d);
+                t.assertTrue(Arrays.equals(Ranks.valid(e.save.getCompound("Life").getIntArray("ranks")), onRecord), "a rank-less save keeps the record's ranks");
+                d.life.ranks = live;
                 t.succeed();
             });
         });
+    }
+
+    /** the one-time roll is seeded from the drekki's id: rolled again (a rollback and re-upgrade, a record and its
+     *  entity) it gives the same ranks; a muted coat's real roll sums to -2 with every rank in D..S */
+    @GameTest(template = "floor")
+    public static void theOneTimeRollIsTheSameForTheSameId(GameTestHelper t) {
+        var pinned = Ranks.pinned;
+        Ranks.pinned = null;  /* the real roll */
+        try {
+            for (int i = 0; i < 50; i++) {
+                java.util.UUID id = java.util.UUID.randomUUID();
+                int[] a = Ranks.oneTime(id, -2), b = Ranks.oneTime(id, -2);
+                t.assertTrue(Arrays.equals(a, b), "same id, same roll: " + Arrays.toString(a) + " " + Arrays.toString(b));
+                t.assertTrue(Ranks.sum(a) == -2 && Arrays.stream(a).allMatch(r -> r >= Ranks.D && r <= Ranks.S), "a muted roll: " + Arrays.toString(a));
+            }
+        } finally { Ranks.pinned = pinned; }
+        t.succeed();
+    }
+
+    /** a parent that has not ticked (its live copy has no ranks yet) still passes its record's ranks to a pairing */
+    @GameTest(template = "floor")
+    public static void aParentThatHasNotTickedStillPassesItsRanks(GameTestHelper t) {
+        ServerPlayer p = LifeTests.player(t);
+        DrekkiEntity d = mature(t, p);
+        Roster.Entry e = Ranch.roster(t.getLevel().getServer()).get(d.drekkiId());
+        int[] onRecord = d.life.ranks.clone();
+        Ranch.touch(d);
+        d.life.ranks = null;
+        t.assertTrue(Arrays.equals(dev.frosthaven.ranchercompanion.ranch.Pairing.parentRanks(e), onRecord), "the record's ranks");
+        d.life.ranks = onRecord;
+        t.succeed();
     }
 
     /** Toughness on max health (S 55, D 45 for a Mature; Hearty's 6 on top), keeping the health's fraction; Speed on the

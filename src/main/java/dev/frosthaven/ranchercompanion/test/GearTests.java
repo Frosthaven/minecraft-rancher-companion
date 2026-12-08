@@ -164,15 +164,23 @@ public final class GearTests {
     @GameTest(template = "floor", timeoutTicks = 40)
     public static void aHugeHitBreaksTheBarding(GameTestHelper t) {
         ServerPlayer p = LifeTests.player(t);
-        for (float hit : new float[]{Float.MAX_VALUE}) {  /* the worst of the two: its wear is infinite before the clamp */
-            DrekkiEntity d = CombatTests.out(t, p, 3, Diet.RAW, Life.Stance.PASSIVE);
-            float full = d.getHealth();
+        DrekkiEntity d = CombatTests.out(t, p, 3, Diet.RAW, Life.Stance.PASSIVE);
+        float full = d.getHealth();
+        /* NaN: no hit at all, the barding and the health untouched */
+        d.setBardingItem(barding(Barding.IRON));
+        d.invulnerableTime = 0;
+        d.hurt(d.damageSources().generic(), Float.NaN);
+        t.assertTrue(!Float.isNaN(d.getHealth()) && d.getHealth() == full && d.bardingItem().getDamageValue() == 0, "a NaN hit does nothing (" + d.getHealth() + ")");
+        /* 1e10, Float.MAX_VALUE, infinity: the barding breaks (never repaired by a wrapped wear) and the drekki dies, its
+           health never NaN. Each on the same drekki with its health set back by hand (the hit kills it) */
+        for (float hit : new float[]{1e10f, Float.MAX_VALUE, Float.POSITIVE_INFINITY}) {
             ItemStack worn = barding(Barding.IRON);
             d.setBardingItem(worn);
             d.invulnerableTime = 0;
-            d.hurt(d.damageSources().generic(), hit);
-            t.assertTrue(d.bardingItem().isEmpty() && worn.isEmpty(), "a hit of " + hit + " breaks the barding, never repairs it (" + worn + ", wear " + worn.getDamageValue() + ")");
-            t.assertTrue(d.getHealth() < full, "and its health share lands (" + d.getHealth() + ")");
+            d.actuallyHurtForTest(d.damageSources().generic(), hit);
+            t.assertTrue(d.bardingItem().isEmpty() && worn.isEmpty(), "a hit of " + hit + " breaks the barding, never repairs it (wear " + worn.getDamageValue() + ")");
+            t.assertTrue(!Float.isNaN(d.getHealth()) && d.getHealth() <= 0, "and its health share kills it, a number not NaN (" + d.getHealth() + ")");
+            d.setHealth(full);
         }
         t.succeed();
     }
