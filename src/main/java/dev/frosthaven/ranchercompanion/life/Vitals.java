@@ -100,10 +100,7 @@ public final class Vitals {
         Life.Band band = d.band();
         var speed = d.getAttribute(net.minecraft.world.entity.ai.attributes.Attributes.MOVEMENT_SPEED);
         if (speed != null) {
-            boolean slow = band == Life.Band.MISERABLE;
-            if (slow && !speed.hasModifier(SLOW)) speed.addTransientModifier(new net.minecraft.world.entity.ai.attributes.AttributeModifier(SLOW, -0.25,
-                net.minecraft.world.entity.ai.attributes.AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL));
-            else if (!slow && speed.hasModifier(SLOW)) speed.removeModifier(SLOW);
+            miserable(speed, band == Life.Band.MISERABLE);
             speedRank(d, speed);
         }
         /* food healing pauses for 5 s after a hit (barding as armor, 0.11.0): a split hit is not healed between blows */
@@ -120,11 +117,19 @@ public final class Vitals {
 
     private static final net.minecraft.resources.ResourceLocation SPEED_RANK = net.minecraft.resources.ResourceLocation.fromNamespaceAndPath(dev.frosthaven.ranchercompanion.RancherCompanion.ID, "speed_rank");
 
+    /** Miserable's slow: a quarter off its pace in blocks a second, so the root of 0.75 on the total (pace grows with the
+     *  square of the speed value; was -0.25, a 44% slower walk) */
+    public static final double MISERABLE_PACE = 0.75;
+
+    public static void miserable(net.minecraft.world.entity.ai.attributes.AttributeInstance speed, boolean slow) {
+        set(speed, SLOW, slow ? Math.sqrt(MISERABLE_PACE) - 1 : 0, net.minecraft.world.entity.ai.attributes.AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL);
+    }
+
     private static final net.minecraft.resources.ResourceLocation DUTY = net.minecraft.resources.ResourceLocation.fromNamespaceAndPath(dev.frosthaven.ranchercompanion.RancherCompanion.ID, "duty_pace");
 
     /** Speed's share of its walking pace (S +10%, D -10%, Shane 2026-12-08: in blocks a second). A mob's pace grows with
      *  the square of its speed value (Mob.setSpeed is also its forward input), so the attribute takes the square root of
-     *  the share, on the base, so the Miserable slow (on the total) still takes its quarter; none at B. On a colony job its
+     *  the share, on the base; the Miserable slow (the root of 0.75, on the total) takes its quarter of the pace; none at B. On a colony job its
      *  value is a new colonist's (ColonyRules.dutySpeed, on the total) times that root: a colonist's pace times the share,
      *  Fledgling and Mature alike. Its ridden and glide speed read the rank itself, once and linear (getRiddenSpeed) */
     public static void speedRank(DrekkiEntity d, net.minecraft.world.entity.ai.attributes.AttributeInstance speed) {

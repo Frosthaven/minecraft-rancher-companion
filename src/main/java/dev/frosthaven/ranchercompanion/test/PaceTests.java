@@ -25,9 +25,15 @@ public class PaceTests {
     /** measured: 43.2 x s^2 blocks a second on grass-like ground (2.70 at the drekki's own 0.25) */
     static final double K = 43.2;
 
-    /** walks a fresh wild drekki of this stage, Speed rank and job along the lane at factor 1.0; its pace from tick 30 to 70 */
+    /** walks a fresh wild drekki of this stage, Speed rank and job along the lane at factor 1.0 (asked again only when its
+     *  path ends, as a job's walk is); its pace is the median of eight 10-tick windows from tick 20 (a repath now and then
+     *  costs one window a tenth: the median is the steady walk) */
     static void pace(GameTestHelper t, int z, int stage, int rank, int job, java.util.function.DoubleConsumer out) {
-        BlockPos start = t.absolutePos(new BlockPos(2, 1, z));
+        pace(t, z, stage, rank, job, d -> {}, out);
+    }
+
+    static void pace(GameTestHelper t, int z, int stage, int rank, int job, java.util.function.Consumer<DrekkiEntity> setup, java.util.function.DoubleConsumer out) {
+        BlockPos start = t.absolutePos(new BlockPos(1, 1, z));
         DrekkiEntity d = RancherCompanion.DREKKI.get().create(t.getLevel());
         d.setLook(stage, 4 + 3, 0, 1, 0);
         d.life.ranks = Ranks.average(); d.life.ranks[Ranks.Stat.SPEED.ordinal()] = rank;
@@ -35,15 +41,21 @@ public class PaceTests {
         t.getLevel().addFreshEntity(d);
         d.setJob(job);
         d.ranksChanged();
-        Vec3 goal = Vec3.atBottomCenterOf(start.offset(40, 0, 0));
-        Vec3[] at = new Vec3[1];
+        setup.accept(d);
+        Vec3 goal = Vec3.atBottomCenterOf(start.offset(80, 0, 0));
+        double[] w = new double[8];
+        double[] last = {0};
         int[] tick = {0};
         t.onEachTick(() -> {
-            if (tick[0] > 70) return;
+            if (tick[0] > 100) return;
             tick[0]++;
-            d.getNavigation().moveTo(goal.x, goal.y, goal.z, 1.0);
-            if (tick[0] == 30) at[0] = d.position();
-            if (tick[0] == 70) { out.accept((d.getX() - at[0].x) / 2.0); d.discard(); }
+            setup.accept(d);  /* a timed effect renewed as its source does */
+            if (d.getNavigation().isDone()) d.getNavigation().moveTo(goal.x, goal.y, goal.z, 1.0);
+            if (tick[0] >= 20 && tick[0] % 10 == 0) {
+                if (tick[0] > 20) w[tick[0] / 10 - 3] = (d.getX() - last[0]) * 2;
+                last[0] = d.getX();
+            }
+            if (tick[0] == 100) { double[] sorted = w.clone(); Arrays.sort(sorted); out.accept((sorted[3] + sorted[4]) / 2); d.discard(); }
         });
     }
 
@@ -59,17 +71,33 @@ public class PaceTests {
             RancherCompanion.LOG.info("[pace] {}", all);
             for (int i = 0; i < 3; i++) {
                 double want = basePace * Ranks.more(ranks[i]);
-                t.assertTrue(Math.abs(got[i] - want) < want * 0.03, all + ": " + Ranks.LETTERS.charAt(ranks[i]) + " wants " + String.format("%.2f", want));
+                t.assertTrue(Math.abs(got[i] - want) < want * 0.02, all + ": " + Ranks.LETTERS.charAt(ranks[i]) + " wants " + String.format("%.2f", want));
             }
         });
     }
 
-    @GameTest(template = "field", timeoutTicks = 120) public static void offDutyMature(GameTestHelper t) { check(t, 3, 0, K * 0.25 * 0.25); }
-    @GameTest(template = "field", timeoutTicks = 120) public static void offDutyFledgling(GameTestHelper t) { check(t, 2, 0, K * 0.25 * 0.25); }
-    @GameTest(template = "field", timeoutTicks = 120) public static void courierMature(GameTestHelper t) { check(t, 3, ColonyRules.COURIER, K * ColonyRules.COURIER_PACE * ColonyRules.COURIER_PACE); }
-    @GameTest(template = "field", timeoutTicks = 120) public static void courierFledgling(GameTestHelper t) { check(t, 2, ColonyRules.COURIER, K * ColonyRules.COURIER_PACE * ColonyRules.COURIER_PACE); }
-    @GameTest(template = "field", timeoutTicks = 120) public static void guardMature(GameTestHelper t) { check(t, 3, ColonyRules.GUARD, K * ColonyRules.GUARD_PACE * ColonyRules.GUARD_PACE); }
-    @GameTest(template = "field", timeoutTicks = 120) public static void guardFledgling(GameTestHelper t) { check(t, 2, ColonyRules.GUARD, K * ColonyRules.GUARD_PACE * ColonyRules.GUARD_PACE); }
+    @GameTest(template = "field", timeoutTicks = 140) public static void offDutyMature(GameTestHelper t) { check(t, 3, 0, K * 0.25 * 0.25); }
+    @GameTest(template = "field", timeoutTicks = 140) public static void offDutyFledgling(GameTestHelper t) { check(t, 2, 0, K * 0.25 * 0.25); }
+    @GameTest(template = "field", timeoutTicks = 140) public static void courierMature(GameTestHelper t) { check(t, 3, ColonyRules.COURIER, K * ColonyRules.COURIER_PACE * ColonyRules.COURIER_PACE); }
+    @GameTest(template = "field", timeoutTicks = 140) public static void courierFledgling(GameTestHelper t) { check(t, 2, ColonyRules.COURIER, K * ColonyRules.COURIER_PACE * ColonyRules.COURIER_PACE); }
+    @GameTest(template = "field", timeoutTicks = 140) public static void guardMature(GameTestHelper t) { check(t, 3, ColonyRules.GUARD, K * ColonyRules.GUARD_PACE * ColonyRules.GUARD_PACE); }
+    @GameTest(template = "field", timeoutTicks = 140) public static void guardFledgling(GameTestHelper t) { check(t, 2, ColonyRules.GUARD, K * ColonyRules.GUARD_PACE * ColonyRules.GUARD_PACE); }
+
+    /** Miserable walks at 0.75 of its pace, a mob ally under Open Road at 1.10 (both on the speed value's root) */
+    @GameTest(template = "field", timeoutTicks = 140)
+    public static void miserableAndOpenRoadArePaceShares(GameTestHelper t) {
+        double[] got = new double[3];
+        int[] done = {0};
+        pace(t, 4, 3, Ranks.B, 0, v -> { got[0] = v; done[0]++; });
+        pace(t, 12, 3, Ranks.B, 0, d -> dev.frosthaven.ranchercompanion.life.Vitals.miserable(d.getAttribute(Attributes.MOVEMENT_SPEED), true), v -> { got[1] = v; done[0]++; });
+        pace(t, 20, 3, Ranks.B, 0, d -> dev.frosthaven.ranchercompanion.trait.RoamTraits.roadOn(d, d), v -> { got[2] = v; done[0]++; });
+        t.succeedWhen(() -> {
+            t.assertTrue(done[0] == 3, "walking");
+            RancherCompanion.LOG.info("[pace] plain / Miserable / Open Road: {}", Arrays.toString(got));
+            t.assertTrue(Math.abs(got[1] / got[0] - 0.75) < 0.02, "Miserable: 0.75 of its pace, got " + got[1] / got[0]);
+            t.assertTrue(Math.abs(got[2] / got[0] - 1.10) < 0.02, "Open Road on a mob: 1.10 of its pace, got " + got[2] / got[0]);
+        });
+    }
 
     /** on and off duty, and a rank change, leave exactly the modifiers they should: the value is the rule's every time */
     @GameTest(template = "floor", timeoutTicks = 40)
