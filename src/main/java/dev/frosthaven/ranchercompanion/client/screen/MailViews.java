@@ -186,7 +186,7 @@ final class MailViews {
     }
 
     boolean scroll(double dy) {
-        if (s.open != null) { textScroll = Math.max(0, textScroll - (int) Math.signum(dy)); return true; }
+        if (s.open != null) { textScroll = Math.max(0, textScroll - 3 * (int) Math.signum(dy)); return true; }  /* three lines a notch */
         int before = scroll;
         scroll -= (int) Math.signum(dy);
         clampScroll();
