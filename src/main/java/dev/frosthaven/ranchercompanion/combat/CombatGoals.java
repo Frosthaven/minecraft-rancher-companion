@@ -133,6 +133,9 @@ public final class CombatGoals {
 
         public Attack(DrekkiEntity d) { this.d = d; setFlags(EnumSet.of(Flag.MOVE, Flag.LOOK)); }
 
+        /** a breath dash runs (the logged fights time it) */
+        public boolean dashing() { return dashing; }
+
         private boolean ranged() { return RangedMoves.ranged(d); }
 
         @Override
@@ -177,6 +180,7 @@ public final class CombatGoals {
                 /* it turns to its target first and breathes or throws only once it faces it; standing, it keeps facing
                    it, so the cone goes where it looks (Shane, 2026-11-24: a breath went out sideways, then it turned) */
                 boolean faces = d.getNavigation().isDone() ? face(t) : aimed(t);
+                if (Abilities.breathing(d)) { face(t); return; }  /* the cone follows its target for the whole breath */
                 if (cooldown == 0 && faces && sees && dist <= Abilities.BREATH_RANGE * Abilities.BREATH_RANGE && Abilities.ready(d)) { Abilities.breath(d); cooldown = 50; dashing = false; }
                 else if (!dashing && cooldown == 0 && faces && sees && dist <= RangedMoves.THROW * RangedMoves.THROW) { d.act(Anim.BALL, 56); strikeIn = 8; cooldown = pace(d.surged() ? 20 : 40); }
             } else {
@@ -196,7 +200,8 @@ public final class CombatGoals {
         /** a ranged drekki's footwork (RangedMoves, Shane 2026-12-07): the breath dash while it runs; else backing off
          *  from a near target to a safe spot (from under CLOSE until past CLEAR), else in to STAND and stand */
         private void rangedMoves(LivingEntity t, double distSqr, boolean sees) {
-            /* a breath on its way out (it lands BREATH_AT ticks after it starts): it stands, or the cone goes out of reach */
+            /* a breath runs (Abilities: hits from BREATH_AT to its end): it stands and faces its target until it ends; no back
+               off, no other move before (Shane, 2026-12-08) */
             if (d.breathIn > 0) { d.getNavigation().stop(); backing = false; return; }
             double dist = Math.sqrt(distSqr);
             long now = dev.frosthaven.ranchercompanion.life.Vitals.now(d);

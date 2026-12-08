@@ -68,9 +68,15 @@ public final class ElementalBall extends ThrowableProjectile {
         var source = damageSources().indirectMagic(this, getOwner());
         /* the worn barding's ball bonus (Barding.ball); none bare or after it breaks (the slot is empty then) */
         if (getOwner() instanceof dev.frosthaven.ranchercompanion.entity.DrekkiEntity d)
-            dev.frosthaven.ranchercompanion.item.BardingEnchants.strike(d, t, source, (DAMAGE + (d.bardingItem().getItem() instanceof dev.frosthaven.ranchercompanion.item.BardingItem bi ? bi.tier.ball : 0))
-                * (float) dev.frosthaven.ranchercompanion.life.Ranks.more(d.life.rank(dev.frosthaven.ranchercompanion.life.Ranks.Stat.POWER)), false);  /* Power: S +10%, D -10%; no sword cap on a ranged spell */
+            dev.frosthaven.ranchercompanion.item.BardingEnchants.strike(d, t, source, damage(d), false);
         else t.hurt(source, DAMAGE);
+    }
+
+    /** a drekki's ball before enchantments: 3, its barding's ball bonus, Power's share of both (S +10%, D -10%; no sword cap
+     *  on a ranged spell). The breath is sized from it (Abilities.breathTick) */
+    public static float damage(dev.frosthaven.ranchercompanion.entity.DrekkiEntity d) {
+        float bonus = d.bardingItem().getItem() instanceof dev.frosthaven.ranchercompanion.item.BardingItem bi ? bi.tier.ball : 0;
+        return (DAMAGE + bonus) * (float) dev.frosthaven.ranchercompanion.life.Ranks.more(d.life.rank(dev.frosthaven.ranchercompanion.life.Ranks.Stat.POWER));
     }
 
     /** a hit at once: the target is too close for a ball in flight. It bursts on the target */

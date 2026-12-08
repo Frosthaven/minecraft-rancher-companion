@@ -349,6 +349,8 @@ public class DrekkiEntity extends PathfinderMob implements net.minecraft.world.e
     /** sent again when it is the same action as the one still on (a second bite): each game starts the loop over */
     public void act(Anim a, int ticks) { entityData.set(ACTION, ticks > 0 ? a.ordinal() + 1 : 0, true); actionLeft = ticks; }
     private int actionLeft;
+    /** the action loop playing now, or null (the logged fights count throws by it) */
+    public Anim action() { int a = entityData.get(ACTION); return a > 0 ? Anim.of(a - 1) : null; }
     /** ends this action's loop now, if it is the one playing (an attack whose target died: back to its normal loops) */
     public void endAct(Anim a) { if (actionLeft > 0 && entityData.get(ACTION) == a.ordinal() + 1) { actionLeft = 0; entityData.set(ACTION, 0); } }
 

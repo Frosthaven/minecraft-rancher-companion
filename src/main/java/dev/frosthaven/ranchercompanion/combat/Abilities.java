@@ -29,11 +29,25 @@ import net.minecraft.world.phys.Vec3;
 public final class Abilities {
     private Abilities() {}
 
-    public static final int COOLDOWN = 300, EDGE_TICKS = 100, BREATH_AT = 14;
+    public static final int COOLDOWN = 300, EDGE_TICKS = 100;
+    /** the Elemental breath as a channel (Shane, 2026-12-08): a hit every BREATH_EVERY ticks from BREATH_AT, BREATH_HITS
+     *  in all, while its loop shows the flame (3.8 s loop, flame from 0.1 to 0.62: ticks 8 to 47). Ten ticks apart, so
+     *  the game's hurt cooldown (10 ticks of half-hits) never eats one; each target's own cooldown is cleared before a
+     *  hit as well, so a ball or another's hit just before does not eat it either */
+    public static final int BREATH_AT = 10, BREATH_EVERY = 10, BREATH_HITS = 4, BREATH_LEN = BREATH_AT + (BREATH_HITS - 1) * BREATH_EVERY + 1;
+    /** a full breath on one target is worth BREATH_WORTH times the balls the drekki could have thrown in the time it
+     *  costs (BREATH_COST ticks: from the dash's start until it throws again, measured in RangedMoveTests; a Mature throws
+     *  every BALL_EVERY ticks) */
+    public static final float BREATH_WORTH = 1.5f;
+    public static final int BREATH_COST = 75, BALL_EVERY = 30;  /* measured: DamageLog.breathCost, 62 to 84 ticks, 74.7 on average (2026-12-08) */
     /** the Pounce by the tick, as its loop on the page: a crouch, the leap, the landing with the bite, the jaws shut */
     public static final int POUNCE_CROUCH = 2, POUNCE_LANDS = 9, POUNCE_ENDS = 15;
     public static final double POUNCE_RANGE = 5, BREATH_RANGE = 4, SUPPORT_RANGE = 10;
-    public static final float POUNCE = CombatGoals.BITE * 2, BREATH = 4, EDGE = 2, HEAL = 4;
+    public static final float POUNCE = CombatGoals.BITE * 2, EDGE = 2, HEAL = 4;
+
+    /** one hit of the breath: its share of BREATH_WORTH balls over BREATH_COST ticks; the ball's barding bonus and Power go
+     *  with it (ElementalBall.damage) */
+    public static float breathTick(DrekkiEntity d) { return ElementalBall.damage(d) * BREATH_WORTH * BREATH_COST / BALL_EVERY / BREATH_HITS; }
     private static final ResourceLocation EDGE_ID = ResourceLocation.fromNamespaceAndPath(RancherCompanion.ID, "steel_edge");
     /** who has the Steel edge, and the game time it ends */
     private static final Map<UUID, Long> EDGED = new HashMap<>();
@@ -42,11 +56,11 @@ public final class Abilities {
         return d.stage() >= 3 && d.owned() && d.isAlive() && !d.life.ghost && !d.isSleepingLoop() && Vitals.now(d) >= d.abilityAt;
     }
 
-    /** the cooldown: 15 s, half at home, Spirit's share off it (S 10% shorter, D 10% longer) */
+    /** the cooldown: 15 s, half at home, Stamina's share off it (S 10% shorter, D 10% longer) */
     private static void spend(DrekkiEntity d) { d.abilityAt = Vitals.now(d) + cooldown(d); }
 
     public static long cooldown(DrekkiEntity d) {
-        return Math.round((Vitals.atHome(d) ? COOLDOWN / 2 : COOLDOWN) * dev.frosthaven.ranchercompanion.life.Ranks.less(d.life.rank(dev.frosthaven.ranchercompanion.life.Ranks.Stat.SPIRIT)));
+        return Math.round((Vitals.atHome(d) ? COOLDOWN / 2 : COOLDOWN) * dev.frosthaven.ranchercompanion.life.Ranks.less(d.life.rank(dev.frosthaven.ranchercompanion.life.Ranks.Stat.STAMINA)));
     }
 
     /** the Pounce begins: the crouch. The leap follows POUNCE_CROUCH ticks later (leap), the bite at POUNCE_LANDS for
@@ -72,12 +86,16 @@ public final class Abilities {
         d.hasImpulse = true;
     }
 
-    /** the Elemental breath: a cone ahead, 4 blocks; it hits BREATH_AT ticks into the loop */
+    /** the Elemental breath: a cone ahead, 4 blocks, BREATH_HITS hits over its flame; the drekki stands and faces its
+     *  target until it ends (CombatGoals: d.breathIn is the ticks left) */
     static void breath(DrekkiEntity d) {
         spend(d);
         d.act(Anim.BREATH, 60);
-        d.breathIn = BREATH_AT;
+        d.breathIn = BREATH_LEN;
     }
+
+    /** a breath runs: the ticks left (0 none) */
+    public static boolean breathing(DrekkiEntity d) { return d.breathIn > 0; }
 
     private static void breathHits(DrekkiEntity d) {
         Vec3 ahead = Vec3.directionFromRotation(0, d.yBodyRot);
@@ -87,13 +105,18 @@ public final class Abilities {
             if (dist > BREATH_RANGE + t.getBbWidth() / 2 || Math.abs(to.y) > 2.5) continue;
             if (dist > 0.8 && to.multiply(1, 0, 1).normalize().dot(ahead) < 0.7) continue;  /* a cone of about 45 degrees a side */
             if (!(t instanceof Player) && !(t instanceof net.minecraft.world.entity.monster.Enemy)) continue;
-            BardingEnchants.strike(d, t, d.damageSources().indirectMagic(d, d), BREATH, false);
+            if (!d.hasLineOfSight(t)) continue;  /* not through a wall */
+            t.invulnerableTime = 0;  /* each hit whole (see BREATH_EVERY) */
+            BardingEnchants.strike(d, t, d.damageSources().indirectMagic(d, d), breathTick(d), false);
         }
     }
 
     /** each server tick of an owned Mature: the breath's hit, and the support abilities when they are of use */
     public static void tick(DrekkiEntity d) {
-        if (d.breathIn > 0 && --d.breathIn == 0 && d.isAlive()) breathHits(d);
+        if (d.breathIn > 0) {
+            int at = BREATH_LEN - d.breathIn--;  /* ticks since it began */
+            if (at >= BREATH_AT && (at - BREATH_AT) % BREATH_EVERY == 0 && d.isAlive()) breathHits(d);
+        }
         if (d.tickCount % 10 != 0 || !ready(d)) return;
         Diet diet = Diet.of(d.diet());
         if (diet != Diet.SEED && diet != Diet.ROOT) return;

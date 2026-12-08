@@ -214,7 +214,7 @@ public final class MatureTests {
         d.setYRot(-90); d.yBodyRot = -90; d.yHeadRot = -90;  /* facing +x */
         Husk a = EntityAt.husk(t, d, 2, 0), b = EntityAt.husk(t, d, 3, 1), behind = EntityAt.husk(t, d, -3, 0), far = EntityAt.husk(t, d, 7, 0);
         float full = a.getHealth();
-        d.breathIn = 1;
+        d.breathIn = dev.frosthaven.ranchercompanion.combat.Abilities.BREATH_LEN - dev.frosthaven.ranchercompanion.combat.Abilities.BREATH_AT + 1;  /* its first hit next tick */
         t.runAfterDelay(3, () -> {
             t.assertTrue(a.getHealth() < full && b.getHealth() < full, "both in the cone are hit: " + a.getHealth() + ", " + b.getHealth());
             t.assertTrue(behind.getHealth() == full && far.getHealth() == full, "not the one behind it nor the one 7 blocks off");
