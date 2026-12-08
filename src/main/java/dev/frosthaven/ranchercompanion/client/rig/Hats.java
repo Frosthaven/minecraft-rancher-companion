@@ -80,7 +80,7 @@ final class Hats {
                 q.c(h, 1, 3, 4, -5, 2, 0.5, BOARD);  /* a circuit board taped to the other side, its chip, a lit LED and a wire */
                 q.c(h, 1, 1, 1, -5.6, 2.6, 1.2, CHIP); q.c(h, 1, 1, 1, -5.6, 1.2, -0.6, LED, 3);
                 q.c(h, 2, 1, 5, -5, 3.6, 0.5, TAPE); q.c(h, 2, 1, 5, -5, 0.4, 0.5, TAPE); q.c(h, 1, 1, 3, -4.6, 3.8, -2.5, RED); }
-            case 20 -> { q.c(h, 8.6, 2.2, 8.6, 0, 1.1, 0, TWEED);  /* newsboy cap: a soft crown puffed forward over a short brim, a button on top */
+            case 20 -> { q.c(h, 8.6, 2.2, 8.6, 0, 1.1, 0, TWEED);  /* news cap: a soft crown puffed forward over a short brim, a button on top */
                 q.c(h, 9.2, 1.2, 9.2, 0, 2.8, 0.5, TWEED); q.c(h, 7.4, 0.8, 7.4, 0, 3.7, 0.6, TWEED2);
                 q.c(h, 9, 0.8, 9, 0, 0.5, 0, BAND);
                 Node b = q.g(h, 0, 0.7, 4.4); b.rx = (float) rad(12); q.c(b, 7, 0.6, 2.6, 0, 0, 1.2, TWEED_DARK);

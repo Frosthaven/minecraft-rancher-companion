@@ -30,7 +30,7 @@ import net.minecraft.world.item.Items;
  * The mail in the real game (`./gradlew runSelfTestMail`; spec, Mail): the mailbox placed by the real use (the welcome
  * letter, the flag up and the marker), its pictures in both states by day and night and beside the hatchery, the window's
  * views (the Benefactor's letter, archived into Quest; a letter from Alex with three items and "Delivered by"), the hire,
- * the courier in its Newsboy Cap, the compose view with the name popup, Send through the real slots, the Sent view with
+ * the courier in its News Cap, the compose view with the name popup, Send through the real slots, the Sent view with
  * Recall, the view drop-down. Each step logs PASS or FAIL and takes a screenshot. {@link SelfTestMailMore} takes the rest.
  */
 final class SelfTestMail {
@@ -158,7 +158,7 @@ final class SelfTestMail {
         step("mail_window_hired", 30, () -> { park(); ms().press("hire"); }, () -> ms() != null && ms().sync().courierState() == MailSync.HOME);
         step("mail_window_courier_hover", 10, () -> hover("courier"), () -> ms() != null && ms().shownTip() != null);
         quiet("mail_close2", 20, () -> { close(); gui(false); });
-        world("courier_newsboy_cap", () -> {  /* in front of its face, looking back at it */
+        world("courier_news_cap", () -> {  /* in front of its face, looking back at it */
             var c = SelfTest.pup();
             if (c == null) return;
             double a = Math.toRadians(c.getYHeadRot());
@@ -181,10 +181,10 @@ final class SelfTestMail {
             }
         }));
         double rx = row.getX() + 0.5 + 2.4, rz = row.getZ() + 0.5;
-        world("newsboy_cap_front", () -> cam(rx, row.getY() - 0.6, rz + 4.2, 180, 6), false);
-        world("newsboy_cap_side_fledgling", () -> cam(row.getX() + 0.5 - 2.2, row.getY() - 1.0, rz, -90, 6), false);
-        world("newsboy_cap_side_mature", () -> cam(row.getX() + 0.5 + 3 * 1.6 + 3.2, row.getY() - 0.5, rz, 90, 6), false);
-        world("newsboy_cap_three_quarter", () -> cam(rx + 3.2, row.getY() - 0.4, rz + 3.6, 138, 8), false);
+        world("news_cap_front", () -> cam(rx, row.getY() - 0.6, rz + 4.2, 180, 6), false);
+        world("news_cap_side_fledgling", () -> cam(row.getX() + 0.5 - 2.2, row.getY() - 1.0, rz, -90, 6), false);
+        world("news_cap_side_mature", () -> cam(row.getX() + 0.5 + 3 * 1.6 + 3.2, row.getY() - 0.5, rz, 90, 6), false);
+        world("news_cap_three_quarter", () -> cam(rx + 3.2, row.getY() - 0.4, rz + 3.6, 138, 8), false);
         quiet("mail_hat_row_gone", 10, () -> server(p -> { for (var e : p.serverLevel().getAllEntities()) if (e.getTags().contains("mail_hat_row")) e.discard(); }));
         /* compose: To through the name popup, the text, three items through the real slots (number keys), Send */
         quiet("mail_items", 20, () -> { hotbar(1, "minecraft:bread 6"); hotbar(2, "minecraft:emerald 3"); hotbar(3, "rancher_companion:straw_hat"); stand(); });

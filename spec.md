@@ -3298,7 +3298,7 @@ Shane's decisions:
 - Three views: **Inbox**, **Sent**, **Quest** (a filter: lore mail only). Inbox and Sent mail can be deleted once it
   holds no items. Lore mail is never deleted, only archived: out of the Inbox, still in Quest. Player mail cannot be
   archived.
-- Job hat: a hired courier with no hat wears a new **Newsboy Cap**, as Create's job hats work. The cap joins the
+- Job hat: a hired courier with no hat wears a new **News Cap**, as Create's job hats work. The cap joins the
   wandering trader's hats, and the trader stocks at most 2 of each hat (was 3).
 - Not now: daily request pools, release rewards, the adventure board.
 
@@ -3339,7 +3339,7 @@ Decided by Claude where the design was silent (for Shane to confirm):
   envelope marker only by the owner and Mail grantees.
 - **Breaking a mailbox** drops the plain mailbox; the mail list is untouched (it belongs to the player); the courier is
   dismissed.
-- **Newsboy cap as a job hat:** Create's job hats are drawn on a bare head and never put in the hat slot; the cap does
+- **News cap as a job hat:** Create's job hats are drawn on a bare head and never put in the hat slot; the cap does
   the same (no item is given or taken, so a player's hat is never touched). The item is sold by the trader.
 - **Recipe:** Rancher Planks, an iron ingot, a chest and a stick (the post), shaped.
 - **Network:** new registry entries (block, block entity, items, menu): 0.11.0 does not join 0.10.1 either way, as

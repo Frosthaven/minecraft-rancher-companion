@@ -34,7 +34,7 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
  * arrives; a save and load mid-flight keeps it and its items; recall before it is opened, not after; 7 days unopened and
  * it goes back (a faked wall clock, its own batch); delete only once its items are taken; the Benefactor's letter once,
  * archived not deleted; a full Inbox; no courier, no send; a dismissed courier's letter still arrives; a broken
- * mailbox; one list at two mailboxes; the Newsboy Cap; the receiver's run leaves no entity.
+ * mailbox; one list at two mailboxes; the News Cap; the receiver's run leaves no entity.
  */
 @GameTestHolder(RancherCompanion.ID)
 @PrefixGameTestTemplate(false)
@@ -105,7 +105,7 @@ public final class MailTests {
         Letter b = back.get(l.id);
         t.assertTrue(b != null && b.inFlight() && b.arriveTick == l.arriveTick && b.arriveTick - b.sentTick == MailRules.MINUTE, "in flight, its timer kept (S: 1 minute)");
         t.assertTrue(b.items.get(0).is(Items.DIAMOND) && b.items.get(0).getCount() == 3 && b.items.get(1).is(Items.NAME_TAG) && b.items.get(2).isEmpty(), "its items kept, slot by slot");
-        t.assertTrue(c.id.equals(b.trip) && b.courier.getString("Name").length() > 0 && b.courier.getInt("Hat") == Gear.NEWSBOY_CAP, "its courier's trip and look kept (the cap on a bare head)");
+        t.assertTrue(c.id.equals(b.trip) && b.courier.getString("Name").length() > 0 && b.courier.getInt("Hat") == Gear.NEWS_CAP, "its courier's trip and look kept (the cap on a bare head)");
         Mail.maybeWelcome(p);
         back = MailData.load(MailData.get(s(t)).save(new CompoundTag(), reg), reg);
         t.assertTrue(back.mailboxes(p.getUUID()).contains(be.at()) && back.welcomed(p.getUUID()), "the mailboxes and the welcome kept");
@@ -324,13 +324,13 @@ public final class MailTests {
     }
 
     @GameTest(template = "field", timeoutTicks = 200, batch = "mail")
-    public static void theNewsboyCapIsDrawnOnABareHeadOnly(GameTestHelper t) {
+    public static void theNewsCapIsDrawnOnABareHeadOnly(GameTestHelper t) {
         BlockPos h = SiteTests.stable(t, H);
         ServerPlayer p = MailKit.player(t, H.offset(2, 0, 2));
         MailboxBlockEntity be = MailKit.mailbox(t, p, H.offset(2, 0, -3));
         Roster.Entry c = MailKit.courier(t, p, h, be, 2);
         DrekkiEntity d = Ranch.liveOf(c.id);
-        t.assertTrue(d.hat() == 0 && d.shownHat() == Gear.NEWSBOY_CAP, "a bare-headed courier shows the cap; its hat slot stays empty (no item given)");
+        t.assertTrue(d.hat() == 0 && d.shownHat() == Gear.NEWS_CAP, "a bare-headed courier shows the cap; its hat slot stays empty (no item given)");
         d.setGear(1, d.barding(), d.dye());
         t.assertTrue(d.shownHat() == 1, "a hat of its own: its own shows");
         d.setGear(0, d.barding(), d.dye());
@@ -346,7 +346,7 @@ public final class MailTests {
     public static void theTraderStocksAtMostTwoOfEachHat(GameTestHelper t) {
         var trader = net.minecraft.world.entity.EntityType.WANDERING_TRADER.create(t.getLevel());
         trader.getOffers().add(new net.minecraft.world.item.trading.MerchantOffer(new net.minecraft.world.item.trading.ItemCost(Items.EMERALD, 12),
-            new ItemStack(dev.frosthaven.ranchercompanion.item.DrekkiItems.hatStack(Gear.NEWSBOY_CAP).getItem()), 3, 1, 0.05f));
+            new ItemStack(dev.frosthaven.ranchercompanion.item.DrekkiItems.hatStack(Gear.NEWS_CAP).getItem()), 3, 1, 0.05f));
         dev.frosthaven.ranchercompanion.item.ItemHooks.ensureHats(trader);
         for (var o : trader.getOffers()) if (dev.frosthaven.ranchercompanion.item.DrekkiItems.hatIndex(o.getResult()) > 0)
             t.assertTrue(o.getMaxUses() <= 2, "a hat offer stocks at most 2: " + o.getMaxUses());
@@ -355,7 +355,7 @@ public final class MailTests {
         long hats = fresh.getOffers().stream().filter(o -> dev.frosthaven.ranchercompanion.item.DrekkiItems.hatIndex(o.getResult()) > 0).peek(o ->
             t.assertTrue(o.getMaxUses() == 2, "a new hat offer stocks 2")).count();
         t.assertTrue(hats == 2, "two hats a trader");
-        t.assertTrue(dev.frosthaven.ranchercompanion.item.DrekkiItems.allHats().stream().anyMatch(i -> i.getId().getPath().equals("newsboy_cap")), "the Newsboy Cap is in the trader's pool");
+        t.assertTrue(dev.frosthaven.ranchercompanion.item.DrekkiItems.allHats().stream().anyMatch(i -> i.getId().getPath().equals("news_cap")), "the News Cap is in the trader's pool");
         t.succeed();
     }
 }

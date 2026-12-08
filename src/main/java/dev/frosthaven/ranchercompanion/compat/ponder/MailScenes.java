@@ -135,7 +135,7 @@ final class MailScenes {
             .pointAt(util.vector().topOf(BOX)).placeNearTarget().attachKeyFrame();
         scene.world().modifyEntity(c, e -> { if (e instanceof DrekkiEntity k) k.setJob(dev.frosthaven.ranchercompanion.mail.MailCourier.ROLE); turn(e, 0); });
         scene.idle(100);
-        scene.overlay().showText(80).text("At work it wears a Newsboy Cap, unless it already wears a hat of its own")
+        scene.overlay().showText(80).text("At work it wears a News Cap, unless it already wears a hat of its own")
             .pointAt(spot.add(0, 1, 0)).placeNearTarget();
         scene.idle(90);
         scene.overlay().showText(100).text("Press Write: pick a player who has joined this world, write up to 256 characters, put up to 3 stacks in, and press Send")

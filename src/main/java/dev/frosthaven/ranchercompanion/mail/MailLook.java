@@ -18,7 +18,7 @@ public final class MailLook {
     private MailLook() {}
 
     /** the job hat a courier with a bare head shows (Gear.HATS) */
-    public static final int NEWSBOY = Gear.NEWSBOY_CAP;
+    public static final int NEWS = Gear.NEWS_CAP;
 
     private static final String[] COPY = {"Stage", "Line", "Diet", "Astral", "Astral2", "Horn", "Barding", "Dye", "Dye2", "Birth", "CustomName"};
 
@@ -26,7 +26,7 @@ public final class MailLook {
         CompoundTag t = new CompoundTag();
         for (String k : COPY) if (save.contains(k)) t.put(k, save.get(k).copy());
         int hat = save.getInt("Hat");
-        t.putInt("Hat", hat != 0 ? hat : NEWSBOY);  /* a courier's bare head wears its job hat */
+        t.putInt("Hat", hat != 0 ? hat : NEWS);  /* a courier's bare head wears its job hat */
         ItemStack bag = save.contains("Accessory") ? ItemStack.parseOptional(s.registryAccess(), save.getCompound("Accessory")) : ItemStack.EMPTY;
         t.putInt("Bag", DrekkiBag.kindOf(bag));
         t.putInt("BagDye", Dyeing.main(bag));

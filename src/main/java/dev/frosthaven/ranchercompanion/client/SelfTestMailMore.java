@@ -133,7 +133,7 @@ final class SelfTestMailMore {
             cmd("summon wandering_trader " + (mx + 3) + " " + my + " " + (mz + 3) + " {NoAI:1b,Tags:[\"mail_trader\"]}");
             server(p -> { for (var e : p.serverLevel().getAllEntities()) if (e instanceof net.minecraft.world.entity.npc.WanderingTrader w && w.getTags().contains("mail_trader"))
                 w.getOffers().add(new net.minecraft.world.item.trading.MerchantOffer(new net.minecraft.world.item.trading.ItemCost(Items.EMERALD, 12),
-                    dev.frosthaven.ranchercompanion.item.DrekkiItems.hatStack(dev.frosthaven.ranchercompanion.look.Gear.NEWSBOY_CAP), 3, 1, 0.05f)); });
+                    dev.frosthaven.ranchercompanion.item.DrekkiItems.hatStack(dev.frosthaven.ranchercompanion.look.Gear.NEWS_CAP), 3, 1, 0.05f)); });
             cam(mx + 1.5, my, mz + 1.5, 135, 20);
         });
         step("trader_offers_cap", 30, () -> {

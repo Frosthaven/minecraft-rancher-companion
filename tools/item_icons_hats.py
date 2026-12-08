@@ -231,7 +231,7 @@ HATS = {
         ".boiiiiiiiiiiio.",
         "..oooooooooooo..",
     ], 3), {"w": "f2f2ee", "r": "b8352b", "a": "b9bec3", "o": "3a3e44", "i": "8e9297", "I": "b9bec3", "b": "2f7a3a", "L": "7dff7a"}),
-    "newsboy_cap": (_pad([
+    "news_cap": (_pad([
         ".......oo.......",
         ".....ooBBoo.....",
         "...ootTttTtoo...",

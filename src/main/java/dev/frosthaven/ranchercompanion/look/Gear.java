@@ -10,10 +10,10 @@ public final class Gear {
     /** The page's HATS order; index 0 is no hat. */
     public static final String[] HATS = {"None", "Top hat", "Drinking hat", "Viking helmet", "Wizard hat", "Straw hat", "Crown",
         "Party cone", "Bucket", "Cowboy hat", "Chef toque", "Miner helmet", "Pirate tricorne", "Propeller beanie", "Flower crown", "Jester cap",
-        "Conductor's cap", "Stock keeper's cap", "Aviator cap", "Satellite hat", "Newsboy cap"};
+        "Conductor's cap", "Stock keeper's cap", "Aviator cap", "Satellite hat", "News cap"};
 
     /** the mail courier's job hat (spec, Mail): drawn on a hired courier's bare head, as Create's job hats are */
-    public static final int NEWSBOY_CAP = 20;
+    public static final int NEWS_CAP = 20;
 
     /** The page's BARDING order by armor; index 0 is none. Material names pick the texture pattern. */
     public static final String[] BARDING = {"none", "wood", "leather", "stone", "iron", "gold", "diamond", "netherite"};
