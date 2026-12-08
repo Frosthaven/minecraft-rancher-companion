@@ -205,7 +205,14 @@ public final class RoamTraits {
 
     /** The Open Road and Downstream for the friendly mobs near a holder (combat/Allies; a player's are set each tick above):
      *  the same bonuses, renewed each second, kept 1.5 s (AllyEffects.timed) */
-    private static final dev.frosthaven.ranchercompanion.combat.AllyEffects.Effect ROAD = mobOnly(dev.frosthaven.ranchercompanion.combat.AllyEffects.timed(SPEED, Attributes.MOVEMENT_SPEED, 0.10, 0.10, AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL, 30)),
+    /** Open Road on a mob ally: +10% in blocks a second. A mob's pace grows with the square of its speed value (a player's
+     *  does not: its input is its keys), so the root of 1.1 (was +0.10, a 21% faster walk) */
+    public static final double ROAD_MOB = Math.sqrt(1.1) - 1;
+
+    /** Open Road given to a mob ally by a holder (the test measures it) */
+    public static void roadOn(DrekkiEntity by, net.minecraft.world.entity.LivingEntity ally) { ROAD.apply(by, ally); }
+
+    private static final dev.frosthaven.ranchercompanion.combat.AllyEffects.Effect ROAD = mobOnly(dev.frosthaven.ranchercompanion.combat.AllyEffects.timed(SPEED, Attributes.MOVEMENT_SPEED, 0.10, ROAD_MOB, AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL, 30)),
         STREAM = mobOnly((by, a) -> {
             dev.frosthaven.ranchercompanion.combat.AllyEffects.timed(SWIM, NeoForgeMod.SWIM_SPEED, 0.25, 0.25, AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL, 30).apply(by, a);
             dev.frosthaven.ranchercompanion.combat.AllyEffects.timed(AIR, Attributes.OXYGEN_BONUS, 0.25, 0.25, AttributeModifier.Operation.ADD_VALUE, 30).apply(by, a);

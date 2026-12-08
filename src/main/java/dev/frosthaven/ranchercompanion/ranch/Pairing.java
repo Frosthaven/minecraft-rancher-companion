@@ -207,9 +207,13 @@ public final class Pairing {
         RandomSource rnd = level.getRandom();
         boolean twin = starlight(be.breedTonic());
         String keep = be.breedKeep().isEmpty() ? null : be.breedKeep();
-        Breeding.Child c = Breeding.child(parent(ea), parent(eb), twin, keep, rng(rnd));
+        Breeding.Parent pa = parent(ea), pb = parent(eb);
+        /* a rare line's cross (Shane, 2026-12-08): its line is drawn at the hatch, so the egg (its data reaches every game)
+           holds only the two lines it can be */
+        int[] cross = pa.ghost() || pb.ghost() ? null : Breeding.rareCross(pa.line(), pb.line());
+        Breeding.Child c = Breeding.child(pa, pb, twin, keep, rng(rnd), cross != null);
         CompoundTag bred = new CompoundTag();
-        bred.putInt("Line", c.line());
+        if (cross != null) bred.putIntArray("Cross", cross); else bred.putInt("Line", c.line());
         bred.putInt("Horn", c.horn());
         boolean dormant = visions(be.breedTonic());  /* Visions: no eyes from the parents, it kindles its own */
         bred.putInt("Astral", dormant ? Astral.DORMANT : c.astral());
@@ -243,9 +247,14 @@ public final class Pairing {
     /** a bred egg's child at its hatch: its line, horns and eyes (lit, one astral or two), and every inherited trait (up to
      *  5), even past its stage's cap (Shane, 2026-11-26): it learns more only while it holds fewer than its cap. An egg laid before the eye rules has no astral: it hatches Dormant, as those did */
     public static void hatchBred(DrekkiEntity d, CompoundTag bred, RandomSource rnd) {
-        d.setLook(1, bred.getInt("Line"), 0, bred.contains("Astral") ? bred.getInt("Astral") : Astral.DORMANT, bred.getInt("Horn"));
+        /* a rare cross's line is drawn now (an egg of an earlier build holds its Line) */
+        int[] cross = bred.getIntArray("Cross");
+        int line = cross.length == 2 ? Breeding.crossLine(cross, rng(rnd)) : bred.getInt("Line");
+        d.setLook(1, line, 0, bred.contains("Astral") ? bred.getInt("Astral") : Astral.DORMANT, bred.getInt("Horn"));
         d.setAstral2(bred.getInt("Astral2"));
-        for (Tag s : bred.getList("Traits", Tag.TAG_STRING)) d.life.traits.add(s.getAsString());
+        List<String> traits = new java.util.ArrayList<>();
+        for (Tag s : bred.getList("Traits", Tag.TAG_STRING)) traits.add(s.getAsString());
+        d.life.traits.addAll(cross.length == 2 ? Breeding.withLegendary(line, traits) : traits);  /* a Bakeneko's Spirit Veil, as child() gives it */
         if (bred.getBoolean("Horizons")) d.life.horizons = true;  /* Unstable Knowledge: the extra slot from the hatch */
         /* its stat ranks (Drekki stats): from both parents' when the egg carries them, else a parentless egg's (an egg laid
            before 0.11.0); the budget is its own coat's */

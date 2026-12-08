@@ -45,12 +45,19 @@ public final class RangedMoveTests {
     }
 
     /** a checked-out Mature of this diet (a day eye, in daylight), Passive (it fights only its order), its owner at `owner` */
-    static DrekkiEntity drekki(GameTestHelper t, ServerPlayer p, Diet diet, BlockPos at, BlockPos owner) {
+    static DrekkiEntity drekki(GameTestHelper t, ServerPlayer p, Diet diet, BlockPos at, BlockPos owner) { return drekki(t, p, diet, at, owner, false); }
+
+    /** onDuty: at an employed guard's walking base (ColonyRules.GUARD_PACE, the colonist's; review 2026-12-08), its
+     *  footwork's factors on top as on duty */
+    static DrekkiEntity drekki(GameTestHelper t, ServerPlayer p, Diet diet, BlockPos at, BlockPos owner, boolean onDuty) {
         t.getLevel().setDayTime(6000);
         DrekkiEntity d = CombatTests.out(t, p, 3, diet, Life.Stance.PASSIVE);
         d.setLook(3, d.line(), diet.ordinal(), Astral.SOLAR, d.horn());
         d.applyStageHealth(true);
         d.abilityAt = Long.MAX_VALUE;  /* no breath unless a test readies it */
+        if (onDuty) d.getAttribute(net.minecraft.world.entity.ai.attributes.Attributes.MOVEMENT_SPEED).addTransientModifier(new net.minecraft.world.entity.ai.attributes.AttributeModifier(
+            net.minecraft.resources.ResourceLocation.fromNamespaceAndPath(RancherCompanion.ID, "test_guard_pace"), dev.frosthaven.ranchercompanion.ranch.ColonyRules.GUARD_PACE / 0.25 - 1,
+            net.minecraft.world.entity.ai.attributes.AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL));
         p.moveTo(t.absoluteVec(owner.getCenter()));
         d.moveTo(t.absoluteVec(at.getBottomCenter()));
         return d;
@@ -68,10 +75,15 @@ public final class RangedMoveTests {
     static double flat(DrekkiEntity d, Husk h) { return Math.hypot(d.getX() - h.getX(), d.getZ() - h.getZ()); }
 
     @GameTest(template = "field", timeoutTicks = 600)
-    public static void itThrowsFromTwelveToFourteenBlocks(GameTestHelper t) {
+    public static void itThrowsFromTwelveToFourteenBlocks(GameTestHelper t) { throwsFromTwelve(t, false); }
+
+    @GameTest(template = "field", timeoutTicks = 600)
+    public static void anOnDutyGuardThrowsFromTwelveToFourteenBlocks(GameTestHelper t) { throwsFromTwelve(t, true); }
+
+    private static void throwsFromTwelve(GameTestHelper t, boolean onDuty) {
         arena(t);
         ServerPlayer p = LifeTests.player(t);
-        DrekkiEntity d = drekki(t, p, Diet.ROOT, new BlockPos(16, 1, 3), MID);
+        DrekkiEntity d = drekki(t, p, Diet.ROOT, new BlockPos(16, 1, 3), MID, onDuty);
         Husk h = husk(t, new BlockPos(16, 1, 30), false);
         h.getAttribute(net.minecraft.world.entity.ai.attributes.Attributes.MAX_HEALTH).setBaseValue(100);
         h.setHealth(100);
@@ -90,10 +102,15 @@ public final class RangedMoveTests {
     }
 
     @GameTest(template = "field", timeoutTicks = 800)
-    public static void aZombieThatWalksUpIsLeftBehind(GameTestHelper t) {
+    public static void aZombieThatWalksUpIsLeftBehind(GameTestHelper t) { leftBehind(t, false); }
+
+    @GameTest(template = "field", timeoutTicks = 800)
+    public static void anOnDutyGuardLeavesAZombieBehind(GameTestHelper t) { leftBehind(t, true); }
+
+    private static void leftBehind(GameTestHelper t, boolean onDuty) {
         arena(t);
         ServerPlayer p = LifeTests.player(t);
-        DrekkiEntity d = drekki(t, p, Diet.ROOT, MID, MID.offset(0, 0, -2));
+        DrekkiEntity d = drekki(t, p, Diet.ROOT, MID, MID.offset(0, 0, -2), onDuty);
         Husk h = husk(t, MID.offset(0, 0, 7), true);
         h.getAttribute(net.minecraft.world.entity.ai.attributes.Attributes.MAX_HEALTH).setBaseValue(200);
         h.setHealth(200);  /* it must live long enough to reach the drekki */
@@ -268,10 +285,15 @@ public final class RangedMoveTests {
     }
 
     @GameTest(template = "field", timeoutTicks = 600)
-    public static void aCookedDrekkiDashesInToBreatheAndGoesBack(GameTestHelper t) {
+    public static void aCookedDrekkiDashesInToBreatheAndGoesBack(GameTestHelper t) { dashes(t, false); }
+
+    @GameTest(template = "field", timeoutTicks = 600)
+    public static void anOnDutyGuardDashesInToBreatheAndGoesBack(GameTestHelper t) { dashes(t, true); }
+
+    private static void dashes(GameTestHelper t, boolean onDuty) {
         arena(t);
         ServerPlayer p = LifeTests.player(t);
-        DrekkiEntity d = drekki(t, p, Diet.COOKED, MID, MID.offset(0, 0, 2));
+        DrekkiEntity d = drekki(t, p, Diet.COOKED, MID, MID.offset(0, 0, 2), onDuty);
         Husk h = husk(t, MID.offset(0, 0, -7), false);
         h.getAttribute(net.minecraft.world.entity.ai.attributes.Attributes.MAX_HEALTH).setBaseValue(200);
         h.setHealth(200);

@@ -81,7 +81,7 @@ public final class Rig {
         D = Dims.of(stage);
         int fur = o.fur, furL = o.trim >= 0 ? o.trim : Palette.trim(fur), furD = Palette.shade(fur, -.3), furD2 = Palette.shade(fur, -.45), foot = Palette.legTint(o.legTint, fur);
         if (o.sheen > 0) { sheenColors.add(fur); sheenColors.add(furL); sheenColors.add(furD); sheenColors.add(furD2); }
-        int mem = o.trim >= 0 ? o.trim : furD2;  /* membrane panels: a line's own trim when it has one (rare and ultra rare lines), else the darkest fur shade */
+        int mem = o.trim >= 0 ? o.trim : furD2;  /* membrane panels: a line's own trim when it has one (rare lines), else the darkest fur shade */
         carn = o.diet.carnivore;
         int leg = carn ? mem : furL, bone = o.trim >= 0 ? fur : carn ? furD : furL;  /* wing arm: body color for a line with its own trim, so the trim panels stand apart */  /* shank in the wing's main color, foot in the biome tint */
         float bw = D.body[0], bh = D.body[1], bd = D.body[2], tw = D.thigh[0]; th = D.thigh[1]; float td = D.thigh[2];

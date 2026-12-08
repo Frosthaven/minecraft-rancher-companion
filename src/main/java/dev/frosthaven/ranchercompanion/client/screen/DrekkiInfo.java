@@ -101,7 +101,7 @@ final class DrekkiInfo {
     /** Details: the shared coat line (an undiscovered coat "Unknown", no swatch) and "Astral:" with its eye */
     private List<Component> details(GuiGraphics g, Font font, int tx, int tw, int mx, int my) {
         Lineage line = Lineage.of(row.line());
-        int blood = !s.infoBlood(row) ? BloodStar.NONE : coatKnown ? BloodStar.of(true, row.line()) : BloodStar.DORMANT;  /* an unknown coat: the star, not whether it is awake */
+        int blood = coatKnown ? BloodStar.of(s.infoBlood(row), row.line()) : BloodStar.NONE;  /* an unknown coat: no star (none is sent) */
         List<Component> tip = coatKnown ? CoatLine.draw(g, font, line, null, CoatLine.name(line), Art.THREAD, blood, tw, true, tx, y + 22, mx, my, (k, b) -> spots.put(k, b))
             : CoatLine.draw(g, font, null, null, Component.translatable("screen.rancher_companion.breed.unknown_coat"), Art.DIM, blood, tw, true, tx, y + 22, mx, my, (k, b) -> spots.put(k, b));
         /* "Astral:" and its eye, the names and effects on hover (the drekki screen's line) */

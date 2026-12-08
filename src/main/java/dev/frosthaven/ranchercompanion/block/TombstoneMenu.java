@@ -26,14 +26,21 @@ public final class TombstoneMenu extends AbstractContainerMenu {
     /** the coats the viewer has had (a bit per Lineage index; Roster.coats): the info popup shows "?" for any other */
     public final long coats;
 
-    public TombstoneMenu(int id, Inventory inv, BlockPos pos, boolean owner) { this(id, inv, pos, owner, 0); }
+    /** for a viewer who had its coat: its line (else -1), packed stat ranks (else -1) and rare blood (TombstoneBlock) */
+    public final int line, ranks;
+    public final boolean blood;
 
-    public TombstoneMenu(int id, Inventory inv, BlockPos pos, boolean owner, long coats) {
+    public TombstoneMenu(int id, Inventory inv, BlockPos pos, boolean owner) { this(id, inv, pos, owner, 0, -1, -1, false); }
+
+    public TombstoneMenu(int id, Inventory inv, BlockPos pos, boolean owner, long coats) { this(id, inv, pos, owner, coats, -1, -1, false); }
+
+    public TombstoneMenu(int id, Inventory inv, BlockPos pos, boolean owner, long coats, int line, int ranks, boolean blood) {
         super(DrekkiMenus.TOMBSTONE.get(), id);
         this.level = inv.player.level();
         this.pos = pos;
         this.owner = owner;
         this.coats = coats;
+        this.line = line; this.ranks = ranks; this.blood = blood;
         TombstoneBlockEntity tb = level.getBlockEntity(pos) instanceof TombstoneBlockEntity be ? be : null;
         this.gear = tb != null ? tb.items() : new SimpleContainer(TombstoneBlockEntity.SLOTS);
         for (int i = 0; i < TombstoneBlockEntity.SLOTS; i++) addSlot(new Slot(gear, i, SLOT_X + i * 18, SLOT_Y) {

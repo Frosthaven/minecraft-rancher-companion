@@ -28,7 +28,7 @@ final class StatsView {
             java.util.function.BiConsumer<String, int[]> spot) {
         /* the coat that sets the budget, on top (CoatLine, the same line as Details) */
         List<Component> tip = line != null ? CoatLine.draw(g, font, line, blood, w, x, top, rx, ry, spot)
-            : CoatLine.draw(g, font, null, null, Component.translatable("screen.rancher_companion.breed.unknown_coat"), Art.DIM, blood ? BloodStar.DORMANT : BloodStar.NONE, w, true, x, top, rx, ry, spot);
+            : CoatLine.draw(g, font, null, null, Component.translatable("screen.rancher_companion.breed.unknown_coat"), Art.DIM, BloodStar.NONE, w, true, x, top, rx, ry, spot);
         for (Ranks.Stat s : Ranks.Stat.values()) {
             int y = top + CoatLine.H + COAT_GAP + s.ordinal() * ROW, rank = ranks == null ? Ranks.B : ranks[s.ordinal()];
             boolean hover = Art.in(rx, ry, x, y - 1, w, ROW);

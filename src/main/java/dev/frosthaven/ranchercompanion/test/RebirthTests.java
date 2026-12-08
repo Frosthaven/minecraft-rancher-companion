@@ -81,9 +81,10 @@ public final class RebirthTests {
                 if (e != null) { e.save.getCompound("Life").remove("ranks"); e.save.getCompound("Life").remove("rareBlood"); }
             }
             var info = be.getUpdateTag(t.getLevel().registryAccess()).getCompound("Info");
-            int[] shown = dev.frosthaven.ranchercompanion.life.Ranks.unpack(info.getInt("Ranks"));
+            t.assertTrue(!info.contains("Line") && !info.contains("Ranks"), "no line nor ranks for every client (the menu sends them to a viewer who had the coat)");
+            int[] shown = be.recordRanks();
             int[] want = old ? dev.frosthaven.ranchercompanion.life.Ranks.oneTime(id, dev.frosthaven.ranchercompanion.life.Ranks.coat(4 + 3, false)) : new int[]{4, 4, 3, 2};
-            t.assertTrue(java.util.Arrays.equals(shown, want) && info.getBoolean("RareBlood") == !old, (old ? "a 0.10.x record: the roll its revive gives, " : "the record's: ") + java.util.Arrays.toString(shown));
+            t.assertTrue(java.util.Arrays.equals(shown, want) && be.recordBlood() == !old, (old ? "a 0.10.x record: the roll its revive gives, " : "the record's: ") + java.util.Arrays.toString(shown));
             blossomIn(be);
             t.assertTrue(be.light(), "lit");
             be.setReviveStart(Roster.now(t.getLevel().getServer()) - Rebirth.DAY);

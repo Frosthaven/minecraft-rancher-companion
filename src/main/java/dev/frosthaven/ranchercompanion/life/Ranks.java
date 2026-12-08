@@ -3,7 +3,8 @@ package dev.frosthaven.ranchercompanion.life;
 /**
  * A drekki's four stat ranks (spec, Drekki stats; Shane, 2026-12-08). Pure: no Minecraft types, unit tested.
  * A rank is 0..4 for D, C, B, A, S; its points are rank - 2 (D -2 .. S +2), and a drekki's points sum to its coat's
- * budget (muted -2, clear -1, vivid +1, pure and every rare line +3). Each rank changes its stat by 5% a step from B.
+ * budget (muted -2, clear -1, vivid +1, pure +3; rare blood awake, a rare line or a carrying pure coat, +5). Each rank
+ * changes its stat by 5% a step from B.
  */
 public final class Ranks {
     private Ranks() {}
@@ -21,8 +22,8 @@ public final class Ranks {
 
     public static int sum(int[] ranks) { int s = 0; for (int r : ranks) s += points(r); return s; }
 
-    /** the points a coat holds by purity tier (Shane, 2026-12-08): muted -2, clear -1, vivid +1, pure +3; a rare line
-     *  counts as pure (Breeding.tier) */
+    /** the points a coat holds by purity tier (Shane, 2026-12-08): muted -2, clear -1, vivid +1, pure +3; awake rare blood
+     *  (every rare line, a carrying pure coat) +5 instead (coat(line, rareBlood)) */
     public static final int[] BUDGET = {-2, -1, 1, 3};
 
     public static int budget(int line) { return coat(line).budget(); }
@@ -33,9 +34,8 @@ public final class Ranks {
 
     public static int top(int line) { return TOP[Breeding.tier(line)]; }
 
-    /** how many S a coat may hold (Shane, 2026-12-08): muted 0, clear 0, vivid 1, pure 1 (by tier), any rare line 2 */
+    /** how many S a coat may hold (Shane, 2026-12-08): muted 0, clear 0, vivid 1, pure 1 (by tier); awake rare blood 2 */
     public static final int[] S_COUNT = {0, 0, 1, 1};
-    public static final int RARE_S = 2;
 
     /** what a coat allows: its budget, its top rank, its number of S */
     public record Coat(int budget, int top, int maxS) {}
@@ -144,7 +144,7 @@ public final class Ranks {
      * Lesser X: X one down and that point to the lowest other stat that may rise); (3) the budget fit ({@link #fit});
      * (4) the variance: each stat has DRIFT to move one rank up or down (up only where the coat allows), then the fit
      * again. Every budget is reachable: muted -2 and clear -1 with ranks D..A (+4 at best), vivid +1 and pure +3 with one
-     * S (S A A A is +5), a rare line +3 with two (S S B C).
+     * S (S A A A is +5), awake rare blood +5 with two (S S A B).
      */
     public static int[] inherit(int[] a, int[] b, int budget, Favor f, Breeding.Rng rng) { return inherit(a, b, coatFor(budget), f, rng); }
 
