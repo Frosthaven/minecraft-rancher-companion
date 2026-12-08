@@ -312,7 +312,7 @@ public final class Roster extends SavedData {
             if (!e.save.contains("Life")) continue;  /* a save from before 0.4.0: its entity rolls at its first tick */
             CompoundTag life = e.save.getCompound("Life");
             if (dev.frosthaven.ranchercompanion.life.Ranks.valid(life.getIntArray("ranks")) != null) continue;
-            life.putIntArray("ranks", dev.frosthaven.ranchercompanion.life.Ranks.oneTime(e.id, dev.frosthaven.ranchercompanion.life.Ranks.budget(e.save.getInt("Line"))));
+            life.putIntArray("ranks", dev.frosthaven.ranchercompanion.life.Ranks.oneTime(e.id, dev.frosthaven.ranchercompanion.life.Ranks.coat(e.save.getInt("Line"))));
             any = true;
         }
         return any;

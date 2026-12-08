@@ -372,7 +372,7 @@ public class DrekkiEntity extends PathfinderMob implements net.minecraft.world.e
     private void settleRanks() {
         var e = drekkiId == null || getServer() == null ? null : dev.frosthaven.ranchercompanion.ranch.Ranch.roster(getServer()).get(drekkiId);
         int[] kept = e == null ? null : dev.frosthaven.ranchercompanion.life.Ranks.valid(e.save.getCompound("Life").getIntArray("ranks"));
-        life.ranks = kept != null ? kept : dev.frosthaven.ranchercompanion.life.Ranks.oneTime(drekkiId != null ? drekkiId : getUUID(), dev.frosthaven.ranchercompanion.life.Ranks.budget(line()));
+        life.ranks = kept != null ? kept : dev.frosthaven.ranchercompanion.life.Ranks.oneTime(drekkiId != null ? drekkiId : getUUID(), dev.frosthaven.ranchercompanion.life.Ranks.coat(line()));
         applyStageHealth(false);
         syncLife();
         dev.frosthaven.ranchercompanion.ranch.Ranch.touch(this);

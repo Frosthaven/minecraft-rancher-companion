@@ -248,9 +248,9 @@ public final class Pairing {
         /* its stat ranks (Drekki stats): from both parents' when the egg carries them, else a parentless egg's (an egg laid
            before 0.11.0); the budget is its own coat's */
         int[] ra = Ranks.valid(bred.getIntArray("RanksA")), rb = Ranks.valid(bred.getIntArray("RanksB"));
-        int budget = Ranks.budget(d.line());
-        d.life.ranks = ra != null && rb != null ? Ranks.inherit(ra, rb, budget, dev.frosthaven.ranchercompanion.item.StatTonics.unpack(bred.getInt("Favor")), rng(rnd))
-            : Ranks.fresh(budget, rng(rnd));
+        Ranks.Coat coat = Ranks.coat(d.line());
+        d.life.ranks = ra != null && rb != null ? Ranks.inherit(ra, rb, coat, dev.frosthaven.ranchercompanion.item.StatTonics.unpack(bred.getInt("Favor")), rng(rnd))
+            : Ranks.fresh(coat, rng(rnd));
     }
 
     /** the game's random numbers as the pure rules draw them */

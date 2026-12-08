@@ -19,6 +19,9 @@ class RanksTest {
         };
     }
 
+    /** a random line: any bloodline at any tier, or a rare one */
+    private static int line(Breeding.Rng r) { return r.below(3) == 0 ? Breeding.BLOODLINES + r.below(20) : r.below(Breeding.BLOODLINES); }
+
     private static void inRange(int[] r) { for (int x : r) assertTrue(x >= Ranks.D && x <= Ranks.S, Arrays.toString(r)); }
 
     /** every pup of many seeded hatches, from parents of every budget, sums to its own coat's budget, each rank D..S */
@@ -26,13 +29,14 @@ class RanksTest {
     void everyHatchSumsToItsBudget() {
         Breeding.Rng r = rng(7);
         for (int i = 0; i < 40_000; i++) {
-            int[] a = Ranks.fresh(Ranks.BUDGET[r.below(4)], r), b = Ranks.fresh(Ranks.BUDGET[r.below(4)], r);
-            int budget = Ranks.BUDGET[r.below(4)];
+            Ranks.Coat ca = Ranks.coat(line(r)), cb = Ranks.coat(line(r)), cc = Ranks.coat(line(r));
+            int[] a = Ranks.fresh(ca, r), b = Ranks.fresh(cb, r);
             Ranks.Favor f = r.below(3) == 0 ? null : new Ranks.Favor(Ranks.Stat.values()[r.below(4)], r.below(2) == 0);
-            int[] child = Ranks.inherit(a, b, budget, f, r);
-            assertEquals(budget, Ranks.sum(child), Arrays.toString(child));
+            int[] child = Ranks.inherit(a, b, cc, f, r);
+            assertEquals(cc.budget(), Ranks.sum(child), Arrays.toString(child));
             inRange(child);
-            if (budget < 0) for (int x : child) assertTrue(x <= Ranks.A, "a muted or clear pup holds no S: " + Arrays.toString(child));
+            for (int x : child) assertTrue(x <= cc.top(), "under the coat's top: " + Arrays.toString(child));
+            assertTrue(Ranks.sCount(child) <= cc.maxS(), cc + " holds at most " + cc.maxS() + " S: " + Arrays.toString(child));
         }
     }
 
@@ -49,6 +53,16 @@ class RanksTest {
                 for (int v : x) { assertTrue(v <= Ranks.TOP[t], "tier " + t + " holds no rank over its top: " + Arrays.toString(x)); if (v == Ranks.S) seenS[t]++; }
             }
         assertTrue(seenS[2] > 0 && seenS[3] > 0, "vivid and pure eggs can roll an S");
+        int twoS = 0;
+        for (int i = 0; i < 5_000; i++) {  /* every coat, a rare line too: S within its allowance, the sum exact */
+            Ranks.Coat c = Ranks.coat(line(r));
+            int[] x = Ranks.fresh(c, r);
+            assertEquals(c.budget(), Ranks.sum(x));
+            assertTrue(Ranks.sCount(x) <= c.maxS(), c + ": " + Arrays.toString(x));
+        }
+        Ranks.Coat rare = Ranks.coat(Breeding.BLOODLINES + 2);
+        for (int i = 0; i < 2_000; i++) if (Ranks.sCount(Ranks.inherit(new int[]{4, 4, 2, 1}, new int[]{4, 4, 2, 1}, rare, null, r)) == 2) twoS++;
+        assertTrue(twoS > 500, "rare pups reach two S: " + twoS + " of 2000");
         for (int i = 0; i < 2000; i++) {  /* the one-time roll, seeded from the id: capped, and the same twice */
             java.util.UUID id = new java.util.UUID(i, i * 31L);
             int[] m = Ranks.oneTime(id, -2), c = Ranks.oneTime(id, -1);
@@ -209,6 +223,26 @@ class RanksTest {
             int[] c = Ranks.inherit(s, s, -2, r);
             for (int v : c) assertTrue(v <= Ranks.A, "an S parent gives a muted pup at most A: " + Arrays.toString(c));
             assertEquals(-2, Ranks.sum(c));
+        }
+    }
+
+    /** pure allows one S: two S-S-x-x parents give a pure pup one S at most; Greater X moves the single S to X. Vivid +1
+     *  and pure +3 stay reachable with one S (S A A A is +5), a rare line +3 with two (S S B C) */
+    @Test
+    void howManySACoatHolds() {
+        Breeding.Rng r = rng(23);
+        Ranks.Coat pure = Ranks.coat(3);
+        int[] p = {Ranks.S, Ranks.S, Ranks.B, Ranks.C};
+        for (int i = 0; i < 5000; i++) {
+            int[] c = Ranks.inherit(p, p, pure, null, r);
+            assertTrue(Ranks.sCount(c) <= 1 && Ranks.sum(c) == 3, "a pure pup holds one S at most: " + Arrays.toString(c));
+        }
+        Breeding.Rng never = new Breeding.Rng() { final Random x = new Random(6); public int below(int n) { return x.nextInt(n); } public double unit() { return 0.99; } };
+        int[] a = {Ranks.S, Ranks.B, Ranks.A, Ranks.C}, b = {Ranks.S, Ranks.A, Ranks.B, Ranks.C};
+        for (int i = 0; i < 200; i++) {
+            int[] c = Ranks.inherit(a, b, pure, new Ranks.Favor(Ranks.Stat.SPEED, true), never);
+            assertEquals(Ranks.S, c[1], "Greater Speed takes the single S: " + Arrays.toString(c));
+            assertTrue(Ranks.sCount(c) == 1 && Ranks.sum(c) == 3, "one S, the sum exact: " + Arrays.toString(c));
         }
     }
 

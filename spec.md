@@ -2441,13 +2441,20 @@ From the investigation (`stable-shots/reports/combat-balance.md`); everywhere, n
   (still seeded from the id), a rank taken from a parent (cut to the pup's top), a Greater tonic (no +1 at the top: the
   point stays in the budget), both budget fits (a spare point never goes to a stat at the top) and the variance (an
   upward move at the top does nothing). Every budget stays reachable: four stats at A are +4, at D -8.
+- How many S a coat may hold (Shane, 2026-12-08): muted 0, clear 0, vivid 1, pure 1, any rare line 2 (`Ranks.S_COUNT`,
+  `RARE_S`; a coat's budget, top and S allowance together are `Ranks.Coat`). Wherever ranks are made: ranks taken from
+  the parents past the allowance keep the S in a Greater tonic's stat, else one both parents hold at S, else a random
+  one, the others lowered to A; a Greater tonic's stat wins the S (an S elsewhere drops to A); no fit, Lesser point or
+  upward variance makes an S past the allowance (the point goes to the next stat that may rise). Reachable: vivid +1
+  and pure +3 with one S (S A A A is +5), a rare line +3 with two (S S B C).
 
   | Coat | Budget | Top | Examples (Power, Speed, Toughness, Stamina in any order) |
   |---|---|---|---|
   | Muted | -2 | A | A B C D, B B C C, A C C C |
   | Clear | -1 | A | A B C C, A A C D, B B B C |
-  | Vivid | +1 | S | S C B B, A B B B, S B C B |
-  | Pure, rare | +3 | S | S A B B, A A A B, S S C B |
+  | Vivid | +1 | S, one | S C B B, A B B B, S B C B |
+  | Pure | +3 | S, one | S A B B, A A A B |
+  | Rare | +3 | S, two | S A B B, A A A B, S S B C |
 - Where ranks come from (Shane, 2026-12-08, final), a hatch with two known parents: (1) a stat both parents share is the
   pup's; one they differ in is one parent's at even odds; (2) a stat tonic acts (below); (3) the budget fit to the
   pup's own coat: spare points one at a time to a stat below S, first the stat both parents share at their highest
