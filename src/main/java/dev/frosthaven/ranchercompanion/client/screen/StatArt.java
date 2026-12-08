@@ -24,8 +24,7 @@ public final class StatArt {
         {"XXXXXXXX", "XXXXXXXX", ".XX..XX.", ".XX..XX.", "..X..X..", "..X..X..", "........", "........"},  /* Power: fangs */
         {"X...X...", ".X...X..", "..X...X.", "...X...X", "..X...X.", ".X...X..", "X...X...", "........"},  /* Speed: chevrons */
         {".XX.XX..", "XXXXXXX.", "XXXXXXX.", "XXXXXXX.", ".XXXXX..", "..XXX...", "...X....", "........"},  /* Toughness: a heart */
-        {"....XXX.", "...XXXXX", "...XXXXX", "...XXXXX", "..XXXX..", ".XX.....", "XX......", "X......."},  /* Stamina: a drumstick */
-        {"...X....", "...X....", "XXXXXXX.", ".XXXXX..", "..XXX...", ".XX.XX..", ".X...X..", "........"}}; /* Spirit: a star */
+        {"....XXX.", "...XXXXX", "...XXXXX", "...XXXXX", "..XXXX..", ".XX.....", "XX......", "X......."}}; /* Stamina: a drumstick */
 
     public static void icon(GuiGraphics g, Ranks.Stat s, int x, int y, int color) {
         String[] rows = ICON[s.ordinal()];

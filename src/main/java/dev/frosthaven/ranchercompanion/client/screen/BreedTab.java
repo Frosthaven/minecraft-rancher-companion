@@ -146,7 +146,7 @@ final class BreedTab {
         s.model(g, r.id() + "/big", r.stage(), r.line(), r.diet(), r.horn(), r.hat(), r.ghost(), L + x + 2, T + P_Y + 2, P_W - 4, 46, 16);
         int nw = Math.min(font.width(r.name()), P_W - 4);
         Art.name(g, font, r.name(), cx - nw / 2, T + P_Y + 49, P_W - 4, Art.THREAD);
-        if (ranks(g, font, r, cx - (PARENT_STEP * 4 + 5) / 2, T + P_Y + 60, mx, my)) return;
+        if (ranks(g, font, r, cx - (PARENT_STEP * (dev.frosthaven.ranchercompanion.life.Ranks.COUNT - 1) + 5) / 2, T + P_Y + 60, mx, my)) return;
         if (hover) s.tip = s.view.breeding() ? List.of(r.name(), Component.literal(Lineage.of(r.line()).name()).withStyle(ChatFormatting.GRAY))
             : List.of(r.name(), Component.literal(Lineage.of(r.line()).name()).withStyle(ChatFormatting.GRAY),
                 Component.translatable("screen.rancher_companion.breed.change").withStyle(ChatFormatting.DARK_GRAY));

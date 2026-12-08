@@ -48,7 +48,7 @@ public final class StatTests {
             t.assertTrue(rolled != null && Ranks.sum(rolled) == 2, "rolled at its first tick within the vivid budget: " + Arrays.toString(rolled));
             t.assertTrue(Arrays.equals(Ranks.valid(e.save.getCompound("Life").getIntArray("ranks")), rolled), "the record keeps the same ranks");
             d.life.ranks = with(Ranks.Stat.POWER, Ranks.S);  /* a roll from now on would show as a change */
-            d.life.ranks[1] = Ranks.C; d.life.ranks[2] = Ranks.A;
+            d.life.ranks[1] = Ranks.C; d.life.ranks[2] = Ranks.A;  /* S C A B: vivid's 2 */
             int[] marked = d.life.ranks.clone();
             DrekkiEntity copy = RancherCompanion.DREKKI.get().create(t.getLevel());
             copy.load(d.saveWithoutId(new net.minecraft.nbt.CompoundTag()));
@@ -68,7 +68,7 @@ public final class StatTests {
     }
 
     /** Toughness on max health (S 55, D 45 for a Mature; Hearty's 6 on top), keeping the health's fraction; Speed on the
-     *  walking speed attribute; Spirit on the ability cooldown and mood gains; Stamina on hunger */
+     *  walking speed attribute; Stamina on hunger and the ability cooldown */
     @GameTest(template = "floor", timeoutTicks = 40)
     public static void eachStatChangesItsNumber(GameTestHelper t) {
         ServerPlayer p = LifeTests.player(t);
@@ -91,12 +91,10 @@ public final class StatTests {
             t.assertTrue(Math.abs(speed.getValue() - 0.25 * Ranks.more(rank)) < 1e-6, "Speed " + Ranks.LETTERS.charAt(rank) + ": " + speed.getValue());
         }
         long base = Vitals.atHome(d) ? Abilities.COOLDOWN / 2 : Abilities.COOLDOWN;
-        d.life.ranks = with(Ranks.Stat.SPIRIT, Ranks.S);
-        t.assertTrue(Abilities.cooldown(d) == Math.round(base * 0.9), "Spirit S: a tenth off the cooldown, " + Abilities.cooldown(d) + " of " + base);
-        d.life.mood = 50; d.life.addMood(10); d.life.addMood(-10);
-        t.assertTrue(Math.abs(d.life.mood - 51) < 1e-9, "Spirit S: a rise of 10 is 11, a fall of 10 is 10: " + d.life.mood);
-        d.life.ranks = with(Ranks.Stat.SPIRIT, Ranks.D);
-        t.assertTrue(Abilities.cooldown(d) == Math.round(base * 1.1), "Spirit D: a tenth on: " + Abilities.cooldown(d));
+        d.life.ranks = with(Ranks.Stat.STAMINA, Ranks.S);
+        t.assertTrue(Abilities.cooldown(d) == Math.round(base * 0.9), "Stamina S: a tenth off the cooldown, " + Abilities.cooldown(d) + " of " + base);
+        d.life.ranks = with(Ranks.Stat.STAMINA, Ranks.D);
+        t.assertTrue(Abilities.cooldown(d) == Math.round(base * 1.1), "Stamina D: a tenth on: " + Abilities.cooldown(d));
         /* Stamina: the same 199 ticks of living cost S 0.9 and D 1.1 of the plain hunger */
         double[] spent = new double[2];
         int[] ranks = {Ranks.S, Ranks.D};
@@ -139,6 +137,39 @@ public final class StatTests {
         });
         t.succeedWhen(() -> t.assertTrue(Math.abs(first[0][0] - CombatGoals.BITE * 1.1f) < 0.01f && Math.abs(first[1][0] - CombatGoals.BITE * 0.9f) < 0.01f,
             "the first real bites took " + first[0][0] + " (S) and " + first[1][0] + " (D)"));
+    }
+
+    /** Power scales every damage source the stat names: bite, Pounce, Elemental ball, breath (S 1.1, D 0.9 of B;
+     *  bare, so the bite's sword cap is not reached) */
+    @GameTest(template = "floor", timeoutTicks = 40)
+    public static void powerScalesBitePounceBallAndBreath(GameTestHelper t) {
+        ServerPlayer p = LifeTests.player(t);
+        DrekkiEntity d = CombatTests.out(t, p, 3, Diet.COOKED, Life.Stance.AGGRESSIVE);
+        d.setNoAi(true);
+        d.setYRot(-90); d.yBodyRot = -90; d.yHeadRot = -90;  /* facing +x */
+        var h = MatureTests.EntityAt.husk(t, d, 2, 0);
+        h.getAttribute(Attributes.ARMOR).setBaseValue(0);
+        h.getAttribute(Attributes.MAX_HEALTH).setBaseValue(1000);
+        String[] names = {"bite", "Pounce", "ball", "breath"};
+        float[] base = {CombatGoals.BITE, Abilities.POUNCE, dev.frosthaven.ranchercompanion.combat.ElementalBall.DAMAGE, -1};
+        for (int k = 0; k < 4; k++) {
+            float[] dealt = new float[2];
+            int[] ranks = {Ranks.S, Ranks.D};
+            for (int i = 0; i < 2; i++) {
+                d.life.ranks = with(Ranks.Stat.POWER, ranks[i]);
+                h.setHealth(1000); h.invulnerableTime = 0;
+                switch (k) {
+                    case 0, 1 -> dev.frosthaven.ranchercompanion.item.BardingEnchants.strike(d, h, d.damageSources().mobAttack(d), base[k], true);
+                    case 2 -> { var b = RancherCompanion.ELEMENTAL_BALL.get().create(t.getLevel()); b.setOwner(d); b.strike(h); b.discard(); }
+                    default -> { d.breathIn = Abilities.BREATH_LEN - Abilities.BREATH_AT; Abilities.tick(d); d.breathIn = 0; }
+                }
+                dealt[i] = 1000 - h.getHealth();
+            }
+            float b = k == 3 ? Abilities.breathTick(d) / 0.9f : base[k];  /* the breath's B hit from D's */
+            t.assertTrue(Math.abs(dealt[0] - b * 1.1f) < 0.01f && Math.abs(dealt[1] - b * 0.9f) < 0.01f,
+                names[k] + ": S " + dealt[0] + " and D " + dealt[1] + ", expected " + b * 1.1f + " and " + b * 0.9f);
+        }
+        t.succeed();
     }
 
     private static net.minecraft.world.entity.monster.Husk husk(GameTestHelper t, int dx) {

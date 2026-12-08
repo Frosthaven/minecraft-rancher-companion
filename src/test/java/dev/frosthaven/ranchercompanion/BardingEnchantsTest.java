@@ -27,12 +27,13 @@ class BardingEnchantsTest {
         assertEquals(0f, EnchantMath.sweep(0), 1e-6);
     }
 
+    /** 1 durability per 4 damage absorbed (Shane, 2026-12-08, with the split; 5 per 8 in 0.10.1) */
     @Test
-    void bardingWearsFiveDurabilityPerEightDamage() {
-        assertEquals(5f, Barding.IRON.wear(8, 0, 3), 0f, "a Mature: a hit of 8 costs exactly 5");
-        assertEquals(20f, Barding.IRON.wear(32, 0, 3), 0f);
-        assertEquals(0.625f, Barding.IRON.wear(1, 0, 3), 1e-6, "a fraction is kept for the random rounding");
-        assertEquals(7f, Barding.IRON.wear(8, 2, 3), 0f, "Thorns' 2 durability on top, not scaled by the rate");
-        assertEquals(5f * 104 / 74, Barding.IRON.wear(8, 0, 2), 1e-5, "a Fledgling: times Mature/Fledgling durability");
+    void bardingWearsOneDurabilityPerFourAbsorbed() {
+        assertEquals(2f, Barding.IRON.wear(8, 0, 3), 0f, "a Mature: 8 absorbed costs exactly 2");
+        assertEquals(8f, Barding.IRON.wear(32, 0, 3), 0f);
+        assertEquals(0.25f, Barding.IRON.wear(1, 0, 3), 1e-6, "a fraction is kept for the random rounding");
+        assertEquals(4f, Barding.IRON.wear(8, 2, 3), 0f, "Thorns' 2 durability on top, not scaled by the rate");
+        assertEquals(2f * 104 / 74, Barding.IRON.wear(8, 0, 2), 1e-5, "a Fledgling: times Mature/Fledgling durability");
     }
 }

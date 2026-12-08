@@ -201,6 +201,5 @@ public final class Life {
     /** a rank of its, B while it has none */
     public int rank(Ranks.Stat s) { return Ranks.of(ranks, s); }
 
-    /** a rise is faster with more Spirit (S +10%, D -10%); a fall is the same for every drekki */
-    public void addMood(double d) { mood = Math.max(0, Math.min(100, mood + (d > 0 ? d * Ranks.more(rank(Ranks.Stat.SPIRIT)) : d))); }
+    public void addMood(double d) { mood = Math.max(0, Math.min(100, mood + d)); }
 }

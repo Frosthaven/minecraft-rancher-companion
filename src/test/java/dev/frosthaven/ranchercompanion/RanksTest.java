@@ -45,7 +45,7 @@ class RanksTest {
             }
     }
 
-    /** a muted egg's three swaps move points, they do not always cancel out: some stat leaves B */
+    /** a muted egg's two swaps move points, they do not always cancel out: some stat leaves B */
     @Test
     void aMutedEggIsNotAlwaysAllB() {
         Breeding.Rng r = rng(3);
@@ -58,7 +58,7 @@ class RanksTest {
     @Test
     void twoAPowerParentsGiveAOrAdjacent() {
         Breeding.Rng r = rng(5);
-        int[] parent = {Ranks.A, Ranks.B, Ranks.B, Ranks.B, Ranks.B};
+        int[] parent = {Ranks.A, Ranks.B, Ranks.B, Ranks.B};
         int a = 0, n = 20_000;
         for (int i = 0; i < n; i++) {
             int p = Ranks.inherit(parent, parent, 2, r)[Ranks.Stat.POWER.ordinal()];
@@ -72,7 +72,7 @@ class RanksTest {
     @Test
     void eachStatComesFromEitherParentAtEvenOdds() {
         Breeding.Rng r = rng(9);
-        int[] a = {Ranks.S, Ranks.B, Ranks.B, Ranks.B, Ranks.B}, b = {Ranks.D, Ranks.B, Ranks.B, Ranks.B, Ranks.B};
+        int[] a = {Ranks.S, Ranks.B, Ranks.B, Ranks.B}, b = {Ranks.D, Ranks.B, Ranks.B, Ranks.B};
         int high = 0, low = 0, n = 20_000;
         for (int i = 0; i < n; i++) {
             int p = Ranks.inherit(a, b, 0, r)[0];
@@ -83,8 +83,8 @@ class RanksTest {
 
     @Test
     void theSameSeedGivesTheSameRanks() {
-        assertEquals(Arrays.toString(Ranks.inherit(new int[]{4, 3, 2, 1, 0}, new int[]{0, 1, 2, 3, 4}, 3, rng(42))),
-            Arrays.toString(Ranks.inherit(new int[]{4, 3, 2, 1, 0}, new int[]{0, 1, 2, 3, 4}, 3, rng(42))));
+        assertEquals(Arrays.toString(Ranks.inherit(new int[]{4, 3, 1, 0}, new int[]{0, 1, 3, 4}, 3, rng(42))),
+            Arrays.toString(Ranks.inherit(new int[]{4, 3, 1, 0}, new int[]{0, 1, 3, 4}, 3, rng(42))));
     }
 
     @Test
@@ -113,7 +113,7 @@ class RanksTest {
 
     @Test
     void packAndUnpack() {
-        int[] r = {4, 0, 3, 1, 2};
+        int[] r = {4, 0, 3, 1};
         assertEquals(Arrays.toString(r), Arrays.toString(Ranks.unpack(Ranks.pack(r))));
     }
 }

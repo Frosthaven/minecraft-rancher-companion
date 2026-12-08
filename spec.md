@@ -2428,18 +2428,17 @@ From the investigation (`stable-shots/reports/combat-balance.md`); everywhere, n
 
 ### Drekki stats (Shane, 2026-12-08; 0.11.0)
 
-- Five stats, each a rank D, C, B, A, S: **Power** (bite and Elemental ball damage), **Speed** (walking, ridden and
-  gliding speed), **Toughness** (max health), **Stamina** (how slowly it gets hungry; a colony guard's dozing on duty),
-  **Spirit** (ability cooldown: Pounce, breath, Steel edge, Rejuvenate; how fast its mood rises).
+- Four stats (Shane, 2026-12-08; Spirit was a fifth the same day, removed), each a rank D, C, B, A, S: **Power** (bite,
+  Pounce, Elemental ball and breath damage), **Speed** (walking, ridden and gliding speed), **Toughness** (max health),
+  **Stamina** (how slowly it gets hungry, and every ability cooldown: Pounce, breath, Steel edge, Rejuvenate).
 - Rank effect: D -10%, C -5%, B 0 (a drekki before 0.11.0), A +5%, S +10%. For cooldown and hunger "better" is shorter
-  and slower by that share. Couriers and Create jobs have no work pace to scale (a courier's walk is Speed): Stamina is
-  hunger only there.
+  and slower by that share. Jobs have no work pace of their own (a courier's walk is Speed).
 - Rank points: D -2, C -1, B 0, A +1, S +2. A drekki's points sum to its budget, set by its coat: muted 0, clear 1,
-  vivid 2, pure 3, any rare or ultra rare line 3.
+  vivid 2, pure 3, any rare or ultra rare line 3, over the four stats.
 - Where ranks come from: a hatch with two known parents takes each stat from one parent at even odds, then each stat has
   10% to move one rank up or down (D..S), then the sum is balanced to the pup's budget (over: a random stat above D one
   down; under: a random stat below S one up). An egg with no known parents (a trader or found egg, and an egg laid
-  before 0.11.0): all B, three random one-point moves from one stat to another, then balanced up to its budget. A drekki
+  before 0.11.0): all B, two random one-point moves from one stat to another, then balanced up to its budget. A drekki
   from before 0.11.0 gets the same roll once, when the world loads it (the roster's copies too), saved and never rolled
   again. Ranks are fixed for life; trades, lends and Take ownership keep them. The egg shows nothing of them.
 - Not built: mentor influence on ranks, a tonic that changes ranks.
@@ -2449,22 +2448,42 @@ From the investigation (`stable-shots/reports/combat-balance.md`); everywhere, n
   health (`Vitals.maxHealth`: stage x rank share, then Hearty's 6 added; a change keeps the health's fraction), Speed a
   modifier on the walking speed's base (`Vitals.speedRank`) and on the ridden speed (`getRiddenSpeed`: Open Road's
   tenth and the rank's share added; a glide's pace along is that speed), Stamina on the hunger rate
-  (`Vitals.hungerShare`: Hibernation Plan's third and the rank's share added) and on a colony guard's doze chance,
-  Spirit on the ability cooldown (`Abilities.cooldown`) and on every rise of mood (`Life.addMood`), Power on the
-  Elemental ball (base and barding bonus, `ElementalBall`) and on the bite and Pounce (`Ranks.bite` from
+  (`Vitals.hungerShare`: Hibernation Plan's third and the rank's share added) and on the ability cooldown
+  (`Abilities.cooldown`), Power on the Elemental ball (base and barding bonus, `ElementalBall.damage`), on the breath
+  (sized from the ball) and on the bite and Pounce (`Ranks.bite` from
   `BardingEnchants.strike`: the base and barding bonus, before Sharpness and the other enchantments, and never past the
   same tier's sword a bite: sword damage x 1.6 swings / (20/18 bites) a second; none, wood, leather and gold against
   the wood or gold sword's 4, stone 5, iron 6, diamond 7, netherite 8; gold's plain bite is past that already, so Power
-  only lowers it). The breath (4) has no Power. A drekki with no ranks (a guardian) counts as all B.
-- Rolls on the GameTest server are fixed (`Ranks.pinned`: all B, the budget on Spirit then Stamina), so older tests keep
+  only lowers it). A drekki with no ranks (a guardian) counts as all B.
+- Rolls on the GameTest server are fixed (`Ranks.pinned`: all B, the budget on Stamina then Speed), so older tests keep
   their numbers.
-- Drekki screen: a drop-down at the top left in the hatchery picker's style picks the view: **Details**, **Traits**,
-  **Stats** (remembered for the game session). Stats: five rows, an icon, the name, the rank letter large in its rank
-  color (D grey, C green, B blue, A purple, S orange: the trait rarity colors); hover: the name in the rank color with
-  the rank, what the stat changes, and the rank in words (Weak, Below average, Average, Strong, Exceptional). The coat
-  that sets the budget shows as a label and icon (hover: "A purer coat has more to give"). No numbers.
-- Roster rows show the five letters small in stat order; the pairing tab shows both parents' ranks side by side, the
-  shared ones marked (hover "Both parents: A"); the child's preview shows no ranks. Pups show ranks from the hatch.
+
+### The Elemental breath as a channel (Shane, 2026-12-08; 0.11.0)
+
+- The breath hits 4 times, 10 ticks apart (ticks 10, 20, 30, 40 of it; the flame shows from tick 8 to 47), every fair
+  target in the cone (4 blocks, about 45 degrees a side, in line of sight) at that tick: one that leaves stops taking
+  hits, one that enters starts. Each target's hurt cooldown is cleared before a hit, so a ball just before eats nothing
+  (no new damage type: a new registry entry would break joining across the release).
+- Size (`Abilities.breathTick`): a full breath on one target is worth 1.5 (`BREATH_WORTH`) times the balls the drekki
+  could have thrown in the time it costs (`BREATH_COST` 75 ticks, measured from the dash's start to its next throw: 62
+  to 84, 74.7 on average; a Mature throws every 30). A hit is 0.9375 ball: the barding's ball bonus and Power go with it
+  (iron 4.69 a hit, 18.75 a breath; netherite 6.09 and 24.4). Without a dash the numbers are the same.
+- The drekki stands and turns to its target until the breath ends; it backs off and throws only after. Fledglings have no
+  breath (the ability comes at Mature).
+- Drekki screen: the name at the top left, a drop-down at the top right in the hatchery picker's style picks the view:
+  **Details**, **Traits**, **Stats** (remembered for the game session; `client/screen/Dropdown`). Stats: the coat line
+  on top, then four rows, an icon, the name, the rank letter large in its rank color (D grey, C green, B blue, A purple,
+  S orange: the trait rarity colors); hover: the name in the rank color with the rank, what the stat changes, and the
+  rank in words (Weak, Below average, Average, Strong, Exceptional). No numbers.
+- The coat line (`CoatLine`, the same in Details, where it replaced the plain "Slate pure", and in Stats): "Coat:", a
+  swatch of the fur rimmed in the trim, then the bloodline and tier ("Moss Pure") or a rare line's name ("Glowberry");
+  hover: the coat in its fur color, then "Higher purity grants higher stats."
+- Hatchery screen (Shane, 2026-12-08): the picker at the top left, and one drop-down at the top right (the same
+  component) for Roster, Breeding and Permissions, in place of the two tabs and the people button. Breeding is shut on
+  another place (hover: "Breed at that hatchery"); Permissions is listed only where the people button showed (the
+  owner's screen, a member's). The picker takes the width up to the drop-down.
+- Roster rows show the four letters small in stat order; the pairing tab shows both parents' ranks side by side, the
+  shared ones underlined (hover "Both parents: A"); the child's preview shows no ranks. Pups show ranks from the hatch.
 
 ### Barding as armor (Shane, 2026-12-08; 0.11.0, replaces the wolf-armor model)
 
