@@ -157,6 +157,9 @@ hatching, the roster, check in and out, the small carrier, petting, names, the t
   `DrekkiEntity.actuallyHurt` (NeoForge reads the hit from its damage container: set it there). GameTests `test/StatTests`,
   `StatTonicTests`, `BardingArmorTests`, `BreathTests`; logged fights `test/DamageLog`; real game `./gradlew
   runSelfTestStats` (`client/SelfTestStats`).
+  Allies (spec "Allies"): `combat/Allies` is the one rule for who a drekki's help reaches, `combat/AllyEffects` the one
+  way to give it; `Traits.near`/`ready` ask the same rule. A new helping trait or ability uses them and covers every
+  friendly unit. GameTests `test/AllyTests`, `test/ColonyAllyTests` (colony run).
   Combat balance (spec "Combat balance as built"): `item/Barding` holds each tier's bite and ball bonus and the wear
   rate (`Barding.wear`); `combat/RangedMoves` a ranged drekki's spacing, safe back-off and breath dash. GameTests
   `test/BiteBonusTests`, `test/RangedMoveTests`; real game `./gradlew runSelfTestCombat` (`client/SelfTestCombat`: the
