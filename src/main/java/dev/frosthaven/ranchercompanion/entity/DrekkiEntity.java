@@ -202,24 +202,12 @@ public class DrekkiEntity extends PathfinderMob implements net.minecraft.world.e
      *  off, loaded, worn by a hit, mended), never on a timer: nothing is sent while nothing changes */
     public void syncBarding() { if (!level().isClientSide) entityData.set(BARDING_STACK, bardingItem.copy()); }
 
-    private static final net.minecraft.resources.ResourceLocation BARDING_ARMOR = net.minecraft.resources.ResourceLocation.fromNamespaceAndPath(dev.frosthaven.ranchercompanion.RancherCompanion.ID, "barding");
-
-    /** wears this barding (EMPTY for none); the look follows */
+    /** wears this barding (EMPTY for none); the look follows. No armor points since 0.11.0: barding takes its share of
+     *  each hit itself (actuallyHurt), so the game's armor would cut the health share a second time */
     public void setBardingItem(net.minecraft.world.item.ItemStack s) {
         s = dev.frosthaven.ranchercompanion.item.BardingItem.current(s);  /* a legacy Fledgling id becomes the one barding */
         bardingItem = s;
         syncBarding();
-        if (!level().isClientSide) {
-            /* its armor points with it (item/Barding.armor): a modifier that is not saved, put on again when the barding
-               is (a load included), so none stacks; off with the barding */
-            var armor = getAttribute(net.minecraft.world.entity.ai.attributes.Attributes.ARMOR);
-            if (armor != null) {
-                armor.removeModifier(BARDING_ARMOR);
-                /* by the wearer's stage (one barding for both stages since 0.6.0: the item holds the Mature's durability) */
-                if (s.getItem() instanceof dev.frosthaven.ranchercompanion.item.BardingItem bi)
-                    armor.addTransientModifier(new net.minecraft.world.entity.ai.attributes.AttributeModifier(BARDING_ARMOR, dev.frosthaven.ranchercompanion.item.Barding.armor(bi.tier.durability(stage())), net.minecraft.world.entity.ai.attributes.AttributeModifier.Operation.ADD_VALUE));
-            }
-        }
         int tier = s.getItem() instanceof dev.frosthaven.ranchercompanion.item.BardingItem b ? b.tier.gearIndex() : 0;
         entityData.set(BARDING, tier);
         entityData.set(BARDING_GLINT, s.isEnchanted());
@@ -306,6 +294,12 @@ public class DrekkiEntity extends PathfinderMob implements net.minecraft.world.e
     public void setGhostFlame(boolean f) { if (entityData.get(GHOST_FLAME) != f) entityData.set(GHOST_FLAME, f); }
     public dev.frosthaven.ranchercompanion.life.Life.Stance stance() { return dev.frosthaven.ranchercompanion.life.Life.Stance.values()[entityData.get(STANCE)]; }
     public CompoundTag traitView() { return entityData.get(TRAITS); }
+    /** its ranks as every game has them (the server's own; a game's from the synced trait view), null for none */
+    public int[] ranksSeen() {
+        if (!level().isClientSide) return life.ranks;
+        int p = traitView().getInt("ranks");
+        return (p & 1 << 15) == 0 ? null : dev.frosthaven.ranchercompanion.life.Ranks.unpack(p);
+    }
 
 
     /** the server's life to the synched values: kin from the roster, the buffs, the band */
@@ -338,6 +332,7 @@ public class DrekkiEntity extends PathfinderMob implements net.minecraft.world.e
         if (l.offer != null) v.putString("offer", l.offer);
         if (l.horizons) v.putBoolean("horizons", true);
         if (l.dietPick != 0) v.putInt("dietPick", l.dietPick);  /* a pup's diet pick for its screen (life/DietPick); an older game ignores it */
+        if (l.ranks != null) v.putInt("ranks", dev.frosthaven.ranchercompanion.life.Ranks.pack(l.ranks) | 1 << 15);  /* its stat ranks for its screen (0.11.0); an older game ignores it */
         /* the trait index changes with the traits or the ghost state, not with a cooldown */
         if (!t.equals(entityData.get(TRAITS).getList("traits", net.minecraft.nbt.Tag.TAG_STRING)) || l.ghost != entityData.get(GHOST))
             dev.frosthaven.ranchercompanion.trait.Traits.changed();
@@ -357,13 +352,28 @@ public class DrekkiEntity extends PathfinderMob implements net.minecraft.world.e
     /** ends this action's loop now, if it is the one playing (an attack whose target died: back to its normal loops) */
     public void endAct(Anim a) { if (actionLeft > 0 && entityData.get(ACTION) == a.ordinal() + 1) { actionLeft = 0; entityData.set(ACTION, 0); } }
 
-    /** max health by stage, plus Hearty (spec: 10, 30, 50) */
+    /** max health by stage, Toughness and Hearty (spec: 10, 30, 50; Vitals.maxHealth), on the attribute's base so it is
+     *  saved with it and a load never clips health. A change of the max keeps the health's fraction (0.11.0); heal fills it */
     public void applyStageHealth(boolean heal) {
         var a = getAttribute(net.minecraft.world.entity.ai.attributes.Attributes.MAX_HEALTH);
         if (a == null) return;
         double max = dev.frosthaven.ranchercompanion.life.Vitals.maxHealth(stage(), life);
+        float was = getMaxHealth(), hp = getHealth();
         if (a.getBaseValue() != max) a.setBaseValue(max);
-        if (heal || getHealth() > max) setHealth((float) max);
+        if (heal) setHealth(getMaxHealth());
+        else if (was > 0 && getMaxHealth() != was && hp > 0) setHealth(Math.min(getMaxHealth(), hp * getMaxHealth() / was));
+        else if (hp > getMaxHealth()) setHealth(getMaxHealth());
+    }
+
+    /** a drekki with no ranks (one from before 0.11.0, a tamed stray): the roster's copy's when it has them, else the
+     *  one-time roll (Ranks.fresh: a parentless egg's, within its coat's budget); saved and never rolled again */
+    private void settleRanks() {
+        var e = drekkiId == null || getServer() == null ? null : dev.frosthaven.ranchercompanion.ranch.Ranch.roster(getServer()).get(drekkiId);
+        int[] kept = e == null ? null : dev.frosthaven.ranchercompanion.life.Ranks.valid(e.save.getCompound("Life").getIntArray("ranks"));
+        life.ranks = kept != null ? kept : dev.frosthaven.ranchercompanion.life.Ranks.fresh(dev.frosthaven.ranchercompanion.life.Ranks.budget(line()), dev.frosthaven.ranchercompanion.ranch.Pairing.rng(getRandom()));
+        applyStageHealth(false);
+        syncLife();
+        dev.frosthaven.ranchercompanion.ranch.Ranch.touch(this);
     }
 
     /** grown into a bigger hitbox: out of any wall it now pokes into */
@@ -737,28 +747,36 @@ public class DrekkiEntity extends PathfinderMob implements net.minecraft.world.e
     @Override
     protected net.minecraft.world.entity.ai.navigation.PathNavigation createNavigation(Level level) { return new DrekkiGoals.PenNavigation(this, level); }
 
-    /** barding as wolf armor (spec, Barding): while it holds, damage goes into its durability, 5 points per 8 points of
-     *  damage (Barding.wear), and the drekki takes none; vanilla's bypasses_wolf_armor damage still reaches it. Done here, as
-     *  Wolf.actuallyHurt does it, so a hit the barding takes moves nothing else (mood, events) */
+    /** the game time it last took damage: food healing waits 5 s after it (Vitals.effects); not saved */
+    public long hurtAt = Long.MIN_VALUE / 2;
+
+    /** barding as armor (spec, Barding as armor; 0.11.0): the protections cut the whole hit, then the barding takes its
+     *  tier's share (Barding.absorbs) into its durability, 1 point per 4 points of damage (Barding.wear), and the rest
+     *  reaches health. vanilla's bypasses_wolf_armor damage skips the barding. The hit that breaks it costs its health
+     *  share only. Done here, as Wolf.actuallyHurt does it */
     @Override
     protected void actuallyHurt(net.minecraft.world.damagesource.DamageSource source, float amount) {
         if (amount <= 0) return;  /* a player's hit: the push only */
+        if (level() instanceof net.minecraft.server.level.ServerLevel) hurtAt = level().getGameTime();
+        /* its protections (item/BardingEnchants): the whole hit, also one that bypasses the barding (Protection on magic) */
+        amount = dev.frosthaven.ranchercompanion.item.BardingEnchants.guarded(bardingItem, source, amount);
         if (!bardingItem.isEmpty() && !source.is(net.minecraft.tags.DamageTypeTags.BYPASSES_WOLF_ARMOR) && level() instanceof net.minecraft.server.level.ServerLevel sl) {
-            boolean[] broke = {false};
-            /* its enchantments (item/BardingEnchants): the protections cut what the hit costs it, Thorns hits back */
-            float absorbed = dev.frosthaven.ranchercompanion.item.BardingEnchants.absorbed(bardingItem, source, amount);
+            var bi = bardingItem.getItem() instanceof dev.frosthaven.ranchercompanion.item.BardingItem b ? b : null;
+            float absorbed = amount * (bi == null ? 1 : bi.tier.absorbs);
+            amount -= absorbed;
             int thorns = dev.frosthaven.ranchercompanion.item.BardingEnchants.thorns(this, source);
             int wear;
-            if (bardingItem.getItem() instanceof dev.frosthaven.ranchercompanion.item.BardingItem bi) {
-                /* the one wear rule (Barding.wear): 5 durability per 8 damage absorbed, Thorns' 2 on top, times the stage's
+            if (bi != null) {
+                /* the one wear rule (Barding.wear): 1 durability per 4 damage absorbed, Thorns' 2 on top, times the stage's
                    wearScale (a Fledgling's barding lasts as many hits as Fledgling barding did); the fraction rounded at
                    random, so on average nothing is lost */
                 float scaled = bi.tier.wear(absorbed, thorns, stage());
                 /* never past what breaks it: a huge hit (/damage 1e10, a mod's Float.MAX_VALUE) is infinite here, and its
-                   int wrapped negative, which repaired the barding. The hit that breaks it still costs no health */
+                   int wrapped negative, which repaired the barding. What it could not take is lost, not put on health */
                 scaled = Math.min(scaled, bardingItem.getMaxDamage() - bardingItem.getDamageValue() + 1);
                 wear = (int) scaled + (getRandom().nextFloat() < scaled - (int) scaled ? 1 : 0);
             } else wear = (int) Math.min(net.minecraft.util.Mth.ceil(Math.min(absorbed, 1e6f)) + (long) thorns, bardingItem.getMaxDamage() - bardingItem.getDamageValue() + 1L);
+            boolean[] broke = {false};
             bardingItem.hurtAndBreak(wear, sl, this, item -> {
                 playSound(net.minecraft.sounds.SoundEvents.WOLF_ARMOR_BREAK);
                 setBardingItem(net.minecraft.world.item.ItemStack.EMPTY);
@@ -768,7 +786,7 @@ public class DrekkiEntity extends PathfinderMob implements net.minecraft.world.e
             if (bardingItem.isEmpty() || bardingItem.getCount() == 0) setBardingItem(net.minecraft.world.item.ItemStack.EMPTY);
             else { playSound(net.minecraft.sounds.SoundEvents.WOLF_ARMOR_DAMAGE); syncBarding(); }
             dev.frosthaven.ranchercompanion.ranch.Ranch.touch(this);
-            return;
+            if (amount <= 0) return;
         }
         super.actuallyHurt(source, amount);
     }
@@ -1070,7 +1088,10 @@ public class DrekkiEntity extends PathfinderMob implements net.minecraft.world.e
 
     @Override
     protected float getRiddenSpeed(net.minecraft.world.entity.player.Player rider) {
-        return (float) (dev.frosthaven.ranchercompanion.look.RideMath.SPEED * (Riding.holds(this, dev.frosthaven.ranchercompanion.trait.Trait.OPEN_ROAD) ? 1.1 : 1));
+        /* Open Road's tenth and Speed's share (S +10%, D -10%) add: an S with Open Road rides 1.2 times as fast. A glide's
+           pace along is this speed too. The rider's game steers, so it reads the rank from the synced copy */
+        return (float) (dev.frosthaven.ranchercompanion.look.RideMath.SPEED * (1 + (Riding.holds(this, dev.frosthaven.ranchercompanion.trait.Trait.OPEN_ROAD) ? 0.1 : 0)
+            + dev.frosthaven.ranchercompanion.life.Ranks.effect(dev.frosthaven.ranchercompanion.life.Ranks.of(ranksSeen(), dev.frosthaven.ranchercompanion.life.Ranks.Stat.SPEED))));
     }
 
     @Override
@@ -1125,6 +1146,7 @@ public class DrekkiEntity extends PathfinderMob implements net.minecraft.world.e
             if (actionLeft > 0 && --actionLeft == 0) entityData.set(ACTION, 0);
             if (owned() && isAlive()) {
                 if (!birthKnown) settleBirth();
+                if (life.ranks == null) settleRanks();
                 if (stage() >= 3) dev.frosthaven.ranchercompanion.combat.Abilities.tick(this);
                 if (isStaying()) dev.frosthaven.ranchercompanion.ranch.Jobs.workTick(this);  /* on a seat that moves, or employed */
                 else if (atColonyWork()) dev.frosthaven.ranchercompanion.ranch.Jobs.colonyTick(this);

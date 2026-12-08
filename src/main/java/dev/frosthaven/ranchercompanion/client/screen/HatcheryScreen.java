@@ -269,9 +269,7 @@ public final class HatcheryScreen extends AbstractContainerScreen<HatcheryMenu> 
         boolean on = breeding() == isBreeding, over = Art.in(mx, my, leftPos + x, topPos + 4, TAB_W, TAB_H), hover = !on && !shut && over;
         if (shut && over) tip = List.of(Component.translatable("screen.rancher_companion.tab.breeding_there"));
         int v = on ? TAB_H : hover ? TAB_H * 2 : 0, tx = leftPos + x, ty = topPos + 4;  /* the 40 px sprite widened: its left part, its middle again, its right edge */
-        g.blit(TABS, tx, ty, 0, v, 37, TAB_H);
-        g.blit(TABS, tx + 37, ty, 3, v, TAB_W - 40, TAB_H);
-        g.blit(TABS, tx + TAB_W - 3, ty, 37, v, 3, TAB_H);
+        Art.tabStrip(g, TABS, tx, ty, TAB_W, v);
         Component l = Component.translatable("screen.rancher_companion.tab." + (isBreeding ? "breeding" : "roster"));
         g.drawString(font, l, leftPos + x + (TAB_W - font.width(l)) / 2, topPos + 6, on ? Art.THREAD : shut ? 0xFF6F6650 : Art.DIM, false);
     }

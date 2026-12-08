@@ -67,6 +67,8 @@ public final class SelfTest {
     private static final boolean DIET = Boolean.getBoolean("rancher_companion.selftest.diet");
     /** with -Drancher_companion.selftest.combat=true: the barding tooltip's damage lines and a ranged drekki's footwork (SelfTestCombat) */
     private static final boolean COMBAT = Boolean.getBoolean("rancher_companion.selftest.combat");
+    /** with -Drancher_companion.selftest.stats=true: the stat ranks on the drekki screen, the roster and the pairing tab (SelfTestStats) */
+    private static final boolean STATS = Boolean.getBoolean("rancher_companion.selftest.stats");
     /* MineColonies jobs (client/SelfTestColonies; MineColonies and its libraries in run/mods) */
     private static final boolean COLONIES = Boolean.getBoolean("rancher_companion.selftest.colonies");
     /* the Drekki Stable (client/SelfTestStable; MineColonies and its libraries in run/mods) */
@@ -268,6 +270,7 @@ public final class SelfTest {
         if (PERMS) { SelfTestPerms.steps(o, hatch); return; }
         if (DIET) { SelfTestDiet.steps(hatch); return; }
         if (COMBAT) { SelfTestCombat.steps(o); return; }
+        if (STATS) { SelfTestStats.steps(hatch); return; }
         if (COLONIES) { SelfTestColonies.steps(o, hatch); return; }
         if (STABLE) { SelfTestStable.steps(o, hatch); return; }
         if (STABLE_LIVE) { SelfTestStableLive.steps(o); return; }
@@ -339,9 +342,9 @@ public final class SelfTest {
         /* past the end of "Astral: Dormant" on the same row: no tooltip (the hover covers the text only) */
         step("drekki_astral_past_text", 10, () -> { int[] a = ds().spot("astral"); dev.frosthaven.ranchercompanion.client.screen.DrekkiScreen.testMouse = new int[]{a[0] + 70, a[1]}; },
             () -> ds() != null && ds().shownTip() == null);
-        step("drekki_traits_tab", 10, () -> clickSpot("tab_traits"), () -> ds() != null && ds().spot("trait1") != null);
+        step("drekki_traits_tab", 10, () -> { if (ds() != null) ds().showView("traits"); }, () -> ds() != null && ds().spot("trait1") != null);
         step("drekki_trait_tooltip", 10, () -> hoverSpot("trait1"), () -> ds() != null);
-        quiet("details_again", 5, () -> { dev.frosthaven.ranchercompanion.client.screen.DrekkiScreen.testMouse = null; clickSpot("tab_details"); });
+        quiet("details_again", 5, () -> { dev.frosthaven.ranchercompanion.client.screen.DrekkiScreen.testMouse = null; { if (ds() != null) ds().showView("details"); }; });
         quiet("close_screen", 10, () -> close());
         quiet("give_sword", 10, () -> hotbar(5, "iron_sword"));
         step("drekki_screen_with_sword", 25, () -> { select(5); interact("open its screen holding a sword"); },

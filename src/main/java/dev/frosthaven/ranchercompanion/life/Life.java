@@ -195,5 +195,12 @@ public final class Life {
     /** each counted activity counts this many times in a band */
     public static int countedStep(Band b) { return b == Band.THRIVING ? 2 : 1; }
 
-    public void addMood(double d) { mood = Math.max(0, Math.min(100, mood + d)); }
+    /** its five stat ranks (Ranks; 0.11.0), null until it has them (a drekki from before 0.11.0 gets them once) */
+    public int[] ranks;
+
+    /** a rank of its, B while it has none */
+    public int rank(Ranks.Stat s) { return Ranks.of(ranks, s); }
+
+    /** a rise is faster with more Spirit (S +10%, D -10%); a fall is the same for every drekki */
+    public void addMood(double d) { mood = Math.max(0, Math.min(100, mood + (d > 0 ? d * Ranks.more(rank(Ranks.Stat.SPIRIT)) : d))); }
 }

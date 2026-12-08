@@ -6,6 +6,7 @@ import dev.frosthaven.ranchercompanion.entity.DrekkiEntity;
 import dev.frosthaven.ranchercompanion.item.DrekkiData;
 import dev.frosthaven.ranchercompanion.item.DrekkiItems;
 import dev.frosthaven.ranchercompanion.life.Breeding;
+import dev.frosthaven.ranchercompanion.life.Ranks;
 import dev.frosthaven.ranchercompanion.life.Life;
 import dev.frosthaven.ranchercompanion.life.LifeTag;
 import dev.frosthaven.ranchercompanion.look.Astral;
@@ -198,11 +199,7 @@ public final class Pairing {
         RandomSource rnd = level.getRandom();
         boolean twin = starlight(be.breedTonic());
         String keep = be.breedKeep().isEmpty() ? null : be.breedKeep();
-        Breeding.Child c = Breeding.child(parent(ea), parent(eb), twin, keep,
-            new Breeding.Rng() {
-                public int below(int n) { return rnd.nextInt(n); }
-                public double unit() { return rnd.nextDouble(); }
-            });
+        Breeding.Child c = Breeding.child(parent(ea), parent(eb), twin, keep, rng(rnd));
         CompoundTag bred = new CompoundTag();
         bred.putInt("Line", c.line());
         bred.putInt("Horn", c.horn());
@@ -213,6 +210,9 @@ public final class Pairing {
         for (String id : lessened(c.traits(), be.breedTonic(), rnd)) t.add(StringTag.valueOf(id));
         bred.put("Traits", t);
         if (unstable(be.breedTonic())) bred.putBoolean("Horizons", true);
+        /* the parents' stat ranks, for the child's at its hatch (Drekki stats, 0.11.0); the egg's tooltip shows none */
+        int[] ra = life(ea).ranks, rb = life(eb).ranks;
+        if (ra != null && rb != null) { bred.putIntArray("RanksA", ra); bred.putIntArray("RanksB", rb); }
         bred.putString("A", Ranch.label(ea.save).getString());
         bred.putString("B", Ranch.label(eb.save).getString());
         ItemStack egg = new ItemStack(DrekkiItems.INTRIGUING_EGG.get());
@@ -235,5 +235,18 @@ public final class Pairing {
         d.setAstral2(bred.getInt("Astral2"));
         for (Tag s : bred.getList("Traits", Tag.TAG_STRING)) d.life.traits.add(s.getAsString());
         if (bred.getBoolean("Horizons")) d.life.horizons = true;  /* Unstable Knowledge: the extra slot from the hatch */
+        /* its stat ranks (Drekki stats): from both parents' when the egg carries them, else a parentless egg's (an egg laid
+           before 0.11.0); the budget is its own coat's */
+        int[] ra = Ranks.valid(bred.getIntArray("RanksA")), rb = Ranks.valid(bred.getIntArray("RanksB"));
+        int budget = Ranks.budget(d.line());
+        d.life.ranks = ra != null && rb != null ? Ranks.inherit(ra, rb, budget, rng(rnd)) : Ranks.fresh(budget, rng(rnd));
+    }
+
+    /** the game's random numbers as the pure rules draw them */
+    public static Breeding.Rng rng(RandomSource rnd) {
+        return new Breeding.Rng() {
+            public int below(int n) { return rnd.nextInt(n); }
+            public double unit() { return rnd.nextDouble(); }
+        };
     }
 }

@@ -39,6 +39,7 @@ public final class LifeTag {
         l.cooldowns.forEach(cd::putLong);
         t.put("cooldowns", cd);
         t.putString("stance", l.stance.name());
+        if (l.ranks != null) t.putIntArray("ranks", l.ranks);  /* 0.11.0; absent: rolled once at its first tick (DrekkiEntity.settleRanks) */
         return t;
     }
 
@@ -70,6 +71,7 @@ public final class LifeTag {
         l.cooldowns.clear();
         CompoundTag cd = t.getCompound("cooldowns");
         for (String k : cd.getAllKeys()) l.cooldowns.put(k, cd.getLong(k));
+        l.ranks = t.contains("ranks") ? Ranks.valid(t.getIntArray("ranks")) : null;
         try { l.stance = Life.Stance.valueOf(t.getString("stance")); } catch (IllegalArgumentException e) { l.stance = Life.Stance.REACTIVE; }
     }
 }

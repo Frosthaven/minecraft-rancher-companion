@@ -207,8 +207,7 @@ final class SelfTestBreed {
         }, () -> mc().screen instanceof DrekkiScreen);
         step("breed_child_traits", 20, () -> {
             DrekkiScreen d = (DrekkiScreen) mc().screen;
-            int[] t = d.spot("tab_traits");
-            if (t != null) d.mouseClicked(t[0], t[1], 0);
+            d.showView("traits");
             DrekkiScreen.testMouse = new int[]{2, 2};
         }, () -> {
             DrekkiEntity c = serverChild();

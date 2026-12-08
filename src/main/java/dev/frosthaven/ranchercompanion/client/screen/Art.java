@@ -180,6 +180,15 @@ public final class Art {
         if (on) for (int r = 0; r < 6; r++) for (int c = 0; c < 7; c++) if (TICK[r].charAt(c) == 'X') g.fill(x + 1 + c, y + 2 + r, x + 2 + c, y + 3 + r, live ? ON : DIM);
     }
 
+    /** the 40 px tab sprite of drekki_sprites at any width: its left part, its middle again, its 3 px right edge; v picks
+     *  the state row (0 normal, 12 on or open, 24 hover). The hatchery's tabs and both drop-downs (the hatchery picker,
+     *  the drekki screen's view) */
+    static void tabStrip(GuiGraphics g, ResourceLocation tex, int x, int y, int w, int v) {
+        g.blit(tex, x, y, 0, v, Math.min(37, w - 3), 12);
+        for (int dx = 37; dx < w - 3; dx += 34) g.blit(tex, x + dx, y, 3, v, Math.min(34, w - 3 - dx), 12);
+        g.blit(tex, x + w - 3, y, 37, v, 3, 12);
+    }
+
     /** a drop-down's caret, 5 x 3: pointing down while closed, up while open */
     static void caret(GuiGraphics g, int x, int y, boolean up, int color) {
         for (int r = 0; r < 3; r++) {

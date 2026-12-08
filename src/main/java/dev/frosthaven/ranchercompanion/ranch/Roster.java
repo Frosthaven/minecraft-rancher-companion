@@ -291,9 +291,29 @@ public final class Roster extends SavedData {
             homes.entrySet().stream().max(Map.Entry.comparingByValue()).ifPresent(h -> r.base(e, h.getKey()));
             if (e.base != null) r.setDirty();
         }
+        if (r.rollRanks(new java.util.Random())) r.setDirty();
         CompoundTag c = tag.getCompound("coats");
         for (String k : c.getAllKeys()) try { r.coats.put(UUID.fromString(k), c.getLong(k)); } catch (IllegalArgumentException ignored) {}
         return r;
+    }
+
+    /** the one-time roll of stat ranks (Drekki stats, 0.11.0) for each record saved before them: within its coat's budget,
+     *  as a parentless egg's (Ranks.fresh). Every copy of a drekki reads its ranks from here (DrekkiEntity.settleRanks),
+     *  so a record off the world (No hatchery, carried, at work, a ghost) and the entity agree. True when any was rolled */
+    boolean rollRanks(java.util.Random rnd) {
+        var rng = new dev.frosthaven.ranchercompanion.life.Breeding.Rng() {
+            public int below(int n) { return rnd.nextInt(n); }
+            public double unit() { return rnd.nextDouble(); }
+        };
+        boolean any = false;
+        for (Entry e : byId.values()) {
+            if (!e.save.contains("Life")) continue;  /* a save from before 0.4.0: its entity rolls at its first tick */
+            CompoundTag life = e.save.getCompound("Life");
+            if (dev.frosthaven.ranchercompanion.life.Ranks.valid(life.getIntArray("ranks")) != null) continue;
+            life.putIntArray("ranks", dev.frosthaven.ranchercompanion.life.Ranks.fresh(dev.frosthaven.ranchercompanion.life.Ranks.budget(e.save.getInt("Line")), rng));
+            any = true;
+        }
+        return any;
     }
 
     @Override

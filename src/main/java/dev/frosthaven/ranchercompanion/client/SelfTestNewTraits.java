@@ -167,7 +167,7 @@ final class SelfTestNewTraits {
         quiet("two_traits", 20, () -> life(d -> { d.life.horizons = false; d.life.traits.add("patchwork"); d.life.traits.add("hook_line_sinker"); }));
         quiet("near_before", 15, () -> { emptyHand(); near(pup()); });
         step("slots_before_the_potion", 25, () -> interact("open its screen"), () -> ds() != null);
-        step("two_slots_no_emerald", 10, () -> clickSpot("tab_traits"), () -> ds() != null && ds().spot("trait1") != null && ds().spot("horizons") == null);
+        step("two_slots_no_emerald", 10, () -> { if (ds() != null) ds().showView("traits"); }, () -> ds() != null && ds().spot("trait1") != null && ds().spot("horizons") == null);
         quiet("close_before", 10, () -> mc().setScreen(null));
         quiet("potion_in_hand", 15, () -> { select(2); near(pup()); });
         step("potion_fed", 25, () -> interact("feed it the potion"), () -> sd() != null && sd().life.horizons && held().is(Items.GLASS_BOTTLE));
@@ -175,7 +175,7 @@ final class SelfTestNewTraits {
         step("second_potion_refused", 25, () -> interact("feed it a second potion"), () -> DrekkiPotions.horizons(held()));
         quiet("near_after", 15, () -> { emptyHand(); near(pup()); });
         step("slots_after_the_potion", 25, () -> interact("open its screen"), () -> ds() != null);
-        step("three_slots_with_emerald", 10, () -> clickSpot("tab_traits"), () -> ds() != null && ds().spot("horizons") != null);
+        step("three_slots_with_emerald", 10, () -> { if (ds() != null) ds().showView("traits"); }, () -> ds() != null && ds().spot("horizons") != null);
         step("emerald_tooltip", 10, () -> hoverSpot("horizons"), () -> ds() != null && ds().spot("horizons") != null);
         quiet("close_after", 10, () -> { dev.frosthaven.ranchercompanion.client.screen.DrekkiScreen.testMouse = null; mc().setScreen(null); });
 

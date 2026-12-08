@@ -143,12 +143,35 @@ final class BreedTab {
             }
             return;
         }
-        s.model(g, r.id() + "/big", r.stage(), r.line(), r.diet(), r.horn(), r.hat(), r.ghost(), L + x + 2, T + P_Y + 2, P_W - 4, 52, 16);
+        s.model(g, r.id() + "/big", r.stage(), r.line(), r.diet(), r.horn(), r.hat(), r.ghost(), L + x + 2, T + P_Y + 2, P_W - 4, 46, 16);
         int nw = Math.min(font.width(r.name()), P_W - 4);
-        Art.name(g, font, r.name(), cx - nw / 2, T + P_Y + 56, P_W - 4, Art.THREAD);
+        Art.name(g, font, r.name(), cx - nw / 2, T + P_Y + 49, P_W - 4, Art.THREAD);
+        if (ranks(g, font, r, cx - (PARENT_STEP * 4 + 5) / 2, T + P_Y + 60, mx, my)) return;
         if (hover) s.tip = s.view.breeding() ? List.of(r.name(), Component.literal(Lineage.of(r.line()).name()).withStyle(ChatFormatting.GRAY))
             : List.of(r.name(), Component.literal(Lineage.of(r.line()).name()).withStyle(ChatFormatting.GRAY),
                 Component.translatable("screen.rancher_companion.breed.change").withStyle(ChatFormatting.DARK_GRAY));
+    }
+
+    /** the letters' spacing in a parent's well (wider than the roster's, room for the shared marks) */
+    static final int PARENT_STEP = 9;
+
+    /** a parent's five stat ranks under its name (Drekki stats, 0.11.0), each one both parents share underlined in its
+     *  color; the stat on hover ("Both parents: A" for a shared one). True when the mouse is on one */
+    private boolean ranks(GuiGraphics g, Font font, Row r, int x, int y, int mx, int my) {
+        int[] mine = StatArt.rowRanks(s.view.pos(), r.id());
+        if (mine == null) return false;
+        Row other = s.row(r.id().equals(a) ? b : a);
+        int[] theirs = other == null ? null : StatArt.rowRanks(s.view.pos(), other.id());
+        for (int i = 0; i < mine.length; i++)
+            if (theirs != null && theirs[i] == mine[i]) g.fill(x + i * PARENT_STEP - 1, y + 9, x + i * PARENT_STEP + 6, y + 10, StatArt.COLOR[mine[i]]);
+        int over = StatArt.strip(g, font, mine, x, y, PARENT_STEP, mx, my);
+        if (over < 0) return false;
+        var stat = dev.frosthaven.ranchercompanion.life.Ranks.Stat.values()[over];
+        List<Component> tip = new ArrayList<>(StatArt.cellTip(stat, mine[over]));
+        if (theirs != null && theirs[over] == mine[over])
+            tip.add(Component.translatable("screen.rancher_companion.breed.both_ranks", StatArt.letter(mine[over])).withStyle(ChatFormatting.GRAY));
+        s.tip = tip;
+        return true;
     }
 
     private void picker(GuiGraphics g, Font font, int mx, int my) {

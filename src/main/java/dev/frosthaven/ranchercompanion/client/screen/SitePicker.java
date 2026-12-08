@@ -49,9 +49,7 @@ final class SitePicker {
         int bx = s.getGuiLeft() + X, by = s.getGuiTop() + Y, W = w();
         boolean hover = Art.in(mx, my, bx, by, W, H);
         int v = open ? HatcheryScreen.TAB_H : hover ? HatcheryScreen.TAB_H * 2 : 0;
-        g.blit(HatcheryScreen.TABS, bx, by, 0, v, 37, H);
-        for (int dx = 37; dx < W - 3; dx += 34) g.blit(HatcheryScreen.TABS, bx + dx, by, 3, v, Math.min(34, W - 3 - dx), H);
-        g.blit(HatcheryScreen.TABS, bx + W - 3, by, 37, v, 3, H);
+        Art.tabStrip(g, HatcheryScreen.TABS, bx, by, W, v);
         Place p = s.sites.shownPlace();
         Component name = p == null ? s.getTitle() : p.name();
         int room = W - 8 - 10;

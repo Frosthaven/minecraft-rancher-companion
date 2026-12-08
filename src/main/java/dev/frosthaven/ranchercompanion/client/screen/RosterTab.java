@@ -236,7 +236,17 @@ final class RosterTab {
             s.rowBox(g, x, y, LIST_W, r.id().equals(s.selected), Art.in(mx, my, x, y, LIST_W, ROW_H - 1));
             s.portrait(g, r, x + 1, y);
             Art.name(g, font, r.name(), x + 22, y + 2, LIST_W - 22 - 26 - 12 * icons(r), Art.THREAD);
-            g.drawString(font, where(r), x + 22, y + 11, r.breeding() ? HatcheryScreen.BREEDING : r.rest() > 0 ? HatcheryScreen.REST : r.where() == HatcheryView.HERE ? Art.GLOW : Art.DIM, false);
+            /* its stat ranks (Drekki stats, 0.11.0): five small letters at the line's right end, the stat named on hover; the
+               where line gives up that width (cut, whole on hover) */
+            int[] ranks = StatArt.rowRanks(view().pos(), r.id());
+            int whereW = LIST_W - 22 - (ranks == null ? 2 : StatArt.STRIP_W + 6);
+            Component at = where(r);
+            boolean cut = Art.nameFit(g, font, at, x + 22, y + 11, whereW, r.breeding() ? HatcheryScreen.BREEDING : r.rest() > 0 ? HatcheryScreen.REST : r.where() == HatcheryView.HERE ? Art.GLOW : Art.DIM);
+            if (cut && Art.in(mx, my, x + 22, y + 10, whereW, 10)) s.tip = List.of(at);
+            if (ranks != null) {
+                int over = StatArt.strip(g, font, ranks, x + LIST_W - StatArt.STRIP_W - 3, y + 11, mx, my);
+                if (over >= 0) s.tip = StatArt.cellTip(dev.frosthaven.ranchercompanion.life.Ranks.Stat.values()[over], ranks[over]);
+            }
             /* one that cannot be checked out (at a job, breeding, resting, mentoring): dimmed, its selection too, so it does not
                read as a valid pick (Shane, 2026-11-28); its pencil and i stay bright and work */
             if (held(r)) g.fill(x, y, x + LIST_W, y + ROW_H - 1, 0x99170e1b);

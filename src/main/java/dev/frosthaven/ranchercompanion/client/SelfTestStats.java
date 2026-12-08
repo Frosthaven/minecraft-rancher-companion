@@ -1,0 +1,114 @@
+package dev.frosthaven.ranchercompanion.client;
+
+import static dev.frosthaven.ranchercompanion.client.SelfTest.cmd;
+import static dev.frosthaven.ranchercompanion.client.SelfTest.ds;
+import static dev.frosthaven.ranchercompanion.client.SelfTest.mc;
+import static dev.frosthaven.ranchercompanion.client.SelfTest.quiet;
+import static dev.frosthaven.ranchercompanion.client.SelfTest.step;
+import static dev.frosthaven.ranchercompanion.client.SelfTest.useOn;
+
+import dev.frosthaven.ranchercompanion.RancherCompanion;
+import dev.frosthaven.ranchercompanion.client.screen.DrekkiScreen;
+import dev.frosthaven.ranchercompanion.client.screen.HatcheryScreen;
+import dev.frosthaven.ranchercompanion.entity.DrekkiEntity;
+import dev.frosthaven.ranchercompanion.item.CreativeEggItem;
+import dev.frosthaven.ranchercompanion.life.Ranks;
+import dev.frosthaven.ranchercompanion.look.Astral;
+import dev.frosthaven.ranchercompanion.ranch.Ranch;
+import dev.frosthaven.ranchercompanion.ranch.Roster;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.network.chat.Component;
+
+/**
+ * 0.11.0's stat ranks in the real game (`./gradlew runSelfTestStats`; spec, Drekki stats): the drekki screen's view
+ * drop-down open, the Stats view of a pure drekki (S A A B C) and its Power hover, a muted drekki's, the roster's letters
+ * and the pairing tab's parents with their shared ranks framed. Each step logs PASS or FAIL and takes a screenshot.
+ */
+final class SelfTestStats {
+    private SelfTestStats() {}
+
+    private static final String[] NAMES = {"Ashford", "Bramble", "Cinder", "Dune"};
+    /** pure Slate (S A A B C, budget 3), pure Slate (A A B B A), vivid Rose (S B B C A: 2), muted Moss (B A C B B: 0) */
+    private static final int[][] RANKS = {{4, 3, 3, 2, 1}, {3, 3, 2, 2, 3}, {4, 2, 2, 1, 3}, {2, 3, 1, 2, 2}};
+    private static final int[] LINES = {4 + 3, 4 + 3, 8 + 2, 0};
+
+    private static HatcheryScreen hs() { return mc().screen instanceof HatcheryScreen s ? s : null; }
+
+    private static int[] ranksOf(DrekkiEntity d) { return d == null ? null : d.ranksSeen(); }
+
+    private static void hold(String n) { quiet(n + "_hold", 40, () -> {}); }
+
+    static void steps(BlockPos hatch) {
+        /* the checked-out pup becomes a pure Mature with mixed ranks */
+        quiet("stats_pure", 30, () -> SelfTest.life(d -> {
+            d.setCustomName(Component.literal("Sapphire"));
+            d.setLook(3, LINES[0], 1, Astral.SOLAR, 2);
+            d.life.ranks = RANKS[0].clone();
+            d.applyStageHealth(true);
+            Ranch.touch(d);
+        }));
+        step("stats_screen_open", 30, () -> { SelfTest.close(); SelfTest.near(SelfTest.pup()); SelfTest.interact("open its screen"); }, () -> ds() != null);
+        step("drekki_screen_selector_open", 20, () -> { int[] b = ds().viewButton(); SelfTest.hover(b); DrekkiScreen.testMouse = b; ds().mouseClicked(b[0], b[1], 0); },
+            () -> ds() != null && ds().spot("view") != null);
+        step("drekki_screen_stats", 20, () -> { int[] r = ds().viewRow("stats"); ds().mouseClicked(r[0], r[1], 0); DrekkiScreen.testMouse = new int[]{2, 2}; },
+            () -> ds() != null && ds().spot("stat_power") != null && java.util.Arrays.equals(ranksOf(SelfTest.pup()), RANKS[0]));
+        step("drekki_screen_stats_hover_power", 20, () -> { int[] c = ds().spot("stat_power"); DrekkiScreen.testMouse = new int[]{c[0] - 45, c[1]}; },
+            () -> ds() != null && ds().shownTip() != null && ds().shownTip().get(0).getString().startsWith("Power: S"));
+        quiet("stats_muted", 30, () -> { DrekkiScreen.testMouse = new int[]{2, 2}; SelfTest.life(d -> { d.setLook(3, LINES[3], 1, Astral.SOLAR, 2); d.life.ranks = RANKS[3].clone(); d.applyStageHealth(true); }); });
+        step("drekki_screen_stats_muted", 10, () -> DrekkiScreen.testMouse = new int[]{2, 2},
+            () -> ds() != null && java.util.Arrays.equals(ranksOf(SelfTest.pup()), RANKS[3]));
+        step("drekki_screen_stats_coat_hover", 10, () -> DrekkiScreen.testMouse = ds().spot("coat"), () -> ds() != null && ds().shownTip() != null);
+        /* four Matures at the hatchery with set ranks, for the roster and the pairing tab */
+        quiet("stats_herd", 60, () -> {
+            DrekkiScreen.testMouse = null;
+            SelfTest.close();
+            cmd("tp @s " + (hatch.getX() - 3.5) + " " + hatch.getY() + " " + (hatch.getZ() + 0.5) + " 90 60");  /* facing away from the herd: a calm background */
+            var server = mc().getSingleplayerServer();
+            java.util.UUID me = mc().player.getUUID();
+            if (server != null) server.execute(() -> {
+                var p = server.getPlayerList().getPlayer(me);
+                Roster r = Ranch.roster(server);
+                for (int i = 0; i < NAMES.length; i++) {
+                    dev.frosthaven.ranchercompanion.ranch.Nest.putEgg(p, hatch, CreativeEggItem.egg(4));
+                    dev.frosthaven.ranchercompanion.ranch.Nest.hatch(p, hatch);
+                    var mine = r.of(me);
+                    DrekkiEntity d = Ranch.liveOf(mine.get(mine.size() - 1).id);
+                    if (d == null) { RancherCompanion.LOG.warn("[selftest] no live drekki for {}", NAMES[i]); continue; }
+                    d.setCustomName(Component.literal(NAMES[i]));
+                    d.setLook(3, LINES[i], 1, Astral.SOLAR, i % 3);
+                    d.life.ranks = RANKS[i].clone();
+                    d.applyStageHealth(true);
+                    d.syncLife();
+                    Ranch.touch(d);
+                }
+                p.closeContainer();
+            });
+        });
+        step("roster_stat_letters", 30, () -> { SelfTest.close(); useOn(hatch, Direction.NORTH); HatcheryScreen.testMouse = new int[]{2, 2}; },
+            () -> hs() != null && hs().view().rows().size() >= 4);
+        step("roster_stat_letter_hover", 15, () -> { int[] r = hs().spot("row0"); HatcheryScreen.testMouse = new int[]{hs().getGuiLeft() + 79 + 138 - 35 - 3 + 1 + 7, r[1] + 7}; },
+            () -> hs() != null);
+        step("pairing_tab", 15, () -> { HatcheryScreen.testMouse = new int[]{2, 2}; hs().press("tab_breeding"); }, () -> hs() != null && hs().getMenu().breeding);
+        step("pairing_pick_a", 15, () -> { hs().press("parent0"); hs().press("pick" + pickIndex("Ashford")); }, () -> hs().parentName(0).equals("Ashford"));
+        step("pairing_parent_stats", 15, () -> { hs().press("parent1"); hs().press("pick" + pickIndex("Bramble")); HatcheryScreen.testMouse = new int[]{2, 2}; },
+            () -> hs().parentName(1).equals("Bramble"));
+        step("pairing_parent_stats_hover", 15, () -> { int[] a = hs().spot("parent0"); HatcheryScreen.testMouse = new int[]{hs().getGuiLeft() + 9 + 27 - 20 + 9 + 2, hs().getGuiTop() + 22 + 60 + 3}; },
+            () -> hs() != null);
+        hold("pairing_parent_stats");
+        quiet("stats_end", 10, () -> { HatcheryScreen.testMouse = null; SelfTest.close(); });
+    }
+
+    /** the picker row of a named drekki among the fit ones (the list the right well shows) */
+    private static int pickIndex(String name) {
+        var rows = hs().view().rows().stream().filter(dev.frosthaven.ranchercompanion.net.HatcheryView.Row::fit).toList();
+        int other = -1;
+        for (int i = 0; i < rows.size(); i++) if (rows.get(i).name().getString().equals(hs().parentName(0)) && !name.equals(hs().parentName(0))) other = i;
+        for (int i = 0, k = 0; i < rows.size(); i++) {
+            if (i == other) continue;
+            if (rows.get(i).name().getString().equals(name)) return k;
+            k++;
+        }
+        return 0;
+    }
+}

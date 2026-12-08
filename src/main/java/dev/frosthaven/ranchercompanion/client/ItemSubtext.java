@@ -36,7 +36,7 @@ public final class ItemSubtext {
                 e.getItemStack().getOrDefault(dev.frosthaven.ranchercompanion.item.DrekkiData.CARRIED_OWNER_NAME.get(), "?")).withStyle(ChatFormatting.RED));
     }
 
-    /** a barding's damage bonuses (Barding.bite, Barding.ball) as blue stat lines at the bottom, as the knockback line and
+    /** a barding's share of each hit (Barding.absorbs), then its damage bonuses (Barding.bite, Barding.ball) as blue stat lines at the bottom, as the knockback line and
      *  the game's attribute lines; above the advanced lines (durability, id) when those show. Wood has neither. */
     private static void bardingStats(ItemTooltipEvent e) {
         if (!(e.getItemStack().getItem() instanceof dev.frosthaven.ranchercompanion.item.BardingItem bi) || e.getToolTip().isEmpty()) return;
@@ -51,6 +51,8 @@ public final class ItemSubtext {
         }
         if (bi.tier.ball > 0) lines.add(at, Component.translatable("tooltip.rancher_companion.barding.ball", number(bi.tier.ball)).withStyle(ChatFormatting.BLUE));
         if (bi.tier.bite > 0) lines.add(at, Component.translatable("tooltip.rancher_companion.barding.bite", number(bi.tier.bite)).withStyle(ChatFormatting.BLUE));
+        /* the share of each hit it takes (barding as armor, 0.11.0): the one percentage a player reads */
+        lines.add(at, Component.translatable("tooltip.rancher_companion.barding.absorbs", Math.round(bi.tier.absorbs * 100)).withStyle(ChatFormatting.BLUE));
     }
 
     /** 1.5 as "1.5", 2 as "2" */

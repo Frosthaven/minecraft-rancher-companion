@@ -375,7 +375,7 @@ final class SelfTestTraits {
             life(d -> d.life.cooldowns.put(Trait.DUCK_COVER.id, Vitals.now(d) + 1500)); pupHere(); });
         quiet("duck_screen_near", 15, () -> { emptyHand(); near(pup()); });
         step("duck_cover_screen", 25, () -> interact("open its screen"), () -> ds() != null);
-        step("duck_cover_tab", 10, () -> clickSpot("tab_traits"), () -> ds() != null && ds().spot("trait0") != null);
+        step("duck_cover_tab", 10, () -> { if (ds() != null) ds().showView("traits"); }, () -> ds() != null && ds().spot("trait0") != null);
         step("duck_cover_tooltip", 10, () -> hoverSpot("trait0"), () -> ds() != null);
         quiet("duck_close", 10, () -> { dev.frosthaven.ranchercompanion.client.screen.DrekkiScreen.testMouse = null; mc().setScreen(null); });
 
@@ -423,7 +423,7 @@ final class SelfTestTraits {
         quiet("offer_again", 20, () -> { life(d -> { d.life.traits.clear(); d.life.progress.clear(); }); cmd("xp add @s 3 levels"); });
         quiet("offer_near", 15, () -> { emptyHand(); near(pup()); });
         step("offer_screen_again", 25, () -> interact("open its screen"), () -> ds() != null);
-        step("offer_row", 10, () -> { clickSpot("tab_traits"); hoverSpot("offer"); }, () -> ds() != null && ds().spot("offer_no") != null);
+        step("offer_row", 10, () -> { if (ds() != null) ds().showView("traits"); hoverSpot("offer"); }, () -> ds() != null && ds().spot("offer_no") != null);
         step("offer_passed", 20, () -> { dev.frosthaven.ranchercompanion.client.screen.DrekkiScreen.testMouse = null; clickSpot("offer_no"); },
             () -> pup() != null && !pup().traitView().contains("offer") && !has(Trait.TRAINING_DAY) && sd() != null && !sd().life.progress.containsKey("training_day"));
         quiet("offer_done", 10, () -> mc().setScreen(null));
@@ -434,9 +434,9 @@ final class SelfTestTraits {
             d.setLook(d.stage(), d.line(), d.diet(), dev.frosthaven.ranchercompanion.look.Astral.LUNAR, d.horn()); }); pupHere(); });
         quiet("near_for_screen", 15, () -> { emptyHand(); near(pup()); });
         step("traits_screen", 25, () -> interact("open its screen"), () -> ds() != null);
-        step("traits_tab", 10, () -> clickSpot("tab_traits"), () -> ds() != null && ds().spot("trait0") != null);
+        step("traits_tab", 10, () -> { if (ds() != null) ds().showView("traits"); }, () -> ds() != null && ds().spot("trait0") != null);
         for (int i = 0; i < 3; i++) { int k = i; step("trait_tooltip_" + k, 10, () -> hoverSpot("trait" + k), () -> ds() != null); }
-        quiet("details_tab", 5, () -> { dev.frosthaven.ranchercompanion.client.screen.DrekkiScreen.testMouse = null; clickSpot("tab_details"); });
+        quiet("details_tab", 5, () -> { dev.frosthaven.ranchercompanion.client.screen.DrekkiScreen.testMouse = null; { if (ds() != null) ds().showView("details"); }; });
         step("mood_tooltip", 10, () -> hoverSpot("mood"), () -> ds() != null);
         step("astral_tooltip", 10, () -> hoverSpot("astral"), () -> ds() != null && ds().spot("astral") != null);
         quiet("close", 10, () -> { dev.frosthaven.ranchercompanion.client.screen.DrekkiScreen.testMouse = null; mc().setScreen(null); });
@@ -498,7 +498,7 @@ final class SelfTestTraits {
             d.life.cooldowns.put("undertow", Vitals.now(d) + 1500); }));
         quiet("ui_near", 15, () -> { emptyHand(); near(pup()); });
         step("ui_screen", 25, () -> interact("open its screen"), () -> ds() != null);
-        step("ui_traits_recharging", 15, () -> { clickSpot("tab_traits"); dev.frosthaven.ranchercompanion.client.screen.DrekkiScreen.testMouse = new int[]{2, 2}; },
+        step("ui_traits_recharging", 15, () -> { if (ds() != null) ds().showView("traits"); dev.frosthaven.ranchercompanion.client.screen.DrekkiScreen.testMouse = new int[]{2, 2}; },
             () -> ds() != null && pup() != null && pup().traitView().getCompound("ready").contains("undertow"));
         quiet("ui_close", 10, () -> { dev.frosthaven.ranchercompanion.client.screen.DrekkiScreen.testMouse = null; mc().setScreen(null); });
         quiet("ui_chat", 20, () -> {

@@ -86,6 +86,7 @@ public final class Nest {
         else {
             int fam = level.random.nextInt(Lineage.FAMILIES);
             d.setLook(1, fam * Lineage.TIERS, 0, Astral.DORMANT, level.random.nextInt(5));
+            d.life.ranks = dev.frosthaven.ranchercompanion.life.Ranks.fresh(dev.frosthaven.ranchercompanion.life.Ranks.budget(d.line()), Pairing.rng(level.random));  /* no known parents */
         }
         d.setBirth(dev.frosthaven.ranchercompanion.life.Places.CATEGORIES.indexOf(dev.frosthaven.ranchercompanion.life.Places.category(level, pos)));  /* where the egg hatched: its foot tint for life */
         d.applyStageHealth(true);

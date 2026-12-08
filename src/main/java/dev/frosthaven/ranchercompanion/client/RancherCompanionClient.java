@@ -56,6 +56,7 @@ public final class RancherCompanionClient {
         dev.frosthaven.ranchercompanion.net.DrekkiNet.onGrants = dev.frosthaven.ranchercompanion.client.screen.HatcheryScreen::showGrants;
         dev.frosthaven.ranchercompanion.net.DrekkiNet.onModes = dev.frosthaven.ranchercompanion.client.screen.HatcheryScreen::showModes;
         dev.frosthaven.ranchercompanion.net.DrekkiNet.onPupDiets = dev.frosthaven.ranchercompanion.client.screen.DietIcons::roster;
+        dev.frosthaven.ranchercompanion.net.DrekkiNet.onRowRanks = dev.frosthaven.ranchercompanion.client.screen.StatArt::rows;
         NeoForge.EVENT_BUS.addListener(net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent.LoggingOut.class,
             e -> dev.frosthaven.ranchercompanion.client.screen.HatcheryScreen.showGrants(new dev.frosthaven.ranchercompanion.net.GrantSync(java.util.List.of(), java.util.List.of())));
         /* MineColonies: the Drekki button on its town hall's pages (spec, MineColonies jobs: Town hall) */
