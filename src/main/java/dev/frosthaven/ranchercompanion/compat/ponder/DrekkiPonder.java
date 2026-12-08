@@ -60,7 +60,7 @@ public final class DrekkiPonder implements PonderPlugin {
         helper.forComponents(DrekkiBlocks.MAILBOX.getId())
             .addStoryBoard("mailbox/link", MailScenes::link)
             .addStoryBoard("mailbox/courier", MailScenes::send)
-            .addStoryBoard("mailbox/courier", MailScenes::receive);
+            .addStoryBoard("mailbox/receive", MailScenes::receive);
         /* the way back from death: the same three scenes on the tombstone, the seeds and the blossom */
         helper.forComponents(DrekkiBlocks.TOMBSTONE.getId(), dev.frosthaven.ranchercompanion.item.DrekkiItems.LOTUS_SEEDS.getId(),
                 dev.frosthaven.ranchercompanion.item.DrekkiItems.LOTUS_BLOSSOM.getId())
@@ -127,38 +127,38 @@ public final class DrekkiPonder implements PonderPlugin {
         scene.configureBasePlate(0, 0, 9);
         scene.showBasePlate();
         scene.idle(15);
-        var d = drekkiAt(scene, 2.5, 1, 3.5, -90);
+        var d = drekkiAt(scene, 2.5, 1, 4.5, -90);
         scene.idle(10);
-        scene.overlay().showControls(util.vector().of(2.5, 3.2, 3.5), Pointing.DOWN, 50).rightClick().withItem(whistleStack());
+        scene.overlay().showControls(util.vector().of(2.5, 3.2, 4.5), Pointing.DOWN, 50).rightClick().withItem(whistleStack());
         scene.idle(10);
         scene.overlay().showText(80).text("Use the Drekki Whistle: your drekki stays where it is, or follows you again")
-            .pointAt(util.vector().of(2.5, 2.5, 3.5)).placeNearTarget().attachKeyFrame();
+            .pointAt(util.vector().of(2.5, 2.5, 4.5)).placeNearTarget().attachKeyFrame();
         scene.idle(90);
-        BlockPos spot = util.grid().at(6, 0, 3);
+        BlockPos spot = util.grid().at(6, 0, 4);
         scene.overlay().showControls(util.vector().topOf(spot), Pointing.DOWN, 50).rightClick().whileSneaking().withItem(whistleStack());
         scene.idle(10);
         scene.overlay().showText(90).text("Sneak and use it on a block, up to 64 blocks away: it walks there, at most 15 blocks")
             .pointAt(util.vector().topOf(spot)).placeNearTarget().attachKeyFrame();
-        walk(scene, d, 6.5, 1, 3.5, 8);
+        walk(scene, d, 6.5, 1, 4.5, 8);
         scene.idle(60);
         scene.overlay().showText(80).text("There it holds the spot for 2 seconds, then follows you again, unless you tell it to stay")
-            .pointAt(util.vector().of(6.5, 2.5, 3.5)).placeNearTarget();
+            .pointAt(util.vector().of(6.5, 2.5, 4.5)).placeNearTarget();
         scene.idle(90);
         var zombie = scene.world().createEntity(level -> {
             var z = net.minecraft.world.entity.EntityType.ZOMBIE.create(level);
-            z.moveTo(3.5, 1, 1.5, 90, 0);
+            z.moveTo(3.5, 1, 2.5, 90, 0);
             z.setYHeadRot(90); z.setYBodyRot(90);
             return z;
         });
         scene.idle(15);
-        scene.overlay().showControls(util.vector().of(3.5, 3, 1.5), Pointing.DOWN, 50).rightClick().whileSneaking().withItem(whistleStack());
+        scene.overlay().showControls(util.vector().of(3.5, 3, 2.5), Pointing.DOWN, 50).rightClick().whileSneaking().withItem(whistleStack());
         scene.idle(10);
         scene.overlay().showText(90).text("Sneak and use it on a hostile mob: your drekki attacks it, whatever its stance. A pup is too young to fight")
-            .pointAt(util.vector().of(3.5, 2, 1.5)).placeNearTarget().attachKeyFrame();
-        walk(scene, d, 4.6, 1, 1.5, 6);
+            .pointAt(util.vector().of(3.5, 2, 2.5)).placeNearTarget().attachKeyFrame();
+        walk(scene, d, 4.6, 1, 2.5, 6);
         scene.idle(20);
         scene.world().modifyEntity(zombie, net.minecraft.world.entity.Entity::discard);
-        scene.effects().emitParticles(util.vector().of(3.5, 1.5, 1.5), scene.effects().simpleParticleEmitter(net.minecraft.core.particles.ParticleTypes.POOF, util.vector().of(0, 0.05, 0)), 6, 2);
+        scene.effects().emitParticles(util.vector().of(3.5, 1.5, 2.5), scene.effects().simpleParticleEmitter(net.minecraft.core.particles.ParticleTypes.POOF, util.vector().of(0, 0.05, 0)), 6, 2);
         scene.idle(70);
         scene.markAsFinished();
     }
@@ -168,29 +168,29 @@ public final class DrekkiPonder implements PonderPlugin {
         scene.configureBasePlate(0, 0, 9);
         scene.showBasePlate();
         scene.idle(10);
-        BlockPos seat = util.grid().at(6, 1, 5), job = util.grid().at(6, 1, 1), ticker = util.grid().at(7, 1, 1);
+        BlockPos seat = util.grid().at(6, 1, 6), job = util.grid().at(6, 1, 2), ticker = util.grid().at(7, 1, 2);
         scene.world().showSection(util.select().position(seat), Direction.DOWN);
         scene.world().showSection(util.select().position(job).add(util.select().position(ticker)), Direction.DOWN);
         scene.idle(15);
-        var d = drekkiAt(scene, 2.5, 1, 3.5, -90);
+        var d = drekkiAt(scene, 2.5, 1, 4.5, -90);
         scene.idle(10);
         scene.overlay().showControls(util.vector().topOf(seat), Pointing.DOWN, 50).rightClick().whileSneaking().withItem(whistleStack());
         scene.idle(10);
         scene.overlay().showText(80).text("Sneak and use the whistle on a Create seat: your drekki sits on it")
             .pointAt(util.vector().topOf(seat)).placeNearTarget().attachKeyFrame();
-        walk(scene, d, 6.5, 1.3, 5.5, 8);
+        walk(scene, d, 6.5, 1.3, 6.5, 8);
         scene.idle(70);
         scene.overlay().showControls(util.vector().topOf(job), Pointing.DOWN, 50).rightClick().whileSneaking().withItem(whistleStack());
         scene.idle(10);
-        walk(scene, d, 6.5, 1.3, 1.5, 8);
+        walk(scene, d, 6.5, 1.3, 2.5, 8);
         scene.overlay().showText(100).text("On a train's seat, or a seat beside a Stock Ticker, it is hired: a Conductor or a Stock keeper")
             .pointAt(util.vector().topOf(job)).placeNearTarget().attachKeyFrame();
         scene.idle(110);
         scene.overlay().showText(110).text("At work it stays on while you are away and keeps Passive. When hungry it eats from its bag, then from its hatchery's troughs. You can check out another drekki meanwhile")
-            .pointAt(util.vector().of(6.5, 2.6, 1.5)).placeNearTarget();
+            .pointAt(util.vector().of(6.5, 2.6, 2.5)).placeNearTarget();
         scene.idle(120);
         scene.overlay().showText(100).text("Recall it from its screen, or check it in at its hatchery: it follows you again")
-            .pointAt(util.vector().of(6.5, 2.6, 1.5)).placeNearTarget().attachKeyFrame();
+            .pointAt(util.vector().of(6.5, 2.6, 2.5)).placeNearTarget().attachKeyFrame();
         scene.idle(110);
         scene.markAsFinished();
     }

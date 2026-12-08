@@ -25,11 +25,13 @@ import net.minecraft.world.phys.Vec3;
 final class MailScenes {
     private MailScenes() {}
 
-    /* tools/ponder_scenes.py mailbox_link(): hatchery A at (2, 1, 3), B at (10, 1, 3); a mailbox near A at (4, 1, 5) and
-       one tuned to B at (8, 1, 5), both facing south */
-    private static final BlockPos HA = new BlockPos(2, 1, 3), HB = new BlockPos(10, 1, 3), NEAR = new BlockPos(4, 1, 5), TUNED = new BlockPos(8, 1, 5);
-    /* mailbox_courier() and mailbox_receive(): the mailbox at (4, 1, 3) facing south, a hatchery at (1, 1, 2) */
-    private static final BlockPos BOX = new BlockPos(4, 1, 3);
+    /* tools/ponder_scenes.py mailbox_link(): hatchery A at (2, 1, 5), B at (10, 1, 5); a mailbox near A at (4, 1, 7) and
+       one tuned to B at (8, 1, 7), both facing south (centered on the 13 x 13 plate) */
+    private static final BlockPos HA = new BlockPos(2, 1, 5), HB = new BlockPos(10, 1, 5), NEAR = new BlockPos(4, 1, 7), TUNED = new BlockPos(8, 1, 7);
+    /* mailbox/courier (send): the mailbox at (5, 1, 2) facing south, a hatchery at (2, 1, 1); the run off goes 8 blocks
+       south from (5.5, 3.6) to (5.5, 11.6), on the 13 x 13 plate. mailbox/receive: the mailbox at (5, 1, 6), a hatchery at
+       (2, 1, 5); the visit runs along z 7.6 from x 12.5 */
+    private static final BlockPos BOX = new BlockPos(5, 1, 2), RBOX = new BlockPos(5, 1, 6);
 
     /** the nearest-hatchery rule and the tuning gesture, as a trough's */
     static void link(SceneBuilder scene, SceneBuildingUtil util) {
@@ -120,18 +122,18 @@ final class MailScenes {
         scene.showBasePlate();
         scene.idle(10);
         scene.world().showSection(util.select().position(BOX), Direction.DOWN);
-        scene.world().showSection(util.select().position(1, 1, 2), Direction.DOWN);
+        scene.world().showSection(util.select().position(2, 1, 1), Direction.DOWN);
         scene.idle(10);
-        Vec3 spot = new Vec3(4.5, 1, 4.6);
-        var c = courier(scene, new Vec3(8.5, 1, 7.5), 135, 2, 4 + 2, 0, false);
+        Vec3 spot = new Vec3(5.5, 1, 3.6);
+        var c = courier(scene, new Vec3(9.5, 1, 6.5), 135, 2, 4 + 2, 0, false);
         scene.idle(10);
         scene.overlay().showText(90).text("A courier drekki carries your mail: your own Fledgling wearing a satchel, or a Mature wearing a saddlebag")
-            .pointAt(new Vec3(8.5, 1.6, 7.5)).placeNearTarget().attachKeyFrame();
+            .pointAt(new Vec3(9.5, 1.6, 6.5)).placeNearTarget().attachKeyFrame();
         scene.idle(100);
-        run(scene, c, new Vec3(8.5, 1, 7.5), spot, 30);
+        run(scene, c, new Vec3(9.5, 1, 6.5), spot, 30);
         scene.overlay().showControls(util.vector().topOf(BOX), Pointing.DOWN, 50).rightClick();
         scene.idle(10);
-        scene.overlay().showText(90).text("With it out with you, open the mailbox and press Hire. It stays by the mailbox and eats from the linked hatchery's troughs")
+        scene.overlay().showText(90).text("With it out with you, open the mailbox and press Hire. It stays by the mailbox. When hungry it eats from its bag, then from the linked hatchery's troughs")
             .pointAt(util.vector().topOf(BOX)).placeNearTarget().attachKeyFrame();
         scene.world().modifyEntity(c, e -> { if (e instanceof DrekkiEntity k) k.setJob(dev.frosthaven.ranchercompanion.mail.MailCourier.ROLE); turn(e, 0); });
         scene.idle(100);
@@ -141,7 +143,7 @@ final class MailScenes {
         scene.overlay().showText(100).text("Press Write: pick a player who has joined this world, write up to 256 characters, put up to 3 stacks in, and press Send")
             .pointAt(util.vector().topOf(BOX)).placeNearTarget().attachKeyFrame();
         scene.idle(110);
-        Vec3 out = spot.add(0, 0, 8);
+        Vec3 out = spot.add(0, 0, 8);  /* ponder place 5.5, 11.6 */
         run(scene, c, spot, out, 40);
         poof(scene, out);
         scene.world().modifyEntity(c, net.minecraft.world.entity.Entity::discard);
@@ -164,41 +166,41 @@ final class MailScenes {
         scene.scaleSceneView(0.8f);
         scene.showBasePlate();
         scene.idle(10);
-        scene.world().showSection(util.select().position(BOX), Direction.DOWN);
-        scene.world().showSection(util.select().position(1, 1, 2), Direction.DOWN);
+        scene.world().showSection(util.select().position(RBOX), Direction.DOWN);
+        scene.world().showSection(util.select().position(2, 1, 5), Direction.DOWN);
         /* the viewer's own mailbox, so the marker shows for them as it would in their world */
         var me = net.minecraft.client.Minecraft.getInstance().player;
-        if (me != null) scene.world().modifyBlockEntityNBT(util.select().position(BOX), MailboxBlockEntity.class, nbt -> nbt.putUUID("Owner", me.getUUID()));
+        if (me != null) scene.world().modifyBlockEntityNBT(util.select().position(RBOX), MailboxBlockEntity.class, nbt -> nbt.putUUID("Owner", me.getUUID()));
         scene.idle(15);
-        Vec3 far = new Vec3(12.5, 1, 4.6), near = new Vec3(5.6, 1, 4.6);
+        Vec3 far = new Vec3(12.5, 1, 7.6), near = new Vec3(6.6, 1, 7.6);
         poof(scene, far);
         var c = courier(scene, far, 90, 3, 8 + 3, 1, false);
         scene.overlay().showText(80).text("When a letter comes, the sender's courier runs up to your mailbox")
             .pointAt(far.add(0, 1.5, 0)).placeNearTarget().attachKeyFrame();
         run(scene, c, far, near, 40);
-        scene.world().modifyBlock(BOX, st -> st.setValue(MailboxBlock.FLAG, true), false);
+        scene.world().modifyBlock(RBOX, st -> st.setValue(MailboxBlock.FLAG, true), false);
         scene.idle(40);
         run(scene, c, near, far, 40);
         poof(scene, far);
         scene.world().modifyEntity(c, net.minecraft.world.entity.Entity::discard);
         scene.idle(10);
         scene.overlay().showText(90).text("The flag goes up while you have unread mail. The envelope over it shows only to you and players with Mail")
-            .pointAt(util.vector().topOf(BOX)).placeNearTarget().attachKeyFrame();
+            .pointAt(util.vector().topOf(RBOX)).placeNearTarget().attachKeyFrame();
         scene.idle(100);
         scene.overlay().showText(80).text("Chat says who sent it. At login, a line counts your unread letters")
-            .pointAt(util.vector().topOf(BOX)).placeNearTarget();
+            .pointAt(util.vector().topOf(RBOX)).placeNearTarget();
         scene.idle(90);
-        scene.overlay().showControls(util.vector().topOf(BOX), Pointing.DOWN, 50).rightClick();
+        scene.overlay().showControls(util.vector().topOf(RBOX), Pointing.DOWN, 50).rightClick();
         scene.idle(10);
         scene.overlay().showText(90).text("Open the mailbox and click a letter to read it. Click an item under the text to take it")
-            .pointAt(util.vector().topOf(BOX)).placeNearTarget().attachKeyFrame();
-        scene.world().modifyBlock(BOX, st -> st.setValue(MailboxBlock.FLAG, false), false);
+            .pointAt(util.vector().topOf(RBOX)).placeNearTarget().attachKeyFrame();
+        scene.world().modifyBlock(RBOX, st -> st.setValue(MailboxBlock.FLAG, false), false);
         scene.idle(100);
         scene.overlay().showText(90).text("Until you open it, the sender may recall it. Unopened for 7 days, it goes back to the sender with its items")
-            .pointAt(util.vector().topOf(BOX)).placeNearTarget();
+            .pointAt(util.vector().topOf(RBOX)).placeNearTarget();
         scene.idle(100);
         scene.overlay().showText(90).text("Delete a letter once its items are taken. Letters from The Benefactor stay: archive them, and they wait in the Quest view")
-            .pointAt(util.vector().topOf(BOX)).placeNearTarget();
+            .pointAt(util.vector().topOf(RBOX)).placeNearTarget();
         scene.idle(100);
         scene.markAsFinished();
     }

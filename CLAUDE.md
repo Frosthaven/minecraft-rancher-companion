@@ -185,19 +185,24 @@ hatching, the roster, check in and out, the small carrier, petting, names, the t
   welcomed players; each player's mailboxes), `Letter`, `MailRules` (pure: minutes by Speed rank, Inbox cap 54, 7 days,
   text), `Mail` (who may, the window's actions from `net/MailAct`, deliveries and returns once a second, flags, chat lines,
   the Benefactor's welcome), `MailCourier` (hire, dismiss, the trip: the real courier leaves the world and its record is
-  `WORK` role 6; `Jobs.employMail`, `Jobs.dismiss`), `MailSyncs` (`net/MailSync` to every window open on a list), `MailLook`
+  `WORK` role 6; `Jobs.employMail`, `Jobs.dismiss`; its meals are every job's chain in `entity/EatGoal.packMeal`, a
+  feeding-upgrade bag then the linked hatchery's troughs through `MailCourier.mealPlace`), `MailSyncs` (`net/MailSync` to every window open on a list), `MailLook`
   (a courier's look and details on a letter). Blocks `block/MailboxBlock`, `MailboxBlockEntity` (implements `Linked`, the
   trough link code path), `MailMenu` (the compose slots; letters' attachments only by packet). Client `client/screen/Mail*`,
   `client/MailMarker` (the envelope over a mailbox), `client/MailPuppets` (the couriers' runs: display copies, never
   entities; `DrekkiRenderer.fade`). The model and marker from `tools/mailbox_model.py` (`uv run --with pillow python -I
-  tools/mailbox_model.py`). GameTests `test/MailTests`, `test/MailSecurityTests` (helpers `test/MailKit`); real game
+  tools/mailbox_model.py`). GameTests `test/MailTests`, `test/MailSecurityTests`, `test/MailReviewTests` (helpers `test/MailKit`),
+  `test/CourierFoodTests` (namespace `rancher_soph`: `./gradlew runGameTestServer -PsophTests` with the two jars of
+  `run/mods-soph/` (Sophisticated Backpacks and Core, the pack's versions, from the Gradle cache) in `run/mods`; fake
+  players, as Sophisticated's login payloads fail on a mock player); real game
   `./gradlew runSelfTestMail` (`-PwithPonder` adds the Ponder scenes; `client/SelfTestMail`, `SelfTestMailMore`;
   `-Prancher_mailnames` only the pictures showing the News Cap's name). Rollback to 0.10.1: a drekki wearing the News Cap
   item may fail there and Mail grants are dropped (spec, Mail as built).
 - `compat/journeymap/DrekkiMap` (the magenta death marker; JourneyMap finds it by its annotation),
   `compat/jei/DrekkiJei` (barding dye recipes for JEI) and `compat/ponder/DrekkiPonder` with `TroughScenes` (build
   guides; schematics and lang from `uv run --with nbtlib python -I tools/ponder_scenes.py`, which reads both classes'
-  texts): optional, compile only against JEI's and
+  texts and fails when a scene's content (blocks, entities, paths, pointers) sits more than one block off its square
+  plate's center): optional, compile only against JEI's and
   Ponder's maven artifacts, registered only when the mod is loaded.
 - `test/RanchTests`: GameTests (`./gradlew runGameTestServer`) for hatch, check out and in, carrier, release,
   placement behind a fence and a refused stale copy.

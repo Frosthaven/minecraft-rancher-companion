@@ -18,6 +18,7 @@ OUT = Path(__file__).resolve().parent.parent / "src/main/resources/assets/ranche
 NS = "rancher_companion"
 DATA_VERSION = 3955  # 1.21.1
 SIZES = {}  # schematic path -> its size, for check()
+BLOCKS = {}  # schematic path -> (x, z) of every block above the floor, for check()
 
 
 class Schematic:
@@ -45,6 +46,7 @@ class Schematic:
         root = Compound({"DataVersion": Int(DATA_VERSION), "size": List[Int]([Int(c) for c in self.size]),
                          "palette": List[Compound](palette), "blocks": List[Compound](blocks), "entities": List[Compound]([])})
         SIZES[path] = self.size
+        BLOCKS[path] = [(x, z) for (x, y, z) in self.blocks if y > 0]
         out = OUT / f"{path}.nbt"
         out.parent.mkdir(parents=True, exist_ok=True)
         nbtlib.File(root, gzipped=True).save(out)
@@ -101,8 +103,8 @@ def stable():
 def line():
     s = Schematic(13, 3, 13)
     for x in range(1, 11):
-        trough(s, x, 1, 3, left=x < 10, right=x > 1)
-    trough(s, 11, 1, 3)
+        trough(s, x, 1, 6, left=x < 10, right=x > 1)
+    trough(s, 11, 1, 6)
     s.save("trough/line")
 
 
@@ -110,7 +112,7 @@ def line():
 def diets():
     s = Schematic(9, 3, 9)
     for i, x in enumerate((1, 3, 5, 7)):
-        trough(s, x, 1, 2, diet=i + 1)
+        trough(s, x, 1, 4, diet=i + 1)
     s.save("trough/diets")
 
 
@@ -118,8 +120,8 @@ def diets():
 def feeding():
     s = Schematic(9, 3, 9)
     for x in range(2, 7):
-        trough(s, x, 1, 3, left=x < 6, right=x > 2, diet=3)
-    s.set(5, 1, 2, "minecraft:stone")
+        trough(s, x, 1, 4, left=x < 6, right=x > 2, diet=3)
+    s.set(5, 1, 3, "minecraft:stone")
     s.save("trough/feeding")
 
 
@@ -127,10 +129,10 @@ def feeding():
 # tuned to B at (6, 1, 5) (TroughScenes.links) ----
 def links():
     s = Schematic(13, 3, 13)
-    s.set(2, 1, 3, f"{NS}:hatchery", facing="south", color=0)
-    s.set(10, 1, 3, f"{NS}:hatchery", facing="south", color=0)
-    trough(s, 4, 1, 5)
-    trough(s, 6, 1, 5)
+    s.set(2, 1, 5, f"{NS}:hatchery", facing="south", color=0)
+    s.set(10, 1, 5, f"{NS}:hatchery", facing="south", color=0)
+    trough(s, 4, 1, 7)
+    trough(s, 6, 1, 7)
     s.save("trough/links")
 
 
@@ -138,20 +140,25 @@ def links():
 # tuned to B at (8, 1, 5), both facing south (MailScenes.link) ----
 def mailbox_link():
     s = Schematic(13, 3, 13)
-    s.set(2, 1, 3, f"{NS}:hatchery", facing="south", color=0)
-    s.set(10, 1, 3, f"{NS}:hatchery", facing="south", color=0)
-    s.set(4, 1, 5, f"{NS}:mailbox", facing="south", flag=False)
-    s.set(8, 1, 5, f"{NS}:mailbox", facing="south", flag=False)
+    s.set(2, 1, 5, f"{NS}:hatchery", facing="south", color=0)
+    s.set(10, 1, 5, f"{NS}:hatchery", facing="south", color=0)
+    s.set(4, 1, 7, f"{NS}:mailbox", facing="south", flag=False)
+    s.set(8, 1, 7, f"{NS}:mailbox", facing="south", flag=False)
     s.save("mailbox/link")
 
 
-# ---- mailbox/courier: 13 x 3 x 9, the mailbox at (4, 1, 3) facing south, a hatchery at (1, 1, 2) (MailScenes.send and
-# MailScenes.receive) ----
+# ---- mailbox/courier and mailbox/receive: 13 x 3 x 13 each, centered for their scenes (MailScenes.send: the mailbox at
+# (5, 1, 2), a hatchery at (2, 1, 1), the run off south to z 11.6; MailScenes.receive: the mailbox at (5, 1, 6), a hatchery at
+# (2, 1, 5), the visit along z 7.6) ----
 def mailbox_courier():
     s = Schematic(13, 3, 13)
-    s.set(4, 1, 3, f"{NS}:mailbox", facing="south", flag=False)
-    s.set(1, 1, 2, f"{NS}:hatchery", facing="south", color=0)
+    s.set(5, 1, 2, f"{NS}:mailbox", facing="south", flag=False)
+    s.set(2, 1, 1, f"{NS}:hatchery", facing="south", color=0)
     s.save("mailbox/courier")
+    r = Schematic(13, 3, 13)  # receive: the visit runs along z 7.6 from the plate's east edge
+    r.set(5, 1, 6, f"{NS}:mailbox", facing="south", flag=False)
+    r.set(2, 1, 5, f"{NS}:hatchery", facing="south", color=0)
+    r.save("mailbox/receive")
 
 
 def rebirth():
@@ -170,9 +177,9 @@ def whistle():
     """the whistle's commands and Create jobs: a grass plate, a plain Create seat at (6, 1, 5), and a seat at (6, 1, 1)
     beside a Stock Ticker at (7, 1, 1) (a job seat: the stock keeper's)"""
     s = Schematic(9, 2, 9, floor="minecraft:grass_block")
-    s.set(6, 1, 5, "create:white_seat")
-    s.set(6, 1, 1, "create:brown_seat")
-    s.set(7, 1, 1, "create:stock_ticker")
+    s.set(6, 1, 6, "create:white_seat")
+    s.set(6, 1, 2, "create:brown_seat")
+    s.set(7, 1, 2, "create:stock_ticker")
     s.save("whistle/commands")
 
 
@@ -234,14 +241,25 @@ def check():
         n = int(plate.group(3))
         if int(plate.group(1)) != 0 or int(plate.group(2)) != 0 or n != w or n != d:
             problems.append(f"{method}: plate {plate.groups()} but grass {w} x {d} ({path})")
+        places = [(x + 0.5, z + 0.5) for x, z in BLOCKS[path]]
         for pat in (r"new Vec3\(" + num + r", " + num + r", " + num + r"\)", r"pup\(scene, " + num + r", " + num + r", " + num,
-                    r"vector\(\)\.of\(" + num + r", " + num + r", " + num + r"\)", r"topOf\(" + num + r", " + num + r", " + num + r"\)"):
+                    r"vector\(\)\.of\(" + num + r", " + num + r", " + num + r"\)", r"topOf\(" + num + r", " + num + r", " + num + r"\)",
+                    r"drekkiAt\(scene, " + num + r", " + num + r", " + num, r"walk\(scene, d, " + num + r", " + num + r", " + num,
+                    r"ponder place " + num + r"(), " + num):
             for m in re.finditer(pat, body):
                 x, z = float(m.group(1)), float(m.group(3))
                 if "of(0," in m.group(0) or m.group(0).startswith("vector().of(0, "):
                     continue  # a motion, not a place
                 if not (0 <= x <= n and 0 <= z <= n):
                     problems.append(f"{method}: {m.group(0)} is off its {n} x {n} plate")
+                places.append((x, z))
+        if places:
+            xs, zs = [p[0] for p in places], [p[1] for p in places]
+            cx, cz = (min(xs) + max(xs)) / 2, (min(zs) + max(zs)) / 2
+            print(f"ponder check: {method}: plate {n} x {n}, content x {min(xs):.1f}..{max(xs):.1f}, z {min(zs):.1f}..{max(zs):.1f}, "
+                  f"off center {cx - n / 2:+.1f}, {cz - n / 2:+.1f}")
+            if abs(cx - n / 2) > 1 or abs(cz - n / 2) > 1:
+                problems.append(f"{method}: content off center by {cx - n / 2:+.1f}, {cz - n / 2:+.1f} (more than one block)")
     for p in problems:
         print("ponder check:", p)
     if problems:
