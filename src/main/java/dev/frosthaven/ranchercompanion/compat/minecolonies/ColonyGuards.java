@@ -151,14 +151,14 @@ final class ColonyGuards {
             return;
         }
         if (d.getTarget() != null) { ColonyJobs.STATUS.put(e.id, "colony.status.fighting"); return; }
-        /* dozing on duty: every 10 s with nothing to fight, 1 in 20, less with SLEEP_LESS. Never in a door or gate, nor
+        /* dozing on duty: every 10 s with nothing to fight, 1 in 20, less with SLEEP_LESS and with Stamina. Never in a door or gate, nor
            while it holds one open (review finding 4: a doze stops its walk where it is, and a gate stayed open for the
            whole doze) */
         if ((randomDoze || alwaysDoze) && (s.nextDoze -= 20) <= 0) {
             s.nextDoze = DOZE_EVERY;
             double less = c.getResearchManager().getResearchEffects().getEffectStrength(ResearchConstants.SLEEP_LESS);
             boolean hurt = d.getHealth() < d.getMaxHealth();
-            if (!hurt && !d.atJobDoor() && (alwaysDoze || d.getRandom().nextInt(20) == 0 && d.getRandom().nextDouble() < 1 / (1 + less))) {
+            if (!hurt && !d.atJobDoor() && (alwaysDoze || d.getRandom().nextInt(20) == 0 && d.getRandom().nextDouble() < dev.frosthaven.ranchercompanion.life.Ranks.less(d.life.rank(dev.frosthaven.ranchercompanion.life.Ranks.Stat.STAMINA)) / (1 + less))) {  /* Stamina: S dozes 10% less often, D 10% more */
                 d.getNavigation().stop();
                 d.setSleepingLoop(true);
                 s.sleepUntil = now + 2500 + d.getRandom().nextInt(500);

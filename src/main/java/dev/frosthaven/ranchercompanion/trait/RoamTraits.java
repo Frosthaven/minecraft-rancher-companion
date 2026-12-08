@@ -89,7 +89,7 @@ public final class RoamTraits {
     private static final Map<UUID, Lamp> LAMPS = new HashMap<>();
     /** Draconic Vampirism: the game time a healer's second began, and what it has healed in it */
     private static final Map<UUID, long[]> FED = new HashMap<>();
-    public static final float VAMPIRISM = 0.10f, VAMPIRISM_CAP = 2;
+    public static final float VAMPIRISM = 0.10f, VAMPIRISM_CAP = 2, VAMPIRISM_HIT = 1;
 
     private static ResourceLocation id(String path) { return ResourceLocation.fromNamespaceAndPath(RancherCompanion.ID, path); }
 
@@ -260,7 +260,8 @@ public final class RoamTraits {
         Entity by = e.getSource().getEntity();
         if (by == victim) return;
         if (by instanceof ServerPlayer p && Traits.near(p, Trait.DRACONIC_VAMPIRISM) != null) { float h = feed(p, e.getNewDamage()); if (h > 0) p.heal(h); }
-        else if (by instanceof DrekkiEntity d && !d.life.ghost && d.life.traits.contains(Trait.DRACONIC_VAMPIRISM.id)) { float h = feed(d, e.getNewDamage()); if (h > 0) Vitals.ownHeal(d, h); }
+        /* the drekki's own share: at most 1 health a hit it lands (0.11.0, barding as armor: a split hit must not be out-healed) */
+        else if (by instanceof DrekkiEntity d && !d.life.ghost && d.life.traits.contains(Trait.DRACONIC_VAMPIRISM.id)) { float h = feed(d, Math.min(e.getNewDamage(), VAMPIRISM_HIT / VAMPIRISM)); if (h > 0) Vitals.ownHeal(d, h); }
     }
 
     private static float feed(LivingEntity healer, float dealt) {

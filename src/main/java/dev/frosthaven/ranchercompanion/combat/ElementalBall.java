@@ -68,7 +68,8 @@ public final class ElementalBall extends ThrowableProjectile {
         var source = damageSources().indirectMagic(this, getOwner());
         /* the worn barding's ball bonus (Barding.ball); none bare or after it breaks (the slot is empty then) */
         if (getOwner() instanceof dev.frosthaven.ranchercompanion.entity.DrekkiEntity d)
-            dev.frosthaven.ranchercompanion.item.BardingEnchants.strike(d, t, source, DAMAGE + (d.bardingItem().getItem() instanceof dev.frosthaven.ranchercompanion.item.BardingItem bi ? bi.tier.ball : 0), false);
+            dev.frosthaven.ranchercompanion.item.BardingEnchants.strike(d, t, source, (DAMAGE + (d.bardingItem().getItem() instanceof dev.frosthaven.ranchercompanion.item.BardingItem bi ? bi.tier.ball : 0))
+                * (float) dev.frosthaven.ranchercompanion.life.Ranks.more(d.life.rank(dev.frosthaven.ranchercompanion.life.Ranks.Stat.POWER)), false);  /* Power: S +10%, D -10%; no sword cap on a ranged spell */
         else t.hurt(source, DAMAGE);
     }
 

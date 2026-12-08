@@ -16,7 +16,6 @@ public final class Gear {
     public static final String[] BARDING = {"none", "wood", "leather", "stone", "iron", "gold", "diamond", "netherite"};
     public static final int[] BARDING_PLATE = {0, 0xa2834f, 0x8b5a2b, 0x8a8a8a, 0xd6d9dc, 0xf5c542, 0x4fe0d8, 0x4a4347};
     public static final int[] BARDING_RIM = {0, 0x6b5232, 0x5e3a1a, 0x5a5a5a, 0x8e9398, 0xb8892a, 0x2a9c96, 0x2a2628};
-    public static final int[] BARDING_ARMOR = {0, 2, 3, 4, 5, 7, 11, 13};
 
     /** The 16 dyes in the game's order (white first), at their leather-armor tint. */
     public static final int[] DYES = {0xf9fffe, 0xf9801d, 0xc74ebd, 0x3ab3da, 0xfed83d, 0x80c71f, 0xf38baa, 0x474f52,

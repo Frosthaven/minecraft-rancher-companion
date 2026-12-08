@@ -42,7 +42,12 @@ public final class Abilities {
         return d.stage() >= 3 && d.owned() && d.isAlive() && !d.life.ghost && !d.isSleepingLoop() && Vitals.now(d) >= d.abilityAt;
     }
 
-    private static void spend(DrekkiEntity d) { d.abilityAt = Vitals.now(d) + (Vitals.atHome(d) ? COOLDOWN / 2 : COOLDOWN); }
+    /** the cooldown: 15 s, half at home, Spirit's share off it (S 10% shorter, D 10% longer) */
+    private static void spend(DrekkiEntity d) { d.abilityAt = Vitals.now(d) + cooldown(d); }
+
+    public static long cooldown(DrekkiEntity d) {
+        return Math.round((Vitals.atHome(d) ? COOLDOWN / 2 : COOLDOWN) * dev.frosthaven.ranchercompanion.life.Ranks.less(d.life.rank(dev.frosthaven.ranchercompanion.life.Ranks.Stat.SPIRIT)));
+    }
 
     /** the Pounce begins: the crouch. The leap follows POUNCE_CROUCH ticks later (leap), the bite at POUNCE_LANDS for
      *  twice the base bite plus the barding's bite bonus once (BardingEnchants.strike); the loop is over at POUNCE_ENDS, and a bite can follow at once */

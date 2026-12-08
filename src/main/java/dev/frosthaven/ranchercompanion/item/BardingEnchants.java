@@ -37,8 +37,11 @@ public final class BardingEnchants {
 
     // ---- the armor's: what the barding soaks up ----
 
-    /** the damage of a hit the barding absorbs after its protections (Barding.wear turns it into durability) */
-    public static float absorbed(ItemStack barding, DamageSource s, float amount) {
+    /** a hit after the barding's protections (0.11.0: the whole hit, before the barding's share is split off; also a hit
+     *  that bypasses the barding, as the game's Protection cuts magic). Nothing for a hit that bypasses enchantments or
+     *  invulnerability, as the game's armor enchantments */
+    public static float guarded(ItemStack barding, DamageSource s, float amount) {
+        if (barding.isEmpty() || s.is(DamageTypeTags.BYPASSES_ENCHANTMENTS) || s.is(DamageTypeTags.BYPASSES_INVULNERABILITY)) return amount;
         float g = dev.frosthaven.ranchercompanion.look.EnchantMath.guard(level(barding, Enchantments.PROTECTION), level(barding, Enchantments.FIRE_PROTECTION), level(barding, Enchantments.BLAST_PROTECTION),
             level(barding, Enchantments.PROJECTILE_PROTECTION), s.is(DamageTypeTags.IS_FIRE), s.is(DamageTypeTags.IS_EXPLOSION), s.is(DamageTypeTags.IS_PROJECTILE));
         return amount * (1 - g);
@@ -85,8 +88,13 @@ public final class BardingEnchants {
      */
     public static boolean strike(DrekkiEntity d, LivingEntity t, DamageSource source, float base, boolean bite) {
         ItemStack b = d.bardingItem();
-        /* a bite and the Pounce gain the barding tier's bite bonus (Barding.bite); a broken or removed barding is empty */
-        if (bite && b.getItem() instanceof BardingItem bi) base += bi.tier.bite;
+        /* a bite and the Pounce gain the barding tier's bite bonus (Barding.bite; a broken or removed barding is empty) and
+           Power's share of both, never past the same tier's sword (Ranks.bite); then the enchantments add theirs */
+        if (bite) {
+            Barding tier = b.getItem() instanceof BardingItem bi ? bi.tier : null;
+            base = dev.frosthaven.ranchercompanion.life.Ranks.bite(base, CombatGoals.BITE, tier == null ? 0 : tier.bite,
+                d.life.rank(dev.frosthaven.ranchercompanion.life.Ranks.Stat.POWER), Barding.swordBite(tier));
+        }
         float damage = base + dev.frosthaven.ranchercompanion.look.EnchantMath.bonus(level(b, Enchantments.SHARPNESS), level(b, Enchantments.SMITE), level(b, Enchantments.BANE_OF_ARTHROPODS),
             t.getType().is(EntityTypeTags.SENSITIVE_TO_SMITE), t.getType().is(EntityTypeTags.SENSITIVE_TO_BANE_OF_ARTHROPODS));
         boolean hit;

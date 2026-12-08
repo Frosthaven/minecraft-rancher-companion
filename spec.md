@@ -2456,8 +2456,9 @@ From the investigation (`stable-shots/reports/combat-balance.md`); everywhere, n
   leather 55%, stone 60%, iron 70%, gold 70%, diamond 80%, netherite 85% (`item/Barding`, beside the bite and ball
   bonus). The tooltip shows "Absorbs N% of damage" (the one percentage a player sees) and no armor points: the armor
   attribute modifier is gone, so armor never cuts the health share twice.
-- Wear is the absorbed part at 5 durability per 8 damage (random rounding, the huge-hit clamp). The hit that breaks the
-  barding costs its health share only, never the part the barding could not take.
+- Wear is the absorbed part at 1 durability per 4 damage (armor's ratio; Shane, 2026-12-08, was 5 per 8), random
+  rounding of the fraction (no minimum per hit), Thorns' 2 on top, the huge-hit clamp; max durability unchanged. The
+  hit that breaks the barding costs its health share only, never the part the barding could not take.
 - `bypasses_wolf_armor` damage skips the barding, as before.
 - Protection, Fire, Blast and Projectile Protection cut the whole hit before the split (the game's numbers for one
   armor piece: 4% a level of Protection, 8% a level of the matching one, 80% at most); Protection also cuts a hit that

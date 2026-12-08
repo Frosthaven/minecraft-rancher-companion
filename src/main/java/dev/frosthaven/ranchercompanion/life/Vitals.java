@@ -38,14 +38,26 @@ public final class Vitals {
 
     public static long now(DrekkiEntity d) { return d.getServer().overworld().getGameTime(); }
 
+    /** the stage's health with Toughness's share of it (S +10%, D -10%), then Hearty's 6 on top: a trait and a rank
+     *  add, neither scales the other */
     public static double maxHealth(int stage, Life l) {
-        return HEALTH[Math.max(1, Math.min(3, stage)) - 1] + (l.traits.contains(Trait.HEARTY.id) ? 6 : 0);
+        double base = HEALTH[Math.max(1, Math.min(3, stage)) - 1];
+        return base * Ranks.more(l.rank(Ranks.Stat.TOUGHNESS)) + (l.traits.contains(Trait.HEARTY.id) ? 6 : 0);
     }
 
-    private static double hungerRate(DrekkiEntity d, boolean travelling) {
+    /** the config's hunger a day, less Hibernation Plan's third and Stamina's share (S 10% less, D 10% more), added
+     *  together: S with the trait eats 0.57 of the rate */
+    static double hungerRate(Life l, boolean travelling) {
         double r = travelling ? DrekkiConfig.TRAVEL_HUNGER_PER_DAY.get() : DrekkiConfig.HUNGER_PER_DAY.get();
-        return d.life.traits.contains(Trait.HIBERNATION_PLAN) ? r * 0.67 : r;
+        return r * hungerShare(l);
     }
+
+    public static double hungerShare(Life l) {
+        return 1 - (l.traits.contains(Trait.HIBERNATION_PLAN) ? 0.33 : 0) - Ranks.effect(l.rank(Ranks.Stat.STAMINA));
+    }
+
+    /** food healing waits this long after a hit (MineColonies' citizens heal only when not hurt lately) */
+    public static final long HEAL_PAUSE = 100;
 
     /** the first tick after it joins the world, or after a gap: it carries on from now; the missed time costs nothing */
     public static void resume(DrekkiEntity d) { d.life.stamp = now(d); }
@@ -61,7 +73,7 @@ public final class Vitals {
         boolean travelling = d.isOut() && !employed;  /* at work on its seat it is not travelling (spec, Go here: Employed) */
         /* a ghost does not get hungry. An employed drekki does, at the rate it would at home, and eats from its bag or its
            hatchery's troughs (EatGoal.homeMeal; Shane, 2026-11-27: a driver that never ate never got a meal's mood) */
-        if (!l.ghost) l.spend(Life.drain(dt, hungerRate(d, travelling)));
+        if (!l.ghost) l.spend(Life.drain(dt, hungerRate(l, travelling)));
         /* it ages while out with its owner; at work and at its hatchery only where the server config says so (age_at_work,
            age_at_home: off by default, Shane, 2026-11-27). Time at work counts as time out (its eyes and biome); time at
            the stable shapes nothing (spec, Affinities). A ghost does not age */
@@ -92,14 +104,31 @@ public final class Vitals {
             if (slow && !speed.hasModifier(SLOW)) speed.addTransientModifier(new net.minecraft.world.entity.ai.attributes.AttributeModifier(SLOW, -0.25,
                 net.minecraft.world.entity.ai.attributes.AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL));
             else if (!slow && speed.hasModifier(SLOW)) speed.removeModifier(SLOW);
+            speedRank(d, speed);
         }
-        float fed = l.fedHeal(dt, d.getMaxHealth() - d.getHealth());
+        /* food healing pauses for 5 s after a hit (barding as armor, 0.11.0): a split hit is not healed between blows */
+        boolean paused = d.level().getGameTime() - d.hurtAt < HEAL_PAUSE;
+        float fed = paused ? 0 : l.fedHeal(dt, d.getMaxHealth() - d.getHealth());
+        if (paused) l.fed = 0;
         if (fed > 0) { ownHeal(d, fed); d.syncLife(); }
         if (l.hungry() || band == Life.Band.UNEASY || band == Life.Band.MISERABLE || d.getHealth() >= d.getMaxHealth()) { l.regen = 0; return; }
         boolean home = atHome(d), hearty = l.traits.contains(Trait.HEARTY.id);
         double perTenSeconds = hearty ? (home ? 2 : 1) : home ? 1 : 0;
         l.regen += perTenSeconds * dt / 200.0;
         if (l.regen >= 1) { ownHeal(d, (float) Math.floor(l.regen)); l.regen -= Math.floor(l.regen); }
+    }
+
+    private static final net.minecraft.resources.ResourceLocation SPEED_RANK = net.minecraft.resources.ResourceLocation.fromNamespaceAndPath(dev.frosthaven.ranchercompanion.RancherCompanion.ID, "speed_rank");
+
+    /** Speed's share of its walking speed (S +10%, D -10%) as a modifier on the base, so the Miserable slow (on the
+     *  total) still takes its quarter of the result; none at B. Its ridden speed reads the rank itself (getRiddenSpeed) */
+    public static void speedRank(DrekkiEntity d, net.minecraft.world.entity.ai.attributes.AttributeInstance speed) {
+        double e = Ranks.effect(d.life.rank(Ranks.Stat.SPEED));
+        var now = speed.getModifier(SPEED_RANK);
+        if (now != null && now.amount() == e) return;
+        speed.removeModifier(SPEED_RANK);
+        if (e != 0) speed.addTransientModifier(new net.minecraft.world.entity.ai.attributes.AttributeModifier(SPEED_RANK, e,
+            net.minecraft.world.entity.ai.attributes.AttributeModifier.Operation.ADD_MULTIPLIED_BASE));
     }
 
     /** a heal of its own, which Hearty does not learn from */
