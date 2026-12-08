@@ -173,11 +173,9 @@ public final class TombstoneScreen extends AbstractContainerScreen<TombstoneMenu
     private DrekkiInfo openInfo(TombstoneBlockEntity b) {
         var i = b.clientInfo();
         var row = new dev.frosthaven.ranchercompanion.net.HatcheryView.Row(i.getUUID("Id"), dev.frosthaven.ranchercompanion.ranch.Names.parse(b.name()),
-            i.getInt("Line"), i.getInt("Horn"), i.getInt("Hat"), Math.max(1, i.getInt("Stage")), 0, Component.empty(), 0, false, false, List.of(),
+            menu.line, i.getInt("Horn"), i.getInt("Hat"), Math.max(1, i.getInt("Stage")), 0, Component.empty(), 0, false, false, List.of(),
             i.getInt("Astral"), i.getInt("Astral2"), 0, false, i.getBoolean("Horizons"), i.getInt("Diet"), false, Component.empty(), true);
-        int line = row.line();
-        boolean known = dev.frosthaven.ranchercompanion.life.Breeding.tier(line) == 0 && line < dev.frosthaven.ranchercompanion.life.Breeding.BLOODLINES
-            || line >= 0 && line < 64 && (menu.coats >> line & 1) != 0;  /* the breeding preview's rule */
+        boolean known = menu.line >= 0;  /* the server sends its line only to a viewer who had that coat (Breeding.known) */
         return new DrekkiInfo(this, row, i.getInt("Traits"), known);
     }
 
@@ -186,10 +184,10 @@ public final class TombstoneScreen extends AbstractContainerScreen<TombstoneMenu
     @Override public int infoTop() { return topPos; }
     @Override public int infoWidth() { return imageWidth; }
     @Override public void infoTip(List<Component> t) { tip = t; }
-    /* its ranks and rare blood from the stone's info (the record's, or the one-time roll a revive would give) */
-    @Override public int[] infoRanks(dev.frosthaven.ranchercompanion.net.HatcheryView.Row r) { TombstoneBlockEntity b = be();
-        return b == null || !b.clientInfo().contains("Ranks") ? null : dev.frosthaven.ranchercompanion.life.Ranks.unpack(b.clientInfo().getInt("Ranks")); }
-    @Override public boolean infoBlood(dev.frosthaven.ranchercompanion.net.HatcheryView.Row r) { TombstoneBlockEntity b = be(); return b != null && b.clientInfo().getBoolean("RareBlood"); }
+    /* its ranks and rare blood as the menu brought them (the record's, or the one-time roll a revive would give); a coat
+       the viewer never had: none sent, dashes and no star */
+    @Override public int[] infoRanks(dev.frosthaven.ranchercompanion.net.HatcheryView.Row r) { return menu.ranks < 0 ? null : dev.frosthaven.ranchercompanion.life.Ranks.unpack(menu.ranks); }
+    @Override public boolean infoBlood(dev.frosthaven.ranchercompanion.net.HatcheryView.Row r) { return menu.blood; }
     @Override public void infoModel(GuiGraphics g, dev.frosthaven.ranchercompanion.net.HatcheryView.Row r, int x, int y, int w, int h, float k) {
         ModelView.draw(g, "tomb/" + r.id(), r.stage(), r.line(), r.diet(), r.horn(), r.hat(), false, r.astral(), r.astral2(), x, y, w, h, k);
     }

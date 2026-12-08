@@ -47,7 +47,7 @@ final class BreedTab {
     String lastEyes = "";
 
     /** a coat the preview may show: one the viewer has had, or a muted one (open to everyone) */
-    private boolean known(int line) { return Breeding.tier(line) == 0 && line < Breeding.BLOODLINES || (line >= 0 && line < 64 && (s.view.coats() >> line & 1) != 0); }
+    private boolean known(int line) { return Breeding.known(line, s.view.coats()); }
 
     private final HatcheryScreen s;
     UUID a, b;
@@ -236,11 +236,15 @@ final class BreedTab {
         Component name = cross != null ? Component.translatable("screen.rancher_companion.breed.either_line")
             : !same ? Component.translatable("screen.rancher_companion.breed.any_line", CoatLine.tier(tier))
             : seen ? CoatLine.name(Lineage.of(line)) : Component.translatable("screen.rancher_companion.breed.unknown_coat");
-        /* rare blood: a full star when both parents carry (awake on a pure or rare coat, else dormant), dim when one does
-           (possible); with a rare line in the pair its child always carries, the other coat per its parents */
+        /* rare blood, only what is certain: a child that is surely a rare line (a ghost's Bakeneko, two of one rare line)
+           carries it awake; two carriers, the pup's own star; one, the hollow star (possible). A rare line's cross: its rare
+           outcome carries awake, the other per its parents, one star for both, so the hollow star unless both outcomes are
+           surely awake (two carriers, a pure parent) */
         boolean ba = StatArt.rowBlood(s.view.pos(), ra.id()), bb = StatArt.rowBlood(s.view.pos(), rb.id());
         int[][] starAt = new int[1][];
-        int blood = ba && bb ? BloodStar.of(true, cross != null ? cross[1] : same ? line : 0) : ba || bb ? BloodStar.POSSIBLE : BloodStar.NONE;
+        int blood = ghostPair || sameRare ? BloodStar.AWAKE
+            : cross != null ? (ba && bb && BloodStar.of(true, cross[1]) == BloodStar.AWAKE ? BloodStar.AWAKE : BloodStar.POSSIBLE)
+            : ba && bb ? BloodStar.of(true, same ? line : 0) : ba || bb ? BloodStar.POSSIBLE : BloodStar.NONE;
         var coatTip = CoatLine.draw(g, font, cross != null ? Lineage.of(cross[0]) : seen || !same ? Lineage.of(line) : null, cross == null ? null : Lineage.of(cross[1]), name, seen || !same ? Art.THREAD : Art.DIM, blood, C_W - 8, false, x, T + 67, mx, my, (k, b) -> { if (k.equals("blood")) starAt[0] = b; });
         boolean starHover = starAt[0] != null && Art.in(mx, my, starAt[0][0], starAt[0][1], starAt[0][2], starAt[0][3]);
         if (cross != null && coatTip != null && !starHover) {  /* hover: both coats in their colors, then "Either parent's line" */

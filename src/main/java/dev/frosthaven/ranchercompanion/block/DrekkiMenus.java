@@ -37,7 +37,8 @@ public final class DrekkiMenus {
 
     /** a drekki's tombstone (spec, Tombstone) */
     public static final DeferredHolder<MenuType<?>, MenuType<TombstoneMenu>> TOMBSTONE = MENUS.register("tombstone",
-        () -> IMenuTypeExtension.create((id, inv, buf) -> new TombstoneMenu(id, inv, buf.readBlockPos(), buf.readBoolean(), buf.isReadable() ? buf.readLong() : 0)));
+        () -> IMenuTypeExtension.create((id, inv, buf) -> new TombstoneMenu(id, inv, buf.readBlockPos(), buf.readBoolean(), buf.isReadable() ? buf.readLong() : 0,
+            buf.isReadable() ? buf.readVarInt() - 1 : -1, buf.isReadable() ? buf.readVarInt() - 1 : -1, buf.isReadable() && buf.readBoolean())));
 
     /** the hatchery (spec, Checkout: Roster; Breeding): the player's inventory and the tonic slot; the rest comes as HatcheryView */
     public static final DeferredHolder<MenuType<?>, MenuType<HatcheryMenu>> HATCHERY = MENUS.register("hatchery",

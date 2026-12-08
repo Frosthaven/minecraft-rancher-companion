@@ -148,8 +148,12 @@ public final class TombstoneBlock extends BaseEntityBlock {
         {
             boolean owner = dev.frosthaven.ranchercompanion.ranch.Rebirth.owner(sp, be);
             long coats = dev.frosthaven.ranchercompanion.ranch.Ranch.roster(sp.server).coats(sp.getUUID());
-            sp.openMenu(new SimpleMenuProvider((id, inv, p) -> new TombstoneMenu(id, inv, pos, owner, coats), TombstoneMenu.title(be)),
-                buf -> { buf.writeBlockPos(pos); buf.writeBoolean(owner); buf.writeLong(coats); });
+            /* its line, ranks and rare blood only to a viewer who had its coat (else -1 and none: "?", dashes, no star) */
+            boolean known = be.hasRecord() && dev.frosthaven.ranchercompanion.life.Breeding.known(be.recordLine(), coats);
+            int line = known ? be.recordLine() : -1, ranks = known ? dev.frosthaven.ranchercompanion.life.Ranks.pack(be.recordRanks()) : -1;
+            boolean blood = known && be.recordBlood();
+            sp.openMenu(new SimpleMenuProvider((id, inv, p) -> new TombstoneMenu(id, inv, pos, owner, coats, line, ranks, blood), TombstoneMenu.title(be)),
+                buf -> { buf.writeBlockPos(pos); buf.writeBoolean(owner); buf.writeLong(coats); buf.writeVarInt(line + 1); buf.writeVarInt(ranks + 1); buf.writeBoolean(blood); });
         }
         return InteractionResult.sidedSuccess(level.isClientSide);
     }

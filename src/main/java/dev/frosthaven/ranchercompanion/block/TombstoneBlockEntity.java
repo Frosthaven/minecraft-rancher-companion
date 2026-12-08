@@ -234,6 +234,18 @@ public final class TombstoneBlockEntity extends BlockEntity {
     public String date() { return date; }
     public boolean natural() { return natural; }
     public CompoundTag drekki() { return drekki.copy(); }
+
+    /** its line, rare blood and stat ranks as its popup shows them (0.11.0), for a viewer who had its coat (the menu sends
+     *  them to that viewer only): the record's ranks; a drekki that died before 0.11.0 has none and shows the id-seeded
+     *  one-time roll its revive gives it (DrekkiEntity.settleRanks; a rare line carries rare blood) */
+    public int recordLine() { return drekki.getInt("Line"); }
+
+    public boolean recordBlood() { return dev.frosthaven.ranchercompanion.look.Lineage.of(recordLine()).rare() || drekki.getCompound("Life").getBoolean("rareBlood"); }
+
+    public int[] recordRanks() {
+        int[] ranks = dev.frosthaven.ranchercompanion.life.Ranks.valid(drekki.getCompound("Life").getIntArray("ranks"));
+        return ranks != null ? ranks : dev.frosthaven.ranchercompanion.life.Ranks.oneTime(drekki.getUUID("DrekkiId"), dev.frosthaven.ranchercompanion.life.Ranks.coat(recordLine(), recordBlood()));
+    }
     public boolean holdsItems() { return !items.isEmpty(); }
 
     /** a death's tombstone: what it wore goes in, and it vanishes once taken */
@@ -329,17 +341,11 @@ public final class TombstoneBlockEntity extends BlockEntity {
         if (hasRecord()) {  /* the info popup's summary (Shane, 2026-11-28): its look, eyes and trait count, not the whole record */
             CompoundTag i = new CompoundTag();
             i.putUUID("Id", drekki.getUUID("DrekkiId"));
-            for (String k : new String[]{"Line", "Stage", "Diet", "Horn", "Hat", "Astral", "Astral2"}) i.putInt(k, drekki.getInt(k));
+            /* not its line (2026-12-08): a viewer who never had that coat must not learn it; the menu sends it to those who did */
+            for (String k : new String[]{"Stage", "Diet", "Horn", "Hat", "Astral", "Astral2"}) i.putInt(k, drekki.getInt(k));
             CompoundTag life = drekki.getCompound("Life");
             i.putInt("Traits", life.getList("traits", 8).size());
             i.putBoolean("Horizons", life.getBoolean("horizons"));
-            /* its stat ranks and rare blood (0.11.0): the record's; a drekki that died before 0.11.0 has none, and shows the
-               id-seeded one-time roll its revive gives it (DrekkiEntity.settleRanks: a rare line carries rare blood) */
-            boolean rare = dev.frosthaven.ranchercompanion.look.Lineage.of(drekki.getInt("Line")).rare(), blood = rare || life.getBoolean("rareBlood");
-            int[] ranks = dev.frosthaven.ranchercompanion.life.Ranks.valid(life.getIntArray("ranks"));
-            if (ranks == null) ranks = dev.frosthaven.ranchercompanion.life.Ranks.oneTime(drekki.getUUID("DrekkiId"), dev.frosthaven.ranchercompanion.life.Ranks.coat(drekki.getInt("Line"), blood));
-            i.putInt("Ranks", dev.frosthaven.ranchercompanion.life.Ranks.pack(ranks));
-            i.putBoolean("RareBlood", blood);
             t.put("Info", i);
         }
         return t;
