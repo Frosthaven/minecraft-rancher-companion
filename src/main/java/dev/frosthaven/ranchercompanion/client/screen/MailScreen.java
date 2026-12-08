@@ -62,7 +62,7 @@ public final class MailScreen extends AbstractContainerScreen<MailMenu> implemen
         int sentBefore = sync == null ? -1 : count(View.SENT);
         sync = s;
         if (open != null && letter(open) == null) open = null;
-        if (composing && sentBefore >= 0 && count(View.SENT) > sentBefore) compose.sent();
+        if (composing && compose.waiting && sentBefore >= 0 && count(View.SENT) > sentBefore) compose.sent();  /* this viewer's own send only: another window's send leaves this draft */
         list.clampScroll();
     }
 

@@ -191,7 +191,9 @@ hatching, the roster, check in and out, the small carrier, petting, names, the t
   `client/MailMarker` (the envelope over a mailbox), `client/MailPuppets` (the couriers' runs: display copies, never
   entities; `DrekkiRenderer.fade`). The model and marker from `tools/mailbox_model.py` (`uv run --with pillow python -I
   tools/mailbox_model.py`). GameTests `test/MailTests`, `test/MailSecurityTests` (helpers `test/MailKit`); real game
-  `./gradlew runSelfTestMail` (`-PwithPonder` adds the Ponder scenes; `client/SelfTestMail`, `SelfTestMailMore`).
+  `./gradlew runSelfTestMail` (`-PwithPonder` adds the Ponder scenes; `client/SelfTestMail`, `SelfTestMailMore`;
+  `-Prancher_mailnames` only the pictures showing the News Cap's name). Rollback to 0.10.1: a drekki wearing the News Cap
+  item may fail there and Mail grants are dropped (spec, Mail as built).
 - `compat/journeymap/DrekkiMap` (the magenta death marker; JourneyMap finds it by its annotation),
   `compat/jei/DrekkiJei` (barding dye recipes for JEI) and `compat/ponder/DrekkiPonder` with `TroughScenes` (build
   guides; schematics and lang from `uv run --with nbtlib python -I tools/ponder_scenes.py`, which reads both classes'

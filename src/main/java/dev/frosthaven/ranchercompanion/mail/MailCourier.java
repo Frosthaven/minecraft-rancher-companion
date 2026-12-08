@@ -57,10 +57,7 @@ public final class MailCourier {
     }
 
     /** away on a trip: a letter in flight still has it */
-    public static boolean away(MinecraftServer s, Entry e) {
-        for (Letter l : MailData.get(s).all()) if (e.id.equals(l.trip) && l.inFlight()) return true;
-        return false;
-    }
+    public static boolean away(MinecraftServer s, Entry e) { return MailData.get(s).onTrip(e.id); }
 
     /** its Speed rank (Ranks: D 0 .. S 4) from its record */
     public static int speed(Entry e) { return Ranks.of(Ranks.valid(e.save.getCompound("Life").getIntArray("ranks")), Ranks.Stat.SPEED); }
@@ -88,6 +85,8 @@ public final class MailCourier {
         if (why != null) { p.displayClientMessage(why, true); return; }
         Entry e = Ranch.roster(p.server).out(p.getUUID());
         DrekkiEntity d = Ranch.liveOf(e.id);
+        MailData.get(p.server).endTrips(e.id);  /* an old trip of this drekki (called home mid-trip) is over */
+        ARRIVING.remove(e.id);
         Jobs.employMail(d, be.at(), spot(be));
         be.setCourier(e.id);
         Ranch.say(p, "mail.hired", Ranch.label(e.save));
@@ -113,6 +112,7 @@ public final class MailCourier {
         be.setCourier(null);
         if (e == null) return;
         ARRIVING.remove(e.id);
+        MailData.get(be.getLevel().getServer()).endTrips(e.id);  /* home at once; its letters still arrive on their timers */
         Jobs.dismiss(be.getLevel().getServer(), e, why);
     }
 
@@ -127,6 +127,7 @@ public final class MailCourier {
     }
 
     private static boolean free(net.minecraft.world.level.Level l, BlockPos at) {
+        if (!l.isLoaded(at) || !l.isLoaded(at.below()) || !l.isLoaded(at.above())) return false;  /* mail never loads a chunk */
         return l.getBlockState(at).getCollisionShape(l, at).isEmpty() && l.getBlockState(at.above()).getCollisionShape(l, at.above()).isEmpty()
             && !l.getBlockState(at.below()).getCollisionShape(l, at.below()).isEmpty();
     }
@@ -153,13 +154,13 @@ public final class MailCourier {
         if (d != null) Ranch.touch(d);
         l.courier = MailLook.of(s, e.save);
         if (away(s, e) || ARRIVING.containsKey(e.id)) return;
-        l.trip = e.id;
+        MailData.get(s).startTrip(e.id, l);
         if (d == null) return;
         Vec3 from = d.position();
         Direction way = runWay(be);
         Ranch.roster(s).snapshot(e, saveOf(d));
         d.discard();
-        MailRun.send((ServerLevel) be.getLevel(), MailRun.OFF, l.courier, from, way, RUN);
+        MailRun.send((ServerLevel) be.getLevel(), MailRun.OFF, MailLook.forRun(l.courier), from, way, RUN);
     }
 
     private static net.minecraft.nbt.CompoundTag saveOf(DrekkiEntity d) { net.minecraft.nbt.CompoundTag t = new net.minecraft.nbt.CompoundTag(); d.saveWithoutId(t); return t; }
@@ -172,7 +173,7 @@ public final class MailCourier {
         if (level == null || !level.isLoaded(e.post.pos()) || !(level.getBlockEntity(e.post.pos()) instanceof MailboxBlockEntity be)) return;  /* upkeep puts it there once loaded */
         Direction way = runWay(be);
         Vec3 to = Vec3.atBottomCenterOf(e.stay != null ? e.stay.pos() : be.getBlockPos().relative(way));
-        MailRun.send(level, MailRun.IN, MailLook.of(s, e.save), to, way, RUN);
+        MailRun.send(level, MailRun.IN, MailLook.forRun(MailLook.of(s, e.save)), to, way, RUN);
         ARRIVING.put(id, level.getGameTime() + MailRun.legTicks(e.save.getInt("Stage"), RUN));
     }
 
@@ -199,7 +200,7 @@ public final class MailCourier {
     /** a letter arrived: the courier that carried it (its look as it left) runs in to this mailbox, waits and runs off */
     static void visit(MailboxBlockEntity be, net.minecraft.nbt.CompoundTag look) {
         Direction way = runWay(be);
-        MailRun.send((ServerLevel) be.getLevel(), MailRun.VISIT, look, Vec3.atBottomCenterOf(be.getBlockPos().relative(way)), way, RUN);
+        MailRun.send((ServerLevel) be.getLevel(), MailRun.VISIT, MailLook.forRun(look), Vec3.atBottomCenterOf(be.getBlockPos().relative(way)), way, RUN);
     }
 
     /** tests: forget the run-in waits */

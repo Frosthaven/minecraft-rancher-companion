@@ -13,6 +13,12 @@ public final class MailRules {
     public static final int ATTACH = 3;
     /** a player's Inbox holds at most this many mails (mail in flight to them counts; archived lore does not) */
     public static final int INBOX_CAP = 54;
+    /** a player's Sent view keeps at most this many (the oldest empty, read copy goes first) */
+    public static final int SENT_CAP = 54;
+    /** letters one sender may have waiting unopened with one recipient */
+    public static final int UNOPENED_PER_SENDER = 5;
+    /** a view sends at most this many letters to a window, newest first (the rest wait their turn) */
+    public static final int SYNC_PER_VIEW = 200;
     /** a letter's text, in characters */
     public static final int TEXT_MAX = 256;
     /** unopened mail goes back to its sender after this long, wall-clock */

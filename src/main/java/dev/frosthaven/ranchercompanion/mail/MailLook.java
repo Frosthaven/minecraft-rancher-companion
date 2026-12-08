@@ -40,6 +40,14 @@ public final class MailLook {
         return t;
     }
 
+    /** the look a run puppet needs, for every player near: no ranks, rare blood or traits (only the recipient's details
+     *  popup reads those, from the letter) */
+    public static CompoundTag forRun(CompoundTag look) {
+        CompoundTag t = look.copy();
+        t.remove("Ranks"); t.remove("RareBlood"); t.remove("Traits");
+        return t;
+    }
+
     /** the name as players read it ("Delivered by <name>") */
     public static net.minecraft.network.chat.Component name(CompoundTag look, net.minecraft.core.HolderLookup.Provider reg) {
         if (!look.contains("Name")) return net.minecraft.network.chat.Component.empty();

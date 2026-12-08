@@ -59,4 +59,29 @@ public final class ColonyModeTests {
         SiteTests.cleanUp(t, p);
         t.succeed();
     }
+
+    /** the Mail group in Follow colony (spec, Mail): off by default for every tier, a tier ticked for Mail opens the owner's
+     *  mail, never everyone else */
+    @GameTest(template = "field", timeoutTicks = 200, batch = "colony_mode")
+    public static void mailFollowsTheColonyTiers(GameTestHelper t) {
+        if (ColonyJobTests.skip(t)) return;
+        var l = t.getLevel();
+        ServerPlayer p = ColonyJobTests.player(t, "MailOwner"), officer = ColonyJobTests.player(t, "MailOfficer"), neutral = ColonyJobTests.player(t, "MailNeutral");
+        BlockPos a = SiteTests.stable(t, new BlockPos(16, 1, 16));
+        SiteTests.hatch(t, p, a);
+        var box = MailKit.mailboxOf(t, p, new BlockPos(13, 1, 13), a);
+        var c = ColonyTestKit.colony(l, t.absolutePos(new BlockPos(2, 1, 30)), p);
+        try {
+            ColonyTestKit.rank(c, officer, "officer");
+            t.assertTrue(AccessModes.set(l, a, p.getUUID(), AccessModes.COLONY), "Follow colony set");
+            GlobalPos at = Roster.at(l, a);
+            t.assertFalse(dev.frosthaven.ranchercompanion.mail.Mail.mayUse(officer, box) || dev.frosthaven.ranchercompanion.mail.Mail.mayUse(neutral, box), "the default tiers: no Mail");
+            AccessModes.setTier(l.getServer(), at, 0, CARE.bit | Access.Group.MAIL.bit);
+            AccessModes.setTier(l.getServer(), at, AccessModes.OPEN_TIER, Access.Group.MAIL.bit);
+            t.assertTrue(dev.frosthaven.ranchercompanion.mail.Mail.mayUse(officer, box), "the managers' tier ticked for Mail: the officer opens the mail");
+            t.assertFalse(dev.frosthaven.ranchercompanion.mail.Mail.mayUse(neutral, box), "everyone else never gets Mail");
+        } finally { ColonyTestKit.delete(c); }
+        SiteTests.cleanUp(t, p);
+        t.succeed();
+    }
 }

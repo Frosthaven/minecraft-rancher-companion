@@ -56,9 +56,12 @@ public final class MailPuppets {
     /** the alpha of the first run now (the self test's frames), -1 without one */
     public static float firstAlpha() { return RUNS.isEmpty() ? -1 : alpha(RUNS.get(0), 0); }
 
+    /** at most this many runs show at once; more are skipped */
+    static final int MAX = 6;
+
     static void start(MailRun r) {
         Minecraft mc = Minecraft.getInstance();
-        if (mc.level == null) return;
+        if (mc.level == null || RUNS.size() >= MAX) return;
         DrekkiEntity d = RancherCompanion.DREKKI.get().create(mc.level);
         if (d == null) return;
         CompoundTag look = r.look().copy();

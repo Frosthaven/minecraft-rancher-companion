@@ -38,7 +38,8 @@ public final class Mail {
     public static void register(IEventBus bus) {
         bus.addListener(net.neoforged.neoforge.event.tick.ServerTickEvent.Post.class, e -> { if (e.getServer().getTickCount() % 20 == 0) tick(e.getServer()); });
         bus.addListener(net.neoforged.neoforge.event.entity.player.PlayerEvent.PlayerLoggedInEvent.class, e -> { if (e.getEntity() instanceof ServerPlayer p) login(p); });
-        bus.addListener(net.neoforged.neoforge.event.server.ServerStoppedEvent.class, e -> MailCourier.clearForTest());
+        bus.addListener(net.neoforged.neoforge.event.server.ServerStoppedEvent.class, e -> { MailCourier.clearForTest(); RATE.clear(); CHAT.clear(); });
+        bus.addListener(net.neoforged.neoforge.event.server.ServerStartedEvent.class, e -> seedNames(e.getServer()));
     }
 
     /** server game time: delivery timers run while the server runs */
@@ -55,7 +56,9 @@ public final class Mail {
 
     /** a click on the mailbox: an unowned one (placed by a command) is the clicker's; else the window, when they may */
     public static void open(ServerPlayer p, MailboxBlockEntity be) {
+        if (p instanceof net.neoforged.neoforge.common.util.FakePlayer) return;  /* a Deployer's fake player never claims, owns or opens a mailbox */
         if (be.owner() == null) { be.claim(p.getUUID()); loaded(be); }
+        MailData.get(p.server).used(be.at(), now(p.server));
         if (!mayUse(p, be)) { Ranch.say(p, "mail.not_yours", GrantEdits.name(p.server, be.owner())); return; }
         MailMenu.open(p, be);
         MailSyncs.send(p);
@@ -91,6 +94,15 @@ public final class Mail {
         flag(be, MailData.get(l.getServer()).unread(be.owner()) > 0);
     }
 
+    /** a mailbox loaded from its chunk: its owner data counts only when the server recorded that owner placing (or
+     *  claiming) a mailbox at this spot; a copy from a structure, a schematic or a moved block entity starts unowned, with
+     *  no link and no courier (the first real player who opens it claims it) */
+    public static void trusted(MailboxBlockEntity be) {
+        if (be.owner() == null || !(be.getLevel() instanceof ServerLevel l)) return;
+        if (MailData.get(l.getServer()).mailboxes(be.owner()).contains(be.at())) { flag(be, MailData.get(l.getServer()).unread(be.owner()) > 0); return; }
+        be.disown();
+    }
+
     /** broken (or moved away): off its owner's list, its courier home; the mail list stays the player's */
     public static void broken(MailboxBlockEntity be) {
         if (be.owner() == null || !(be.getLevel() instanceof ServerLevel l)) return;
@@ -111,13 +123,13 @@ public final class Mail {
         switch (a.op()) {
             case MailAct.OPEN -> { if (l != null && owner.equals(l.box()) && !l.opened) { l.opened = true; d.changed(); changed(p.server, owner); } }
             case MailAct.TAKE -> take(p, owner, l, a.value());
-            case MailAct.SEND -> send(p, be, m, a.name().trim(), a.text());
+            case MailAct.SEND -> { if (rate(p)) send(p, be, m, a.name().trim(), a.text()); }
             case MailAct.RECALL -> recall(p.server, owner, l);
             case MailAct.DELETE -> delete(p.server, owner, l, a.value() == 1);
             case MailAct.ARCHIVE -> archive(p.server, owner, l);
             case MailAct.HIRE -> { MailCourier.hire(p, be); MailSyncs.list(p.server, owner); }
             case MailAct.DISMISS -> { MailCourier.dismiss(p, be); MailSyncs.list(p.server, owner); }
-            case MailAct.LOOKUP -> lookup(p, a.name().trim());
+            case MailAct.LOOKUP -> { if (rate(p)) lookup(p, a.name().trim()); }
             default -> {}
         }
     }
@@ -151,12 +163,43 @@ public final class Mail {
     /** a player by name: online at once; else the profile cache off the server thread, accepted only for a player who has
      *  joined this world (Add player's rule), answered back on the server thread (null: nobody) */
     static void resolve(MinecraftServer s, String name, java.util.function.Consumer<com.mojang.authlib.GameProfile> then) {
-        if (name.isEmpty() || name.length() > 16) { then.accept(null); return; }
+        then.accept(profile(s, name));
+    }
+
+    /** a player who joined this world, by name: online, else the mod's own name map (filled at every login, seeded at the
+     *  start from this world's player files and the server's local cache). Never a web request; synchronous */
+    public static com.mojang.authlib.GameProfile profile(MinecraftServer s, String name) {
+        if (name == null || name.isEmpty() || name.length() > 16) return null;
         ServerPlayer on = s.getPlayerList().getPlayerByName(name);
-        if (on != null) { then.accept(on.getGameProfile()); return; }
+        if (on != null) return on.getGameProfile();
+        UUID id = MailData.get(s).idOf(name);
+        return id == null ? null : new com.mojang.authlib.GameProfile(id, MailData.get(s).nameOf(id));
+    }
+
+    /** the name map's seed: each player file of this world, named by the server's local cache (no lookup) */
+    static void seedNames(MinecraftServer s) {
         var cache = s.getProfileCache();
-        if (cache == null) { then.accept(null); return; }
-        cache.getAsync(name).thenAccept(found -> s.execute(() -> then.accept(found.filter(prof -> GrantEdits.joined(s, prof.getId())).orElse(null))));
+        if (cache == null) return;
+        try (var files = java.nio.file.Files.list(s.getWorldPath(net.minecraft.world.level.storage.LevelResource.PLAYER_DATA_DIR))) {
+            files.forEach(f -> {
+                String n = f.getFileName().toString();
+                if (!n.endsWith(".dat")) return;
+                try { UUID id = UUID.fromString(n.substring(0, n.length() - 4)); cache.get(id).ifPresent(prof -> MailData.get(s).known(id, prof.getName())); }
+                catch (IllegalArgumentException ignored) {}
+            });
+        } catch (java.io.IOException ignored) {}
+    }
+
+    /** LOOKUP and SEND, at most this many a second per player; the rest are dropped */
+    public static final int RATE_PER_SECOND = 4;
+    private static final java.util.Map<UUID, long[]> RATE = new java.util.HashMap<>();
+
+    /** one more name request this second for the player: false when over the rate (dropped) */
+    static boolean rate(ServerPlayer p) {
+        long t = p.server.getTickCount() / 20;
+        long[] r = RATE.computeIfAbsent(p.getUUID(), k -> new long[]{t, 0});
+        if (r[0] != t) { r[0] = t; r[1] = 0; }
+        return ++r[1] <= RATE_PER_SECOND;
     }
 
     /** why a send from this window cannot go now (null: it can): no courier hired here */
@@ -189,6 +232,8 @@ public final class Mail {
         if (text.isEmpty() && m.composeEmpty()) { Ranch.say(p, "mail.empty"); return; }
         MailData d = MailData.get(p.server);
         if (!MailRules.room(d.held(to))) { Ranch.say(p, "mail.full", prof.getName()); return; }
+        if (d.unopenedFrom(owner, to) >= MailRules.UNOPENED_PER_SENDER) { Ranch.say(p, "mail.too_many", prof.getName(), MailRules.UNOPENED_PER_SENDER); return; }
+        if (!makeSentRoom(d, owner)) { Ranch.say(p, "mail.sent_full"); return; }
         Letter l = new Letter(UUID.randomUUID());
         l.from = owner; l.fromName = GrantEdits.name(p.server, owner);
         l.to = to; l.toName = prof.getName();
@@ -199,11 +244,23 @@ public final class Mail {
         l.sentTick = now;
         l.arriveTick = now + MailRules.deliveryTicks(MailCourier.speed(courier));
         l.sentWall = wall.getAsLong();
-        MailCourier.depart(box, courier, l);
         d.add(l);
+        MailCourier.depart(box, courier, l);
         Ranch.say(p, "mail.sent", prof.getName(), MailRules.minutes(MailCourier.speed(courier)));
         MailSyncs.list(p.server, owner);
         MailSyncs.list(p.server, to);
+    }
+
+    /** the Sent view keeps at most SENT_CAP: when full, the oldest copy that holds nothing the recipient may still want
+     *  (no items, and opened or deleted by the recipient) is forgotten; false when none can be, and the send is refused */
+    static boolean makeSentRoom(MailData d, UUID owner) {
+        List<Letter> sent = d.sent(owner);
+        if (sent.size() < MailRules.SENT_CAP) return true;
+        for (int i = sent.size() - 1; i >= 0; i--) {  /* newest first: from the end, the oldest */
+            Letter l = sent.get(i);
+            if (!l.hasItems() && (l.delivered && l.opened || l.inboxGone)) { l.sentGone = true; d.changed(); d.forget(l); return true; }
+        }
+        return false;
     }
 
     /** Recall from the Sent view: mail not opened yet comes back at once, with its items, into the sender's Inbox
@@ -220,7 +277,8 @@ public final class Mail {
         l.opened = !expired;
         l.inboxGone = false;
         l.archived = false;
-        if (l.trip != null) { UUID c = l.trip; l.trip = null; MailCourier.back(s, c); }
+        UUID trip = MailData.get(s).endTrip(l);
+        if (trip != null) MailCourier.back(s, trip);
         MailData.get(s).changed();
         if (expired) tell(s, l.from, Component.translatable("message.rancher_companion.mail.returned", l.toName));
         changed(s, l.from);
@@ -287,29 +345,99 @@ public final class Mail {
     /** once a second: arrivals, then unopened mail past 7 days back to its sender */
     public static void tick(MinecraftServer s) {
         MailData d = MailData.get(s);
-        for (ServerPlayer p : s.getPlayerList().getPlayers()) maybeWelcome(p);
-        if (d.all().isEmpty()) return;
+        for (ServerPlayer p : s.getPlayerList().getPlayers()) { maybeWelcome(p); d.known(p.getUUID(), p.getGameProfile().getName()); }
+        flushLines(s);
+        if (s.getTickCount() % 100 == 0) sweep(s);
         long now = now(s), wallNow = wall.getAsLong();
-        for (Letter l : List.copyOf(d.all())) {
+        for (Letter l : d.pending()) {
             if (l.inFlight() && now >= l.arriveTick) deliver(s, l);
             else if (l.delivered && !l.returned && !l.opened && !l.isLore() && l.from != null && MailRules.expired(l.sentWall, wallNow)) back(s, l, true);
         }
+    }
+
+    /** tests: the 5-second sweep now */
+    public static void sweepForTest(MinecraftServer s) { sweep(s); }
+
+    /** every 5 seconds: a mail courier whose post has no mailbox any more (a block entity removed without the block's
+     *  removal, as Carry On lifts it) goes home, and stale mailbox spots leave the list; only loaded spots are judged */
+    static void sweep(MinecraftServer s) {
+        MailData d = MailData.get(s);
+        for (Entry e : List.copyOf(Ranch.roster(s).all())) {
+            if (e.where != dev.frosthaven.ranchercompanion.ranch.Roster.Where.WORK || e.role != MailCourier.ROLE || e.post == null) continue;
+            ServerLevel level = s.getLevel(e.post.dimension());
+            if (level == null || !level.isLoaded(e.post.pos())) continue;
+            if (!(level.getBlockEntity(e.post.pos()) instanceof MailboxBlockEntity be) || !e.id.equals(be.courier())) {
+                d.endTrips(e.id);
+                dev.frosthaven.ranchercompanion.ranch.Jobs.dismiss(s, e, Component.translatable("message.rancher_companion.mail.broken", Ranch.label(e.save)));
+            }
+        }
+        d.dropStale(s);
     }
 
     /** arrived: in the recipient's Inbox, their chat says who sent it (when online), the sender's courier visits each of
      *  their mailboxes that is loaded; the sender's own courier comes home */
     static void deliver(MinecraftServer s, Letter l) {
         l.delivered = true;
-        MailData.get(s).changed();
-        if (l.trip != null) { UUID c = l.trip; l.trip = null; MailCourier.back(s, c); }
-        tell(s, l.to, Component.translatable("message.rancher_companion.mail.arrived", l.fromName));
-        for (GlobalPos at : MailData.get(s).mailboxes(l.to)) {
-            ServerLevel level = s.getLevel(at.dimension());
-            if (level != null && level.isLoaded(at.pos()) && level.getBlockEntity(at.pos()) instanceof MailboxBlockEntity box && !l.courier.isEmpty())
-                MailCourier.visit(box, l.courier);
-        }
+        MailData d = MailData.get(s);
+        d.changed();
+        d.watch(l);
+        UUID trip = d.endTrip(l);
+        if (trip != null) MailCourier.back(s, trip);
+        arrivedLine(s, l.to, l.from, l.fromName);
+        MailboxBlockEntity box = visitAt(s, l.to);
+        if (box != null && !l.courier.isEmpty()) MailCourier.visit(box, l.courier);
         changed(s, l.to);
         MailSyncs.list(s, l.from);
+    }
+
+    /** the one mailbox a delivery's visit goes to: the loaded one nearest the recipient when online (in their level), else
+     *  the loaded one they used last; null when none is loaded */
+    static MailboxBlockEntity visitAt(MinecraftServer s, UUID to) {
+        MailData d = MailData.get(s);
+        ServerPlayer on = s.getPlayerList().getPlayer(to);
+        MailboxBlockEntity best = null;
+        double bd = Double.MAX_VALUE;
+        for (GlobalPos at : d.mailboxes(to)) {
+            ServerLevel level = s.getLevel(at.dimension());
+            if (level == null || !level.isLoaded(at.pos()) || !(level.getBlockEntity(at.pos()) instanceof MailboxBlockEntity box)) continue;
+            double score = on != null ? (on.level() == level ? on.distanceToSqr(net.minecraft.world.phys.Vec3.atCenterOf(at.pos())) : 1e18) : -d.usedAt(at);
+            if (score < bd) { bd = score; best = box; }
+        }
+        return best;
+    }
+
+    /** arrival lines: one per sender per 10 seconds at most; letters arriving inside that wait are told as one line */
+    static final int CHAT_GAP = 200;
+    private static final java.util.Map<java.util.List<UUID>, long[]> CHAT = new java.util.HashMap<>();
+    private static final java.util.Map<java.util.List<UUID>, String> CHAT_NAME = new java.util.HashMap<>();
+
+    static void arrivedLine(MinecraftServer s, UUID to, UUID from, String fromName) {
+        var key = java.util.Arrays.asList(to, from);
+        long now = s.getTickCount();
+        long[] c = CHAT.get(key);
+        if (c == null || now - c[0] >= CHAT_GAP) {
+            CHAT.put(key, new long[]{now, 0});
+            tell(s, to, Component.translatable("message.rancher_companion.mail.arrived", fromName));
+            return;
+        }
+        c[1]++;
+        CHAT_NAME.put(key, fromName);
+    }
+
+    /** the waiting lines whose 10 seconds are over */
+    static void flushLines(MinecraftServer s) {
+        long now = s.getTickCount();
+        for (var it = CHAT.entrySet().iterator(); it.hasNext(); ) {
+            var en = it.next();
+            long[] c = en.getValue();
+            if (now - c[0] < CHAT_GAP) continue;
+            if (c[1] > 0) {
+                Component line = c[1] == 1 ? Component.translatable("message.rancher_companion.mail.arrived", CHAT_NAME.get(en.getKey()))
+                    : Component.translatable("message.rancher_companion.mail.arrived_many", c[1], CHAT_NAME.get(en.getKey()));
+                tell(s, en.getKey().get(0), line);
+                c[0] = now; c[1] = 0;
+            } else it.remove();
+        }
     }
 
     /** a chat line to a player online now (mail arrives; the 7 days ran out); nothing for one away (the login line counts) */
@@ -320,6 +448,7 @@ public final class Mail {
 
     /** at login: one line with the unread count, when there is any */
     public static void login(ServerPlayer p) {
+        MailData.get(p.server).known(p.getUUID(), p.getGameProfile().getName());
         maybeWelcome(p);
         int n = MailData.get(p.server).unread(p.getUUID());
         if (n > 0) p.sendSystemMessage(Component.translatable(n == 1 ? "message.rancher_companion.mail.login_one" : "message.rancher_companion.mail.login", n));

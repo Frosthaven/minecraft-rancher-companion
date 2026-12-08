@@ -24,6 +24,8 @@ final class MailCompose {
     private final MailScreen s;
     private Box box;
     String to = "";
+    /** this window pressed Send and waits for the server's list with the new letter */
+    boolean waiting;
 
     MailCompose(MailScreen s) { this.s = s; }
 
@@ -66,7 +68,7 @@ final class MailCompose {
     }
 
     /** the server took the letter: a fresh page, and the Sent view shows it */
-    void sent() { to = ""; setText(""); s.setComposing(false); s.pick(MailScreen.View.SENT); }
+    void sent() { waiting = false; to = ""; setText(""); s.setComposing(false); s.pick(MailScreen.View.SENT); }
 
     private int lookState() { MailSync v = s.sync; return v != null && v.lookName().equalsIgnoreCase(to) ? v.lookState() : MailSyncs.LOOK_NONE; }
 
@@ -79,6 +81,15 @@ final class MailCompose {
         int st = lookState();
         if (st == MailSyncs.LOOK_UNKNOWN || st == MailSyncs.LOOK_FULL || st == MailSyncs.LOOK_SELF) return lookTip(st);
         if (box.getValue().isBlank() && s.getMenu().composeEmpty()) return Component.translatable("screen.rancher_companion.mail.send_empty");
+        int waitingThere = 0, sent = 0, freeable = 0;
+        for (MailSync.Mail m : v.letters()) {
+            if (!m.in(MailSync.Mail.SENT)) continue;
+            sent++;
+            if (m.to().equalsIgnoreCase(to) && !m.has(MailSync.Mail.OPENED)) waitingThere++;
+            if (!m.hasItems() && m.has(MailSync.Mail.OPENED)) freeable++;
+        }
+        if (waitingThere >= MailRules.UNOPENED_PER_SENDER) return Component.translatable("screen.rancher_companion.mail.send_too_many", MailRules.UNOPENED_PER_SENDER);
+        if (sent >= MailRules.SENT_CAP && freeable == 0) return Component.translatable("screen.rancher_companion.mail.send_sent_full");
         return null;
     }
 
@@ -131,7 +142,7 @@ final class MailCompose {
         }
         if (s.inBar(mx, my, 10, 50)) { s.setComposing(false); HatcheryScreen.click(); return true; }
         if (s.inBar(mx, my, 162, 60)) {
-            if (whySend() == null) s.act(new MailAct(s.getMenu().pos, MailAct.SEND, null, 0, to, box.getValue()));
+            if (whySend() == null) { waiting = true; s.act(new MailAct(s.getMenu().pos, MailAct.SEND, null, 0, to, box.getValue())); }
             return true;
         }
         return false;

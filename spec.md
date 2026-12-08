@@ -3367,3 +3367,21 @@ Decided by Claude where the design was silent (for Shane to confirm):
 - The Benefactor writes once a player has both placed a mailbox and owns a living drekki (a ghost, an egg or a borrowed
   one does not count; checked at the placement, at login and once a second), and encloses a plain Drekki Whistle; lore
   mail is archived only once its items are taken and is never deleted.
+- Review fixes (2026-12-08): a Sent view keeps at most 54 (when full the oldest copy with no items that its recipient
+  opened or deleted is forgotten; else Send is refused); a window gets at most the newest 200 letters per view, so a
+  list of any size opens; one sender may have at most 5 letters a recipient has not opened yet; arrival chat lines come
+  at most once per sender per 10 seconds ("N letters from X"); names resolve only to players who joined this world, from
+  the mod's own name map (filled at login, seeded at the start from this world's player files and the server's local
+  cache; never a web request), at most 4 lookups or sends a second per player; one courier visit per delivery (the
+  recipient's loaded mailbox nearest them, else the one they used last), at most 6 runs shown at once; a run carries no
+  ranks, rare blood or traits; mail never loads a chunk; MailData keeps per-player and courier-trip indexes and forgets
+  letters both sides deleted.
+- A courier whose mailbox block entity vanished without a removal (Carry On lifts the block entity first) is sent home
+  by a sweep every 5 seconds, and the spot leaves the list. A mailbox's owner data counts only when the server recorded
+  that owner placing or claiming a mailbox at that spot: a carried, structure or schematic copy starts unowned with no
+  link and no courier (its dye stays in its block state; the first real player who opens it claims it). Fake players (a
+  Deployer) never claim, own or open a mailbox. Dismissed or called home mid-trip, a courier is home at once and can be
+  hired again; its letter arrives on its own timer. A working courier cannot change owner (Take ownership refuses).
+- Known limits: the dye recipes give a fresh mailbox (its tuning and name dropped), as the trough's already do: plain
+  shapeless recipes carry no components. On a rollback to 0.10.1 a drekki wearing the News Cap item (hat 20) may fail
+  there (its hat list stops at 19), and Mail ticks in grants are dropped (0.10.1 masks the group bits).

@@ -47,6 +47,17 @@ final class MailKit {
         return (MailboxBlockEntity) t.getLevel().getBlockEntity(abs);
     }
 
+    /** a mailbox of this player linked to this hatchery, set directly (fake players never own one by placement: the colony
+     *  and FTB suites' players are fake) */
+    static MailboxBlockEntity mailboxOf(GameTestHelper t, ServerPlayer p, BlockPos rel, BlockPos hatchery) {
+        t.setBlock(rel, DrekkiBlocks.MAILBOX.get().defaultBlockState().setValue(MailboxBlock.FACING, Direction.SOUTH));
+        MailboxBlockEntity be = (MailboxBlockEntity) t.getLevel().getBlockEntity(t.absolutePos(rel));
+        be.claim(p.getUUID());
+        be.setLink(dev.frosthaven.ranchercompanion.ranch.Roster.at(t.getLevel(), hatchery));
+        Mail.loaded(be);
+        return be;
+    }
+
     /** the player's drekki hatched at the hatchery (absolute), checked out, made a Fledgling with a satchel and this Speed
      *  rank, and hired at the mailbox by the real hire */
     static Roster.Entry courier(GameTestHelper t, ServerPlayer p, BlockPos hatchery, MailboxBlockEntity be, int speed) {

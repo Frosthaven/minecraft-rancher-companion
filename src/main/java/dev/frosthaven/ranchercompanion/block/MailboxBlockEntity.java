@@ -34,6 +34,9 @@ public final class MailboxBlockEntity extends BlockEntity implements Linked {
     @Override public GlobalPos link() { return link; }
     @Override public void setLink(GlobalPos at) { link = at; changed(); }
 
+    /** owner data that cannot be trusted (Mail.trusted): unowned, no link, no courier */
+    public void disown() { owner = null; link = null; courier = null; changed(); }
+
     /** its hired courier's roster id, or null */
     public UUID courier() { return courier; }
     public void setCourier(UUID id) { courier = id; setChanged(); }
@@ -43,7 +46,7 @@ public final class MailboxBlockEntity extends BlockEntity implements Linked {
     @Override
     public void onLoad() {
         super.onLoad();
-        if (level instanceof ServerLevel sl) sl.getServer().execute(() -> { if (!isRemoved()) { TroughLinks.refresh(this); Mail.loaded(this); } });  /* not while the chunk loads */
+        if (level instanceof ServerLevel sl) sl.getServer().execute(() -> { if (!isRemoved()) { Mail.trusted(this); TroughLinks.refresh(this); } });  /* not while the chunk loads */
     }
 
     public static void serverTick(Level level, BlockPos pos, BlockState state, MailboxBlockEntity be) {

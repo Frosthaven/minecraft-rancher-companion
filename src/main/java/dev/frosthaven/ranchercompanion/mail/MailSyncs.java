@@ -15,6 +15,7 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.item.ItemStack;
 import net.neoforged.neoforge.network.PacketDistributor;
 
 /** The mail window's list (MailSync), built for one viewer and sent to every window open on a list (spec, Mail). */
@@ -46,6 +47,9 @@ public final class MailSyncs {
     /** tests: every list built (mock players take no payloads) */
     public static java.util.function.BiConsumer<ServerPlayer, MailSync> SENT = (p, v) -> {};
 
+    /** a view's newest letters, at most SYNC_PER_VIEW: a list of any size still opens */
+    private static List<Letter> first(List<Letter> l) { return l.size() <= dev.frosthaven.ranchercompanion.mail.MailRules.SYNC_PER_VIEW ? l : l.subList(0, dev.frosthaven.ranchercompanion.mail.MailRules.SYNC_PER_VIEW); }
+
     public static MailSync build(ServerPlayer p) {
         if (!(p.containerMenu instanceof MailMenu m) || m.listOwner == null || !(p.level().getBlockEntity(m.pos) instanceof MailboxBlockEntity be)) return null;
         MinecraftServer s = p.server;
@@ -58,9 +62,9 @@ public final class MailSyncs {
         Component hire = MailCourier.whyNotHire(p, be), dismiss = MailCourier.whyNotDismiss(p, be), send = Mail.whyNotSend(be);
         Map<UUID, int[]> views = new LinkedHashMap<>();
         Map<UUID, Letter> byId = new LinkedHashMap<>();
-        for (Letter l : d.inbox(owner)) { views.computeIfAbsent(l.id, k -> new int[1])[0] |= MailSync.Mail.INBOX; byId.put(l.id, l); }
-        for (Letter l : d.sent(owner)) { views.computeIfAbsent(l.id, k -> new int[1])[0] |= MailSync.Mail.SENT; byId.put(l.id, l); }
-        for (Letter l : d.quest(owner)) { views.computeIfAbsent(l.id, k -> new int[1])[0] |= MailSync.Mail.QUEST; byId.put(l.id, l); }
+        for (Letter l : first(d.inbox(owner))) { views.computeIfAbsent(l.id, k -> new int[1])[0] |= MailSync.Mail.INBOX; byId.put(l.id, l); }
+        for (Letter l : first(d.sent(owner))) { views.computeIfAbsent(l.id, k -> new int[1])[0] |= MailSync.Mail.SENT; byId.put(l.id, l); }
+        for (Letter l : first(d.quest(owner))) { views.computeIfAbsent(l.id, k -> new int[1])[0] |= MailSync.Mail.QUEST; byId.put(l.id, l); }
         long now = Mail.now(s);
         List<MailSync.Mail> out = new ArrayList<>();
         for (var en : byId.entrySet()) {
@@ -68,7 +72,7 @@ public final class MailSyncs {
             int flags = (l.opened ? MailSync.Mail.OPENED : 0) | (l.returned ? MailSync.Mail.RETURNED : 0) | (l.archived ? MailSync.Mail.ARCHIVED : 0)
                 | (l.inFlight() ? MailSync.Mail.IN_FLIGHT : 0) | (l.isLore() ? MailSync.Mail.LORE : 0);
             int left = l.inFlight() ? (int) Math.max(0, (l.arriveTick - now + 19) / 20) : 0;
-            out.add(new MailSync.Mail(l.id, views.get(l.id)[0], l.fromName, l.toName, l.text, l.lore, l.loreLetter, List.copyOf(l.items), flags, left, l.courier));
+            out.add(new MailSync.Mail(l.id, views.get(l.id)[0], l.fromName, l.toName, l.text, l.lore, l.loreLetter, l.items.stream().map(ItemStack::copy).toList(), flags, left, l.courier));
         }
         Object[] look2 = LOOKS.getOrDefault(p.getUUID(), new Object[]{"", LOOK_NONE});
         return new MailSync(m.pos, GrantEdits.name(s, owner), state, name, look, c == null ? 0 : MailCourier.speed(c),

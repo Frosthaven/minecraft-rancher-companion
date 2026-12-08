@@ -51,10 +51,10 @@ public record MailSync(BlockPos pos, String owner, int courierState, Component c
         b.writeBlockPos(v.pos); b.writeUtf(v.owner, 64); b.writeVarInt(v.courierState); ComponentSerialization.STREAM_CODEC.encode(b, v.courierName);
         ByteBufCodecs.COMPOUND_TAG.encode(b, v.courierLook); b.writeVarInt(v.courierSpeed);
         ComponentSerialization.STREAM_CODEC.encode(b, v.hireWhy); ComponentSerialization.STREAM_CODEC.encode(b, v.dismissWhy); ComponentSerialization.STREAM_CODEC.encode(b, v.sendWhy);
-        b.writeVarInt(v.held); Mail.CODEC.apply(ByteBufCodecs.list(512)).encode(b, v.letters); b.writeUtf(v.lookName, 16); b.writeVarInt(v.lookState);
+        b.writeVarInt(v.held); Mail.CODEC.apply(ByteBufCodecs.list(1024)).encode(b, v.letters); b.writeUtf(v.lookName, 16); b.writeVarInt(v.lookState);
     }, b -> new MailSync(b.readBlockPos(), b.readUtf(64), b.readVarInt(), ComponentSerialization.STREAM_CODEC.decode(b), ByteBufCodecs.COMPOUND_TAG.decode(b), b.readVarInt(),
         ComponentSerialization.STREAM_CODEC.decode(b), ComponentSerialization.STREAM_CODEC.decode(b), ComponentSerialization.STREAM_CODEC.decode(b),
-        b.readVarInt(), Mail.CODEC.apply(ByteBufCodecs.list(512)).decode(b), b.readUtf(16), b.readVarInt()));
+        b.readVarInt(), Mail.CODEC.apply(ByteBufCodecs.list(1024)).decode(b), b.readUtf(16), b.readVarInt()));
 
     @Override
     public Type<? extends CustomPacketPayload> type() { return TYPE; }

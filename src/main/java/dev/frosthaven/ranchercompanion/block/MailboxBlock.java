@@ -72,7 +72,7 @@ public final class MailboxBlock extends BaseEntityBlock {
     @Override
     public void setPlacedBy(Level level, BlockPos pos, BlockState state, LivingEntity placer, ItemStack stack) {
         super.setPlacedBy(level, pos, state, placer, stack);
-        if (level.isClientSide || !(placer instanceof ServerPlayer p) || !(level.getBlockEntity(pos) instanceof MailboxBlockEntity be)) return;
+        if (level.isClientSide || !(placer instanceof ServerPlayer p) || placer instanceof net.neoforged.neoforge.common.util.FakePlayer || !(level.getBlockEntity(pos) instanceof MailboxBlockEntity be)) return;  /* a fake player (a Deployer) never owns one */
         be.claim(p.getUUID());
         TroughLinks.placed(p, be, stack, "message.rancher_companion.mail.linked");
         Mail.placed(p, be);

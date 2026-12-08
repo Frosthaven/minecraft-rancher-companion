@@ -98,4 +98,25 @@ public final class FtbModeTests {
         SiteTests.cleanUp(t, p);
         t.succeed();
     }
+
+    /** the Mail group in Follow chunk (spec, Mail): off by default, the team's tier ticked for Mail opens it, never a stranger */
+    @GameTest(template = "field", timeoutTicks = 200)
+    public static void mailFollowsTheChunkTiers(GameTestHelper t) {
+        if (!ModList.get().isLoaded("ftbchunks") || !FtbTestKit.on()) { t.succeed(); return; }
+        var l = t.getLevel();
+        ServerPlayer p = player(t, "MailClaimOwner"), member = player(t, "MailClaimMember"), ally = player(t, "MailClaimAlly"), stranger = player(t, "MailClaimStranger");
+        BlockPos a = SiteTests.stable(t, new BlockPos(16, 1, 16));
+        SiteTests.hatch(t, p, a);
+        var box = MailKit.mailboxOf(t, p, new BlockPos(13, 1, 13), a);
+        t.assertTrue(FtbTestKit.party(p, member, ally) == null && FtbTestKit.claim(p, a) == null, "a team and its claim");
+        t.assertTrue(AccessModes.set(l, a, p.getUUID(), AccessModes.CHUNK), "Follow chunk set");
+        var at = Roster.at(l, a);
+        t.assertFalse(dev.frosthaven.ranchercompanion.mail.Mail.mayUse(member, box), "the default tiers: no Mail");
+        AccessModes.setTier(l.getServer(), at, 0, CARE.bit | Access.Group.MAIL.bit);
+        AccessModes.setTier(l.getServer(), at, AccessModes.OPEN_TIER, Access.Group.MAIL.bit);
+        t.assertTrue(dev.frosthaven.ranchercompanion.mail.Mail.mayUse(member, box) && !dev.frosthaven.ranchercompanion.mail.Mail.mayUse(stranger, box), "the team's tier ticked: a member opens the mail, a stranger never");
+        FtbTestKit.unclaim(p, a);
+        SiteTests.cleanUp(t, p);
+        t.succeed();
+    }
 }
