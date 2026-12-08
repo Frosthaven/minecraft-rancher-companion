@@ -58,6 +58,9 @@ HAY = st("minecraft:hay_block", axis="y")
 BARREL = st("minecraft:barrel", facing="up", open=False)
 CAULDRON = st("minecraft:water_cauldron", level=3)
 COMPOSTER = st("minecraft:composter", level=0)
+LANTERN_BEAM = st("rancher_beam", axis="y")  # a beam end in the stall's roof (levels 1 to 3) and loft floor (4, 5)
+TIE_Y, TIE_Z = 7, 5  # the barn's tie beam (levels 4 and 5)
+PRINTS_Z = 10  # the footprint rows of levels 3 and 4 stay in the yard at every later level (their dirt path too)
 # Structurize's placeholder: the builder leaves the world's block there (the ground under the eaves, outside the yard)
 KEEP = st("structurize:blocksubstitution")
 
@@ -146,7 +149,8 @@ class Plan:
         else:  # the roof at y 4: shingles over planks, eaves of slabs; the hatchery's 3x3 is covered, its column below clear
             self.box((-w - 1, 4, -2), (w + 1, 4, depth + 2), slab("rancher_shingles"))
             self.box((-w, 4, -1), (w, 4, depth + 1), SHINGLES)
-        for x in (-2, 2):
+        for x in (-2, 2):  # the stall's own two, each under a beam end that every level keeps (the roof, then the loft floor)
+            self.set((x, 4, 2), LANTERN_BEAM)
             self.lantern((x, 3, 2))
         return top
 
@@ -173,8 +177,14 @@ class Plan:
         for i in range(4):
             self.set((half, i, depth - i), stairs("rancher_planks", "north"))
         self.spots.append(("hay loft", (0, 5, edge - 1)))
-        self.lantern((0, top(3) - 1, 3))
-        self.lantern((0, top(depth - 1) - 1, depth - 1))
+        # a tie beam across the barn in front of the loft, above any head, the same row at levels 4 and 5: two lanterns
+        # hang from it (a lantern under the roof itself lost its stair when level 5's roof grew, and dropped)
+        self.box((-half, TIE_Y, TIE_Z), (half, TIE_Y, TIE_Z), st("rancher_beam", axis="x"))
+        for x in (-3, 3):
+            self.lantern((x, TIE_Y - 1, TIE_Z))
+        # the back eave's slab row stays under the barn's eave as a pent roof: the back lanterns of levels 1 to 3 keep
+        # their support (stable_checks.upgrades)
+        self.box((-w - 1, 4, -2), (w + 1, 4, -2), slab("rancher_shingles"))
         # under the stairs: a barrel and hay (no low gap to crawl into)
         self.set((half, 0, depth - 1), BARREL)
         self.box((half, 0, depth - 2), (half, 1, depth - 2), HAY)
@@ -263,7 +273,8 @@ def level_plan(level):
         for z in (2, 4):
             p.set((x1 - 4, 0, z), BARREL)
         p.set((half, 0, gate_z - 1), HAY)
-        p.prints(range(-half + 1, -1), depth + 4)
+        p.set((-half, 0, gate_z - 1), HAY)
+        p.prints(range(-half + 1, -1), PRINTS_Z)
     if level >= 4:  # the bedding barn west of the yard, behind the tack room: hay, a barrel, a composter
         x0, x1, z0 = -half - 6, -half - 1, depth + 1
         p.wing(x0, x1, z0, z0 + 6, z0 + 3, -1, BEDDING, outer=z0 + 3)
@@ -271,7 +282,7 @@ def level_plan(level):
         p.set((x0 + 2, 0, z0 + 1), HAY)
         p.set((x0 + 1, 0, z0 + 5), BARREL)
         p.set((x1 - 1, 0, z0 + 5), COMPOSTER)
-        p.prints(range(2, half), depth + 4)
+        p.prints(range(2, half), PRINTS_Z)
     if level >= 5:  # the gate arch, a cupola on the ridge, a fuller loft, hay and barrels at the gate
         for x in (-2, 2):
             p.box((x, 0, gate_z), (x, 3, gate_z), BEAM_Y)
@@ -287,7 +298,6 @@ def level_plan(level):
         p.box((-1, ridge + 2, 3), (1, ridge + 2, 4), SHINGLES)
         p.lantern((0, ridge + 1, 3))
         p.box((-half, 5, 1), (-3, 5, 1), HAY)
-        p.set((-half, 0, gate_z - 1), HAY)
         p.set((-half + 1, 0, gate_z - 1), HAY)
         for x in (-3, 3):
             p.set((x, 0, gate_z + 1), BARREL)
@@ -300,27 +310,25 @@ def level_plan(level):
 
 
 def eave_lights(p, level, half, depth, gate_z, top):
-    """lanterns outside the walls, where a barn hangs them (spec, "The stable's lighting"): under the back eave (two
-    behind the stall, one behind the tack room), under the front eave either side of the way in (they light the yard
-    too), from level 4 one under the barn's west eave over the tack room's roof, one under the bedding barn's south eave and
-    two more over the loft; one standing
-    on each gate post of the yard until level 5's arch hangs its own. Each hangs from the eave's slab or stair, above any
-    head (stable_checks.dark fails a level with a dark roofed or yard cell)"""
-    back = 3 if top is None else top(-2) - 1
-    front = 3 if top is None else top(depth + 2) - 1
+    """lanterns outside the walls, where a barn hangs them (spec, "The stable's lighting"), each on a block that every
+    later level keeps unchanged (an upgrade that takes a lantern's support away drops the lantern as an item:
+    stable_checks.upgrades): two under the back eave (its slab row stays under the barn's eave from level 4), one behind
+    the tack room and one under its west eave from level 3; from level 2 one standing on the yard's east fence (the post at z 10 stays a fence at
+    every level); from level 4 one under the barn's west eave over the tack room's roof, two over the loft and one
+    under the bedding barn's west eave. Each hangs above any head (stable_checks.dark fails a level with a dark roofed or
+    yard cell)"""
     for x in (-4, 4):
-        p.lantern((x, back, -2))
-        p.lantern((x, front, depth + 2))
+        p.lantern((x, 3, -2))
+    if level >= 2:
+        p.lantern((half + 1, 1, PRINTS_Z), hanging=False)
     if level >= 3:
         p.lantern((-half - 4, 3, -2))
+        p.lantern((-half - 7, 3, 4))  # under the tack room's west eave (its south eave moves out at level 4)
     if level >= 4:
         p.lantern((-half - 2, top(1) - 1, 1))
-        p.lantern((-half - 4, 3, depth + 8))  # under the bedding barn's south eave
+        p.lantern((-half - 7, 3, PRINTS_Z))  # under the bedding barn's west eave
         for x in (-4, 4):
             p.lantern((x, top(2) - 1, 2))
-    if level <= 4:
-        for x in (-2, 2):
-            p.lantern((x, 1, gate_z), hanging=False)
 
 
 def fence_joins(p):
@@ -402,6 +410,7 @@ def check(plans):
         dark, low, n = stable_checks.dark(p.level, p.blocks, p.yard_box)
         bad += dark
         print(f"level {p.level}: {n} roofed or yard cells, lowest block light {low}")
+    bad += stable_checks.upgrades([(p.level, p.blocks) for p in plans])
     if bad:
         sys.exit("stable blueprints refused:\n  " + "\n  ".join(bad))
 

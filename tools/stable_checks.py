@@ -7,7 +7,10 @@ any failure stops the run).
 - stacks: no hay bale or barrel on another one with room to stand on top (a builder takes such a top for its place to
   work from and never climbs up: the level 4 upgrade stuck for good, 2026-12-07)
 - dark: no walkable cell under a roof, nor in the fenced yard, at block light 0 (a monster spawns there at night;
-  Shane, 2026-12-07); the game's own reading is the colony GameTest StableTests.everyRoofedCellIsLit
+  Shane, 2026-12-07); the game's own reading is the colony GameTest StableLightTests.upgradesLeaveNoDarkCellAndNoItem
+- upgrades: from each level to the next, no lantern, straw bedding or footprints loses the block it hangs or stands on
+  (the builder removed it and the block dropped as an item in the new level: level 3's front eave lanterns lay inside
+  the level 4 barn, 2026-12-07)
 - reach: a walk from outside the footprint (flat ground all round) to a spot beside the hut, each rack and each trough,
   and to each marked spot (the loft); every floor spot at y 0 inside the footprint reachable (no closed pocket)
 
@@ -210,6 +213,59 @@ def walkable(blocks):
 
     return [(x, y, z) for x in range(lo[0], hi[0] + 1) for y in range(0, hi[1] + 1) for z in range(lo[2], hi[2] + 1)
             if name(x, y, z) in THROUGH and name(x, y + 1, z) in THROUGH and name(x, y - 1, z) not in THROUGH | NO_FLOOR]
+
+
+# ---- upgrades: blocks that need a support (MineColonies' upgrade order, 1.1.1368: BUILD_SOLID bottom up, then
+# CLEAR_NON_SOLIDS top down sets air where the new level has air, then DECORATE; a different block in the world is
+# removed first (Structurize's StructurePlacer: removeBlock, then the new state), the same block only changes state) ----
+
+LANTERN, BEDDING_ID, PRINTS_ID = "minecraft:lantern", f"{NS}:straw_bedding", f"{NS}:drekki_footprints"
+NEEDS_SUPPORT = {LANTERN, BEDDING_ID, PRINTS_ID}
+
+
+def support_of(pos, st):
+    """the cell a support-dependent block stands or hangs on: a hanging lantern's block above, else the one below"""
+    up = st[0] == LANTERN and dict(st[1]).get("hanging") == "true"
+    return (pos[0], pos[1] + (1 if up else -1), pos[2]), up
+
+
+def holds(st, up):
+    """does this block hold a lantern hanging under it (up) or standing on it, or (for a carpet or prints) anything
+    resting on it: a full block, a fence post, a slab or stair with its full face toward the lantern"""
+    name, props = st[0], dict(st[1])
+    if name in (AIR, KEEP):
+        return name == KEEP  # the world's own ground
+    if name in NEEDS_SUPPORT:
+        return False
+    if name.endswith("_slab"):
+        return props.get("type") == "double" or props.get("type") == ("bottom" if up else "top")
+    if name.endswith("_stairs"):
+        return props.get("half") == ("bottom" if up else "top")
+    return name.endswith("_fence") or name not in CLEAR
+
+
+def upgrades(levels):
+    """levels: [(level, blocks)] in order. For each upgrade N to N+1, every lantern, straw bedding and footprints of
+    level N whose support block is not the same block (still holding it) in level N+1 fails, unless it is a hanging
+    lantern whose own cell gets a block of level N+1 (placed bottom up before its support above changes; a lantern
+    standing on a changed support goes first: the support is removed below it). Air at the cell is no such block: the
+    builder clears top down, so a support above goes before the lantern under it."""
+    out = []
+    for (n, a), (_, b) in zip(levels, levels[1:]):
+        for pos, st in sorted(a.items()):
+            if st[0] not in NEEDS_SUPPORT:
+                continue
+            sup, up = support_of(pos, st)
+            was = a.get(sup) or ((KEEP,) if sup[1] < 0 else (AIR,))
+            now = b.get(sup) or ((KEEP,) if sup[1] < 0 else (AIR,))
+            if now[0] == was[0] and holds(now if len(now) > 1 else (now[0], ()), up):
+                continue
+            cell = b.get(pos, (AIR,))
+            if up and cell[0] not in NEEDS_SUPPORT and cell[0] != AIR:
+                continue
+            out.append(f"level {n} to {n + 1}: the {st[0]} at {pos} loses its support at {sup} ({was[0]} -> {now[0]}; "
+                       f"the cell becomes {cell[0]})")
+    return out
 
 
 def roofed(blocks):

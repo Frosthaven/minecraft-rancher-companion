@@ -2455,16 +2455,32 @@ Where the decision above was silent, the build chose the simplest rule:
 - **Lighting (Shane, 2026-12-07):** no walkable cell under a roof (any block above it up to the building's top) and none
   in the fenced yard has block light 0, at every level (a monster spawns there at night; a real game's scan found 9 to
   32 per level, mostly in the row behind the back wall under the eave, on the tack room's roof under the barn eave and
-  under the barn's front east eave). Lights are vanilla lanterns where a barn has them, hung from an eave's slab or stair
-  above any head: two in the stall and the wing rooms' own as before; under the back eave (two behind the stall, one
-  behind the tack room from level 3) and under the front eave either side of the way in (these light the yard too);
-  from level 4 one under the barn's west eave over the tack room's roof, one under the bedding barn's south eave and two
-  more over the loft; the yard's gate posts each carry a standing lantern until level 5's arch hangs its own (the yard
-  choice: two lanterns per level cover it, where the front eave's alone left one cell dark at level 4). Lowest block
-  light on those cells in the game, levels 1 to 5: 6, 4, 2, 3, 3. The generator fails on a dark cell
-  (`tools/stable_checks.dark`, a flood of block light through the blueprint: 15 at a lantern, 1 less per step, full
-  blocks stop it, slabs and stairs by their faces; it matched the game on all 1126 cells); the colony GameTest
-  `StableLightTests.everyRoofedCellIsLit` reads the game's own light on each level built by the placer.
+  under the barn's front east eave). Lights are vanilla lanterns where a barn has them, each on a block that every later
+  level keeps (see "Upgrades drop nothing"): two in the stall under a beam end (in the roof at levels 1 to 3, in the loft
+  floor at 4 and 5); the wing rooms' own; two under the back eave (its slab row stays under the barn's eave as a pent
+  roof from level 4); from level 2 one standing on the yard's east fence post at z 10; from level 3 one behind the tack
+  room and one under its west eave; from level 4 one under the barn's west eave over the tack room's roof, two over the
+  loft, one under the bedding barn's west eave and two hanging from a tie beam across the barn in front of the loft;
+  level 5's cupola and gate arch. Level 3 puts hay in both yard corners at the gate (the west corner was the one dark
+  cell left). Lowest block light on those cells in the game, levels 1 to 5: 3, 1, 1, 1, 2 (the model's numbers too).
+  The generator fails on a dark cell (`tools/stable_checks.dark`, a flood of block light through the blueprint: 15 at
+  a lantern, 1 less per step, full blocks stop it, slabs and stairs by their faces; it matched the game on all 1126
+  cells); the colony GameTest `StableLightTests.upgradesLeaveNoDarkCellAndNoItem` reads the game's own light on each
+  level built by the placer.
+- **Upgrades drop nothing (2026-12-07):** an upgrade must not leave an item in the stable. MineColonies 1.1.1368
+  upgrades in stages: solid blocks bottom up, then air top down where the new level has air, then the other blocks; a
+  different block in the world is removed before the new one goes in (Structurize's placer), the same block only
+  changes its state. So a lantern, straw bedding or footprints whose support became another block or air dropped as an
+  item (level 3's front eave lanterns lay in the level 4 barn; the yard's gate post lanterns and the footprint rows'
+  dirt path did it too: 22 items over levels 2 to 5 in the placer test). Every such block now stands or hangs on a block
+  that the next level keeps as the same block; the footprint rows of levels 3 and 4 stay at z 10 with their path at
+  every later level. `tools/stable_checks.upgrades` fails the generator on any level N block whose support is not the
+  same block, still holding it, in level N+1 (the only exception: a hanging lantern whose own cell gets a block of the
+  next level, placed bottom up before its support; no lantern uses it). The colony GameTest
+  `StableLightTests.upgradesLeaveNoDarkCellAndNoItem` places levels 1 to 5 one after the other and fails on any item in
+  the building after a level; the live scene (`runSelfTestStableLive`) checks for a lantern or footprints item after
+  each real builder's upgrade (`live_level<N>_no_loose_lantern`; 2026-12-07: levels 1 to 5 built by a real builder, no
+  item in the stable after any level, builder moved once at 1 to 2 and once at 4 to 5).
 - **Four troughs, not one:** a trough line holds one diet, so a stable whose drekki eat different diets needs one per
   diet: four single troughs at fixed spots, a beam between each pair (no line), each its own filter. A trough serves
   the diet its line holds; an empty one takes a diet the stable needs that no trough serves. A pup on Random makes every

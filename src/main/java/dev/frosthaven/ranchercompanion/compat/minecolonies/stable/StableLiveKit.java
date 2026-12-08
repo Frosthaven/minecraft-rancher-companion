@@ -147,6 +147,22 @@ public final class StableLiveKit {
         return null;
     }
 
+    /** the items lying in the stable (its corners, one block round them) after a real upgrade, each with its cell
+     *  relative to the hut: {all of them, the lanterns and footprints among them} (an upgrade that takes a lantern's or
+     *  footprints' support away drops it there) */
+    public static String[] loose(ServerLevel l) {
+        StableBuilding b = (StableBuilding) live.stable();
+        BlockPos[] k = StableTestKit.corners(b);
+        var box = new net.minecraft.world.phys.AABB(k[0].getX() - 1, k[0].getY() - 1, k[0].getZ() - 1, k[1].getX() + 2, k[1].getY() + 2, k[1].getZ() + 2);
+        List<String> all = new java.util.ArrayList<>(), blueprint = new java.util.ArrayList<>();
+        for (var e : l.getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, box)) {
+            String s = e.getItem().getCount() + " " + net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(e.getItem().getItem()) + " at " + e.blockPosition().subtract(b.getPosition()).toShortString();
+            all.add(s);
+            if (e.getItem().is(Items.LANTERN) || e.getItem().is(dev.frosthaven.ranchercompanion.block.DrekkiBlocks.FOOTPRINT.get().asItem())) blueprint.add(s);
+        }
+        return new String[] {all.toString(), blueprint.isEmpty() ? null : blueprint.toString()};
+    }
+
     // ---- Part 3 in the real game: crafters, gear, repair, petting ----
 
     public static BlockPos tower, smith, fletcher;

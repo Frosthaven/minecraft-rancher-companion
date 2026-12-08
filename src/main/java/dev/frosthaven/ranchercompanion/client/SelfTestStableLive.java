@@ -126,6 +126,9 @@ final class SelfTestStableLive {
                         return near && (lv == 1 ? on(() -> StableLiveKit.placed(sp().serverLevel(), c)) > 40 : Integer.valueOf(lv - 1).equals(on(StableLiveKit::level))); });
             stepUntil("live_level" + lv + "_built", 20, 6000, () -> {},
                 () -> { on(() -> { StableLiveKit.feed(); return null; }); log("building " + lv); return Integer.valueOf(lv).equals(on(StableLiveKit::level)); });
+            /* no lantern or footprints dropped by the upgrade (their support changed before the builder took them: 2026-12-07) */
+            step("live_level" + lv + "_no_loose_lantern", 1, () -> {}, () -> { String[] k = on(() -> StableLiveKit.loose(sp().serverLevel()));
+                RancherCompanion.LOG.info("[selftest] live level {} items in the stable: {}", lv, k[0]); return k[1] == null; });
             quiet("live_level" + lv + "_rate", 20, () -> { cmd("tick rate 20"); SelfTestStable.wideShot(h); });
             step("live_level" + lv + "_exterior", 30, () -> {}, () -> true);
             quiet("live_level" + lv + "_creative", 5, () -> cmd("gamemode creative"));

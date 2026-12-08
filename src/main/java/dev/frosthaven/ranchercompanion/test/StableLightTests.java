@@ -15,10 +15,12 @@ import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
 /**
- * The Drekki Stable's lighting (spec, "The stable's lighting"; colony run): each level built through Structurize's placer
- * leaves no walkable cell under a roof, nor in the fenced yard, at block light 0 (a monster spawns there at night). The
- * game's own light engine is the authority; tools/stable_checks.py's model is the generator's early guard. Each level's
- * reading is logged ("stable light", hut-relative x,y,z=light) to compare with the model.
+ * The Drekki Stable's upgrades (spec, "The stable's lighting" and "Upgrades drop nothing"; colony run): levels 1 to 5
+ * built one after the other through Structurize's placer, as upgrades, leave no walkable cell under a roof, nor in the
+ * fenced yard, at block light 0 (a monster spawns there at night), and no item lying in the building (a lantern or
+ * footprints whose support an upgrade changed dropped as an item: level 3's front eave lanterns lay in the level 4
+ * barn). The game's own light engine is the authority; tools/stable_checks.py's models are the generator's early guard.
+ * Each level's reading is logged ("stable light", hut-relative x,y,z=light) to compare with the model.
  */
 @GameTestHolder("rancher_colonies")
 @PrefixGameTestTemplate(false)
@@ -31,7 +33,7 @@ public final class StableLightTests {
     static final int SETTLE = 40;
 
     @GameTest(template = "field", timeoutTicks = 5 * SETTLE + 200, batch = "stable_light")
-    public static void everyRoofedCellIsLit(GameTestHelper t) {
+    public static void upgradesLeaveNoDarkCellAndNoItem(GameTestHelper t) {
         if (ColonyJobTests.skip(t)) return;
         /* the ground a real world has: the field is air, so the blueprint's kept ground (placeholders) would sit a block low */
         for (int x = 0; x < 33; x++) for (int z = 0; z < 33; z++) t.setBlock(new BlockPos(x, 0, z), net.minecraft.world.level.block.Blocks.GRASS_BLOCK);
@@ -46,11 +48,29 @@ public final class StableLightTests {
         t.runAfterDelay(SETTLE, () -> {
             String dark = scan(t.getLevel(), b, level);
             if (dark != null) bad.add(dark);
+            String loose = items(t.getLevel(), b, level);
+            if (loose != null) bad.add(loose);
             if (level < 5) { level(t, c, b, level + 1, bad); return; }
             ColonyTestKit.delete((com.minecolonies.api.colony.IColony) c);
-            t.assertTrue(bad.isEmpty(), "dark walkable cells: " + bad);
+            t.assertTrue(bad.isEmpty(), "dark walkable cells or dropped items: " + bad);
             t.succeed();
         });
+    }
+
+    /** the items lying inside the building's corners (one block round them) after this level's build, named with their
+     *  hut-relative cells; removed so the next level counts its own; null when there are none */
+    static String items(ServerLevel l, Object b, int level) {
+        BlockPos[] k = StableTestKit.corners(b);
+        BlockPos hut = StableTestKit.hut(b);
+        var box = new net.minecraft.world.phys.AABB(k[0].getX() - 1, k[0].getY() - 1, k[0].getZ() - 1, k[1].getX() + 2, k[1].getY() + 2, k[1].getZ() + 2);
+        List<String> found = new ArrayList<>();
+        for (var e : l.getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, box)) {
+            BlockPos r = e.blockPosition().subtract(hut);
+            found.add(e.getItem().getCount() + " " + net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(e.getItem().getItem()) + " at " + r.toShortString());
+            e.discard();
+        }
+        org.slf4j.LoggerFactory.getLogger("stable light").info("level {}: {} items in the building {}", level, found.size(), found);
+        return found.isEmpty() ? null : "level " + level + ": " + found.size() + " items " + found;
     }
 
     /** a cell an entity stands in: no collision above a carpet's height here and above, a sturdy top below */
