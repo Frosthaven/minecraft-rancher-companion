@@ -56,6 +56,11 @@ public final class DrekkiPonder implements PonderPlugin {
             .addStoryBoard("trough/diets", TroughScenes::diets)
             .addStoryBoard("trough/feeding", TroughScenes::feeding)
             .addStoryBoard("trough/links", TroughScenes::links);
+        /* the mailbox (spec, Mail): placing and linking, the courier and sending, receiving */
+        helper.forComponents(DrekkiBlocks.MAILBOX.getId())
+            .addStoryBoard("mailbox/link", MailScenes::link)
+            .addStoryBoard("mailbox/courier", MailScenes::send)
+            .addStoryBoard("mailbox/courier", MailScenes::receive);
         /* the way back from death: the same three scenes on the tombstone, the seeds and the blossom */
         helper.forComponents(DrekkiBlocks.TOMBSTONE.getId(), dev.frosthaven.ranchercompanion.item.DrekkiItems.LOTUS_SEEDS.getId(),
                 dev.frosthaven.ranchercompanion.item.DrekkiItems.LOTUS_BLOSSOM.getId())

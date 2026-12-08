@@ -131,6 +131,26 @@ def links():
     s.save("trough/links")
 
 
+# ---- mailbox/link: 13 x 3 x 7, hatchery A at (2, 1, 3) and B at (10, 1, 3); a mailbox near A at (4, 1, 5) and one
+# tuned to B at (8, 1, 5), both facing south (MailScenes.link) ----
+def mailbox_link():
+    s = Schematic(13, 3, 7)
+    s.set(2, 1, 3, f"{NS}:hatchery", facing="south", color=0)
+    s.set(10, 1, 3, f"{NS}:hatchery", facing="south", color=0)
+    s.set(4, 1, 5, f"{NS}:mailbox", facing="south", flag=False)
+    s.set(8, 1, 5, f"{NS}:mailbox", facing="south", flag=False)
+    s.save("mailbox/link")
+
+
+# ---- mailbox/courier: 13 x 3 x 9, the mailbox at (4, 1, 3) facing south, a hatchery at (1, 1, 2) (MailScenes.send and
+# MailScenes.receive) ----
+def mailbox_courier():
+    s = Schematic(13, 3, 9)
+    s.set(4, 1, 3, f"{NS}:mailbox", facing="south", flag=False)
+    s.set(1, 1, 2, f"{NS}:hatchery", facing="south", color=0)
+    s.save("mailbox/courier")
+
+
 def rebirth():
     """the tombstone and its lotus: a grass plate (Shane, 2026-11-26), the tombstone at (3, 1, 3) facing west (toward Ponder's camera; Shane,
     2026-11-26) on soul soil, soul soil under the lotus in front of it at (2, 1, 3) (a lotus grows only in front of a
@@ -169,7 +189,7 @@ def trail():
 
 def lang():
     scenes = Path(__file__).resolve().parent.parent / "src/main/java/dev/frosthaven/ranchercompanion/compat/ponder"
-    src = "\n".join((scenes / f).read_text() for f in ("DrekkiPonder.java", "TroughScenes.java"))
+    src = "\n".join((scenes / f).read_text() for f in ("DrekkiPonder.java", "TroughScenes.java", "MailScenes.java"))
     p = Path(__file__).resolve().parent.parent / "src/main/resources/assets/rancher_companion/lang/en_us.json"
     data = json.loads(p.read_text())
     for k in [k for k in data if k.startswith(f"{NS}.ponder.")]:
@@ -192,6 +212,8 @@ if __name__ == "__main__":
     diets()
     feeding()
     links()
+    mailbox_link()
+    mailbox_courier()
     rebirth()
     whistle()
     trail()
