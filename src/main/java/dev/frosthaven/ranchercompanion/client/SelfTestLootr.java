@@ -44,7 +44,7 @@ final class SelfTestLootr {
                     opened++;
                     for (int s = 0; s < 27; s++) {
                         ItemStack st = mc().player.containerMenu.getSlot(s).getItem();
-                        if (DrekkiItems.TONICS.stream().anyMatch(t -> st.is(t.get())) || DrekkiPotions.step(st) > 0) { hits++; FOUND.add(st.getHoverName().getString()); }
+                        if (DrekkiItems.TONICS.stream().anyMatch(t -> st.is(t.get())) || DrekkiItems.STAT_TONICS.stream().anyMatch(t -> st.is(t.get())) || DrekkiPotions.step(st) > 0) { hits++; FOUND.add(st.getHoverName().getString()); }
                     }
                 }
                 SelfTest.close();

@@ -165,15 +165,15 @@ public final class NewTraitTests {
         float foeHealth = foe.getHealth(), friendHealth = friend.getHealth(), ownHealth = d.getHealth();
         d.setBardingItem(wornBarding());
         d.invulnerableTime = 0;
-        d.hurt(d.damageSources().mobAttack(foe), 5);
+        d.hurt(d.damageSources().mobAttack(foe), 8);  /* 5.6 absorbed: 1.4 durability, a sure break (a hit of 5 broke it 7 times in 8) */
         t.assertTrue(d.bardingItem().isEmpty() && foe.getHealth() < foeHealth - 5, "the blast hurts the enemy beside it (" + foeHealth + " to " + foe.getHealth() + ")");
-        t.assertTrue(friend.getHealth() == friendHealth && Math.abs(d.getHealth() - (ownHealth - 5 * (1 - Barding.IRON.absorbs))) < 0.01f,
+        t.assertTrue(friend.getHealth() == friendHealth && Math.abs(d.getHealth() - (ownHealth - 8 * (1 - Barding.IRON.absorbs))) < 0.01f,
             "it hurts neither a villager nor the drekki (which pays only the bite's health share): " + d.getHealth());
         t.assertBlockPresent(Blocks.DIRT, wall);
         float after = foe.getHealth();
         d.setBardingItem(wornBarding());
         d.invulnerableTime = 0; foe.invulnerableTime = 0;
-        d.hurt(d.damageSources().mobAttack(foe), 5);
+        d.hurt(d.damageSources().mobAttack(foe), 8);
         t.assertTrue(foe.getHealth() == after, "once an hour");
         t.succeed();
     }

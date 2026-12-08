@@ -68,6 +68,10 @@ public final class GuardTraitTests {
         t.getLevel().addFreshEntity(husk);
         watch(husk.getUUID());
         husk.setTarget(d);
+        /* one sure breaking hit from the husk (barding as armor: a husk's 3 costs leather only 0.41 durability, rounded at
+           random, so its own first hit broke it 41% of the time): 8 puts 4.4 into the barding, 1.1 durability */
+        d.invulnerableTime = 0;
+        d.hurt(d.damageSources().mobAttack(husk), 8);
         t.runAtTickTime(300, () -> {
             try {
                 t.assertTrue(d.ownerPlayer() == null, "its owner is not online");

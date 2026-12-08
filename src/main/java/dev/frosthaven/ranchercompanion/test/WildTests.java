@@ -225,7 +225,7 @@ public final class WildTests {
                 List<ItemStack> drops = t.getLevel().getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, new net.minecraft.world.phys.AABB(at).inflate(4)).stream().map(i -> i.getItem()).toList();
                 int blossoms = drops.stream().filter(s -> s.is(DrekkiItems.LOTUS_BLOSSOM.get())).mapToInt(ItemStack::getCount).sum();
                 int seeds = drops.stream().filter(s -> s.is(DrekkiItems.LOTUS_SEEDS.get())).mapToInt(ItemStack::getCount).sum();
-                long brews = drops.stream().filter(s -> DrekkiItems.TONICS.stream().anyMatch(x -> s.is(x.get())) || dev.frosthaven.ranchercompanion.item.DrekkiPotions.step(s) > 0).count();
+                long brews = drops.stream().filter(s -> DrekkiItems.TONICS.stream().anyMatch(x -> s.is(x.get())) || DrekkiItems.STAT_TONICS.stream().anyMatch(x -> s.is(x.get())) || dev.frosthaven.ranchercompanion.item.DrekkiPotions.step(s) > 0).count();  /* the stat tonics are in the pool too */
                 t.assertTrue(blossoms >= 2 && blossoms <= 3 && seeds >= 2 && seeds <= 3, "2 to 3 lotus blossoms and seeds: " + blossoms + ", " + seeds);
                 t.assertTrue(brews >= 1 && brews <= 3, "1 to 3 tonics or potions: " + brews);
                 t.succeed();
