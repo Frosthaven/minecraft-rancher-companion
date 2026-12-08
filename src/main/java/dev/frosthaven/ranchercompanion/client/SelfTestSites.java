@@ -152,9 +152,11 @@ final class SelfTestSites {
         hold("sites_barn_transfer_ready");
         /* no Breeding tab for another place: it stays on the Roster, and says why */
         quiet("cap_sites_barn_no_breeding", 1, () -> Caption.show("No remote breeding", "Another hatchery's Breeding tab is shut: breed at that hatchery."));
-        step("sites_barn_no_breeding", 15, () -> { away(); hs().press("tab_breeding"); mouse(hs().spot("tab_breeding")); },
+        /* the header drop-down (0.11.0): opened, its Breeding entry is shut here and says why on hover */
+        step("sites_barn_no_breeding", 15, () -> { away(); hs().press("tab_breeding"); int[] b = hs().spot("view"); hs().mouseClicked(b[0], b[1], 0); mouse(hs().spot("view_breeding")); },
             () -> !hs().getMenu().breeding && hs().shownTip() != null && hs().shownTip().stream().anyMatch(c -> c.getString().equals("Breed at that hatchery")));
         hold("sites_barn_no_breeding");
+        quiet("sites_barn_no_breeding_close", 2, () -> { int[] b = hs().spot("view"); hs().mouseClicked(b[0], b[1], 0); });
         quiet("cap_sites_transfer", 1, () -> Caption.show("Transfer drekki here", "The drekki moves to the hatchery you stand at (refused when it holds 20)."));
         stepUntil("sites_transfer", 20, 5, () -> { away(); hs().press("row" + rowOf("Cinder")); hs().press("transfer"); },
             () -> hs().view().rows().size() == 2 && rowOf("Cinder") < 0 && hs().sites().places().get(0).count() == 4);
