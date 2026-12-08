@@ -2425,6 +2425,46 @@ From the investigation (`stable-shots/reports/combat-balance.md`); everywhere, n
   search that finds nothing waits (a dash 1 s, a back-off 2 s). Its ball passes through anything it may not fight (its
   owner's other drekki and pets, villagers), as a colony guard's always did.
 
+### Drekki stats (Shane, 2026-12-08; 0.11.0)
+
+- Five stats, each a rank D, C, B, A, S: **Power** (bite and Elemental ball damage), **Speed** (walking, ridden and
+  gliding speed), **Toughness** (max health), **Stamina** (how slowly it gets hungry; a colony guard's dozing on duty),
+  **Spirit** (ability cooldown: Pounce, breath, Steel edge, Rejuvenate; how fast its mood rises).
+- Rank effect: D -10%, C -5%, B 0 (a drekki before 0.11.0), A +5%, S +10%. For cooldown and hunger "better" is shorter
+  and slower by that share. Couriers and Create jobs have no work pace to scale (a courier's walk is Speed): Stamina is
+  hunger only there.
+- Rank points: D -2, C -1, B 0, A +1, S +2. A drekki's points sum to its budget, set by its coat: muted 0, clear 1,
+  vivid 2, pure 3, any rare or ultra rare line 3.
+- Where ranks come from: a hatch with two known parents takes each stat from one parent at even odds, then each stat has
+  10% to move one rank up or down (D..S), then the sum is balanced to the pup's budget (over: a random stat above D one
+  down; under: a random stat below S one up). An egg with no known parents (a trader or found egg, and an egg laid
+  before 0.11.0): all B, three random one-point moves from one stat to another, then balanced up to its budget. A drekki
+  from before 0.11.0 gets the same roll once, when the world loads it (the roster's copies too), saved and never rolled
+  again. Ranks are fixed for life; trades, lends and Take ownership keep them. The egg shows nothing of them.
+- Not built: mentor influence on ranks, a tonic that changes ranks.
+- Drekki screen: a drop-down at the top left in the hatchery picker's style picks the view: **Details**, **Traits**,
+  **Stats** (remembered for the game session). Stats: five rows, an icon, the name, the rank letter large in its rank
+  color (D grey, C green, B blue, A purple, S orange: the trait rarity colors); hover: the name in the rank color with
+  the rank, what the stat changes, and the rank in words (Weak, Below average, Average, Strong, Exceptional). The coat
+  that sets the budget shows as a label and icon (hover: "A purer coat has more to give"). No numbers.
+- Roster rows show the five letters small in stat order; the pairing tab shows both parents' ranks side by side, the
+  shared ones marked (hover "Both parents: A"); the child's preview shows no ranks. Pups show ranks from the hatch.
+
+### Barding as armor (Shane, 2026-12-08; 0.11.0, replaces the wolf-armor model)
+
+- While barding is worn each hit is split: the barding absorbs a share and the rest reaches health. Share: wood 50%,
+  leather 55%, stone 60%, iron 70%, gold 70%, diamond 80%, netherite 85% (`item/Barding`, beside the bite and ball
+  bonus). The tooltip shows "Absorbs N% of damage" (the one percentage a player sees) and no armor points: the armor
+  attribute modifier is gone, so armor never cuts the health share twice.
+- Wear is the absorbed part at 5 durability per 8 damage (random rounding, the huge-hit clamp). The hit that breaks the
+  barding costs its health share only, never the part the barding could not take.
+- `bypasses_wolf_armor` damage skips the barding, as before.
+- Protection, Fire, Blast and Projectile Protection cut the whole hit before the split (the game's numbers for one
+  armor piece: 4% a level of Protection, 8% a level of the matching one, 80% at most); Protection also cuts a hit that
+  bypasses the barding (as the game's Protection does magic), the specialized ones only on their type.
+- Food healing pauses for 5 seconds after the drekki takes damage. Hearty's own regeneration keeps going (1 health per
+  10 s, 2 at home); Rejuvenate unchanged. Draconic Vampirism heals the drekki at most 1 health per hit it lands.
+
 ### Permission modes per hatchery (Shane, 2026-12-06)
 
 Each hatchery has a permission mode, chosen by its owner at the top of the Permissions window. A mode is offered
