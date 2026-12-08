@@ -1146,5 +1146,6 @@
   "rancher_companion.ponder.mailbox_receive.text_3": "Chat says who sent it. At login, a line counts your unread letters",
   "rancher_companion.ponder.mailbox_receive.text_4": "Open the mailbox and click a letter to read it. Click an item under the text to take it",
   "rancher_companion.ponder.mailbox_receive.text_5": "Until you open it, the sender may recall it. Unopened for 7 days, it goes back to the sender with its items",
-  "rancher_companion.ponder.mailbox_receive.text_6": "Delete a letter once its items are taken. Letters from The Benefactor stay: archive them, and they wait in the Quest view"
+  "rancher_companion.ponder.mailbox_receive.text_6": "Delete a letter once its items are taken. Letters from The Benefactor stay: archive them, and they wait in the Quest view",
+  "screen.rancher_companion.mail.new_letter": "New letter"
 }

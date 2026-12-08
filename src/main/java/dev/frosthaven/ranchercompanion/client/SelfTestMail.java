@@ -160,6 +160,28 @@ final class SelfTestMail {
             double a = Math.toRadians(c.getYHeadRot());
             cam(c.getX() - Math.sin(a) * 1.5, c.getY() - 0.85, c.getZ() + Math.cos(a) * 1.5, c.getYHeadRot() + 180, 8);
         }, false);
+        /* the cap against other hats, on a Fledgling and a Mature (display drekki, no owner): front, side, three-quarter */
+        BlockPos row = o.offset(4, 0, -7);
+        quiet("mail_hat_row", 30, () -> server(p -> {
+            int[][] looks = {{2, 20}, {2, 9}, {3, 1}, {3, 20}};  /* stage, hat: the caps at both ends (their side views), a cowboy hat, a top hat */
+            for (int i = 0; i < looks.length; i++) {
+                var d = dev.frosthaven.ranchercompanion.RancherCompanion.DREKKI.get().create(p.serverLevel());
+                d.setLook(looks[i][0], 4 + 2, 1, dev.frosthaven.ranchercompanion.look.Astral.SOLAR, 1);
+                d.setGear(looks[i][1], 0, -1);
+                d.setNoAi(true);
+                d.setAnim(dev.frosthaven.ranchercompanion.look.Anim.IDLE, 0);
+                d.addTag("mail_hat_row");
+                d.moveTo(row.getX() + 0.5 + i * 1.6, row.getY(), row.getZ() + 0.5, 0, 0);
+                d.setYBodyRot(0); d.setYHeadRot(0);
+                p.serverLevel().addFreshEntity(d);
+            }
+        }));
+        double rx = row.getX() + 0.5 + 2.4, rz = row.getZ() + 0.5;
+        world("newsboy_cap_front", () -> cam(rx, row.getY() - 0.6, rz + 4.2, 180, 6), false);
+        world("newsboy_cap_side_fledgling", () -> cam(row.getX() + 0.5 - 2.2, row.getY() - 1.0, rz, -90, 6), false);
+        world("newsboy_cap_side_mature", () -> cam(row.getX() + 0.5 + 3 * 1.6 + 3.2, row.getY() - 0.5, rz, 90, 6), false);
+        world("newsboy_cap_three_quarter", () -> cam(rx + 3.2, row.getY() - 0.4, rz + 3.6, 138, 8), false);
+        quiet("mail_hat_row_gone", 10, () -> server(p -> { for (var e : p.serverLevel().getAllEntities()) if (e.getTags().contains("mail_hat_row")) e.discard(); }));
         /* compose: To through the name popup, the text, three items through the real slots (number keys), Send */
         quiet("mail_items", 20, () -> { hotbar(1, "minecraft:bread 6"); hotbar(2, "minecraft:emerald 3"); hotbar(3, "rancher_companion:straw_hat"); stand(); });
         quiet("mail_open_compose", 30, SelfTestMail::openBox);

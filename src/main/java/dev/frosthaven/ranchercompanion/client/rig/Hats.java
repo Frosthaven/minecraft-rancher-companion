@@ -80,12 +80,11 @@ final class Hats {
                 q.c(h, 1, 3, 4, -5, 2, 0.5, BOARD);  /* a circuit board taped to the other side, its chip, a lit LED and a wire */
                 q.c(h, 1, 1, 1, -5.6, 2.6, 1.2, CHIP); q.c(h, 1, 1, 1, -5.6, 1.2, -0.6, LED, 3);
                 q.c(h, 2, 1, 5, -5, 3.6, 0.5, TAPE); q.c(h, 2, 1, 5, -5, 0.4, 0.5, TAPE); q.c(h, 1, 1, 3, -4.6, 3.8, -2.5, RED); }
-            case 20 -> { q.c(h, 9, 2.5, 9, 0, 1.25, 0, TWEED);  /* newsboy cap: a soft eight-panel crown puffed forward over a short brim, a button on top */
-                q.c(h, 10, 1.5, 10, 0, 3.2, 0.6, TWEED); q.c(h, 8, 1, 8, 0, 4.4, 0.8, TWEED2);
-                q.c(h, 9.6, 1, 9.6, 0, 0.6, 0, BAND);
-                Node b = q.g(h, 0, 0.8, 4.6); b.rx = (float) rad(12); q.c(b, 8, 0.8, 3, 0, 0, 1.4, TWEED_DARK);
-                q.c(h, 1.4, 0.8, 1.4, 0, 5.2, 0.8, BUTTON);
-                for (int s : new int[]{-1, 1}) q.c(h, 0.5, 0.6, 6, s * 2.2, 4.0, 0.8, TWEED_DARK); }  /* the panel seams */
+            case 20 -> { q.c(h, 8.6, 2.2, 8.6, 0, 1.1, 0, TWEED);  /* newsboy cap: a soft crown puffed forward over a short brim, a button on top */
+                q.c(h, 9.2, 1.2, 9.2, 0, 2.8, 0.5, TWEED); q.c(h, 7.4, 0.8, 7.4, 0, 3.7, 0.6, TWEED2);
+                q.c(h, 9, 0.8, 9, 0, 0.5, 0, BAND);
+                Node b = q.g(h, 0, 0.7, 4.4); b.rx = (float) rad(12); q.c(b, 7, 0.6, 2.6, 0, 0, 1.2, TWEED_DARK);
+                q.c(h, 1.2, 0.6, 1.2, 0, 4.3, 0.6, BUTTON); }
             default -> {}
         }
         return null;

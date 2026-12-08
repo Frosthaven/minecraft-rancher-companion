@@ -35,10 +35,13 @@ def box():
 
 
 def flag(up):
-    """the flag on the east wall: a pivot rivet, its arm and the red plate; down it lies back along the box, up it stands"""
+    """the flag on the east wall: a pivot rivet, its arm and the red plate; down it lies back along the box, up it stands
+    with the plate out from the box"""
     e = [el((12.25, 10.5, 4.5), (12.75, 12, 6), "rivet")]
     if up:
-        e += [el((12.5, 11, 5), (13, 18, 6), "steel_dark"), el((12.75, 14.5, 6), (13.25, 18, 9.5), "flag")]
+        # up: a plate 3 wide, 3.5 tall and 2 deep on the arm's top, standing out from the box, so it reads from the front,
+        # the back and the side alike
+        e += [el((12.5, 11, 5), (13, 18, 6), "steel_dark"), el((13, 14.5, 4.75), (16, 18, 6.75), "flag")]
     else:
         e += [el((12.5, 11, 5), (13, 12, 12), "steel_dark"), el((12.75, 9.5, 9), (13.25, 13, 12.5), "flag")]
     return e

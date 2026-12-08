@@ -162,7 +162,8 @@ public final class Mail {
 
     /** the send once the recipient is known (the step after the name lookup; GameTests call it with a mock player's
      *  profile): everything is asked again here, on the server thread, then the items move in one step */
-    public static void sendResolved(ServerPlayer p, MailMenu m, com.mojang.authlib.GameProfile prof, String text) {
+    public static void sendResolved(ServerPlayer p, MailMenu m, com.mojang.authlib.GameProfile prof, String raw) {
+        String text = MailRules.clean(raw);
         if (p.hasDisconnected() || p.containerMenu != m || !m.stillValid(p) || !(p.level().getBlockEntity(m.pos) instanceof MailboxBlockEntity box)) return;
         UUID owner = box.owner(), to = prof.getId();
         Entry courier = MailCourier.hired(box);

@@ -26,7 +26,7 @@ import net.neoforged.neoforge.network.PacketDistributor;
  */
 public final class MailScreen extends AbstractContainerScreen<MailMenu> implements DrekkiInfo.Host {
     static final ResourceLocation TEX = ResourceLocation.fromNamespaceAndPath(RancherCompanion.ID, "textures/gui/mail.png");
-    static final int WELL_X = 9, WELL_Y = 22, WELL_W = 214, WELL_H = 98, BAR_Y = 124, BW = 60, VIEW_W = 64, VIEW_X = MailMenu.W - 6 - VIEW_W;
+    static final int WELL_X = 9, WELL_Y = 22, WELL_W = 214, WELL_H = 98, BAR_Y = 124, BW = 60, VIEW_W = 72, VIEW_X = MailMenu.W - 6 - VIEW_W;
     static final int GOLD = 0xFFE0B860;
 
     enum View { INBOX, SENT, QUEST }
@@ -149,7 +149,8 @@ public final class MailScreen extends AbstractContainerScreen<MailMenu> implemen
             g.drawString(font, c, x, topPos + 6, Art.GLOW, false);
             if (Art.in(mx, my, x, topPos + 4, font.width(c), 11)) tip = List.of(Component.translatable("screen.rancher_companion.mail.new.tip", n));
         }
-        var t = views.button(g, font, label(view), Component.translatable("screen.rancher_companion.mail.view.tip"), leftPos, topPos, mx, my);
+        Component shown = composing ? Component.translatable("screen.rancher_companion.mail.new_letter") : label(view);  /* a letter keeps the view it came from */
+        var t = views.button(g, font, shown, Component.translatable("screen.rancher_companion.mail.view.tip"), leftPos, topPos, mx, my);
         if (t != null) tip = t;
     }
 
