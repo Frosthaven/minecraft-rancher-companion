@@ -3358,3 +3358,12 @@ Decided by Claude where the design was silent (for Shane to confirm):
   it lies along the box.
 - Tests: `test/MailTests`, `test/MailSecurityTests` (through `DrekkiNet.onMail`); the follow modes are covered with
   stand-in modes in the normal run (the colony and FTB runs do not have mail tests of their own).
+- Shane's changes (2026-12-08, after the first pictures): the roof and bands are the drekki blocks' purple leather and take
+  dye exactly as a hatchery or trough (dye in hand, owner only; the shapeless dye recipe per color, which Create
+  Connected's fan dyeing also reads; the water cauldron's LeatherWash, which Haven Compat's bleaching recognizes by name;
+  the color kept on the item); a Drekki Stable's color does not reach a mailbox (not part of its blueprint). The iron
+  knob, hinges and flag arm stay undyed; a cream band keeps the red flag readable on any color. The delivery time hover
+  is two lines: "Delivers a letter in N minutes" and "Speed:" with the rank letter in its color.
+- The Benefactor writes once a player has both placed a mailbox and owns a living drekki (a ghost, an egg or a borrowed
+  one does not count; checked at the placement, at login and once a second), and encloses a plain Drekki Whistle; lore
+  mail is archived only once its items are taken and is never deleted.
