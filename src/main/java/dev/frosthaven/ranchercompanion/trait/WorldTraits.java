@@ -78,9 +78,9 @@ public final class WorldTraits {
     /** from the cobweb's mixin, on both sides: the web does not hold a drekki with the trait, nor its owner within 10
      *  blocks of it. The client asks the drekki it can see (their traits and owner are synched). */
     public static boolean cutsWebs(Entity e) {
-        if (e instanceof DrekkiEntity d) return holds(d);
-        if (!(e instanceof Player p)) return false;
-        if (!e.level().isClientSide) return Traits.near(p, Trait.WEB_CUTTER) != null;
+        if (e instanceof DrekkiEntity d && holds(d)) return true;
+        if (!e.level().isClientSide) return Traits.near(e, Trait.WEB_CUTTER) != null;  /* the server: any ally (combat/Allies) */
+        if (!(e instanceof Player p)) return false;  /* a game moves only its player */
         for (DrekkiEntity d : e.level().getEntitiesOfClass(DrekkiEntity.class, e.getBoundingBox().inflate(Traits.RANGE), x -> p.getUUID().equals(x.owner())))
             if (holds(d) && d.distanceToSqr(e) <= Traits.RANGE * Traits.RANGE) return true;
         return false;

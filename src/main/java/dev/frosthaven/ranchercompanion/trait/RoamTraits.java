@@ -95,7 +95,7 @@ public final class RoamTraits {
 
     public static void register(IEventBus bus) {
         bus.addListener(PlayerTickEvent.Post.class, e -> { if (e.getEntity() instanceof ServerPlayer p) tick(p); });
-        bus.addListener(ServerTickEvent.Post.class, e -> { if (e.getServer().getTickCount() % 5 == 0) lamps(); });
+        bus.addListener(ServerTickEvent.Post.class, e -> { if (e.getServer().getTickCount() % 5 == 0) lamps(); if (e.getServer().getTickCount() % 20 == 0) auras(); });
         bus.addListener(LivingDeathEvent.class, RoamTraits::kill);
         bus.addListener(LivingDamageEvent.Post.class, RoamTraits::hurt);
         bus.addListener(BlockEvent.BreakEvent.class, e -> {
@@ -180,8 +180,8 @@ public final class RoamTraits {
     /** a drekki with the trait helps this entity here: the server asks the trait index, the client the drekki it sees
      *  (their traits and owner are synched). For rules the game checks on both sides: movement, powder snow. */
     public static boolean near(Entity e, Trait t) {
-        if (!(e instanceof Player p)) return false;
-        if (!e.level().isClientSide) return Traits.near(p, t) != null;
+        if (!e.level().isClientSide) return Traits.near(e, t) != null;  /* the server: any ally (combat/Allies) */
+        if (!(e instanceof Player p)) return false;  /* a game moves only its player */
         for (DrekkiEntity d : e.level().getEntitiesOfClass(DrekkiEntity.class, e.getBoundingBox().inflate(Traits.RANGE), x -> p.getUUID().equals(x.owner())))
             if (holds(d, t) && d.distanceToSqr(e) <= Traits.RANGE * Traits.RANGE) return true;
         return false;
@@ -199,6 +199,23 @@ public final class RoamTraits {
         boolean stream = Traits.near(p, Trait.DOWNSTREAM) != null;
         set(p, NeoForgeMod.SWIM_SPEED, SWIM, 0.25, AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL, stream);
         set(p, Attributes.OXYGEN_BONUS, AIR, 0.25, AttributeModifier.Operation.ADD_VALUE, stream);  /* air lasts 1.25 times as long */
+    }
+
+    /** The Open Road and Downstream for the friendly mobs near a holder (combat/Allies; a player's are set each tick above):
+     *  the same bonuses, renewed each second, kept 1.5 s (AllyEffects.timed) */
+    private static final dev.frosthaven.ranchercompanion.combat.AllyEffects.Effect ROAD = mobOnly(dev.frosthaven.ranchercompanion.combat.AllyEffects.timed(SPEED, Attributes.MOVEMENT_SPEED, 0.10, 0.10, AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL, 30)),
+        STREAM = mobOnly((by, a) -> {
+            dev.frosthaven.ranchercompanion.combat.AllyEffects.timed(SWIM, NeoForgeMod.SWIM_SPEED, 0.25, 0.25, AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL, 30).apply(by, a);
+            dev.frosthaven.ranchercompanion.combat.AllyEffects.timed(AIR, Attributes.OXYGEN_BONUS, 0.25, 0.25, AttributeModifier.Operation.ADD_VALUE, 30).apply(by, a);
+        });
+
+    private static dev.frosthaven.ranchercompanion.combat.AllyEffects.Effect mobOnly(dev.frosthaven.ranchercompanion.combat.AllyEffects.Effect e) {
+        return (by, a) -> { if (!(a instanceof Player)) e.apply(by, a); };
+    }
+
+    private static void auras() {
+        for (DrekkiEntity d : Traits.holders(Trait.OPEN_ROAD)) if (d.isAlive()) dev.frosthaven.ranchercompanion.combat.AllyEffects.apply(d, Traits.RANGE, dev.frosthaven.ranchercompanion.combat.Allies.Players.OWNER, false, ROAD);
+        for (DrekkiEntity d : Traits.holders(Trait.DOWNSTREAM)) if (d.isAlive()) dev.frosthaven.ranchercompanion.combat.AllyEffects.apply(d, Traits.RANGE, dev.frosthaven.ranchercompanion.combat.Allies.Players.OWNER, false, STREAM);
     }
 
     private static void set(LivingEntity e, Holder<Attribute> attribute, ResourceLocation id, double amount, AttributeModifier.Operation op, boolean on) {

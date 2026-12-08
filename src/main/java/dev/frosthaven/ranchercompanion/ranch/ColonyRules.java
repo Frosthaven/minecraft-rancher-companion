@@ -57,6 +57,9 @@ public final class ColonyRules {
      *  (ColonyGuards.area), else nowhere */
     public static java.util.function.Function<dev.frosthaven.ranchercompanion.entity.DrekkiEntity, java.util.function.Predicate<net.minecraft.core.BlockPos>> guardArea = d -> p -> false;
 
+    /** a MineColonies citizen's (worker or guard) colony id, -1 for any other entity; the compat answers it (combat/Allies) */
+    public static java.util.function.ToIntFunction<net.minecraft.world.entity.LivingEntity> citizenColony = e -> -1;
+
     public static boolean guarding(dev.frosthaven.ranchercompanion.entity.DrekkiEntity d) { return d.atColonyWork() && d.job() == GUARD; }
 
     /** set by the compat: a colony drekki's meal, one item of its diet from the hut it works at (none: EMPTY) */

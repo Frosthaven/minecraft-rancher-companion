@@ -46,28 +46,34 @@ public final class Effects {
     public static void register(IEventBus bus) {
         bus.addListener(MobEffectEvent.Applicable.class, Effects::balm);
         bus.addListener(LivingChangeTargetEvent.class, e -> {
-            if (e.getEntity() instanceof Ghast && e.getNewAboutToBeSetTarget() instanceof Player p && Traits.near(p, Trait.HIDE_SEEK) != null) e.setCanceled(true);
+            if (e.getEntity() instanceof Ghast && e.getNewAboutToBeSetTarget() instanceof LivingEntity p && Traits.near(p, Trait.HIDE_SEEK) != null) e.setCanceled(true);  /* any ally (combat/Allies) */
         });
         bus.addListener(PlayerSpawnPhantomsEvent.class, e -> {
             if (nightWatch(e.getEntity())) e.setResult(PlayerSpawnPhantomsEvent.Result.DENY);
         });
         bus.addListener(EntityTickEvent.Pre.class, e -> { if (e.getEntity() instanceof FishingHook h && !h.level().isClientSide) hook(h); });
         bus.addListener(PlayerTickEvent.Post.class, e -> { if (e.getEntity() instanceof ServerPlayer p) tick(p); });
+        /* the same help for every other ally (combat/Allies): fire, freezing and the Undertow's lift; a cheap look first */
+        bus.addListener(EntityTickEvent.Post.class, e -> {
+            if (e.getEntity() instanceof LivingEntity l && !(l instanceof Player) && !l.level().isClientSide
+                && (l.isOnFire() || l.getTicksFrozen() > 0 || DOUSED.containsKey(l.getUUID()) || THAWED.containsKey(l.getUUID()) || LIFTING.containsKey(l.getUUID()))) allyTick(l);
+        });
         bus.addListener(net.neoforged.neoforge.event.entity.living.LivingFallEvent.class, Effects::landing);
         bus.addListener(net.neoforged.neoforge.event.entity.living.LivingDamageEvent.Post.class, Effects::drowned);
         bus.addListener(net.neoforged.neoforge.event.entity.ProjectileImpactEvent.class, Effects::duck);
     }
 
-    /** Duck & Cover: an arrow or trident (not the owner's own) about to hit its owner bounces off as from a shield; 6 s
-     *  between uses, so about 1 in 3 of a skeleton's arrows on Normal */
+    /** Duck & Cover: an arrow or trident (not the ally's own) about to hit an ally (its owner, a friendly mob) bounces off
+     *  as from a shield; 6 s between uses for each drekki, whoever it covers, so about 1 in 3 of a skeleton's arrows on
+     *  Normal: a squad is not arrow-proof */
     private static void duck(net.neoforged.neoforge.event.entity.ProjectileImpactEvent e) {
         if (!(e.getProjectile() instanceof net.minecraft.world.entity.projectile.AbstractArrow a) || a.level().isClientSide) return;
-        if (!(e.getRayTraceResult() instanceof net.minecraft.world.phys.EntityHitResult hit) || !(hit.getEntity() instanceof ServerPlayer p) || a.getOwner() == p) return;
+        if (!(e.getRayTraceResult() instanceof net.minecraft.world.phys.EntityHitResult hit) || !(hit.getEntity() instanceof LivingEntity p) || a.getOwner() == p) return;
         DrekkiEntity d = Traits.ready(p, Trait.DUCK_COVER);
         if (d == null) return;
         e.setCanceled(true);
         a.deflect(net.minecraft.world.entity.projectile.ProjectileDeflection.REVERSE, p, a.getOwner(), false);
-        p.level().playSound(null, p.blockPosition(), net.minecraft.sounds.SoundEvents.SHIELD_BLOCK, net.minecraft.sounds.SoundSource.PLAYERS, 1f, 0.8f + p.getRandom().nextFloat() * 0.4f);
+        p.level().playSound(null, p.blockPosition(), net.minecraft.sounds.SoundEvents.SHIELD_BLOCK, net.minecraft.sounds.SoundSource.NEUTRAL, 1f, 0.8f + p.getRandom().nextFloat() * 0.4f);
         Traits.cool(d, Trait.DUCK_COVER);
     }
 
@@ -81,7 +87,7 @@ public final class Effects {
     /** Balm & Salve: a harmful effect milk would cure does not land, nor any other for the next 5 s (a lingering cloud
      *  or a wither rose applies its effect again every few ticks); 15 s between uses */
     private static void balm(MobEffectEvent.Applicable e) {
-        if (!(e.getEntity() instanceof ServerPlayer p)) return;
+        if (!(e.getEntity() instanceof LivingEntity p) || p.level().isClientSide) return;  /* any ally (combat/Allies) */
         MobEffectInstance m = e.getEffectInstance();
         if (m.getEffect().value().isBeneficial() || !m.getCures().contains(EffectCures.MILK)) return;
         long now = p.level().getGameTime();
@@ -102,6 +108,23 @@ public final class Effects {
     }
 
     public static void tick(ServerPlayer p) {
+        allyTick(p);
+        long now = p.level().getGameTime();
+        /* Soft Landing: Slow Falling; 2 minutes. Only when the landing is near (Shane, 2026-11-28: it caught jetpack flyers who
+           were about to save themselves): more than 6 blocks fallen, still falling fast, and the ground within about 5 ticks
+           of this fall. A jetpack's burn before then slows the fall and leaves the trait ready. Its drekki may be anywhere within
+           32 blocks across, at any height (it cannot follow into the sky) */
+        double y0 = LAST_Y.getOrDefault(p.getUUID(), p.getY()), vy = p.getY() - y0;
+        LAST_Y.put(p.getUUID(), p.getY());
+        if (p.fallDistance > 6 && vy < -0.4 && !p.onGround() && !p.isFallFlying() && !p.getAbilities().flying && !p.hasEffect(MobEffects.SLOW_FALLING) && !p.isInWater()
+            && groundBelow(p) <= -vy * 5 + 1.5) {
+            DrekkiEntity d = Traits.ready(p, Trait.SOFT_LANDING, SOFT_RANGE, true);
+            if (d != null) { p.addEffect(new MobEffectInstance(MobEffects.SLOW_FALLING, 200)); p.fallDistance = 0; Traits.cool(d, Trait.SOFT_LANDING); }
+        }
+    }
+
+    /** Stamp Out, Huddle Up and the Undertow's lift for any ally, a player or a friendly mob (combat/Allies) */
+    static void allyTick(LivingEntity p) {
         long now = p.level().getGameTime();
         /* Stamp Out: the fire out and kept out for 5 s, with 5 s of Fire Resistance; 2 minutes. Kept out: still in the fire
            or lava, the next tick lights the player again, and the Fire Resistance would only hide the damage */
@@ -124,17 +147,6 @@ public final class Effects {
                 if (d != null) { p.setTicksFrozen(0); THAWED.put(p.getUUID(), now + 100); Traits.cool(d, Trait.HUDDLE_UP); }
             }
         }
-        /* Soft Landing: Slow Falling; 2 minutes. Only when the landing is near (Shane, 2026-11-28: it caught jetpack flyers who
-           were about to save themselves): more than 6 blocks fallen, still falling fast, and the ground within about 5 ticks
-           of this fall. A jetpack's burn before then slows the fall and leaves the trait ready. Its drekki may be anywhere within
-           32 blocks across, at any height (it cannot follow into the sky) */
-        double y0 = LAST_Y.getOrDefault(p.getUUID(), p.getY()), vy = p.getY() - y0;
-        LAST_Y.put(p.getUUID(), p.getY());
-        if (p.fallDistance > 6 && vy < -0.4 && !p.onGround() && !p.isFallFlying() && !p.getAbilities().flying && !p.hasEffect(MobEffects.SLOW_FALLING) && !p.isInWater()
-            && groundBelow(p) <= -vy * 5 + 1.5) {
-            DrekkiEntity d = Traits.ready(p, Trait.SOFT_LANDING, SOFT_RANGE, true);
-            if (d != null) { p.addEffect(new MobEffectInstance(MobEffects.SLOW_FALLING, 200)); p.fallDistance = 0; Traits.cool(d, Trait.SOFT_LANDING); }
-        }
         undertow(p, now);
     }
 
@@ -156,7 +168,7 @@ public final class Effects {
     /** Soft Landing, at the landing itself: a fall the tick missed (the client's move packet carried the whole last
      *  stretch and the landing at once) is cushioned the same way, once per cooldown */
     private static void landing(net.neoforged.neoforge.event.entity.living.LivingFallEvent e) {
-        if (!(e.getEntity() instanceof ServerPlayer p) || e.getDistance() <= 6) return;
+        if (!(e.getEntity() instanceof LivingEntity p) || p.level().isClientSide || e.getDistance() <= 6) return;  /* any ally (combat/Allies) */
         DrekkiEntity d = Traits.ready(p, Trait.SOFT_LANDING, SOFT_RANGE, true);
         if (d == null) return;
         e.setDamageMultiplier(0);
@@ -167,7 +179,7 @@ public final class Effects {
      *  Breathing; under a solid ceiling, 10 s of Water Breathing instead; 5 minutes. The lift itself runs per tick
      *  ({@link #undertow}). */
     private static void drowned(net.neoforged.neoforge.event.entity.living.LivingDamageEvent.Post e) {
-        if (!(e.getEntity() instanceof ServerPlayer p) || e.getNewDamage() <= 0
+        if (!(e.getEntity() instanceof LivingEntity p) || p.level().isClientSide || e.getNewDamage() <= 0
             || !e.getSource().is(net.minecraft.world.damagesource.DamageTypes.DROWN) || LIFTING.containsKey(p.getUUID())) return;
         DrekkiEntity d = Traits.ready(p, Trait.UNDERTOW, true);
         if (d == null) return;
@@ -177,7 +189,7 @@ public final class Effects {
     }
 
     /** Undertow's lift: up toward the surface each tick while in water, for at most 10 s */
-    private static void undertow(ServerPlayer p, long now) {
+    private static void undertow(LivingEntity p, long now) {
         Long lifting = LIFTING.get(p.getUUID());
         if (lifting != null) {
             if (!p.isInWater() || lifting < now) { LIFTING.remove(p.getUUID()); return; }
@@ -188,7 +200,7 @@ public final class Effects {
     }
 
     /** water straight up to air, no solid block on the way */
-    private static boolean openAbove(Player p) {
+    private static boolean openAbove(LivingEntity p) {
         BlockPos.MutableBlockPos m = p.blockPosition().mutable();
         for (int i = 0; i < 64; i++) {
             m.move(0, 1, 0);
@@ -225,12 +237,13 @@ public final class Effects {
 
     /** Patchwork: an item about to break is restored to 25% durability instead, once per 7 days of game time */
     public static boolean patch(ItemStack stack, LivingEntity holder) {
-        if (!(holder instanceof ServerPlayer p)) return false;
+        if (holder == null || holder.level().isClientSide) return false;
+        LivingEntity p = holder;  /* any ally's item (combat/Allies): a guard's sword, a citizen's tool */
         DrekkiEntity d = Traits.ready(p, Trait.PATCHWORK);
-        if (d == null) { Traits.activity(p, Trait.PATCHWORK); return false; }  /* it breaks: the activity that teaches it */
+        if (d == null) { if (p instanceof ServerPlayer sp) Traits.activity(sp, Trait.PATCHWORK); return false; }  /* it breaks: the activity that teaches it */
         stack.setDamageValue(stack.getMaxDamage() - Math.max(1, stack.getMaxDamage() / 4));
         Traits.cool(d, Trait.PATCHWORK);
-        p.level().playSound(null, p.blockPosition(), net.minecraft.sounds.SoundEvents.ANVIL_USE, net.minecraft.sounds.SoundSource.PLAYERS, 0.5f, 1.4f);
+        p.level().playSound(null, p.blockPosition(), net.minecraft.sounds.SoundEvents.ANVIL_USE, net.minecraft.sounds.SoundSource.NEUTRAL, 0.5f, 1.4f);
         return true;
     }
 

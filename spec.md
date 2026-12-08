@@ -2518,6 +2518,30 @@ From the investigation (`stable-shots/reports/combat-balance.md`); everywhere, n
 - Food healing pauses for 5 seconds after the drekki takes damage. Hearty's own regeneration keeps going (1 health per
   10 s, 2 at home); Rejuvenate unchanged. Draconic Vampirism heals the drekki at most 1 health per hit it lands.
 
+### Allies: help reaches every friendly unit (Shane, 2026-12-08; 0.11.0)
+
+"Anything that affects players should affect nearby guards, citizens, villagers, other drekki, iron golems the same way
+as players", in a way that later traits and abilities follow without code of their own.
+- One rule (`combat/Allies`): players: its owner for a trait, every player it may not fight for an ability (as Steel
+  edge and Rejuvenate always did); villagers and wandering traders, iron and snow golems, other owned drekki (not a
+  guardian or stray), tame pets with an owner, tamed horses, MineColonies citizens and guards (a colony drekki: its own
+  colony's). Never: the drekki itself, anything it may fight (`CombatGoals.fair`, so on a PvP server a player it may fight
+  and that player's drekki and pets), a mob whose target is its owner or the player it is out with, armor stands.
+- One way to give help (`combat/AllyEffects`): an effect (heal, a mob effect, a timed attribute bonus with one id, so
+  two drekki never stack it) and a trigger (an ally fighting, an ally hurt), given to every ally the rule returns.
+  `Traits.near`/`ready` ask the same rule, so trait triggers come from allies too.
+- Steel edge: +2 attack damage for a player, an eighth more (x1.125) for a mob ally: MineColonies' Knight reads the
+  attribute once and doubles its hit (`MeleeCombatAI.getAttackDamage` adds `EnchantmentHelper.modifyDamage`, which returns
+  the whole damage), so a flat 2 was +20% to +29%; the eighth is +12.5% at every tower level. Rangers, spear and axe
+  Knights, villagers and drekki take nothing (their damage does not read the attribute).
+- Rejuvenate: 4 health and 5 s of Regeneration I on every ally in 10 blocks, called by any hurt ally.
+- Traits for every ally: Balm & Salve, Stamp Out, Huddle Up, Undertow, Duck & Cover (one deflection per drekki per 6 s,
+  whoever it covers), Hide & Seek, Open Road and Downstream (mob allies: a 1.5 s aura renewed each second), Web Cutter,
+  Frost Strider, Patchwork (an ally's tool or weapon), Creature Comforts. Soft Landing: a mob ally's landing damage is
+  cancelled (the Slow Falling ahead of a landing stays a player's). Player-only by nature: Hook, Line & Sinker, Fallen
+  Emperor, Staring Contest, Night Watch, Hibernation Plan, Rewind, Live Wire's Night Vision, the ridden traits, and the
+  drekki's own combat and world traits. Draconic Vampirism stays its owner's and its own: an ally gets no lifesteal.
+
 ### Permission modes per hatchery (Shane, 2026-12-06)
 
 Each hatchery has a permission mode, chosen by its owner at the top of the Permissions window. A mode is offered

@@ -50,6 +50,7 @@ public final class ColonyCompat {
             ColonyRules.guardPick = ColonyGuards::pick;
             ColonyRules.colonyFood = ColonyJobs::food;
             ColonyRules.guardFair = ColonyGuards::fair;
+            ColonyRules.citizenColony = e -> e instanceof com.minecolonies.api.entity.citizen.AbstractEntityCitizen c ? c.getCitizenColonyHandler().getColonyId() : -1;
             ColonyRules.guardArea = ColonyGuards::area;
             NeoForge.EVENT_BUS.addListener(ColonyGuards::onCitizenHurt);
             dev.frosthaven.ranchercompanion.compat.minecolonies.couriers.CourierWork.status = ColonyJobs.STATUS::put;

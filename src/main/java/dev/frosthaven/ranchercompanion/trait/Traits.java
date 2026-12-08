@@ -169,8 +169,11 @@ public final class Traits {
         return null;
     }
 
-    /** a drekki's traits help its owner only; traits on other entities (villagers near it) work for them all */
-    private static boolean helps(DrekkiEntity d, Entity e) { return !(e instanceof Player p) || p.getUUID().equals(d.owner()); }
+    /** whom a drekki's traits help: its owner among players, and every friendly mob near it (combat/Allies, the one rule;
+     *  Shane, 2026-12-08) */
+    private static boolean helps(DrekkiEntity d, Entity e) {
+        return e instanceof net.minecraft.world.entity.LivingEntity l && dev.frosthaven.ranchercompanion.combat.Allies.is(d, l, dev.frosthaven.ranchercompanion.combat.Allies.Players.OWNER);
+    }
 
     /** a drekki with the trait near the entity whose cooldown is over; null when none */
     public static DrekkiEntity ready(Entity e, Trait t) { return ready(e, t, false); }

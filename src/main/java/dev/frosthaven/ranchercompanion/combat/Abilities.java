@@ -49,8 +49,6 @@ public final class Abilities {
      *  with it (ElementalBall.damage) */
     public static float breathTick(DrekkiEntity d) { return ElementalBall.damage(d) * BREATH_WORTH * BREATH_COST / BALL_EVERY / BREATH_HITS; }
     private static final ResourceLocation EDGE_ID = ResourceLocation.fromNamespaceAndPath(RancherCompanion.ID, "steel_edge");
-    /** who has the Steel edge, and the game time it ends */
-    private static final Map<UUID, Long> EDGED = new HashMap<>();
 
     public static boolean ready(DrekkiEntity d) {
         return d.stage() >= 3 && d.owned() && d.isAlive() && !d.life.ghost && !d.isSleepingLoop() && Vitals.now(d) >= d.abilityAt;
@@ -120,45 +118,30 @@ public final class Abilities {
         if (d.tickCount % 10 != 0 || !ready(d)) return;
         Diet diet = Diet.of(d.diet());
         if (diet != Diet.SEED && diet != Diet.ROOT) return;
-        var players = d.level().getEntitiesOfClass(Player.class, d.getBoundingBox().inflate(SUPPORT_RANGE), p -> p.isAlive() && !p.isSpectator() && p.distanceToSqr(d) <= SUPPORT_RANGE * SUPPORT_RANGE);
         if (diet == Diet.SEED) {
-            /* Steel edge: +2 attack damage for every player within 10 blocks, 5 s; when one of them is in a fight */
-            boolean fight = false;
-            for (Player p : players) fight |= p.getLastHurtMob() != null && p.tickCount - p.getLastHurtMobTimestamp() < 100 || p.getLastHurtByMob() != null && p.tickCount - p.getLastHurtByMobTimestamp() < 100;
-            if (!fight || players.isEmpty()) return;
+            /* Steel edge: +2 attack damage (+1 for a mob ally: STEEL_EDGE) for every ally within 10 blocks, 5 s; when one of
+               them, or the drekki, is in a fight (combat/Allies, AllyEffects) */
+            if (!AllyEffects.any(d, SUPPORT_RANGE, Allies.Players.ANY, true, AllyEffects.FIGHTING)) return;
+            if (AllyEffects.apply(d, SUPPORT_RANGE, Allies.Players.ANY, false, STEEL_EDGE) == 0) return;
             spend(d);
             d.act(Anim.GUARD, 60);
-            long until = Vitals.now(d) + EDGE_TICKS;
-            for (Player p : players) {
-                var a = p.getAttribute(Attributes.ATTACK_DAMAGE);
-                if (a == null) continue;
-                if (!a.hasModifier(EDGE_ID)) a.addTransientModifier(new AttributeModifier(EDGE_ID, EDGE, AttributeModifier.Operation.ADD_VALUE));
-                EDGED.put(p.getUUID(), until);
-            }
         } else {
-            /* Rejuvenate: heals itself and every player within 10 blocks, then very slow regeneration for 5 s; when one is hurt */
-            boolean hurt = d.getHealth() <= d.getMaxHealth() - HEAL;
-            for (Player p : players) hurt |= p.getHealth() <= p.getMaxHealth() - HEAL;
-            if (!hurt) return;
+            /* Rejuvenate: heals itself and every ally within 10 blocks, then very slow regeneration for 5 s; when one is hurt */
+            if (!AllyEffects.any(d, SUPPORT_RANGE, Allies.Players.ANY, true, AllyEffects.hurt(HEAL))) return;
             spend(d);
             d.act(Anim.REJUV, 60);
-            Vitals.ownHeal(d, HEAL);
-            d.addEffect(new MobEffectInstance(MobEffects.REGENERATION, EDGE_TICKS, 0, true, true));
-            for (Player p : players) { p.heal(HEAL); p.addEffect(new MobEffectInstance(MobEffects.REGENERATION, EDGE_TICKS, 0, true, true)); }
+            AllyEffects.apply(d, SUPPORT_RANGE, Allies.Players.ANY, true, REJUVENATE);
         }
     }
 
-    /** the Steel edge wears off */
-    public static void serverTick(MinecraftServer server) {
-        if (EDGED.isEmpty() || server.getTickCount() % 5 != 0) return;
-        long now = server.overworld().getGameTime();
-        EDGED.entrySet().removeIf(e -> {
-            if (e.getValue() > now) return false;
-            ServerPlayer p = server.getPlayerList().getPlayer(e.getKey());
-            if (p != null) { var a = p.getAttribute(Attributes.ATTACK_DAMAGE); if (a != null) a.removeModifier(EDGE_ID); }
-            return true;
-        });
-    }
+    /** Steel edge on one ally: the edge's 2 for a player; an eighth more attack damage for a mob ally (Shane, 2026-12-08:
+     *  about 10-15% on a MineColonies Knight, whose sword hit reads the attribute once, MeleeCombatAI.getAttackDamage; a
+     *  flat 2 there was 29-50% by tower level) */
+    public static final float EDGE_MOB = 0.125f;
+    public static final AllyEffects.Effect STEEL_EDGE = AllyEffects.timed(EDGE_ID, Attributes.ATTACK_DAMAGE, EDGE, AttributeModifier.Operation.ADD_VALUE,
+        EDGE_MOB, AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL, EDGE_TICKS);
+    /** Rejuvenate on one ally (the drekki too): 4 health, then 5 s of Regeneration I */
+    public static final AllyEffects.Effect REJUVENATE = (by, a) -> { AllyEffects.heal(HEAL).apply(by, a); AllyEffects.effect(MobEffects.REGENERATION, EDGE_TICKS, 0).apply(by, a); };
 
-    public static boolean edged(Player p) { var a = p.getAttribute(Attributes.ATTACK_DAMAGE); return a != null && a.hasModifier(EDGE_ID); }
+    public static boolean edged(LivingEntity p) { return AllyEffects.has(p, EDGE_ID, Attributes.ATTACK_DAMAGE); }
 }

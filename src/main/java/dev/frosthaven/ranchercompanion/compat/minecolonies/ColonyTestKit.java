@@ -174,6 +174,11 @@ public final class ColonyTestKit {
         return c.getCitizenManager().spawnOrCreateCitizen(data, l, at);
     }
 
+    /** a spawned citizen's entity, or null */
+    public static net.minecraft.world.entity.LivingEntity citizenEntity(Object citizen) {
+        return ((com.minecolonies.api.colony.ICitizenData) citizen).getEntity().map(e -> (net.minecraft.world.entity.LivingEntity) e).orElse(null);
+    }
+
     /** the Drekki Companions value on a citizen's happiness, or -1 */
     public static double drekkiHappiness(Object citizen) {
         var data = (com.minecolonies.api.colony.ICitizenData) citizen;
