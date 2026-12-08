@@ -112,6 +112,19 @@ final class SelfTestColonies {
         hold("col_tab");
         step("col_hired", 40, () -> ColonyClientKit.pressHire(), () -> { var e = work(); return e != null && e.role == ColonyRules.GUARD && ColonyClientKit.hiredShown() == 1; });
         hold("col_hired");
+        /* its rank letters in the hired row, with a long name (cut before the letters) and rare blood's star */
+        net.minecraft.network.chat.Component[] named = new net.minecraft.network.chat.Component[1];
+        quiet("col_long_name", 20, () -> { close(); on(() -> { var e = work(); DrekkiEntity d = e == null ? null : Ranch.liveOf(e.id);
+            if (d != null) { named[0] = d.getCustomName(); d.setCustomName(net.minecraft.network.chat.Component.literal("Bartholomew Thistlewaite")); d.life.rareBlood = true; d.ranksChanged(); Ranch.touch(d); }
+            return null; }); });
+        step("col_tab_long_name_window", 40, () -> useOn(tower, Direction.UP), () -> ColonyClientKit.anyWindow());
+        step("hut_drekki_tab_ranks_long_name", 30, () -> ColonyClientKit.openTab(tower), () -> ColonyClientKit.tab() != null && ColonyClientKit.hiredShown() == 1);
+        hold("hut_drekki_tab_ranks_long_name");
+        quiet("col_long_name_off", 20, () -> on(() -> { var e = work(); DrekkiEntity d = e == null ? null : Ranch.liveOf(e.id);
+            if (d != null) { d.setCustomName(named[0]); d.life.rareBlood = false; d.ranksChanged(); Ranch.touch(d); } return null; }));
+        step("col_tab_reopen", 40, () -> { close(); useOn(tower, Direction.UP); }, () -> ColonyClientKit.anyWindow());
+        step("hut_drekki_tab_ranks", 30, () -> ColonyClientKit.openTab(tower), () -> ColonyClientKit.tab() != null && ColonyClientKit.hiredShown() == 1);
+        hold("hut_drekki_tab_ranks");
         /* no drekki of the player's out near the hut now (its one is hired): the candidate line's short label, how near on hover */
         step("col_tab_no_drekki_near", 20, () -> { int[] spot = ColonyClientKit.spotOf("candidate"); if (spot != null) SelfTest.hover(spot); },
             () -> ColonyClientKit.tab() != null && "none".equals(ColonyClientKit.why()));
@@ -259,6 +272,8 @@ final class SelfTestColonies {
         step("col_courier_tab", 30, () -> ColonyClientKit.openTab(warehouse), () -> ColonyClientKit.tab() != null && ColonyClientKit.why().isEmpty());
         step("col_courier_on", 40, () -> ColonyClientKit.pressHire(), () -> { var e = work(); return e != null && e.role == ColonyRules.COURIER; });
         hold("col_courier_on");
+        step("warehouse_drekki_tab_ranks", 30, () -> {}, () -> ColonyClientKit.tab() != null && ColonyClientKit.hiredShown() == 1);
+        hold("warehouse_drekki_tab_ranks");
         quiet("cap_col_pickup", 1, () -> Caption.show("A pickup", "A home asks for its cobblestone to be picked up: the drekki fetches what the home does not keep and brings it to the warehouse."));
         quiet("col_pickup", 1, () -> { close(); cmd("tp @s " + (warehouse.getX() + 6.5) + " " + (warehouse.getY() + 8) + " " + (warehouse.getZ() + 4.5) + " 90 50");
             on(() -> { var col = (com.minecolonies.api.colony.IColony) colony; Object h = dev.frosthaven.ranchercompanion.compat.minecolonies.ColonyTestKit.building(col, home1);

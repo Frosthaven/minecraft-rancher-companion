@@ -76,11 +76,14 @@ public final class StatArt {
     /** four small letters in stat order, STRIP_STEP apart, from x; the stat under the mouse (or -1) */
     public static int strip(GuiGraphics g, Font font, int[] ranks, int x, int y, int mx, int my) { return strip(g, font, ranks, x, y, STRIP_STEP, mx, my); }
 
-    public static int strip(GuiGraphics g, Font font, int[] ranks, int x, int y, int step, int mx, int my) {
+    public static int strip(GuiGraphics g, Font font, int[] ranks, int x, int y, int step, int mx, int my) { return strip(g, font, ranks, x, y, step, mx, my, false); }
+
+    /** the same, with the text shadow (on MineColonies' light paper) */
+    public static int strip(GuiGraphics g, Font font, int[] ranks, int x, int y, int step, int mx, int my, boolean shadow) {
         int over = -1;
         for (int i = 0; i < Ranks.COUNT; i++) {
             int cx = x + i * step;
-            g.drawString(font, letter(ranks[i]), cx, y, COLOR[ranks[i]], false);
+            g.drawString(font, letter(ranks[i]), cx, y, COLOR[ranks[i]], shadow);
             if (Art.in(mx, my, cx - 1, y - 1, step, 10)) over = i;
         }
         return over;
@@ -92,10 +95,19 @@ public final class StatArt {
     public static void rows(dev.frosthaven.ranchercompanion.net.RowRanks m) { rows = m; }
 
     /** a roster row's ranks at this hatchery screen, or null (an older server, or none sent) */
-    static int[] rowRanks(net.minecraft.core.BlockPos pos, java.util.UUID id) { return rows != null && rows.pos().equals(pos) ? rows.of(id) : null; }
+    public static int[] rowRanks(net.minecraft.core.BlockPos pos, java.util.UUID id) { return rows != null && rows.pos().equals(pos) ? rows.of(id) : null; }
 
     /** a roster row's drekki carries rare blood */
-    static boolean rowBlood(net.minecraft.core.BlockPos pos, java.util.UUID id) { return rows != null && rows.pos().equals(pos) && rows.blood(id); }
+    /** a hut row's rare blood (RowRanks.sendIds): a BloodStar kind */
+    public static int rowBloodState(net.minecraft.core.BlockPos pos, java.util.UUID id) { return rows != null && rows.pos().equals(pos) ? rows.bloodState(id) : BloodStar.NONE; }
+
+    /** the id of the i-th row sent for this hut (the Stable tab's rows come in the same order), or null */
+    public static java.util.UUID rowId(net.minecraft.core.BlockPos pos, int i) { return rows != null && rows.pos().equals(pos) && i < rows.rows().size() ? rows.rows().get(i).id() : null; }
+
+    /** the server sent a row for this drekki here (with or without ranks) */
+    public static boolean hasRow(net.minecraft.core.BlockPos pos, java.util.UUID id) { return rows != null && rows.pos().equals(pos) && rows.rows().stream().anyMatch(r -> r.id().equals(id)); }
+
+    public static boolean rowBlood(net.minecraft.core.BlockPos pos, java.util.UUID id) { return rows != null && rows.pos().equals(pos) && rows.blood(id); }
 
 
 

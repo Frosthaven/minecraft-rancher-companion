@@ -47,15 +47,22 @@ public class StableModule extends AbstractBuildingModule {
 
     /** this player's own drekki at the stable, A to Z */
     static List<StableRows.Row> rows(MinecraftServer s, StableBuilding b, java.util.UUID player) {
+        return mine(s, b, player).stream().map(e -> new StableRows.Row(Ranch.label(e.save), where(e))).toList();
+    }
+
+    /** the viewer's own drekki here, in the tab's order */
+    static List<Roster.Entry> mine(MinecraftServer s, StableBuilding b, java.util.UUID player) {
         List<Roster.Entry> mine = new ArrayList<>(all(s, b).stream().filter(e -> player.equals(e.owner)).toList());
         mine.sort(java.util.Comparator.comparing((Roster.Entry e) -> Ranch.label(e.save).getString().toLowerCase(Locale.ROOT)).thenComparing(e -> e.id));
-        return mine.stream().map(e -> new StableRows.Row(Ranch.label(e.save), where(e))).toList();
+        return mine;
     }
 
     /** the Stable tab's ask: answered to the asking player only */
     static void ask(ServerPlayer p, StableRows.Ask a) {
         if (!(com.minecolonies.api.colony.IColonyManager.getInstance().getBuilding(p.level(), a.hut()) instanceof StableBuilding b)) return;
         net.neoforged.neoforge.network.PacketDistributor.sendToPlayer(p, new StableRows(a.hut(), rows(p.server, b, p.getUUID())));
+        /* their ranks in the same order (optional; the tab matches row i to the i-th id) */
+        dev.frosthaven.ranchercompanion.net.RowRanks.sendIds(p, a.hut(), mine(p.server, b, p.getUUID()).stream().map(e -> e.id).toList());
     }
 
     /** where the drekki is, as the tab says it */

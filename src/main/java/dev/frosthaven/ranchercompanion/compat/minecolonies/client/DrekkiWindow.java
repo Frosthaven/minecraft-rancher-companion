@@ -52,6 +52,9 @@ public class DrekkiWindow extends AbstractModuleWindow<DrekkiModuleView> {
     public void onUpdate() {
         super.onUpdate();
         if (++ticks % 10 == 0) fill();
+        /* a hired drekki without its row of ranks (just hired): the tab asks again, at most every 2 s */
+        if (ticks % 40 == 0 && moduleView.hired.stream().anyMatch(h -> !dev.frosthaven.ranchercompanion.client.screen.StatArt.hasRow(buildingView.getPosition(), h.id())))
+            PacketDistributor.sendToServer(new ColonyAct(buildingView.getPosition(), ColonyAct.REFRESH, 0, ColonyAct.NONE));
     }
 
     private void fill() {
@@ -69,7 +72,8 @@ public class DrekkiWindow extends AbstractModuleWindow<DrekkiModuleView> {
             @Override public int getElementCount() { return moduleView.hired.size(); }
             @Override public void updateElement(int i, Pane row) {
                 var h = moduleView.hired.get(i);
-                row.findPaneOfTypeByID("name", Text.class).setText(h.name());
+                var strip = RankStrip.put(row.findPaneOfTypeByID("ranks", com.ldtteam.blockui.views.View.class), buildingView.getPosition(), h.id());
+                name(row.findPaneOfTypeByID("name", Text.class), h.name(), NAME_W - (strip.shown() > 0 ? strip.shown() + 3 : 0));  /* the name gives way to its letters */
                 Text detail = row.findPaneOfTypeByID("detail", Text.class);
                 Component status = Component.translatable("message.rancher_companion." + h.status());
                 detail.setText(t("detail", h.ownerName(), status));
@@ -107,6 +111,17 @@ public class DrekkiWindow extends AbstractModuleWindow<DrekkiModuleView> {
         tip(why, whyText);
         lastWhy = whyText.getString();
         hire.setEnabled(whyText.getString().isEmpty());
+    }
+
+    private static final int NAME_W = 118;
+
+    /** a row's name cut to w with "..." (the whole name on hover when cut); the rank letters keep their room */
+    public static void name(Text pane, Component name, int w) {
+        var font = Minecraft.getInstance().font;
+        String plain = name.getString();  /* plain text in the pane's own color (a custom name's saved style drew it white on the paper) */
+        if (font.width(plain) <= w) { pane.setText(Component.literal(plain)); pane.setHoverPane(null); return; }
+        pane.setText(Component.literal(font.plainSubstrByWidth(plain, w - font.width("...")) + "..."));
+        PaneBuilders.tooltipBuilder().hoverPane(pane).append(Component.literal(plain)).build();
     }
 
     /** a label's explanation on hover: its key's ".tip", when there is one */

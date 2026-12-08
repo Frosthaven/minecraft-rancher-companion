@@ -32,10 +32,32 @@ public record RowRanks(BlockPos pos, List<Row> rows) implements CustomPacketPayl
         b -> new RowRanks(b.readBlockPos(), Row.CODEC.apply(ByteBufCodecs.list(256)).decode(b)));
 
     /** a row's ranks, or null when none were sent for it */
-    public int[] of(UUID id) { for (Row r : rows) if (r.id.equals(id)) return Ranks.unpack(r.ranks & 0x7FFF); return null; }
+    public int[] of(UUID id) { for (Row r : rows) if (r.id.equals(id)) return r.ranks < 0 ? null : Ranks.unpack(r.ranks & 0x3FFF); return null; }
+
+    /** a hut row's rare blood (sendIds): 0 none, 1 awake (bit 14: a pure coat or a rare line), 2 carried, dormant */
+    public int bloodState(UUID id) {
+        for (Row r : rows) if (r.id.equals(id)) return r.ranks < 0 || (r.ranks & 1 << 15) == 0 ? 0 : (r.ranks & 1 << 14) != 0 ? 1 : 2;
+        return 0;
+    }
 
     /** a row's drekki carries rare blood (bit 15 of its packed ranks) */
     public boolean blood(UUID id) { for (Row r : rows) if (r.id.equals(id)) return (r.ranks & 1 << 15) != 0; return false; }
+
+    /** these drekki's ranks to a game that takes it (a hut's Drekki tab, the Stable tab), one row each, -1 for none */
+    public static void sendIds(ServerPlayer p, BlockPos pos, List<UUID> ids) {
+        if (!Ranch.takes(p, TYPE)) return;
+        List<Row> out = new ArrayList<>();
+        var roster = Ranch.roster(p.server);
+        for (UUID id : ids) {
+            if (out.size() >= 256) break;
+            var e = roster.get(id);
+            int[] r = e == null ? null : Ranks.valid(e.save.getCompound("Life").getIntArray("ranks"));
+            boolean blood = e != null && e.save.getCompound("Life").getBoolean("rareBlood");
+            boolean awake = blood && Ranks.bloodAwake(e.save.getInt("Line"), true);
+            out.add(new Row(id, r == null ? -1 : Ranks.pack(r) | (blood ? 1 << 15 : 0) | (awake ? 1 << 14 : 0)));
+        }
+        PacketDistributor.sendToPlayer(p, new RowRanks(pos, out));
+    }
 
     /** the shown rows' ranks to a game that takes it */
     public static void send(ServerPlayer p, BlockPos pos, List<HatcheryView.Row> shown) {

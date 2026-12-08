@@ -117,7 +117,11 @@ public final class ColonyJobs {
         IBuilding b = hut(c, a.hut());
         if (b == null) { Ranch.say(p, "colony.no_job"); return; }
         /* the tab opened: its counts sent anew (MineColonies resends a hut's view only when that hut changes) */
-        if (a.op() == ColonyAct.REFRESH) { DrekkiModule m = b.getModule(ColonyCompat.DREKKI); if (m != null) m.markDirty(); b.markDirty(); return; }
+        if (a.op() == ColonyAct.REFRESH) {
+            DrekkiModule m = b.getModule(ColonyCompat.DREKKI); if (m != null) m.markDirty(); b.markDirty();
+            dev.frosthaven.ranchercompanion.net.RowRanks.sendIds(p, a.hut(), atHut(p.server, c, a.hut()).stream().map(e -> e.id).toList());  /* the rows' ranks (optional) */
+            return;
+        }
         if (a.op() == ColonyAct.RECALL) { recall(p, c, b, a.id()); return; }
         if (!mayManage(c, p.getUUID())) { Ranch.say(p, "colony.no_permission"); return; }
         if (a.op() == ColonyAct.HIRE) hire(p, c, b, a.entity());
