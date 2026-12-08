@@ -19,7 +19,7 @@ public record Lineage(int index, String name, int fur, int trim, int sheenHex, f
 
     public static final int FAMILIES = 9, TIERS = 4, BLOODLINES = FAMILIES * TIERS, SPECIALS = 23, COUNT = BLOODLINES + SPECIALS;
     public static final String[] TIER_NAMES = {"muted", "clear", "vivid", "pure"};
-    private static final float[] TIER_SHEEN = {0f, 0f, 0f, 0f};  /* only rare and ultra rare lines glow */
+    private static final float[] TIER_SHEEN = {0f, 0f, 0f, 0f};  /* only rare lines glow */
     /** name, muted egg color, pure color, optional sheen color (else the pure fur itself). */
     private static final String[][] FAMILY = {
         {"Moss", "#7d8a5c", "#3cc45c"}, {"Slate", "#6b7a8c", "#2f6fe0"}, {"Rose", "#b58a88", "#d4262e"},

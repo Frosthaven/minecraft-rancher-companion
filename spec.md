@@ -1485,7 +1485,7 @@ Breeding two drekki gives an egg whose color is purer than the parents'.
 
 - Every egg color is a bloodline (the nine muted colors). Each bloodline climbs toward its own pure color.
 - Purity has four tiers: muted (a fresh egg), clear, vivid, pure. No tier carries a sheen.
-- Sheen: only the rare and ultra rare lines glow. Their fur is partly lit from within in the line's own sheen color
+- Sheen: only the rare lines glow. Their fur is partly lit from within in the line's own sheen color
   as on the design page. The purity tiers, pure included, have none. Every line adds the same amount of light (its
   strength is 0.06 over the glint color's linear luminance), so a pale gold glint and a dark violet one glow alike. The
   glow is added on top of the lit fur, as the page's emissive, the same by day and by night.
@@ -1996,7 +1996,7 @@ while it follows) and a fight-or-fix half. Breed traits sit in their own slot.
 - Soot, Darkstalker: hostiles notice it at half range and the player at three-quarters in the dark, faster below
   light level 7 / Night guard: a mob that hits the player in the dark takes triple from its next bite.
 
-Rare and ultra rare lines keep the parent bloodline's trait and add a travel passive plus one ability per diet,
+Rare lines keep the parent bloodline's trait and add a travel passive plus one ability per diet,
 each in a pattern:
 
 - Glowberry, Canopy leap (extra jump for both). Hunter Pounce: leaps on the mob that hit the player from eight
@@ -2473,6 +2473,11 @@ From the investigation (`stable-shots/reports/combat-balance.md`); everywhere, n
   | Guard dash (x1.25) | 3.42 / 4.22 / 5.11 | 5.47 / 6.07 / 6.68 |
 
   Combat keeps its factors on the on-duty base (chase 1.2, ranged stand 1.1, dash and back-off 1.25).
+- Every walking-speed change is a share of pace (review, 2026-12-08): Miserable 0.75 (the root of 0.75 on the total;
+  was a 44% slower walk), Open Road on a mob ally 1.10 (the root of 1.1; was +21%), on a player +10% on the attribute
+  (a player's pace is linear in it: its input is its keys). Downstream's swim speed is linear for players and mobs
+  alike (NeoForge's SWIM_SPEED scales the swim stroke), so +25% stays. No stage, tonic or job state changes the
+  attribute otherwise. `PaceTests` measures Miserable and Open Road on a lane.
 - Everywhere a drekki's details show (Shane, 2026-12-08): the drekki screen (its owner, a borrower, any viewer read
   only), the roster's "i" popup and a tombstone's popup (the same view drop-down, Details / Traits / Stats, read only,
   their own remembered pick; the shared coat line with rare blood's star, the Stats view with its hovers), the colony
@@ -2483,7 +2488,7 @@ From the investigation (`stable-shots/reports/combat-balance.md`); everywhere, n
   the drekki screen's portrait, the roster rows, the breeding parents and child (both outcomes), the info popups. Each
   screen hands its pointer (or its self-test pointer) to `ModelView.pointer` in render.
 - Rank points: D -2, C -1, B 0, A +1, S +2. A drekki's points sum to its budget, set by its coat (Shane, 2026-12-08,
-  revised the same day): muted -2, clear -1, vivid +1, pure +3, any rare or ultra rare line +3, over the four stats. A
+  revised the same day): muted -2, clear -1, vivid +1, pure +3, a rare line +5 (rare blood, below), over the four stats. A
   muted or clear drekki is a little below all B on purpose.
 - Top rank by coat (Shane, 2026-12-08): muted and clear drekki hold at most A in any stat; vivid, pure and every rare
   line can hold S (`Ranks.TOP`, beside the budgets). It holds wherever ranks are made: the parentless and one-time rolls
@@ -2495,7 +2500,7 @@ From the investigation (`stable-shots/reports/combat-balance.md`); everywhere, n
   the parents past the allowance keep the S in a Greater tonic's stat, else one both parents hold at S, else a random
   one, the others lowered to A; a Greater tonic's stat wins the S (an S elsewhere drops to A); no fit, Lesser point or
   upward variance makes an S past the allowance (the point goes to the next stat that may rise). Reachable: vivid +1
-  and pure +3 with one S (S A A A is +5), a rare line +3 with two (S S B C).
+  and pure +3 with one S (S A A A is +5), a rare line +5 with two (S S A B).
 
   | Coat | Budget | Top | Examples (Power, Speed, Toughness, Stamina in any order) |
   |---|---|---|---|
