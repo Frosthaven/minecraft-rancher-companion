@@ -82,6 +82,7 @@ final class SelfTestMail {
             cmd("tp @s " + (o.getX() + 6.5) + " " + o.getY() + " " + (o.getZ() + 6.5) + " 0 20");
             server(p -> {
                 if (p.server.getProfileCache() != null) p.server.getProfileCache().add(new GameProfile(ALEX, "Alex"));
+                dev.frosthaven.ranchercompanion.mail.MailData.get(p.server).known(ALEX, "Alex");  /* as Alex's login would: mail names come from the mod's own map */
                 try {  /* Alex has joined this world (a playerdata file): mail may go to Alex */
                     var dir = p.server.getWorldPath(net.minecraft.world.level.storage.LevelResource.PLAYER_DATA_DIR);
                     java.nio.file.Files.createDirectories(dir);
