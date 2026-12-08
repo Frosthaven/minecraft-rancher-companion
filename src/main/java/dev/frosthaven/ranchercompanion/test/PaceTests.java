@@ -42,7 +42,7 @@ public class PaceTests {
         d.setJob(job);
         d.ranksChanged();
         setup.accept(d);
-        Vec3 goal = Vec3.atBottomCenterOf(start.offset(80, 0, 0));
+        Vec3 goal = Vec3.atBottomCenterOf(start.offset(31, 0, 0));  /* the far edge of its own field (33 wide): past it the ground is a neighbor test's or none, and a test at the grid's edge found no path (2026-12-08) */
         double[] w = new double[8];
         double[] last = {0};
         int[] tick = {0};
