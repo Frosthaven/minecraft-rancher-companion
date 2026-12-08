@@ -46,6 +46,12 @@ public final class MailMenu extends AbstractContainerMenu {
 
     public static void open(ServerPlayer p, MailboxBlockEntity be) {
         BlockPos pos = be.getBlockPos();
+        if (dev.frosthaven.ranchercompanion.ranch.Ranch.TEST_SCREENS.contains(p.getUUID())) {  /* GameTests: the menu without a packet (as the hatchery's) */
+            MailMenu m = new MailMenu(1, p.getInventory(), pos);
+            m.listOwner = be.owner();
+            p.containerMenu = m;
+            return;
+        }
         p.openMenu(new SimpleMenuProvider((id, inv, pl) -> {
             MailMenu m = new MailMenu(id, inv, pos);
             m.listOwner = be.owner();

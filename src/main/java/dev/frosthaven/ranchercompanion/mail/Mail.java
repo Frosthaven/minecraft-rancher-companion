@@ -156,29 +156,36 @@ public final class Mail {
         if (text.isEmpty() && m.composeEmpty()) { Ranch.say(p, "mail.empty"); return; }
         resolve(p.server, toName, prof -> {
             if (prof == null) { Ranch.say(p, "mail.unknown", toName); return; }
-            if (p.hasDisconnected() || p.containerMenu != m || !m.stillValid(p) || !(p.level().getBlockEntity(m.pos) instanceof MailboxBlockEntity box)) return;
-            UUID owner = box.owner(), to = prof.getId();
-            Entry courier = MailCourier.hired(box);
-            if (courier == null) { p.displayClientMessage(Component.translatable("screen.rancher_companion.mail.send_no_courier"), true); return; }
-            if (to.equals(owner)) { Ranch.say(p, "mail.self"); return; }
-            MailData d = MailData.get(p.server);
-            if (!MailRules.room(d.held(to))) { Ranch.say(p, "mail.full", prof.getName()); return; }
-            Letter l = new Letter(UUID.randomUUID());
-            l.from = owner; l.fromName = GrantEdits.name(p.server, owner);
-            l.to = to; l.toName = prof.getName();
-            l.text = text;
-            List<ItemStack> items = m.takeCompose();
-            for (int i = 0; i < items.size() && i < l.items.size(); i++) l.items.set(i, items.get(i));
-            long now = now(p.server);
-            l.sentTick = now;
-            l.arriveTick = now + MailRules.deliveryTicks(MailCourier.speed(courier));
-            l.sentWall = wall.getAsLong();
-            MailCourier.depart(box, courier, l);
-            d.add(l);
-            Ranch.say(p, "mail.sent", prof.getName(), MailRules.minutes(MailCourier.speed(courier)));
-            MailSyncs.list(p.server, owner);
-            MailSyncs.list(p.server, to);
+            sendResolved(p, m, prof, text);
         });
+    }
+
+    /** the send once the recipient is known (the step after the name lookup; GameTests call it with a mock player's
+     *  profile): everything is asked again here, on the server thread, then the items move in one step */
+    public static void sendResolved(ServerPlayer p, MailMenu m, com.mojang.authlib.GameProfile prof, String text) {
+        if (p.hasDisconnected() || p.containerMenu != m || !m.stillValid(p) || !(p.level().getBlockEntity(m.pos) instanceof MailboxBlockEntity box)) return;
+        UUID owner = box.owner(), to = prof.getId();
+        Entry courier = MailCourier.hired(box);
+        if (courier == null) { p.displayClientMessage(Component.translatable("screen.rancher_companion.mail.send_no_courier"), true); return; }
+        if (to.equals(owner)) { Ranch.say(p, "mail.self"); return; }
+        if (text.isEmpty() && m.composeEmpty()) { Ranch.say(p, "mail.empty"); return; }
+        MailData d = MailData.get(p.server);
+        if (!MailRules.room(d.held(to))) { Ranch.say(p, "mail.full", prof.getName()); return; }
+        Letter l = new Letter(UUID.randomUUID());
+        l.from = owner; l.fromName = GrantEdits.name(p.server, owner);
+        l.to = to; l.toName = prof.getName();
+        l.text = text;
+        List<ItemStack> items = m.takeCompose();
+        for (int i = 0; i < items.size() && i < l.items.size(); i++) l.items.set(i, items.get(i));
+        long now = now(p.server);
+        l.sentTick = now;
+        l.arriveTick = now + MailRules.deliveryTicks(MailCourier.speed(courier));
+        l.sentWall = wall.getAsLong();
+        MailCourier.depart(box, courier, l);
+        d.add(l);
+        Ranch.say(p, "mail.sent", prof.getName(), MailRules.minutes(MailCourier.speed(courier)));
+        MailSyncs.list(p.server, owner);
+        MailSyncs.list(p.server, to);
     }
 
     /** Recall from the Sent view: mail not opened yet comes back at once, with its items, into the sender's Inbox

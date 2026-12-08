@@ -122,7 +122,7 @@ public final class MailData extends SavedData {
         return tag;
     }
 
-    static MailData load(CompoundTag tag, HolderLookup.Provider reg) {
+    public static MailData load(CompoundTag tag, HolderLookup.Provider reg) {
         MailData d = new MailData();
         for (Tag t : tag.getList("Letters", Tag.TAG_COMPOUND)) { Letter l = Letter.load((CompoundTag) t, reg); d.letters.put(l.id, l); }
         for (Tag t : tag.getList("Welcomed", Tag.TAG_INT_ARRAY)) d.welcomed.add(NbtUtils.loadUUID(t));
