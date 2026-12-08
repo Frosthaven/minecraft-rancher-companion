@@ -21,7 +21,7 @@ final class StatsView {
     static List<Component> draw(GuiGraphics g, Font font, DrekkiEntity d, int x, int w, int rx, int ry, java.util.function.BiConsumer<String, int[]> spot) {
         int[] ranks = d.ranksSeen();  /* null: none sent yet (or an older server): dashes, no letters */
         /* the coat that sets the budget, on top (CoatLine, the same line as Details) */
-        List<Component> tip = CoatLine.draw(g, font, d.lineage(), d.rareBloodSeen(), x, TOP, rx, ry, spot);
+        List<Component> tip = CoatLine.draw(g, font, d.lineage(), d.rareBloodSeen(), w, x, TOP, rx, ry, spot);
         for (Ranks.Stat s : Ranks.Stat.values()) {
             int y = TOP + CoatLine.H + COAT_GAP + s.ordinal() * ROW, rank = ranks == null ? Ranks.B : ranks[s.ordinal()];
             boolean hover = Art.in(rx, ry, x, y - 1, w, ROW);

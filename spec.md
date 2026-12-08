@@ -1530,6 +1530,26 @@ These rules replace the ones below where they differ; rare lines and tonics come
 - Fur: the same bloodline gives that bloodline one tier above the lower parent (pure stays pure). Mixed bloodlines
   give a random one of the nine bloodlines at one tier below the lower parent, never below muted. Only the 36
   bloodline colors exist; no new hues.
+- Fur with a rare line (Shane, 2026-12-08): a ghost parent first (always a Bakeneko); two of the same rare line, that
+  line; a rare line with an ordinary bloodline of any tier, the rare line at 1/4 (`Breeding.RARE_CROSS`), else the
+  ordinary parent's bloodline at that parent's own tier (no tier lost: Bakeneko x pure Slate, pure Slate); two
+  different rare lines, one of the two at even odds. Horns: the shared horn or one of the two. Two ordinary bloodlines
+  are unchanged. The hatch decides the coat, then rare blood, then the ranks (budget, top and S allowance from the
+  pup's own coat and flag). No tonic acts on the coat: the Starlight Tonic (eyes), the Heirloom Tonic (a kept trait)
+  and the stat tonics (ranks) leave it as is.
+  - Bakeneko (always a carrier) x a non-carrier pure Slate:
+
+    | Pup | Chance |
+    |---|---|
+    | Bakeneko (carries, awake) | 4/16 |
+    | pure Slate, carrier (awake) | 3/16 (3/4 x 1/4) |
+    | pure Slate, no rare blood | 9/16 |
+  - How fast a rare line spreads: one rare-line drekki paired with any drekki gives its own line a quarter of the time
+    (two of one line: always). Before this rule a rare line with anything else gave a random vivid bloodline, so a rare
+    line only grew from pairs of the same line.
+  - Breeding preview: both outcomes side by side (the rare one left), the coat line "Either" with both swatches; hover:
+    both coat names in their colors and "Either parent's line". One star by the stricter state (the ordinary outcome's:
+    the rare child always carries).
 - Horns: same bloodline, the parents' shared horn or one of the two; mixed, random.
 - Eyes (Shane, 2026-11-26; replaces "always Dormant" from earlier the same day): lit from the hatch, never Dormant. Each
   parent's astral set is its astral, or both astrals of a two-eyed drekki (which eye is which does not matter). The same
@@ -2459,7 +2479,7 @@ From the investigation (`stable-shots/reports/combat-balance.md`); everywhere, n
 - Rare blood (Shane, 2026-12-08, "rare blood"): a flag in a drekki's Life (`rareBlood`, synced with its ranks; the
   roster rows carry it in bit 15 of `net/RowRanks`). Every rare-line drekki has it (from the hatch; an older one at its
   load or one-time roll). Passed on at the hatch from the egg's recorded parents (`BloodA`/`BloodB`): both carry, the
-  pup carries; one, at even odds (`Ranks.CARRY` 0.5); none, never. A parentless egg carries only as a rare line.
+  pup carries; one, at 1/4 (`Ranks.CARRY`, Shane 2026-12-08: was 1/2); none, never. A parentless egg carries only as a rare line.
   - Awake only on a pure coat or a rare line: +5 and two S (`Ranks.coat(line, rareBlood)`, the one place budget, top
     and S allowance come from). On a vivid, clear or muted coat it is carried and passed on, nothing more. Reachable:
     +5 with ranks to S and two S is S S A B; the hatch math is otherwise the same.
@@ -2471,13 +2491,16 @@ From the investigation (`stable-shots/reports/combat-balance.md`); everywhere, n
     | Vivid | +1, one S | the same (dormant) |
     | Pure | +3, one S | +5, two S |
     | Rare line | always carries | +5, two S |
-  - Moving it into a pure line: pair a rare-line drekki with a pure one: the pup is vivid (a mixed pair) and carries at
-    even odds, dormant. Two carriers always pass it on, so carrier pairs of one bloodline climb back to pure (vivid x
-    vivid of a bloodline is pure) and wake it there.
-  - Screens (no sentences in windows): a star (the S color) after the coat line's name on Details and Stats, its hover
-    line "Rare blood: can hold two S ranks" (awake) or "wakes on a pure coat" (dormant); a star by a roster row's
-    letters ("Rare blood"); in the breeding tab a star in a carrier parent's panel corner and by "Child" (full when both
-    carry, dim at even odds, its hover in the coat line's tooltip); the coat lines there have no room for it.
+  - Moving it into a pure line: pair a rare-line drekki with a pure one: 3/4 of the pups are that pure bloodline at
+    its tier, and of those 1/4 carry (awake at once on the pure coat). Two carriers always pass it on: two pure
+    carriers of one bloodline give only pure carriers.
+  - Screens (Shane, 2026-12-08, final): a star before the swatch in the coat line (Details, Stats, the breeding
+    preview), its own hover: yellow (awake) "Rare Blood" / "Stats are higher than normal."; gray (carried, dormant)
+    "Rare Blood" / "Carrier of rare blood, which may activate on pure coat descendants." The same small star by a
+    roster row's letters and in a breeding parent's panel corner (`client/screen/BloodStar`, one call each). The
+    preview: both parents carry, the pup's own star; one carries, a hollow yellow star, "Possible."; none, no star.
+    The preview's coat line leaves out "Coat:" (its panel is too narrow for "Slate Pure" with the star); a name past
+    the room is cut with "..." (only Lavender's), whole on hover.
 - Where ranks come from (Shane, 2026-12-08, final), a hatch with two known parents: (1) a stat both parents share is the
   pup's; one they differ in is one parent's at even odds; (2) a stat tonic acts (below); (3) the budget fit to the
   pup's own coat: spare points one at a time to a stat below S, first the stat both parents share at their highest

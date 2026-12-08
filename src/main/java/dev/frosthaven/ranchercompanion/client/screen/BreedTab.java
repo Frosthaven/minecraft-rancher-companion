@@ -146,14 +146,10 @@ final class BreedTab {
         s.model(g, r.id() + "/big", r.stage(), r.line(), r.diet(), r.horn(), r.hat(), r.ghost(), L + x + 2, T + P_Y + 2, P_W - 4, 46, 16);
         int nw = Math.min(font.width(r.name()), P_W - 4);
         Art.name(g, font, r.name(), cx - nw / 2, T + P_Y + 49, P_W - 4, Art.THREAD);
-        boolean starTip = false;  /* a carrier of rare blood: a star in its panel's corner (a name keeps its whole width) */
-        if (StatArt.rowBlood(s.view.pos(), r.id())) {
-            int stx = L + x + P_W - 3 - font.width(StatArt.STAR), sty = T + P_Y + 3;
-            StatArt.star(g, font, stx, sty, false);
-            starTip = Art.in(mx, my, stx - 1, sty - 1, font.width(StatArt.STAR) + 2, 10);
-        }
+        /* a carrier of rare blood: the small star in its panel's corner (a name keeps its whole width) */
+        var starTip = BloodStar.draw(g, font, BloodStar.of(StatArt.rowBlood(s.view.pos(), r.id()), r.line()), L + x + P_W - 3 - BloodStar.width(font), T + P_Y + 3, mx, my);
         if (ranks(g, font, r, cx - (PARENT_STEP * (dev.frosthaven.ranchercompanion.life.Ranks.COUNT - 1) + 5) / 2, T + P_Y + 60, mx, my)) return;
-        if (starTip) { s.tip = List.of(Component.translatable("screen.rancher_companion.drekki.blood").withStyle(st -> st.withColor(StatArt.COLOR[4] & 0xFFFFFF))); return; }
+        if (starTip != null) { s.tip = starTip; return; }
         if (hover) s.tip = s.view.breeding() ? List.of(r.name(), Component.literal(Lineage.of(r.line()).name()).withStyle(ChatFormatting.GRAY))
             : List.of(r.name(), Component.literal(Lineage.of(r.line()).name()).withStyle(ChatFormatting.GRAY),
                 Component.translatable("screen.rancher_companion.breed.change").withStyle(ChatFormatting.DARK_GRAY));
@@ -226,24 +222,33 @@ final class BreedTab {
         long t = Minecraft.getInstance().level == null ? 0 : Minecraft.getInstance().level.getGameTime() / 20;  /* a mixed pairing: every bloodline in turn, a second each */
         int line = ghostPair ? dev.frosthaven.ranchercompanion.look.Lineage.BAKENEKO : sameRare ? ra.line() : same ? Breeding.family(ra.line()) * Breeding.TIERS + tier : (int) (t % Breeding.FAMILIES) * Breeding.TIERS + tier;
         int horn = ghostPair ? (int) (t % Breeding.HORNS) : ra.horn() == rb.horn() && same ? ra.horn() : same ? (t % 2 == 0 ? ra.horn() : rb.horn()) : (int) (t % Breeding.HORNS);
+        int[] cross = ghostPair ? null : Breeding.rareCross(ra.line(), rb.line());  /* a rare line with another: either parent's (Breeding.child) */
+        if (cross != null) { line = cross[1]; same = true; horn = ra.horn() == rb.horn() ? ra.horn() : t % 2 == 0 ? ra.horn() : rb.horn(); }
         boolean seen = known(line);
-        if (seen) s.model(g, "child", 1, line, horn, 0, L + C_X + 34, T + 34, 30, 30, 34);
+        if (cross != null) {  /* both outcomes side by side, the rare one left */
+            s.model(g, "child", 1, cross[0], horn, 0, L + C_X + 14, T + 34, 30, 30, 34);
+            s.model(g, "child2", 1, cross[1], horn, 0, L + C_X + 54, T + 34, 30, 30, 34);
+        } else if (seen) s.model(g, "child", 1, line, horn, 0, L + C_X + 34, T + 34, 30, 30, 34);
         else g.blit(HatcheryScreen.SPR, L + C_X + 35, T + 35, UNKNOWN_U, UNKNOWN_V, 28, 28);  /* a coat its owner never had: the "?" badge */
         lastKnown = seen;
         /* the coat as Details and Stats show it (CoatLine): a mixed pairing "Any Vivid" with the line shown now, an unknown
            coat "Unknown" with no swatch */
-        Component name = !same ? Component.translatable("screen.rancher_companion.breed.any_line", CoatLine.tier(tier))
+        Component name = cross != null ? Component.translatable("screen.rancher_companion.breed.either_line")
+            : !same ? Component.translatable("screen.rancher_companion.breed.any_line", CoatLine.tier(tier))
             : seen ? CoatLine.name(Lineage.of(line)) : Component.translatable("screen.rancher_companion.breed.unknown_coat");
-        /* rare blood: a full star when both parents carry (awake on a pure or rare child, else dormant), dim at even odds */
+        /* rare blood: a full star when both parents carry (awake on a pure or rare coat, else dormant), dim when one does
+           (possible); with a rare line in the pair its child always carries, the other coat per its parents */
         boolean ba = StatArt.rowBlood(s.view.pos(), ra.id()), bb = StatArt.rowBlood(s.view.pos(), rb.id());
-        int blood = ba && bb ? (same && dev.frosthaven.ranchercompanion.life.Ranks.bloodAwake(line, true) ? CoatLine.AWAKE : CoatLine.DORMANT) : ba || bb ? CoatLine.ODDS : CoatLine.NONE;
-        var coatTip = CoatLine.draw(g, font, seen || !same ? Lineage.of(line) : null, name, seen || !same ? Art.THREAD : Art.DIM, blood | CoatLine.NO_STAR, x, T + 67, mx, my, (k, b) -> {});
-        if (blood != CoatLine.NONE) {  /* the star by "Child" (the coat line has no room); hover: the coat line's rare blood line */
-            int stx = L + C_X + C_W - 5 - font.width(StatArt.STAR);
-            StatArt.star(g, font, stx, T + 25, blood == CoatLine.ODDS);
-            if (coatTip == null && Art.in(mx, my, stx - 1, T + 24, font.width(StatArt.STAR) + 2, 10))
-                coatTip = List.of(Component.translatable("screen.rancher_companion.drekki.blood." + (blood == CoatLine.AWAKE ? "awake" : blood == CoatLine.DORMANT ? "dormant" : "odds"))
-                    .withStyle(st -> st.withColor(StatArt.COLOR[4] & 0xFFFFFF)));
+        int[][] starAt = new int[1][];
+        int blood = ba && bb ? BloodStar.of(true, cross != null ? cross[1] : same ? line : 0) : ba || bb ? BloodStar.POSSIBLE : BloodStar.NONE;
+        var coatTip = CoatLine.draw(g, font, cross != null ? Lineage.of(cross[0]) : seen || !same ? Lineage.of(line) : null, cross == null ? null : Lineage.of(cross[1]), name, seen || !same ? Art.THREAD : Art.DIM, blood, C_W - 8, false, x, T + 67, mx, my, (k, b) -> { if (k.equals("blood")) starAt[0] = b; });
+        boolean starHover = starAt[0] != null && Art.in(mx, my, starAt[0][0], starAt[0][1], starAt[0][2], starAt[0][3]);
+        if (cross != null && coatTip != null && !starHover) {  /* hover: both coats in their colors, then "Either parent's line" */
+            List<Component> both = new java.util.ArrayList<>();
+            for (int c : cross) both.add(CoatLine.name(Lineage.of(c)).copy().withStyle(st -> st.withColor(Lineage.of(c).fur())));
+            both.add(Component.translatable("screen.rancher_companion.breed.either_line.tip").withStyle(net.minecraft.ChatFormatting.GRAY));
+            both.addAll(coatTip.subList(1, coatTip.size()));
+            coatTip = both;
         }
         if (coatTip != null) s.tip = coatTip;
         String horns = ghostPair ? "random" : same ? ra.horn() == rb.horn() ? "same" : "either" : "random";

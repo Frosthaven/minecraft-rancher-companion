@@ -196,7 +196,7 @@ public final class DrekkiScreen extends AbstractContainerScreen<DrekkiMenu> {
         Component diet = d.stage() == 1 ? Component.translatable("screen.rancher_companion.drekki.diet_open")
             : Component.translatable("screen.rancher_companion.drekki.diet", Diet.of(d.diet()).label);
         boolean pick = dev.frosthaven.ranchercompanion.life.DietPick.shown(d, minecraft.getConnection());  /* a pup: its diet pick in the diet line's place (spec, Pup diet pick) */
-        var coat = CoatLine.draw(g, font, d.lineage(), d.rareBloodSeen(), x, ty, rx, ry, (k, b) -> spot(k, b[0], b[1], b[2], b[3]));  /* the Stats view's coat line */
+        var coat = CoatLine.draw(g, font, d.lineage(), d.rareBloodSeen(), INFO_W, x, ty, rx, ry, (k, b) -> spot(k, b[0], b[1], b[2], b[3]));  /* the Details view's coat line (the same as Stats) */
         if (coat != null) tip = coat;
         ty += CoatLine.H + 2;
         /* the astral name in its eye color (Dormant's brown is too dark on the panel: dim instead), its tooltip on hover,

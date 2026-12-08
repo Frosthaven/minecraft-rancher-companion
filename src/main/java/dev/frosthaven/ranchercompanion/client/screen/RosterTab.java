@@ -239,15 +239,13 @@ final class RosterTab {
             /* its stat ranks (Drekki stats, 0.11.0): four small letters at the line's right end, the stat named on hover; the
                where line gives up that width (cut, whole on hover) */
             int[] ranks = StatArt.rowRanks(view().pos(), r.id());
-            int whereW = LIST_W - 22 - (ranks == null ? 2 : StatArt.STRIP_W + 6 + (StatArt.rowBlood(view().pos(), r.id()) ? font.width(StatArt.STAR) + 2 : 0));
+            int star = ranks == null ? BloodStar.NONE : BloodStar.of(StatArt.rowBlood(view().pos(), r.id()), r.line());
+            int whereW = LIST_W - 22 - (ranks == null ? 2 : StatArt.STRIP_W + 6 + (star != BloodStar.NONE ? BloodStar.width(font) + 2 : 0));
             Component at = where(r);
             boolean cut = Art.nameFit(g, font, at, x + 22, y + 11, whereW, r.breeding() ? HatcheryScreen.BREEDING : r.rest() > 0 ? HatcheryScreen.REST : r.where() == HatcheryView.HERE ? Art.GLOW : Art.DIM);
             if (cut && Art.in(mx, my, x + 22, y + 10, whereW, 10)) s.tip = List.of(at);
-            if (ranks != null && StatArt.rowBlood(view().pos(), r.id())) {  /* rare blood: a star before the letters, named on hover */
-                int stx = x + LIST_W - StatArt.STRIP_W - 3 - font.width(StatArt.STAR) - 2;
-                StatArt.star(g, font, stx, y + 11, false);
-                if (Art.in(mx, my, stx, y + 10, font.width(StatArt.STAR), 10)) s.tip = List.of(Component.translatable("screen.rancher_companion.drekki.blood").withStyle(st -> st.withColor(StatArt.COLOR[4] & 0xFFFFFF)));
-            }
+            var starTip = BloodStar.draw(g, font, star, x + LIST_W - StatArt.STRIP_W - 5 - BloodStar.width(font), y + 11, mx, my);  /* rare blood: the small star before the letters */
+            if (starTip != null) s.tip = starTip;
             if (ranks != null) {
                 int over = StatArt.strip(g, font, ranks, x + LIST_W - StatArt.STRIP_W - 3, y + 11, mx, my);
                 if (over >= 0) s.tip = StatArt.cellTip(dev.frosthaven.ranchercompanion.life.Ranks.Stat.values()[over], ranks[over]);

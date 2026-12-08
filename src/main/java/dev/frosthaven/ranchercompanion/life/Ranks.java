@@ -43,7 +43,7 @@ public final class Ranks {
     /** rare blood (Shane, 2026-12-08), awake: a rare line's coat, or a pure coat that carries it, holds +5 and two S */
     public static final int RARE_BLOOD_BUDGET = 5, RARE_BLOOD_S = 2;
     /** the chance a pup of exactly one carrier carries rare blood */
-    public static final double CARRY = 0.5;
+    public static final double CARRY = 0.25;  /* Shane, 2026-12-08: was 1/2 */
 
     /** a coat without rare blood (or a rare line, which always carries) */
     public static Coat coat(int line) { return coat(line, false); }

@@ -250,7 +250,7 @@ public final class Pairing {
         /* its stat ranks (Drekki stats): from both parents' when the egg carries them, else a parentless egg's (an egg laid
            before 0.11.0); the budget is its own coat's */
         int[] ra = Ranks.valid(bred.getIntArray("RanksA")), rb = Ranks.valid(bred.getIntArray("RanksB"));
-        /* rare blood (Shane, 2026-12-08): both parents carry, the pup does; one, at even odds; a rare line always */
+        /* rare blood (Shane, 2026-12-08): both parents carry, the pup does; one, at Ranks.CARRY; a rare line always (its coat is decided first) */
         d.life.rareBlood = Ranks.carries(bred.getBoolean("BloodA"), bred.getBoolean("BloodB"), d.lineage().rare(), rng(rnd));
         Ranks.Coat coat = Ranks.coat(d.line(), d.life.rareBlood);
         d.life.ranks = ra != null && rb != null ? Ranks.inherit(ra, rb, coat, dev.frosthaven.ranchercompanion.item.StatTonics.unpack(bred.getInt("Favor")), rng(rnd))

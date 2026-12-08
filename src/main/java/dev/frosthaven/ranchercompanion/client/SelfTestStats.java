@@ -40,22 +40,36 @@ final class SelfTestStats {
 
     private static void hold(String n) { quiet(n + "_hold", 40, () -> {}); }
 
-    /** Ashford a carrier with ranks a; Bramble with ranks b, a carrier when both */
-    private static void blood(int[] a, int[] b, boolean both) {
+    /** a herd drekki by name: its line, ranks and rare blood */
+    private static void herd(String name, int line, int[] ranks, boolean carries) {
         var server = mc().getSingleplayerServer();
+        java.util.UUID me = mc().player.getUUID();
         if (server != null) server.execute(() -> {
-            for (var e : Ranch.roster(server).of(mc().player.getUUID())) {
+            for (var e : Ranch.roster(server).of(me)) {
                 DrekkiEntity d = Ranch.liveOf(e.id);
-                if (d == null || d.getCustomName() == null) continue;
-                String n = d.getCustomName().getString();
-                if (!n.equals(NAMES[0]) && !n.equals(NAMES[1])) continue;
-                boolean ash = n.equals(NAMES[0]);
-                d.life.rareBlood = ash ? !java.util.Arrays.equals(a, RANKS[0]) : both;
-                d.life.ranks = (ash ? a : b).clone();
+                if (d == null || d.getCustomName() == null || !d.getCustomName().getString().equals(name)) continue;
+                d.setLook(3, line, 1, Astral.SOLAR, 1);
+                d.life.rareBlood = carries;
+                d.life.ranks = ranks.clone();
                 d.ranksChanged();
                 Ranch.touch(d);
             }
         });
+    }
+
+    /** opens the hatchery (reopen: optional) and pairs a with b on the breeding tab */
+    private static void pair(BlockPos hatch, String shot, String a, String b, boolean reopen) {
+        if (reopen) quiet(shot + "_open", 30, () -> { useOn(hatch, Direction.NORTH); HatcheryScreen.testMouse = new int[]{2, 2}; });
+        step(shot, 20, () -> { hs().press("tab_breeding"); hs().press("parent0"); hs().press("pick" + pickIndex(a));
+                hs().press("parent1"); hs().press("pick" + pickIndex(b)); HatcheryScreen.testMouse = new int[]{2, 2}; },
+            () -> hs() != null && hs().parentName(0).equals(a) && hs().parentName(1).equals(b));
+    }
+
+    /** the child preview's star: first in its coat line */
+    private static int[] childStar() { return new int[]{hs().getGuiLeft() + 125 + 4 + 3, hs().getGuiTop() + 67 + 4}; }
+
+    private static boolean tip(java.util.List<Component> t, String title, String line) {
+        return t != null && t.size() == 2 && t.get(0).getString().equals(title) && t.get(1).getString().equals(line);
     }
 
     static void steps(BlockPos hatch) {
@@ -86,12 +100,22 @@ final class SelfTestStats {
             d.setLook(3, LINES[0], 1, Astral.SOLAR, 2); d.life.rareBlood = true; d.life.ranks = new int[]{4, 4, 3, 2}; d.ranksChanged(); }); });
         step("coat_line_rare_blood", 15, () -> { ds().showView("stats"); DrekkiScreen.testMouse = new int[]{2, 2}; },
             () -> ds() != null && SelfTest.pup() != null && SelfTest.pup().rareBloodSeen() && java.util.Arrays.equals(ranksOf(SelfTest.pup()), new int[]{4, 4, 3, 2}));
-        step("coat_line_rare_blood_hover_active", 10, () -> DrekkiScreen.testMouse = ds().spot("coat"),
-            () -> ds() != null && ds().shownTip() != null && ds().shownTip().size() == 3 && ds().shownTip().get(2).getString().contains("two S"));
+        step("coat_line_rare_blood_hover_active", 10, () -> DrekkiScreen.testMouse = ds().spot("blood"),
+            () -> ds() != null && tip(ds().shownTip(), "Rare Blood", "Stats are higher than normal."));
+        step("coat_line_rare_blood_hover_coat", 10, () -> { int[] c = ds().spot("coat"); DrekkiScreen.testMouse = new int[]{c[0] + 20, c[1]}; },
+            () -> ds() != null && ds().shownTip() != null && ds().shownTip().size() == 2 && ds().shownTip().get(1).getString().startsWith("Higher purity"));
         quiet("rare_blood_vivid", 30, () -> { DrekkiScreen.testMouse = new int[]{2, 2}; SelfTest.life(d -> {
             d.setLook(3, LINES[2], 1, Astral.SOLAR, 2); d.life.ranks = RANKS[2].clone(); d.ranksChanged(); }); });
-        step("coat_line_rare_blood_hover_dormant", 15, () -> DrekkiScreen.testMouse = ds().spot("coat"),
-            () -> ds() != null && ds().shownTip() != null && ds().shownTip().size() == 3 && ds().shownTip().get(2).getString().contains("wakes"));
+        step("coat_line_rare_blood_hover_dormant", 15, () -> DrekkiScreen.testMouse = ds().spot("blood"),
+            () -> ds() != null && tip(ds().shownTip(), "Rare Blood", "Carrier of rare blood, which may activate on pure coat descendants."));
+        /* the longest coat names with the star: a rare line (Glowberry) and Lavender Pure, Stats and Details */
+        quiet("rare_blood_long", 30, () -> { DrekkiScreen.testMouse = new int[]{2, 2}; SelfTest.life(d -> {
+            d.setLook(3, dev.frosthaven.ranchercompanion.look.Lineage.BLOODLINES + 1, 1, Astral.SOLAR, 2); d.life.ranks = new int[]{4, 4, 3, 2}; d.ranksChanged(); }); });
+        step("coat_line_long_rare", 15, () -> DrekkiScreen.testMouse = new int[]{2, 2}, () -> ds() != null && SelfTest.pup().lineage().rare());
+        step("coat_line_long_rare_details", 10, () -> ds().showView("details"), () -> ds() != null && ds().spot("blood") != null);
+        quiet("rare_blood_lavender", 30, () -> SelfTest.life(d -> { d.setLook(3, 6 * 4 + 3, 1, Astral.SOLAR, 2); d.ranksChanged(); }));
+        step("coat_line_long_lavender_details", 15, () -> DrekkiScreen.testMouse = new int[]{2, 2}, () -> ds() != null && !SelfTest.pup().lineage().rare());
+        step("coat_line_long_lavender", 10, () -> ds().showView("stats"), () -> ds() != null && ds().spot("blood") != null);
         quiet("rare_blood_off", 20, () -> { DrekkiScreen.testMouse = new int[]{2, 2}; SelfTest.life(d -> { d.life.rareBlood = false; d.ranksChanged(); }); });
         /* four Matures at the hatchery with set ranks, for the roster and the pairing tab */
         quiet("stats_herd", 60, () -> {
@@ -151,22 +175,33 @@ final class SelfTestStats {
         quiet("tonic_tooltips_end", 10, () -> { SelfTest.close(); cmd("gamemode creative"); });
         /* rare blood at the hatchery: Ashford and Bramble carry (pure, +5); the roster's star, then the pairing with both and
          *  with one carrier */
-        quiet("rare_blood_herd", 30, () -> { SelfTest.close(); blood(new int[]{4, 4, 3, 2}, new int[]{4, 3, 3, 3}, true); });
+        quiet("rare_blood_herd", 30, () -> { SelfTest.close();
+            herd(NAMES[0], LINES[0], new int[]{4, 4, 3, 2}, true); herd(NAMES[1], LINES[1], new int[]{4, 3, 3, 3}, true);
+            herd(NAMES[3], LINES[3], RANKS[3], true); });  /* Dune: a muted carrier, the gray star */
         step("roster_rare_blood_star", 30, () -> { useOn(hatch, Direction.NORTH); HatcheryScreen.testMouse = new int[]{2, 2}; },
             () -> hs() != null && hs().view().rows().size() >= 4);
-        step("pairing_rare_blood_both", 20, () -> { hs().press("tab_breeding"); hs().press("parent0"); hs().press("pick" + pickIndex("Ashford"));
-                hs().press("parent1"); hs().press("pick" + pickIndex("Bramble")); HatcheryScreen.testMouse = new int[]{2, 2}; },
-            () -> hs() != null && hs().parentName(1).equals("Bramble"));
+        step("roster_rare_blood_star_gray_hover", 15, () -> { int[] r = hs().spot("row3"); HatcheryScreen.testMouse = r == null ? null : new int[]{hs().getGuiLeft() + 79 + 138 - 35 - 6, r[1] + 7}; },
+            () -> hs() != null && tip(hs().shownTip(), "Rare Blood", "Carrier of rare blood, which may activate on pure coat descendants."));
+        quiet("roster_hover_off", 5, () -> HatcheryScreen.testMouse = new int[]{2, 2});
+        pair(hatch, "pairing_rare_blood_both", NAMES[0], NAMES[1], false);
         step("pairing_rare_blood_both_hover", 15, () -> HatcheryScreen.testMouse = new int[]{hs().getGuiLeft() + 9 + 54 - 3 - 3, hs().getGuiTop() + 22 + 6},
-            () -> hs() != null && hs().shownTip() != null && hs().shownTip().get(0).getString().equals("Rare blood"));
-        quiet("rare_blood_one", 30, () -> { SelfTest.close(); blood(new int[]{4, 4, 3, 2}, RANKS[1], false); });
-        quiet("rare_blood_one_open", 30, () -> { useOn(hatch, Direction.NORTH); HatcheryScreen.testMouse = new int[]{2, 2}; });
-        step("pairing_rare_blood_one", 20, () -> { hs().press("tab_breeding"); hs().press("parent0"); hs().press("pick" + pickIndex("Ashford"));
-                hs().press("parent1"); hs().press("pick" + pickIndex("Bramble")); HatcheryScreen.testMouse = new int[]{2, 2}; },
-            () -> hs() != null && hs().parentName(1).equals("Bramble"));
-        step("pairing_rare_blood_one_hover", 15, () -> HatcheryScreen.testMouse = new int[]{hs().getGuiLeft() + 125 + 98 - 5 - 3, hs().getGuiTop() + 28},
-            () -> hs() != null && hs().shownTip() != null && hs().shownTip().get(0).getString().contains("even odds"));
-        quiet("rare_blood_herd_off", 20, () -> { SelfTest.close(); blood(RANKS[0], RANKS[1], false); });
+            () -> hs() != null && tip(hs().shownTip(), "Rare Blood", "Stats are higher than normal."));
+        step("pairing_rare_blood_both_child_hover", 15, () -> HatcheryScreen.testMouse = childStar(),
+            () -> hs() != null && tip(hs().shownTip(), "Rare Blood", "Stats are higher than normal."));
+        quiet("rare_blood_one", 30, () -> { SelfTest.close(); herd(NAMES[1], LINES[1], RANKS[1], false); });
+        pair(hatch, "pairing_rare_blood_one", NAMES[0], NAMES[1], true);
+        step("pairing_rare_blood_one_hover", 15, () -> HatcheryScreen.testMouse = childStar(),
+            () -> hs() != null && tip(hs().shownTip(), "Rare Blood", "Possible."));
+        /* a rare line with a pure Slate non-carrier: both outcomes */
+        quiet("rare_cross", 30, () -> { SelfTest.close(); herd(NAMES[0], LINES[0], RANKS[0], false);
+            herd(NAMES[2], dev.frosthaven.ranchercompanion.look.Lineage.BAKENEKO, new int[]{4, 4, 3, 2}, true); });
+        pair(hatch, "pairing_rare_cross_preview", NAMES[0], NAMES[2], true);
+        step("pairing_rare_cross_preview_hover", 15, () -> HatcheryScreen.testMouse = new int[]{hs().getGuiLeft() + 125 + 4 + 60, hs().getGuiTop() + 67 + 4},
+            () -> hs() != null && hs().shownTip() != null && hs().shownTip().stream().anyMatch(c -> c.getString().equals("Either parent's line")));
+        /* the longest preview coat with the star: two Lavender Pure carriers */
+        quiet("rare_long", 30, () -> { SelfTest.close(); herd(NAMES[0], 6 * 4 + 3, new int[]{4, 4, 3, 2}, true); herd(NAMES[1], 6 * 4 + 3, new int[]{4, 3, 3, 3}, true); });
+        pair(hatch, "pairing_rare_blood_long_name", NAMES[0], NAMES[1], true);
+        quiet("rare_blood_herd_off", 20, () -> { SelfTest.close(); for (int i = 0; i < 4; i++) herd(NAMES[i], LINES[i], RANKS[i], false); });
         /* a long hatchery name with the picker on the left and the drop-down on the right */
         quiet("stats_long_name", 30, () -> {
             SelfTest.close();
