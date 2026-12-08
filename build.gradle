@@ -110,6 +110,14 @@ neoForge {
             jvmArgument '-Drancher_companion.selftest.diet=true'
             jvmArgument "-Drancher_companion.selftest.hold=${project.findProperty('rancher_hold') ?: '40'}"
         }
+        // the barding tooltip's damage lines and a ranged drekki's footwork (client/SelfTestCombat)
+        selfTestCombat {
+            client()
+            programArguments.addAll '--quickPlaySingleplayer', 'selftest'
+            jvmArgument '-Drancher_companion.selftest=true'
+            jvmArgument '-Drancher_companion.selftest.combat=true'
+            jvmArgument "-Drancher_companion.selftest.hold=${project.findProperty('rancher_hold') ?: '40'}"
+        }
         // MineColonies jobs in the real game (client/SelfTestColonies; MineColonies and its libraries in run/mods)
         selfTestColonies {
             client()

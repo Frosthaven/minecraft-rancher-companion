@@ -65,6 +65,8 @@ public final class SelfTest {
     private static final boolean PERMS = Boolean.getBoolean("rancher_companion.selftest.perms");
     /** with -Drancher_companion.selftest.diet=true: a pup's diet pick (SelfTestDiet) */
     private static final boolean DIET = Boolean.getBoolean("rancher_companion.selftest.diet");
+    /** with -Drancher_companion.selftest.combat=true: the barding tooltip's damage lines and a ranged drekki's footwork (SelfTestCombat) */
+    private static final boolean COMBAT = Boolean.getBoolean("rancher_companion.selftest.combat");
     /* MineColonies jobs (client/SelfTestColonies; MineColonies and its libraries in run/mods) */
     private static final boolean COLONIES = Boolean.getBoolean("rancher_companion.selftest.colonies");
     /* the Drekki Stable (client/SelfTestStable; MineColonies and its libraries in run/mods) */
@@ -265,6 +267,7 @@ public final class SelfTest {
         if (SITES) { SelfTestSites.steps(o, hatch); return; }
         if (PERMS) { SelfTestPerms.steps(o, hatch); return; }
         if (DIET) { SelfTestDiet.steps(hatch); return; }
+        if (COMBAT) { SelfTestCombat.steps(o); return; }
         if (COLONIES) { SelfTestColonies.steps(o, hatch); return; }
         if (STABLE) { SelfTestStable.steps(o, hatch); return; }
         if (STABLE_LIVE) { SelfTestStableLive.steps(o); return; }

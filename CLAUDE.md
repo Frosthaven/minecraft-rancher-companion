@@ -150,6 +150,10 @@ hatching, the roster, check in and out, the small carrier, petting, names, the t
 - `trait/RoamTraits` (the fifteen former biome traits: learning, and the effects that need no rider), `entity/Riding`
   (a ridden Mature: the rider's game steers it, `look/RideMath` its numbers; the server's rules for a rider),
   `combat/Abilities` (Pounce, Elemental breath, Steel edge, Rejuvenate), `look/FootTint` (the birth biome's tint).
+  Combat balance (spec "Combat balance as built"): `item/Barding` holds each tier's bite and ball bonus and the wear
+  rate (`Barding.wear`); `combat/RangedMoves` a ranged drekki's spacing, safe back-off and breath dash. GameTests
+  `test/BiteBonusTests`, `test/RangedMoveTests`; real game `./gradlew runSelfTestCombat` (`client/SelfTestCombat`: the
+  barding tooltips, a fight on open ground and in a pen).
   `client/RiderSeat` draws the rider as the page does (on the animated saddle, hands at the reins; `mixin/PlayerModelMixin`).
   `entity/OwnClicks` lets an owner's click on their own drekki through on claimed land. `Ranch.keepUp` is the
   once-a-second net that brings a lost follower back (off on the GameTest server, whose mock owners stay online).
@@ -289,8 +293,8 @@ Integrations with other mods are optional and stay that way, as in arachnowhat's
   test's takes that colony's claims, so run it to work on it, not as a gate). In-game: `./gradlew runSelfTestStable` (`client/SelfTestStable`,
   the MineColonies jars in `run/mods`): every level outside and inside, the window's tabs, two colors, a refused and a
   made hire, the rancher filling a trough. Crafter recipes (Blacksmith, Fletcher) in `data/rancher_companion/crafterrecipes`.
-- **Part 3** (spec "Part 3 as built"): `stable/RancherGear` (the gear ladder, empty-slot equip, repair by the tier's own
-  material from level 3; the chores in `RancherAI`, which does each chore standing within 2.5 blocks of its target),
+- **Part 3** (spec "Part 3 as built"): `stable/RancherGear` (the gear ladder, leather to netherite since 0.10.1,
+  empty-slot equip, repair by the tier's own material from level 1; the chores in `RancherAI`, which does each chore standing within 2.5 blocks of its target),
   `CitizenPets` (idle colonists walk to and pet stable and employed drekki; "Petted a drekki" happiness) and
   `mixin/CitizenHappinessReadMixin` (pseudo, its own optional config `rancher_companion.minecolonies.mixins.json`: our
   happiness ids survive MineColonies' read, so they persist and show in the citizen window; after a MineColonies update
@@ -298,8 +302,8 @@ Integrations with other mods are optional and stay that way, as in arachnowhat's
   fails when it does not). Pre-taught crafter recipes in
   `data/rancher_companion/crafterrecipes` (Blacksmith: stone to netherite barding; Fletcher: wood and leather barding,
   bags); `StableTestKit.crafterMismatches` checks each against the game's recipe. `StablePending` breaks a removed
-  stable's unloaded blocks when they load (never another player's). GameTests `test/StableGearTests` (equip, repair at 3
-  and not at 2).
+  stable's unloaded blocks when they load (never another player's). GameTests `test/StableGearTests` (equip, diamond at
+  4, netherite at 5, repair at 1).
 - **Part 3 review fixes** (spec "Part 3 review fixes"): `stable/IssuedGear` (colony-issued gear: the `colony_issued`
   component, back to the hut when the job ends or a player gets it, the owner's opt-out until a rehire), a stable's pen
   limited to the building's corners (`ranch/Stables.penBox`, answered by `StableHooks.area`), the Stable tab's own rows by

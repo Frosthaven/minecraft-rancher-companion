@@ -366,7 +366,7 @@ Inventory by stage. Items stay in their slots when the drekki grows.
     traintest rig 2026-11-25), and a pack update reaches players minutes before the server restarts on it.
   - A drekki that grows up keeps its barding on (its armor points move to the Mature's).
 - Barding works as wolf armor does (2026-11-20): while it holds, damage goes into its durability, one point per point
-  of damage, and the drekki takes none; damage in vanilla's `bypasses_wolf_armor` tag still reaches the drekki. It
+  of damage (5 points per 8 since 0.10.1, "Combat balance as built"), and the drekki takes none; damage in vanilla's `bypasses_wolf_armor` tag still reaches the drekki. It
   breaks when used up and is repaired with its material on an anvil. The armor values above only show in tooltips.
   Durability (Fledgling 30 health, Mature 50; a wolf in wolf armor is 40 + 64 = 104):
 
@@ -2357,7 +2357,7 @@ Where the decision above was silent, the build chose the simplest rule:
 
 ### Part 3: extras
 
-- From level 3 the rancher repairs worn barding and requests the repair material (the barding tier's own) from the
+- From level 3 (level 1 since 0.10.1) the rancher repairs worn barding and requests the repair material (the barding tier's own) from the
   colony.
 - Colonists pet drekki from time to time: a citizen near a drekki stops and pets it, visibly (the drekki's pet
   animation). The drekki gets its "Recently pet" buff and the citizen gets a happiness bonus.
@@ -2390,6 +2390,35 @@ Details decided by Claude while Shane was away (for Shane to confirm):
 - The colonist happiness bonus is kept across restarts and shown in the citizen window (a small mixin on
   MineColonies' happiness read), since Shane asked for it to be visible.
 - A moved or picked-up hut leaves no working hatchery behind: its hatchery and trough go to the Removal rule.
+
+### Combat balance as built (0.10.1, Shane 2026-12-07)
+
+From the investigation (`stable-shots/reports/combat-balance.md`); everywhere, no colony-only modifier.
+
+- **Bonus by barding** (`item/Barding`, one table; none bare or after the barding breaks; blue tooltip lines at the
+  bottom, "+N Bite damage", "+N Ball damage"; wood shows neither):
+
+  | Barding | none | wood | leather | stone | iron | gold | diamond | netherite |
+  |---|---|---|---|---|---|---|---|---|
+  | Bite (base 4) | 4 | 4 | 5 | 6 | 8 | 9 | 10 | 11 |
+  | Elemental ball (base 3 magic) | 3 | 3 | 4 | 4.5 | 5 | 5.5 | 6 | 6.5 |
+  | Bites to kill a zombie (20 health, 2 armor) | 6 | 6 | 5 | 4 | 3 | 3 | 3 (2 with Sharpness I) | 2 |
+
+  The bite bonus is added in `BardingEnchants.strike` (every bite; the Pounce, twice the base bite, gets it once); the
+  ball's in `ElementalBall`. The breath (4) has its own number and no bonus. A Mature bites 20/18 a second: diamond
+  11.1 and netherite 12.2 damage a second, under a player's diamond (11.2) and netherite (12.8) sword.
+- **Wear:** 5 durability per 8 damage absorbed (`Barding.wear`, the one rule in `DrekkiEntity.actuallyHurt`; was 1 per
+  1), times the Fledgling's wearScale; the fraction rounds at random; Thorns' 2 on top. Max durability unchanged.
+- **Stable ladder:** level 1 leather, 2 stone, 3 iron, 4 diamond, 5 netherite (gold left it; the Blacksmith makes
+  netherite barding from its level 4: diamond barding, a netherite ingot, 7 diamonds and netherrack, the template
+  given back). The rancher repairs from level 1.
+- **Ranged footwork** (Cooked, Root; `combat/RangedMoves`): in to 12 blocks, throws from 14. A target under 5 blocks:
+  it backs off to a spot about 11 from it, until past 9, only by a walk that drops at most one block and crosses no
+  liquid, fire or other harm, inside its area (its pen when checked in; a pet within 14 of its leader; a colony guard
+  within its hut's patrol range on its colony's land); never on Stay or ridden (a ridden drekki does not fight). No
+  such spot: it holds and keeps attacking. A Cooked Mature with its breath ready dashes in from 8 blocks, breathes and
+  stands until the breath lands, then backs off; not under 30% health or on Stay; given up after 3 s until the next
+  cooldown (`RangedMoves.DASH` switches the dash off).
 
 ### Permission modes per hatchery (Shane, 2026-12-06)
 
@@ -2568,11 +2597,12 @@ An adversarial review of Part 2 found 16 problems; all are fixed (commits "Revie
   armor). Every recipe's inputs equal the game's recipe, counted (a GameTest compares them).
 - **Equip (from level 1):** the rancher puts gear only into an EMPTY slot of a drekki at a colony job based at its
   stable; it never removes or replaces gear (a player's or its own). The ladder follows MineColonies' guard armor by
-  tower level: guard barding at stable level 1 leather, 2 stone, 3 iron, 4 gold, 5 diamond (never netherite). Couriers:
+  tower level: guard barding at stable level 1 leather, 2 stone, 3 iron, 4 gold, 5 diamond (never netherite; since
+  0.10.1: 4 diamond, 5 netherite, see "Combat balance as built"). Couriers:
   a satchel at stage 2; from stage 3 a saddlebag, iron from level 3, gold at 4, diamond at 5. It asks the colony for the
   exact item (warehouse, then the Blacksmith or Fletcher, then the player), fetches it from the hut and walks to the
   drekki. A bag from the colony starts empty.
-- **Repair (from level 3):** barding of the stable's drekki (at home or employed from it) with a quarter or more of its
+- **Repair (from level 3; from level 1 since 0.10.1):** barding of the stable's drekki (at home or employed from it) with a quarter or more of its
   durability gone. The material is the barding's own repair item (planks, leather, stone materials, iron, gold,
   diamond, netherite ingot); each piece gives back a quarter of the durability, as an anvil does; the rancher asks for
   as many pieces as a full repair takes.
