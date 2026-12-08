@@ -90,6 +90,7 @@ public final class Nest {
         }
         d.setBirth(dev.frosthaven.ranchercompanion.life.Places.CATEGORIES.indexOf(dev.frosthaven.ranchercompanion.life.Places.category(level, pos)));  /* where the egg hatched: its foot tint for life */
         d.applyStageHealth(true);
+        d.ranksChanged();  /* its speed from its new ranks */
         UUID id = UUID.randomUUID();
         d.bind(owner, id, pos);
         d.moveTo(at.getX() + 0.5, at.getY(), at.getZ() + 0.5, level.random.nextFloat() * 360, 0);

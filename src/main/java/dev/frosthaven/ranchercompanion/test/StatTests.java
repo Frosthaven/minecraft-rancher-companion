@@ -105,6 +105,46 @@ public final class StatTests {
         t.succeed();
     }
 
+    /** the rc2 upgrade defect: a 0.10.x entity save (no ranks, max health 50 in its attributes) joining the world takes
+     *  its record's ranks, and with them its max health (its health's fraction kept) and its speed modifier, at once and
+     *  once; for D, C, A and S */
+    @GameTest(template = "floor", timeoutTicks = 60)
+    public static void ranksCopiedOnJoinSetHealthAndSpeed(GameTestHelper t) {
+        ServerPlayer p = LifeTests.player(t);
+        DrekkiEntity d = LifeTests.hatchOne(t, p, LifeTests.stable(t));
+        d.setLook(3, d.line(), d.diet(), d.astral(), d.horn());
+        d.life.ranks = Ranks.average();
+        d.applyStageHealth(true);
+        Roster.Entry e = Ranch.roster(t.getLevel().getServer()).get(d.drekkiId());
+        DrekkiEntity[] cur = {d};
+        for (int rank : new int[]{Ranks.D, Ranks.C, Ranks.A, Ranks.S}) {
+            DrekkiEntity old = cur[0];
+            old.setHealth(old.getMaxHealth() / 2);  /* half health: the fraction to keep */
+            var tag = old.saveWithoutId(new net.minecraft.nbt.CompoundTag());
+            tag.getCompound("Life").remove("ranks");  /* as 0.10.1 wrote it */
+            var attrs = tag.getList("attributes", net.minecraft.nbt.Tag.TAG_COMPOUND);
+            for (int k = 0; k < attrs.size(); k++) if (attrs.getCompound(k).getString("id").endsWith("max_health")) attrs.getCompound(k).putDouble("base", 50);
+            tag.putFloat("Health", 25);
+            old.discard();
+            int[] onRecord = Ranks.average(); onRecord[Ranks.Stat.TOUGHNESS.ordinal()] = rank; onRecord[Ranks.Stat.SPEED.ordinal()] = rank;
+            e.save.getCompound("Life").putIntArray("ranks", onRecord);
+            DrekkiEntity fresh = RancherCompanion.DREKKI.get().create(t.getLevel());
+            fresh.load(tag);
+            t.assertTrue(Math.abs(fresh.getMaxHealth() - 50) < 0.01f && fresh.life.ranks == null, "setup: the old save, 50 and no ranks (" + fresh.getMaxHealth() + ")");
+            t.getLevel().addFreshEntity(fresh);
+            double want = 50 * Ranks.more(rank);
+            t.assertTrue(Arrays.equals(fresh.life.ranks, onRecord), "joined with its record's ranks: " + Arrays.toString(fresh.life.ranks));
+            t.assertTrue(Math.abs(fresh.getMaxHealth() - want) < 0.01f, Ranks.LETTERS.charAt(rank) + " Toughness: max " + want + ", got " + fresh.getMaxHealth());
+            t.assertTrue(Math.abs(fresh.getHealth() - want / 2) < 0.01f, "half health kept as half: " + fresh.getHealth() + " of " + fresh.getMaxHealth());
+            var speed = fresh.getAttribute(Attributes.MOVEMENT_SPEED);
+            t.assertTrue(Math.abs(speed.getValue() - 0.25 * Ranks.more(rank)) < 1e-6, "Speed " + Ranks.LETTERS.charAt(rank) + " at once: " + speed.getValue());
+            fresh.ranksChanged();
+            t.assertTrue(Math.abs(speed.getValue() - 0.25 * Ranks.more(rank)) < 1e-6, "once, not twice: " + speed.getValue());
+            cur[0] = fresh;
+        }
+        t.succeed();
+    }
+
     /** Toughness on max health (S 55, D 45 for a Mature; Hearty's 6 on top), keeping the health's fraction; Speed on the
      *  walking speed attribute; Stamina on hunger and the ability cooldown */
     @GameTest(template = "floor", timeoutTicks = 40)

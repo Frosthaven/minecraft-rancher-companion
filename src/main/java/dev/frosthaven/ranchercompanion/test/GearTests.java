@@ -192,7 +192,7 @@ public final class GearTests {
         ServerPlayer p = LifeTests.player(t);
         for (int stage : new int[]{2, 3}) {
             DrekkiEntity d = CombatTests.out(t, p, stage, Diet.RAW, Life.Stance.PASSIVE);
-            int hits = 0, worn = 0, runs = 10;
+            int hits = 0, worn = 0, runs = 40;  /* 5% tolerance: 40 pieces keep the spread of the random wear at under 2% */
             for (int r = 0; r < runs; r++) {
                 d.setBardingItem(barding(Barding.IRON));
                 while (!d.bardingItem().isEmpty() && hits < 100_000) { d.setHealth(d.getMaxHealth()); d.hurt(d.damageSources().generic(), 1); d.invulnerableTime = 0; hits++; }

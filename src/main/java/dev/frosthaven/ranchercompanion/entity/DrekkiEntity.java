@@ -373,9 +373,19 @@ public class DrekkiEntity extends PathfinderMob implements net.minecraft.world.e
         var e = drekkiId == null || getServer() == null ? null : dev.frosthaven.ranchercompanion.ranch.Ranch.roster(getServer()).get(drekkiId);
         int[] kept = e == null ? null : dev.frosthaven.ranchercompanion.life.Ranks.valid(e.save.getCompound("Life").getIntArray("ranks"));
         life.ranks = kept != null ? kept : dev.frosthaven.ranchercompanion.life.Ranks.oneTime(drekkiId != null ? drekkiId : getUUID(), dev.frosthaven.ranchercompanion.life.Ranks.coat(line()));
-        applyStageHealth(false);
-        syncLife();
+        ranksChanged();
         dev.frosthaven.ranchercompanion.ranch.Ranch.touch(this);
+    }
+
+    /** every value its ranks set, put right now its ranks were set or changed (a roll, a hatch, a copy from its record
+     *  when it joins the world, a load): max health (Toughness; the health's fraction kept), the walking speed modifier
+     *  (Speed), and its screens' copy (the ridden speed reads that). Hunger and cooldowns read the ranks as they go */
+    public void ranksChanged() {
+        if (level().isClientSide) return;
+        applyStageHealth(false);
+        var speed = getAttribute(net.minecraft.world.entity.ai.attributes.Attributes.MOVEMENT_SPEED);
+        if (speed != null) dev.frosthaven.ranchercompanion.life.Vitals.speedRank(this, speed);
+        syncLife();
     }
 
     /** grown into a bigger hitbox: out of any wall it now pokes into */
@@ -1220,7 +1230,7 @@ public class DrekkiEntity extends PathfinderMob implements net.minecraft.world.e
         if (tag.contains("Saddle")) setSaddle(net.minecraft.world.item.ItemStack.parseOptional(registryAccess(), tag.getCompound("Saddle")));
         if (tag.contains("Anim")) setAnim(Anim.of(tag.getInt("Anim")), tag.getFloat("Lane"));
         life.settleSlots(dev.frosthaven.ranchercompanion.trait.Trait.cap(stage(), false));
-        applyStageHealth(false);
+        ranksChanged();  /* max health and speed from its saved ranks, whatever an older build saved in its attributes */
         if (tag.hasUUID("Owner")) bind(tag.getUUID("Owner"), tag.getUUID("DrekkiId"), tag.contains("Home") ? BlockPos.of(tag.getLong("Home")) : null);
         setWildHome(tag.contains("WildHome") ? BlockPos.of(tag.getLong("WildHome")) : null);
         syncLife();

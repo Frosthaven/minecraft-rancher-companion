@@ -350,7 +350,10 @@ public final class Ranch {
         if (e.where == Where.WORK && ColonyRules.colonyRole(e.role)) d.setColonyWork();
         /* a copy saved before 0.11.0 takes its record's ranks at once (the record was rolled at load), before any tick:
            an unloaded chunk's copy must never write a rank-less save back, nor breed without ranks */
-        if (d.life.ranks == null) d.life.ranks = dev.frosthaven.ranchercompanion.life.Ranks.valid(e.save.getCompound("Life").getIntArray("ranks"));
+        if (d.life.ranks == null) {
+            d.life.ranks = dev.frosthaven.ranchercompanion.life.Ranks.valid(e.save.getCompound("Life").getIntArray("ranks"));
+            if (d.life.ranks != null) d.ranksChanged();  /* its max health and speed from the copied ranks, not the old save's (rc2 upgrade test) */
+        }
         LIVE.put(d.drekkiId(), d);
         dev.frosthaven.ranchercompanion.trait.Traits.changed();
     }
