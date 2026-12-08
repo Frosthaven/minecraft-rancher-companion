@@ -84,7 +84,7 @@ public final class SelfTest {
     private static final List<String> FAILS = new ArrayList<>();
     private static BlockPos o, hatch, trough;
     /** the relog step: the world folder to open again once the title screen shows */
-    private static String reopen;
+    static String reopen;
     /** the pup's baked model before the resource reload step */
     private static dev.frosthaven.ranchercompanion.client.rig.Baked beforeReload;
 

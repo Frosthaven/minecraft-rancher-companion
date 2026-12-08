@@ -1,0 +1,22 @@
+{
+ "type": "minecraft:crafting_shapeless",
+ "category": "building",
+ "group": "mailbox_dye",
+ "ingredients": [
+  {
+   "item": "rancher_companion:mailbox"
+  },
+  {
+   "item": "minecraft:lime_dye"
+  }
+ ],
+ "result": {
+  "id": "rancher_companion:mailbox",
+  "count": 1,
+  "components": {
+   "minecraft:block_state": {
+    "color": "6"
+   }
+  }
+ }
+}

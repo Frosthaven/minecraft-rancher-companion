@@ -54,7 +54,7 @@ public final class MailSecurityTests {
         return new Setup(p, a, b, l, h);
     }
 
-    @GameTest(template = "field", timeoutTicks = 200)
+    @GameTest(template = "field", timeoutTicks = 200, batch = "mail")
     public static void twoWindowsTakingOneAttachmentInOneTickGiveOneCopy(GameTestHelper t) {
         Setup k = setup(t);
         ServerPlayer g = MailKit.player(t, H.offset(4, 0, -1));
@@ -68,7 +68,46 @@ public final class MailSecurityTests {
         t.succeed();
     }
 
-    @GameTest(template = "field", timeoutTicks = 200)
+    @GameTest(template = "field", timeoutTicks = 200, batch = "mail")
+    public static void theWelcomeWhistleIsTakenOnce(GameTestHelper t) {
+        Setup k = setup(t);
+        Mail.maybeWelcome(k.p());
+        Letter w = MailData.get(s(t)).quest(k.p().getUUID()).get(0);
+        ServerPlayer g = MailKit.player(t, H.offset(4, 0, -1));
+        KeepTests.grant(t, k.p(), g, Grant.ALL, k.a().link(), Access.Group.MAIL.bit);
+        MailKit.open(k.p(), k.a());
+        MailKit.open(g, k.b());
+        MailKit.act(k.p(), k.a().getBlockPos(), MailAct.TAKE, w.id, 0);
+        MailKit.act(g, k.b().getBlockPos(), MailAct.TAKE, w.id, 0);
+        var whistle = dev.frosthaven.ranchercompanion.item.DrekkiItems.WHISTLE.get();
+        t.assertTrue(MailKit.count(k.p(), whistle) + MailKit.count(g, whistle) == 1, "one whistle between two windows taking it in the same tick");
+        MailKit.cleanUp(t, k.p(), g);
+        t.succeed();
+    }
+
+    /** the mailbox is dyed and washed by every path a trough is: the same dye recipe family (one per dye, shapeless, the
+     *  color in the block state: Create Connected's fan dyeing finds these too), the same cauldron wash (Haven Compat's
+     *  bleaching recognizes LeatherWash by name), the untune recipe */
+    @GameTest(template = "field", timeoutTicks = 40, batch = "mail")
+    public static void theMailboxDyesAndWashesAsATroughDoes(GameTestHelper t) {
+        var rm = s(t).getRecipeManager();
+        var trough = dev.frosthaven.ranchercompanion.block.DrekkiBlocks.TROUGH.get().asItem();
+        var box = dev.frosthaven.ranchercompanion.block.DrekkiBlocks.MAILBOX.get().asItem();
+        java.util.function.Function<net.minecraft.world.item.Item, java.util.List<String>> kinds = item -> rm.getAllRecipesFor(net.minecraft.world.item.crafting.RecipeType.CRAFTING).stream()
+            .filter(r -> r.value().getIngredients().stream().anyMatch(i -> i.test(new ItemStack(item))))
+            .map(r -> r.value().getSerializer().toString() + ":" + r.value().getIngredients().size() + ":" + r.value().getResultItem(t.getLevel().registryAccess()).has(net.minecraft.core.component.DataComponents.BLOCK_STATE))
+            .sorted().toList();
+        var tk = kinds.apply(trough); var bk = kinds.apply(box);
+        t.assertTrue(tk.equals(bk) && tk.size() >= 16, "the same recipes with each as an ingredient: trough " + tk.size() + ", mailbox " + bk.size());
+        t.assertTrue(net.minecraft.core.cauldron.CauldronInteraction.WATER.map().get(box) == dev.frosthaven.ranchercompanion.item.LeatherWash.INSTANCE
+            && net.minecraft.core.cauldron.CauldronInteraction.WATER.map().get(trough) == dev.frosthaven.ranchercompanion.item.LeatherWash.INSTANCE, "the same cauldron wash");
+        ItemStack dyed = new ItemStack(box);
+        dyed.set(net.minecraft.core.component.DataComponents.BLOCK_STATE, net.minecraft.world.item.component.BlockItemStateProperties.EMPTY.with(dev.frosthaven.ranchercompanion.block.MailboxBlock.COLOR, 15));
+        t.assertTrue(dyed.get(net.minecraft.core.component.DataComponents.BLOCK_STATE).properties().get("color").equals("15"), "a dyed mailbox item keeps its color");
+        t.succeed();
+    }
+
+    @GameTest(template = "field", timeoutTicks = 200, batch = "mail")
     public static void withoutMailNothingGoesThroughAnyPacket(GameTestHelper t) {
         Setup k = setup(t);
         Roster.Entry c = MailKit.courier(t, k.p(), k.h(), k.a(), 2);
@@ -95,7 +134,7 @@ public final class MailSecurityTests {
 
     private static boolean MailSyncs_none(ServerPlayer x) { return dev.frosthaven.ranchercompanion.mail.MailSyncs.build(x) == null || !x.containerMenu.stillValid(x); }
 
-    @GameTest(template = "field", timeoutTicks = 200)
+    @GameTest(template = "field", timeoutTicks = 200, batch = "mail")
     public static void aHostilePacketCannotReachAnotherPlayersMail(GameTestHelper t) {
         Setup k = setup(t);
         Roster.Entry c = MailKit.courier(t, k.p(), k.h(), k.a(), 2);
@@ -120,7 +159,7 @@ public final class MailSecurityTests {
         t.succeed();
     }
 
-    @GameTest(template = "field", timeoutTicks = 200)
+    @GameTest(template = "field", timeoutTicks = 200, batch = "mail")
     public static void theComposeSlotsFollowTheMenusRules(GameTestHelper t) {
         Setup k = setup(t);
         MailMenu m = MailKit.open(k.p(), k.a());
@@ -141,7 +180,7 @@ public final class MailSecurityTests {
         t.succeed();
     }
 
-    @GameTest(template = "field", timeoutTicks = 40)
+    @GameTest(template = "field", timeoutTicks = 40, batch = "mail")
     public static void theMailboxOffersNoItemHandler(GameTestHelper t) {
         ServerPlayer p = MailKit.player(t, H.offset(2, 0, 2));
         MailboxBlockEntity be = MailKit.mailbox(t, p, H.offset(2, 0, -3));
@@ -152,7 +191,7 @@ public final class MailSecurityTests {
         t.succeed();
     }
 
-    @GameTest(template = "field", timeoutTicks = 200)
+    @GameTest(template = "field", timeoutTicks = 200, batch = "mail")
     public static void theMailGroupInManualAndBothFollowModes(GameTestHelper t) {
         Setup k = setup(t);
         ServerPlayer friend = MailKit.player(t, H.offset(3, 0, -1)), stranger = MailKit.player(t, H.offset(3, 0, -2));

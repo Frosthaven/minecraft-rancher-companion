@@ -38,17 +38,19 @@ public final class MailboxBlock extends BaseEntityBlock {
     public static final MapCodec<MailboxBlock> CODEC = simpleCodec(MailboxBlock::new);
     public static final DirectionProperty FACING = HorizontalDirectionalBlock.FACING;
     public static final BooleanProperty FLAG = BooleanProperty.create("flag");
+    /** the leather's dye, 0 undyed (the drekki blocks' purple): the hatchery's and trough's own property and tint */
+    public static final net.minecraft.world.level.block.state.properties.IntegerProperty COLOR = TroughBlock.COLOR;
 
     /** the post and the box, the same turned any way (the box is nearly square) */
     private static final VoxelShape SHAPE = Shapes.or(box(5, 0, 5, 11, 1, 11), box(6.5, 1, 6.5, 9.5, 8, 9.5), box(3.5, 8, 2.5, 12.5, 16, 13.5));
 
     public MailboxBlock(Properties p) {
         super(p);
-        registerDefaultState(stateDefinition.any().setValue(FACING, Direction.NORTH).setValue(FLAG, false));
+        registerDefaultState(stateDefinition.any().setValue(FACING, Direction.NORTH).setValue(FLAG, false).setValue(COLOR, 0));
     }
 
     @Override protected MapCodec<? extends BaseEntityBlock> codec() { return CODEC; }
-    @Override protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> b) { b.add(FACING, FLAG); }
+    @Override protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> b) { b.add(FACING, FLAG, COLOR); }
     @Override protected RenderShape getRenderShape(BlockState state) { return RenderShape.MODEL; }
     @Override protected VoxelShape getShape(BlockState s, BlockGetter l, BlockPos p, CollisionContext c) { return SHAPE; }
     @Override protected BlockState rotate(BlockState s, net.minecraft.world.level.block.Rotation r) { return s.setValue(FACING, r.rotate(s.getValue(FACING))); }
@@ -74,6 +76,22 @@ public final class MailboxBlock extends BaseEntityBlock {
         be.claim(p.getUUID());
         TroughLinks.placed(p, be, stack, "message.rancher_companion.mail.linked");
         Mail.placed(p, be);
+    }
+
+    /** a dye recolors its leather (the roof and bands), as a hatchery's or trough's; its owner only */
+    @Override
+    protected net.minecraft.world.ItemInteractionResult useItemOn(ItemStack stack, BlockState state, Level level, BlockPos pos, Player player, net.minecraft.world.InteractionHand hand, BlockHitResult hit) {
+        if (!(stack.getItem() instanceof net.minecraft.world.item.DyeItem dye)) return net.minecraft.world.ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
+        int color = dye.getDyeColor().getId() + 1;
+        if (state.getValue(COLOR) == color) return net.minecraft.world.ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
+        java.util.UUID owner = level.getBlockEntity(pos) instanceof MailboxBlockEntity be ? be.owner() : null;
+        if (owner != null && !owner.equals(player.getUUID())) return net.minecraft.world.ItemInteractionResult.FAIL;
+        if (!level.isClientSide) {
+            level.setBlock(pos, state.setValue(COLOR, color), Block.UPDATE_ALL);
+            stack.consume(1, player);
+            level.playSound(null, pos, net.minecraft.sounds.SoundEvents.DYE_USE, net.minecraft.sounds.SoundSource.BLOCKS, 1f, 1f);
+        }
+        return net.minecraft.world.ItemInteractionResult.sidedSuccess(level.isClientSide);
     }
 
     @Override

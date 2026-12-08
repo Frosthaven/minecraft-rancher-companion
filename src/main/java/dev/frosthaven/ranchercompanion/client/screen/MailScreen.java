@@ -276,6 +276,8 @@ public final class MailScreen extends AbstractContainerScreen<MailMenu> implemen
     public MailSync sync() { return sync; }
     public String viewName() { return composing ? "COMPOSE" : open != null ? "LETTER" : view.name(); }
     public boolean infoOpen() { return info != null; }
+    /** the open details popup's view (DETAILS, TRAITS, STATS) */
+    public void infoView(String v) { if (info != null) info.showView(v); }
     public boolean naming() { return naming != null; }
     public List<Component> shownTip() { return tip; }
 

@@ -66,6 +66,12 @@ final class MailScenes {
         scene.overlay().showText(90).text("A partner with Mail in that hatchery's permissions may read your letters, take their items and send for you")
             .pointAt(util.vector().topOf(NEAR)).placeNearTarget();
         scene.idle(100);
+        scene.overlay().showControls(util.vector().topOf(NEAR), Pointing.DOWN, 50).rightClick().withItem(new ItemStack(Items.LIGHT_BLUE_DYE));
+        scene.idle(10);
+        scene.world().modifyBlock(NEAR, st -> st.setValue(MailboxBlock.COLOR, 4), false);
+        scene.overlay().showText(90).text("Its purple leather takes dye as a hatchery's does: right-click with a dye or craft it with one. A water cauldron washes it")
+            .pointAt(util.vector().topOf(NEAR)).placeNearTarget().attachKeyFrame();
+        scene.idle(100);
         scene.markAsFinished();
     }
 

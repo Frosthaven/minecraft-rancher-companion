@@ -113,8 +113,9 @@ final class MailCompose {
             Art.hourglass(g, hx, hy);
             Component mins = Component.translatable("screen.rancher_companion.mail.minutes", MailRules.minutes(v.courierSpeed()));
             g.drawString(font, mins, hx + 8, hy, Art.THREAD, false);
-            if (Art.in(mx, my, hx, hy - 2, font.width(mins) + 8, 12)) s.tip = List.of(Component.translatable("screen.rancher_companion.mail.minutes.tip",
-                String.valueOf(dev.frosthaven.ranchercompanion.life.Ranks.LETTERS.charAt(v.courierSpeed()))).withStyle(ChatFormatting.GRAY));
+            if (Art.in(mx, my, hx, hy - 2, font.width(mins) + 8, 12)) {
+                s.tip = MailViews.delivery(v.courierSpeed());  /* the courier panel's two lines */
+            }
         }
         s.bar(g, mx, my, 10, 50, Component.translatable("screen.rancher_companion.mail.back"), null, false);
         s.bar(g, mx, my, 162, 60, Component.translatable("screen.rancher_companion.mail.send"), whySend(), false);

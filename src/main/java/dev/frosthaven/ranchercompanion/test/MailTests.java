@@ -43,7 +43,7 @@ public final class MailTests {
 
     private static MinecraftServer s(GameTestHelper t) { return t.getLevel().getServer(); }
 
-    @GameTest(template = "field", timeoutTicks = 200)
+    @GameTest(template = "field", timeoutTicks = 200, batch = "mail")
     public static void aLetterIsInFlightForItsRanksMinutesThenArrives(GameTestHelper t) {
         BlockPos h = SiteTests.stable(t, H);
         ServerPlayer p = MailKit.player(t, H.offset(2, 0, 2)), q = MailKit.player(t, H.offset(3, 0, 2));
@@ -73,7 +73,7 @@ public final class MailTests {
         t.succeed();
     }
 
-    @GameTest(template = "field", timeoutTicks = 200)
+    @GameTest(template = "field", timeoutTicks = 200, batch = "mail")
     public static void eachSpeedRankHasItsMinutes(GameTestHelper t) {
         BlockPos h = SiteTests.stable(t, H);
         ServerPlayer p = MailKit.player(t, H.offset(2, 0, 2)), q = MailKit.player(t, H.offset(3, 0, 2));
@@ -92,7 +92,7 @@ public final class MailTests {
         t.succeed();
     }
 
-    @GameTest(template = "field", timeoutTicks = 200)
+    @GameTest(template = "field", timeoutTicks = 200, batch = "mail")
     public static void persistenceKeepsMailInFlightWithItsItems(GameTestHelper t) {
         BlockPos h = SiteTests.stable(t, H);
         ServerPlayer p = MailKit.player(t, H.offset(2, 0, 2)), q = MailKit.player(t, H.offset(3, 0, 2));
@@ -106,12 +106,14 @@ public final class MailTests {
         t.assertTrue(b != null && b.inFlight() && b.arriveTick == l.arriveTick && b.arriveTick - b.sentTick == MailRules.MINUTE, "in flight, its timer kept (S: 1 minute)");
         t.assertTrue(b.items.get(0).is(Items.DIAMOND) && b.items.get(0).getCount() == 3 && b.items.get(1).is(Items.NAME_TAG) && b.items.get(2).isEmpty(), "its items kept, slot by slot");
         t.assertTrue(c.id.equals(b.trip) && b.courier.getString("Name").length() > 0 && b.courier.getInt("Hat") == Gear.NEWSBOY_CAP, "its courier's trip and look kept (the cap on a bare head)");
+        Mail.maybeWelcome(p);
+        back = MailData.load(MailData.get(s(t)).save(new CompoundTag(), reg), reg);
         t.assertTrue(back.mailboxes(p.getUUID()).contains(be.at()) && back.welcomed(p.getUUID()), "the mailboxes and the welcome kept");
         MailKit.cleanUp(t, p, q);
         t.succeed();
     }
 
-    @GameTest(template = "field", timeoutTicks = 200)
+    @GameTest(template = "field", timeoutTicks = 200, batch = "mail")
     public static void recallWorksUntilItIsOpened(GameTestHelper t) {
         BlockPos h = SiteTests.stable(t, H);
         ServerPlayer p = MailKit.player(t, H.offset(2, 0, 2)), q = MailKit.player(t, H.offset(5, 0, 2));
@@ -157,7 +159,7 @@ public final class MailTests {
         t.succeed();
     }
 
-    @GameTest(template = "field", timeoutTicks = 200)
+    @GameTest(template = "field", timeoutTicks = 200, batch = "mail")
     public static void deleteOnlyOnceItsItemsAreTaken(GameTestHelper t) {
         BlockPos h = SiteTests.stable(t, H);
         ServerPlayer p = MailKit.player(t, H.offset(2, 0, 2)), q = MailKit.player(t, H.offset(5, 0, 2));
@@ -180,26 +182,74 @@ public final class MailTests {
         t.succeed();
     }
 
-    @GameTest(template = "field", timeoutTicks = 200)
+    @GameTest(template = "field", timeoutTicks = 200, batch = "mail")
     public static void theBenefactorWritesOnceAndIsArchivedNeverDeleted(GameTestHelper t) {
+        BlockPos h = SiteTests.stable(t, H);
         ServerPlayer p = MailKit.player(t, H.offset(2, 0, 2));
+        SiteTests.hatch(t, p, h);
         MailboxBlockEntity be = MailKit.mailbox(t, p, H.offset(2, 0, -3));
         MailKit.mailbox(t, p, H.offset(4, 0, -3));
+        Mail.maybeWelcome(p);
         MailData d = MailData.get(s(t));
         List<Letter> lore = d.quest(p.getUUID());
-        t.assertTrue(lore.size() == 1 && lore.get(0).isLore() && Mail.BENEFACTOR.equals(lore.get(0).lore) && !lore.get(0).hasItems(), "one welcome letter, from The Benefactor, no items");
+        t.assertTrue(lore.size() == 1 && lore.get(0).isLore() && Mail.BENEFACTOR.equals(lore.get(0).lore)
+            && lore.get(0).items.get(0).is(dev.frosthaven.ranchercompanion.item.DrekkiItems.WHISTLE.get()) && lore.get(0).items.get(1).isEmpty(), "one welcome letter, from The Benefactor, with a whistle");
         Letter l = lore.get(0);
         t.assertTrue(d.inbox(p.getUUID()).contains(l) && d.unread(p.getUUID()) == 1, "it lands in the Inbox, unread");
         MailKit.open(p, be);
         MailKit.act(p, be.getBlockPos(), MailAct.DELETE, l.id, 0);
         t.assertTrue(d.get(l.id) != null && d.inbox(p.getUUID()).contains(l), "lore mail cannot be deleted");
         MailKit.act(p, be.getBlockPos(), MailAct.ARCHIVE, l.id, 0);
+        t.assertFalse(l.archived, "the whistle still inside: it cannot be archived");
+        MailKit.act(p, be.getBlockPos(), MailAct.TAKE, l.id, 0);
+        t.assertTrue(MailKit.count(p, dev.frosthaven.ranchercompanion.item.DrekkiItems.WHISTLE.get()) == 1, "the whistle taken");
+        MailKit.act(p, be.getBlockPos(), MailAct.DELETE, l.id, 0);
+        t.assertTrue(d.get(l.id) != null, "empty, lore mail still cannot be deleted");
+        MailKit.act(p, be.getBlockPos(), MailAct.ARCHIVE, l.id, 0);
         t.assertTrue(l.archived && !d.inbox(p.getUUID()).contains(l) && d.quest(p.getUUID()).contains(l), "archived: out of the Inbox, still in Quest");
         MailKit.cleanUp(t, p);
         t.succeed();
     }
 
-    @GameTest(template = "field", timeoutTicks = 200)
+    /** the welcome needs a mailbox AND a drekki of one's own, in either order, once; never without a drekki, never for a
+     *  borrowed one */
+    @GameTest(template = "field", timeoutTicks = 200, batch = "mail")
+    public static void theWelcomeNeedsAMailboxAndADrekkiOfTheirOwn(GameTestHelper t) {
+        BlockPos h = SiteTests.stable(t, H);
+        ServerPlayer first = MailKit.player(t, H.offset(2, 0, 2)), later = MailKit.player(t, H.offset(3, 0, 2)), none = MailKit.player(t, H.offset(4, 0, 2)),
+            borrower = MailKit.player(t, H.offset(5, 0, 2));
+        MailData d = MailData.get(s(t));
+        /* mailbox first, then a drekki */
+        MailKit.mailbox(t, first, H.offset(1, 0, -3));
+        Mail.tick(s(t));
+        t.assertTrue(d.quest(first.getUUID()).isEmpty(), "a mailbox and no drekki: no letter");
+        SiteTests.hatch(t, first, h);
+        Mail.tick(s(t));
+        t.assertTrue(d.quest(first.getUUID()).size() == 1, "the drekki hatched: the letter comes");
+        /* a drekki first, then the mailbox */
+        BlockPos h2 = SiteTests.stable(t, new BlockPos(22, 1, 6));  /* their own hatchery: a hatchery hatches its owner's eggs */
+        Roster.Entry lent = SiteTests.hatch(t, later, h2);
+        t.assertTrue(d.quest(later.getUUID()).isEmpty(), "a drekki and no mailbox: no letter");
+        MailKit.mailbox(t, later, H.offset(3, 0, -3));
+        t.assertTrue(d.quest(later.getUUID()).size() == 1, "the mailbox placed: the letter comes at once");
+        MailKit.mailbox(t, later, H.offset(5, 0, -3));
+        Mail.tick(s(t));
+        Mail.login(later);
+        t.assertTrue(d.quest(later.getUUID()).size() == 1, "only once: a second mailbox, a tick and a login bring no second");
+        /* never without a drekki of one's own: a borrowed one does not count */
+        MailKit.mailbox(t, none, H.offset(7, 0, -3));
+        MailKit.mailbox(t, borrower, H.offset(9, 0, -3));
+        dev.frosthaven.ranchercompanion.ranch.Lends.lend(later, lent, borrower);
+        Mail.tick(s(t));
+        Mail.login(none);
+        t.assertTrue(lent.lent && borrower.getUUID().equals(lent.holder), "the drekki is lent to the borrower");
+        t.assertTrue(d.quest(none.getUUID()).isEmpty() && d.quest(borrower.getUUID()).isEmpty() && !d.welcomed(borrower.getUUID()),
+            "no drekki, or only a borrowed one: never a letter");
+        MailKit.cleanUp(t, first, later, none, borrower);
+        t.succeed();
+    }
+
+    @GameTest(template = "field", timeoutTicks = 200, batch = "mail")
     public static void aFullInboxRefusesAndNothingIsTaken(GameTestHelper t) {
         BlockPos h = SiteTests.stable(t, H);
         ServerPlayer p = MailKit.player(t, H.offset(2, 0, 2)), q = MailKit.player(t, H.offset(5, 0, 2));
@@ -217,7 +267,7 @@ public final class MailTests {
         t.succeed();
     }
 
-    @GameTest(template = "field", timeoutTicks = 200)
+    @GameTest(template = "field", timeoutTicks = 200, batch = "mail")
     public static void noCourierNoSendAndADismissedCouriersLetterStillArrives(GameTestHelper t) {
         BlockPos h = SiteTests.stable(t, H);
         ServerPlayer p = MailKit.player(t, H.offset(2, 0, 2)), q = MailKit.player(t, H.offset(5, 0, 2));
@@ -239,7 +289,7 @@ public final class MailTests {
         t.succeed();
     }
 
-    @GameTest(template = "field", timeoutTicks = 200)
+    @GameTest(template = "field", timeoutTicks = 200, batch = "mail")
     public static void aBrokenMailboxKeepsTheListAndSendsTheCourierHome(GameTestHelper t) {
         BlockPos h = SiteTests.stable(t, H);
         ServerPlayer p = MailKit.player(t, H.offset(2, 0, 2)), q = MailKit.player(t, H.offset(5, 0, 2));
@@ -258,7 +308,7 @@ public final class MailTests {
         t.succeed();
     }
 
-    @GameTest(template = "field", timeoutTicks = 200)
+    @GameTest(template = "field", timeoutTicks = 200, batch = "mail")
     public static void twoMailboxesShowTheOneList(GameTestHelper t) {
         ServerPlayer p = MailKit.player(t, H.offset(2, 0, 2));
         MailboxBlockEntity a = MailKit.mailbox(t, p, H.offset(2, 0, -3)), b = MailKit.mailbox(t, p, H.offset(4, 0, -3));
@@ -267,13 +317,13 @@ public final class MailTests {
         var la = dev.frosthaven.ranchercompanion.mail.MailSyncs.build(p).letters();
         MailKit.open(p, b);
         var lb = dev.frosthaven.ranchercompanion.mail.MailSyncs.build(p).letters();
-        t.assertTrue(la.size() == lb.size() && la.size() >= 2 && la.get(0).id().equals(lb.get(0).id()), "both mailboxes list the same letters");
+        t.assertTrue(la.size() == lb.size() && la.size() >= 1 && la.get(0).id().equals(lb.get(0).id()), "both mailboxes list the same letters");
         t.assertTrue(a.getBlockState().getValue(dev.frosthaven.ranchercompanion.block.MailboxBlock.FLAG) && b.getBlockState().getValue(dev.frosthaven.ranchercompanion.block.MailboxBlock.FLAG), "both flags up");
         MailKit.cleanUp(t, p);
         t.succeed();
     }
 
-    @GameTest(template = "field", timeoutTicks = 200)
+    @GameTest(template = "field", timeoutTicks = 200, batch = "mail")
     public static void theNewsboyCapIsDrawnOnABareHeadOnly(GameTestHelper t) {
         BlockPos h = SiteTests.stable(t, H);
         ServerPlayer p = MailKit.player(t, H.offset(2, 0, 2));
@@ -292,7 +342,7 @@ public final class MailTests {
         t.succeed();
     }
 
-    @GameTest(template = "field", timeoutTicks = 40)
+    @GameTest(template = "field", timeoutTicks = 40, batch = "mail")
     public static void theTraderStocksAtMostTwoOfEachHat(GameTestHelper t) {
         var trader = net.minecraft.world.entity.EntityType.WANDERING_TRADER.create(t.getLevel());
         trader.getOffers().add(new net.minecraft.world.item.trading.MerchantOffer(new net.minecraft.world.item.trading.ItemCost(Items.EMERALD, 12),

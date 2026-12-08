@@ -3344,3 +3344,17 @@ Decided by Claude where the design was silent (for Shane to confirm):
 - **Recipe:** Rancher Planks, an iron ingot, a chest and a stick (the post), shaped.
 - **Network:** new registry entries (block, block entity, items, menu): 0.11.0 does not join 0.10.1 either way, as
   the stat tonics already did. The mail packets are optional.
+
+### Mail as built (2026-12-08)
+
+- A mail courier cannot be checked out or recalled onto its owner (Check out, Recall from job say "dismiss it at its
+  mailbox first"); a call back to a hatchery (the roster's Check in) ends the job like Dismiss. Its death or a missing
+  record frees the mailbox (the next look finds no courier).
+- "Delivered by" View shows the courier in full (coat, rare blood's star, ranks) even when the reader never had that
+  coat: they saw it at their mailbox. Viewing marks no coat as discovered.
+- The window always opens on the Inbox; a letter keeps the view it was opened from; writing shows "New letter" in the
+  header. Lore letters without items give the cells' room to their text.
+- The raised flag is a plate standing out from the box (3 wide, 2 deep), readable from the front, back and side; down
+  it lies along the box.
+- Tests: `test/MailTests`, `test/MailSecurityTests` (through `DrekkiNet.onMail`); the follow modes are covered with
+  stand-in modes in the normal run (the colony and FTB runs do not have mail tests of their own).

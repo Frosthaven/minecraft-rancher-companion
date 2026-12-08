@@ -13,10 +13,11 @@ from pathlib import Path
 from PIL import Image
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from block_data import A, D, NS, el, put, t  # noqa: E402
+from block_data import A, D, DYES, NS, el, put, t  # noqa: E402
 
 TEX = {"planks": t("rancher_planks"), "beam": t("rancher_beam_side"), "steel": t("style_steel"), "steel_dark": t("style_steel_dark"),
-       "wood": t("style_wood"), "rivet": t("style_rivet"), "flag": t("mailbox_flag"), "particle": t("rancher_planks")}
+       "wood": t("style_wood"), "rivet": t("style_rivet"), "flag": t("mailbox_flag"), "band": t("style_feather_light"),
+       "leather": t("style_leather"), "leather_light": t("style_leather_light"), "particle": t("rancher_planks")}
 
 
 def post():
@@ -27,11 +28,14 @@ def post():
 
 
 def box():
-    """the box: plank walls, a stepped steel roof (a barrel top), the door proud of the front with a rivet knob, steel bands"""
+    """the box: plank walls, a stepped leather roof (a barrel top) and two leather bands in the drekki blocks' purple,
+    dyed as a hatchery or trough is (tintindex 0, the block's COLOR); the door proud of the front with an iron knob and
+    iron hinges (the undyed metal trim)"""
     return [el((4, 9, 3), (12, 14, 13), "planks"),
-            el((3.75, 14, 2.75), (12.25, 15, 13.25), "steel"), el((5, 15, 2.75), (11, 16, 13.25), "steel"),
+            el((3.75, 14, 2.75), (12.25, 15, 13.25), "leather_light", tint=True), el((5, 15, 2.75), (11, 16, 13.25), "leather", tint=True),
             el((4.5, 9.5, 2.5), (11.5, 14.5, 3), "wood"), el((7.5, 11.25, 2), (8.5, 12.25, 2.5), "rivet"),
-            el((3.75, 9, 6), (12.25, 14, 6.5), "steel_dark"), el((3.75, 9, 10), (12.25, 14, 10.5), "steel_dark")]
+            el((4.75, 10, 2.25), (5.75, 11, 2.5), "steel_dark"), el((4.75, 13, 2.25), (5.75, 14, 2.5), "steel_dark"),
+            el((3.75, 9, 6), (12.25, 14, 6.5), "leather", tint=True), el((3.75, 9, 10), (12.25, 14, 10.5), "leather", tint=True)]
 
 
 def flag(up):
@@ -41,9 +45,12 @@ def flag(up):
     if up:
         # up: a plate 3 wide, 3.5 tall and 2 deep on the arm's top, standing out from the box, so it reads from the front,
         # the back and the side alike
-        e += [el((12.5, 11, 5), (13, 18, 6), "steel_dark"), el((13, 14.5, 4.75), (16, 18, 6.75), "flag")]
+        # a cream band on its top edge: the flag reads on a red-dyed box too
+        e += [el((12.5, 11, 5), (13, 18, 6), "steel_dark"), el((13, 14.5, 4.75), (16, 17.25, 6.75), "flag"),
+              el((13, 17.25, 4.75), (16, 18, 6.75), "band")]
     else:
-        e += [el((12.5, 11, 5), (13, 12, 12), "steel_dark"), el((12.75, 9.5, 9), (13.25, 13, 12.5), "flag")]
+        e += [el((12.5, 11, 5), (13, 12, 12), "steel_dark"), el((12.75, 9.5, 9), (13.25, 12.25, 12.5), "flag"),
+              el((12.75, 12.25, 9), (13.25, 13, 12.5), "band")]
     return e
 
 
@@ -99,7 +106,13 @@ def main():
                                                       for f, y in turn.items() for up in (False, True)}})
     put(A / "models/item/mailbox.json", {"parent": f"{NS}:block/mailbox", "display": DISPLAY})
     put(D / NS / "loot_table/blocks/mailbox.json", {"type": "minecraft:block", "random_sequence": f"{NS}:blocks/mailbox", "pools": [
-        {"rolls": 1, "entries": [{"type": "minecraft:item", "name": f"{NS}:mailbox"}], "conditions": [{"condition": "minecraft:survives_explosion"}]}]})
+        {"rolls": 1, "entries": [{"type": "minecraft:item", "name": f"{NS}:mailbox", "functions": [
+            {"function": "minecraft:copy_state", "block": f"{NS}:mailbox", "properties": ["color"]}]}],
+         "conditions": [{"condition": "minecraft:survives_explosion"}]}]})
+    for i, dye in enumerate(DYES):  # as the hatchery and trough: the mailbox with a dye, shapeless, the color in its block state
+        put(D / NS / f"recipe/dye_mailbox_{dye}.json", {"type": "minecraft:crafting_shapeless", "category": "building", "group": "mailbox_dye",
+            "ingredients": [{"item": f"{NS}:mailbox"}, {"item": f"minecraft:{dye}_dye"}],
+            "result": {"id": f"{NS}:mailbox", "count": 1, "components": {"minecraft:block_state": {"color": str(i + 1)}}}})
     put(D / NS / "recipe/mailbox.json", {"type": "minecraft:crafting_shaped", "category": "misc", "pattern": ["PIP", "PCP", " S "],
                                           "key": {"P": {"item": f"{NS}:rancher_planks"}, "I": {"item": "minecraft:iron_ingot"},
                                                   "C": {"item": "minecraft:chest"}, "S": {"item": "minecraft:stick"}},

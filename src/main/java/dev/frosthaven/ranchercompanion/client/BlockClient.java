@@ -27,7 +27,7 @@ public final class BlockClient {
     /** tintindex 0 is leather; the hatchery and trough read their dye from the block state, Tufted Leather is fixed per block */
     public static void blockColors(RegisterColorHandlersEvent.Block e) {
         e.register((state, level, pos, tint) -> tint == 0 ? opaque(LeatherDye.tint(state.getValue(TroughBlock.COLOR))) : -1,
-            DrekkiBlocks.HATCHERY.get(), DrekkiBlocks.TROUGH.get());
+            DrekkiBlocks.HATCHERY.get(), DrekkiBlocks.TROUGH.get(), DrekkiBlocks.MAILBOX.get());
         DrekkiBlocks.TUFTED_COLOR.forEach((block, i) -> e.register((state, level, pos, tint) -> tint == 0 ? opaque(LeatherDye.tint(i)) : -1, block.get()));
         /* a placed plain bag: its leather (0) and trim (1) by the bag's dyes, its metal (2) by its tier */
         e.register((state, level, pos, tint) -> {
@@ -43,7 +43,7 @@ public final class BlockClient {
 
     /** a dyed hatchery or trough item carries its color in its block state component */
     public static void itemColors(RegisterColorHandlersEvent.Item e) {
-        e.register((stack, tint) -> tint == 0 ? opaque(LeatherDye.tint(colorOf(stack))) : -1, DrekkiBlocks.HATCHERY.get(), DrekkiBlocks.TROUGH.get());
+        e.register((stack, tint) -> tint == 0 ? opaque(LeatherDye.tint(colorOf(stack))) : -1, DrekkiBlocks.HATCHERY.get(), DrekkiBlocks.TROUGH.get(), DrekkiBlocks.MAILBOX.get());
         DrekkiBlocks.TUFTED_COLOR.forEach((block, i) -> e.register((stack, tint) -> tint == 0 ? opaque(LeatherDye.tint(i)) : -1, block.get()));
     }
 

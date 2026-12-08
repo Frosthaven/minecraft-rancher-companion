@@ -195,6 +195,7 @@ final class SelfTestMail {
             park();
         }, () -> ms() != null && !ms().getMenu().composeEmpty() && ms().sync().lookState() == dev.frosthaven.ranchercompanion.mail.MailSyncs.LOOK_NO_MAILBOX);
         step("mail_window_compose_to_hover", 10, () -> hover("to"), () -> ms() != null && ms().shownTip() != null);
+        step("mail_window_compose_minutes_hover", 10, () -> hover("minutes"), () -> ms() != null && ms().shownTip() != null && ms().shownTip().size() == 2);
         step("mail_window_sent", 40, () -> { park(); ms().press("send"); },
             () -> ms() != null && ms().viewName().equals("SENT") && first(MailSync.Mail.SENT) != null && first(MailSync.Mail.SENT).has(MailSync.Mail.IN_FLIGHT));
         step("mail_window_sent_letter", 15, () -> { ms().openFirst(); park(); }, () -> ms() != null && ms().viewName().equals("LETTER"));

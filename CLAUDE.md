@@ -181,6 +181,17 @@ hatching, the roster, check in and out, the small carrier, petting, names, the t
   25577, the player in `ops.json` and a world where they have a drekki checked out, e.g. a copy of `run/saves/selftest`).
   Single player hides what a server does with its rider's moves; this run counts "moved wrongly" in the server's log.
   A new entity must have its real hitbox before any synced value comes (the constructor's `refreshDimensions`).
+- `mail/` (0.11.0, spec "Mail"): `MailData` (saved data `rancher_companion_mail`: every letter once, items with it; the
+  welcomed players; each player's mailboxes), `Letter`, `MailRules` (pure: minutes by Speed rank, Inbox cap 54, 7 days,
+  text), `Mail` (who may, the window's actions from `net/MailAct`, deliveries and returns once a second, flags, chat lines,
+  the Benefactor's welcome), `MailCourier` (hire, dismiss, the trip: the real courier leaves the world and its record is
+  `WORK` role 6; `Jobs.employMail`, `Jobs.dismiss`), `MailSyncs` (`net/MailSync` to every window open on a list), `MailLook`
+  (a courier's look and details on a letter). Blocks `block/MailboxBlock`, `MailboxBlockEntity` (implements `Linked`, the
+  trough link code path), `MailMenu` (the compose slots; letters' attachments only by packet). Client `client/screen/Mail*`,
+  `client/MailMarker` (the envelope over a mailbox), `client/MailPuppets` (the couriers' runs: display copies, never
+  entities; `DrekkiRenderer.fade`). The model and marker from `tools/mailbox_model.py` (`uv run --with pillow python -I
+  tools/mailbox_model.py`). GameTests `test/MailTests`, `test/MailSecurityTests` (helpers `test/MailKit`); real game
+  `./gradlew runSelfTestMail` (`-PwithPonder` adds the Ponder scenes; `client/SelfTestMail`, `SelfTestMailMore`).
 - `compat/journeymap/DrekkiMap` (the magenta death marker; JourneyMap finds it by its annotation),
   `compat/jei/DrekkiJei` (barding dye recipes for JEI) and `compat/ponder/DrekkiPonder` with `TroughScenes` (build
   guides; schematics and lang from `uv run --with nbtlib python -I tools/ponder_scenes.py`, which reads both classes'

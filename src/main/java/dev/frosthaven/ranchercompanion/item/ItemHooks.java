@@ -18,6 +18,7 @@ public final class ItemHooks {
         DrekkiItems.BAGS.forEach(item -> CauldronInteraction.WATER.map().put(item.get(), LeatherWash.INSTANCE));
         CauldronInteraction.WATER.map().put(dev.frosthaven.ranchercompanion.block.DrekkiBlocks.HATCHERY.get().asItem(), LeatherWash.INSTANCE);
         CauldronInteraction.WATER.map().put(dev.frosthaven.ranchercompanion.block.DrekkiBlocks.TROUGH.get().asItem(), LeatherWash.INSTANCE);
+        CauldronInteraction.WATER.map().put(dev.frosthaven.ranchercompanion.block.DrekkiBlocks.MAILBOX.get().asItem(), LeatherWash.INSTANCE);
     }
 
     /** hats per visit, and how many of each the trader has (at most 2 of each hat item since 0.11.0; was 3) */

@@ -61,10 +61,27 @@ public final class Mail {
         MailSyncs.send(p);
     }
 
-    /** placed by its owner: on their list of mailboxes; their first ever brings the Benefactor's letter */
+    /** placed by its owner: on their list of mailboxes; the Benefactor's letter when they also own a drekki */
     public static void placed(ServerPlayer p, MailboxBlockEntity be) {
         loaded(be);
-        if (MailData.get(p.server).welcome(p.getUUID())) welcome(p.server, p.getUUID(), p.getGameProfile().getName());
+        maybeWelcome(p);
+    }
+
+    /** a player owns a drekki: a living one of their own in the roster, anywhere (home, out, carried, employed, a ghost
+     *  summoned at its tombstone does not count: ghosts are not counted). An egg is not a drekki; a borrowed one is its
+     *  owner's, not theirs */
+    public static boolean ownsDrekki(MinecraftServer s, UUID p) {
+        for (Entry e : Ranch.roster(s).of(p)) if (p.equals(e.owner) && !dev.frosthaven.ranchercompanion.ranch.Pairing.ghost(e)) return true;
+        return false;
+    }
+
+    /** the Benefactor's welcome (spec, Mail), exactly once: the first time the player has both placed a mailbox and owns a
+     *  drekki (checked at the placement, at login and once a second for players online, so a hatch, a tame, a trade or
+     *  Take ownership brings it) */
+    public static void maybeWelcome(ServerPlayer p) {
+        MailData d = MailData.get(p.server);
+        if (d.welcomed(p.getUUID()) || d.mailboxes(p.getUUID()).isEmpty() || !ownsDrekki(p.server, p.getUUID())) return;
+        if (d.welcome(p.getUUID())) welcome(p.server, p.getUUID(), p.getGameProfile().getName());
     }
 
     /** loaded or placed: known as one of its owner's mailboxes, its flag as their mail is */
@@ -222,9 +239,9 @@ public final class Mail {
         if (l.from != null && !l.from.equals(owner)) MailSyncs.list(s, l.from);
     }
 
-    /** Archive: lore mail out of the Inbox, still in Quest; player mail cannot be archived */
+    /** Archive: lore mail out of the Inbox, still in Quest, once its items are taken; player mail cannot be archived */
     static void archive(MinecraftServer s, UUID owner, Letter l) {
-        if (l == null || !l.isLore() || !owner.equals(l.box()) || l.archived) return;
+        if (l == null || !l.isLore() || !owner.equals(l.box()) || l.archived || l.hasItems()) return;  /* its items taken first, as Delete asks */
         l.archived = true;
         l.opened = true;
         MailData.get(s).changed();
@@ -233,11 +250,12 @@ public final class Mail {
 
     // ---- lore ----
 
-    /** the Benefactor's welcome (spec, Mail): once per player, their first mailbox. No items, no courier */
+    /** the Benefactor's welcome (spec, Mail): once per player (maybeWelcome). A Drekki Whistle, no courier */
     static void welcome(MinecraftServer s, UUID p, String name) {
         Letter l = new Letter(UUID.randomUUID());
         l.to = p; l.toName = name;
         l.lore = BENEFACTOR; l.loreLetter = WELCOME;
+        l.items.set(0, new ItemStack(dev.frosthaven.ranchercompanion.item.DrekkiItems.WHISTLE.get()));  /* Shane: the first letter carries a plain whistle */
         l.sentTick = l.arriveTick = now(s);
         l.sentWall = wall.getAsLong();
         l.delivered = true;
@@ -269,6 +287,7 @@ public final class Mail {
     /** once a second: arrivals, then unopened mail past 7 days back to its sender */
     public static void tick(MinecraftServer s) {
         MailData d = MailData.get(s);
+        for (ServerPlayer p : s.getPlayerList().getPlayers()) maybeWelcome(p);
         if (d.all().isEmpty()) return;
         long now = now(s), wallNow = wall.getAsLong();
         for (Letter l : List.copyOf(d.all())) {
@@ -300,7 +319,8 @@ public final class Mail {
     }
 
     /** at login: one line with the unread count, when there is any */
-    static void login(ServerPlayer p) {
+    public static void login(ServerPlayer p) {
+        maybeWelcome(p);
         int n = MailData.get(p.server).unread(p.getUUID());
         if (n > 0) p.sendSystemMessage(Component.translatable(n == 1 ? "message.rancher_companion.mail.login_one" : "message.rancher_companion.mail.login", n));
     }

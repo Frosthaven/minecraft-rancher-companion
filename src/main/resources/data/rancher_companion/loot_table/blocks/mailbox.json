@@ -7,7 +7,16 @@
    "entries": [
     {
      "type": "minecraft:item",
-     "name": "rancher_companion:mailbox"
+     "name": "rancher_companion:mailbox",
+     "functions": [
+      {
+       "function": "minecraft:copy_state",
+       "block": "rancher_companion:mailbox",
+       "properties": [
+        "color"
+       ]
+      }
+     ]
     }
    ],
    "conditions": [
