@@ -73,6 +73,14 @@ public final class DrekkiItems {
     public static final List<DeferredItem<TonicItem>> TONICS = List.of("bloodline_tonic", "heirloom_tonic", "clean_slate_tonic",
         "starlight_tonic", "purity_tonic", "rarity_tonic", "potential_tonic", "visions_tonic", "minds_eye_tonic", "unstable_knowledge_tonic").stream()
         .map(id -> add(ITEMS.registerItem(id, TonicItem::new, new Item.Properties().stacksTo(16)))).toList();
+    /** the stat tonics (item/StatTonics): Greater then Lesser, each in stat order */
+    public static final List<DeferredItem<TonicItem>> STAT_TONICS = java.util.stream.Stream.of(true, false)
+        .flatMap(g -> java.util.Arrays.stream(dev.frosthaven.ranchercompanion.life.Ranks.Stat.values()).map(s -> StatTonics.id(s, g)))
+        .map(id -> add(ITEMS.registerItem(id, TonicItem::new, new Item.Properties().stacksTo(16)))).toList();
+
+    public static Item statTonic(dev.frosthaven.ranchercompanion.life.Ranks.Stat s, boolean greater) {
+        return STAT_TONICS.get((greater ? 0 : dev.frosthaven.ranchercompanion.life.Ranks.COUNT) + s.ordinal()).get();
+    }
 
     /** the way back from death (spec, Tombstone): seeds from the wandering trader, planted on soul soil by a tombstone */
     public static final DeferredItem<net.minecraft.world.item.ItemNameBlockItem> LOTUS_SEEDS = add(ITEMS.registerItem("drekki_lotus_seeds",

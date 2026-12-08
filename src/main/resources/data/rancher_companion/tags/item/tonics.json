@@ -5,6 +5,14 @@
     "rancher_companion:potential_tonic",
     "rancher_companion:visions_tonic",
     "rancher_companion:minds_eye_tonic",
-    "rancher_companion:unstable_knowledge_tonic"
+    "rancher_companion:unstable_knowledge_tonic",
+    "rancher_companion:tonic_greater_power",
+    "rancher_companion:tonic_greater_speed",
+    "rancher_companion:tonic_greater_toughness",
+    "rancher_companion:tonic_greater_stamina",
+    "rancher_companion:tonic_lesser_power",
+    "rancher_companion:tonic_lesser_speed",
+    "rancher_companion:tonic_lesser_toughness",
+    "rancher_companion:tonic_lesser_stamina"
   ]
 }

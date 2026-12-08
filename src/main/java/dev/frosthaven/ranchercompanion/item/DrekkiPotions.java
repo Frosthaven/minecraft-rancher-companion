@@ -55,6 +55,13 @@ public final class DrekkiPotions {
         var horizons = net.neoforged.neoforge.common.crafting.DataComponentIngredient.of(false, net.minecraft.core.component.DataComponents.POTION_CONTENTS,
             new net.minecraft.world.item.alchemy.PotionContents(HORIZONS), Items.POTION);
         b.addRecipe(horizons, net.minecraft.world.item.crafting.Ingredient.of(Items.SHULKER_SHELL), new net.minecraft.world.item.ItemStack(DrekkiItems.TONICS.get(9).get()));
+        /* the stat tonics (item/StatTonics): Greater X from an Awkward Potion and X's ingredient, Lesser X from Greater X and a
+           fermented spider eye */
+        for (var s : dev.frosthaven.ranchercompanion.life.Ranks.Stat.values()) {
+            b.addRecipe(awkward, net.minecraft.world.item.crafting.Ingredient.of(StatTonics.ingredient(s)), new net.minecraft.world.item.ItemStack(DrekkiItems.statTonic(s, true)));
+            b.addRecipe(net.minecraft.world.item.crafting.Ingredient.of(DrekkiItems.statTonic(s, true)), net.minecraft.world.item.crafting.Ingredient.of(Items.FERMENTED_SPIDER_EYE),
+                new net.minecraft.world.item.ItemStack(DrekkiItems.statTonic(s, false)));
+        }
     }
 
     /** which of the three a potion item holds: 1 Distance, 2 Twilight, 3 Horizons; 0 for any other stack */

@@ -165,11 +165,17 @@ final class BreedTab {
         for (int i = 0; i < mine.length; i++)
             if (theirs != null && theirs[i] == mine[i]) g.fill(x + i * PARENT_STEP - 1, y + 9, x + i * PARENT_STEP + 6, y + 10, StatArt.COLOR[mine[i]]);
         int over = StatArt.strip(g, font, mine, x, y, PARENT_STEP, mx, my);
+        /* a stat tonic in the slot (or in this breeding): its stat's letter gets an arrow, up for Greater, down for Lesser */
+        var favor = dev.frosthaven.ranchercompanion.item.StatTonics.favor(s.tonic());
+        if (favor != null) StatArt.arrow(g, x + favor.stat().ordinal() * PARENT_STEP + 6, y, favor.greater());
         if (over < 0) return false;
         var stat = dev.frosthaven.ranchercompanion.life.Ranks.Stat.values()[over];
         List<Component> tip = new ArrayList<>(StatArt.cellTip(stat, mine[over]));
         if (theirs != null && theirs[over] == mine[over])
             tip.add(Component.translatable("screen.rancher_companion.breed.both_ranks", StatArt.letter(mine[over])).withStyle(ChatFormatting.GRAY));
+        if (favor != null && favor.stat() == stat)
+            tip.add(Component.translatable(favor.greater() ? "screen.rancher_companion.breed.favors" : "screen.rancher_companion.breed.neglects", StatArt.name(stat))
+                .withStyle(favor.greater() ? ChatFormatting.GREEN : ChatFormatting.RED));
         s.tip = tip;
         return true;
     }
@@ -217,9 +223,12 @@ final class BreedTab {
         if (seen) s.model(g, "child", 1, line, horn, 0, L + C_X + 34, T + 34, 30, 30, 34);
         else g.blit(HatcheryScreen.SPR, L + C_X + 35, T + 35, UNKNOWN_U, UNKNOWN_V, 28, 28);  /* a coat its owner never had: the "?" badge */
         lastKnown = seen;
-        Component name = !same ? Component.translatable("screen.rancher_companion.breed.any_line", Lineage.TIER_NAMES[tier])
-            : seen ? Component.literal(Lineage.of(line).name()) : Component.translatable("screen.rancher_companion.breed.unknown_coat");
-        g.drawString(font, name, x, T + 67, seen || !same ? Art.THREAD : Art.DIM, false);
+        /* the coat as Details and Stats show it (CoatLine): a mixed pairing "Any Vivid" with the line shown now, an unknown
+           coat "Unknown" with no swatch */
+        Component name = !same ? Component.translatable("screen.rancher_companion.breed.any_line", CoatLine.tier(tier))
+            : seen ? CoatLine.name(Lineage.of(line)) : Component.translatable("screen.rancher_companion.breed.unknown_coat");
+        var coatTip = CoatLine.draw(g, font, seen || !same ? Lineage.of(line) : null, name, seen || !same ? Art.THREAD : Art.DIM, x, T + 67, mx, my, (k, b) -> {});
+        if (coatTip != null) s.tip = coatTip;
         String horns = ghostPair ? "random" : same ? ra.horn() == rb.horn() ? "same" : "either" : "random";
         g.drawString(font, Component.translatable("screen.rancher_companion.breed.horns." + horns), x, T + 77, Art.DIM, false);
         eyesLine(g, font, ra, rb, x, T + 87, mx, my);

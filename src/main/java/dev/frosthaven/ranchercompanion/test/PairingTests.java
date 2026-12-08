@@ -37,7 +37,7 @@ public final class PairingTests {
 
     private static final BlockPos H = new BlockPos(6, 1, 6);
 
-    private static BlockPos stable(GameTestHelper t) {
+    static BlockPos stable(GameTestHelper t) {
         for (int x = 0; x < 13; x++) for (int z = 0; z < 13; z++) t.setBlock(new BlockPos(x, 0, z), Blocks.STONE);
         t.setBlock(H, DrekkiBlocks.HATCHERY.get());
         for (int dx = -1; dx <= 1; dx++) for (int dz = -1; dz <= 1; dz++) t.setBlock(H.offset(dx, 4, dz), Blocks.OAK_PLANKS);
@@ -45,14 +45,14 @@ public final class PairingTests {
         return t.absolutePos(H);
     }
 
-    private static ServerPlayer player(GameTestHelper t) {
+    static ServerPlayer player(GameTestHelper t) {
         @SuppressWarnings("removal") ServerPlayer p = t.makeMockServerPlayerInLevel();
         p.moveTo(t.absoluteVec(H.offset(2, 0, 2).getCenter()));
         return p;
     }
 
     /** hatches a drekki and makes it a Mature of this line and horn with these traits */
-    private static Roster.Entry mature(GameTestHelper t, ServerPlayer p, BlockPos h, int line, int horn, String... traits) {
+    static Roster.Entry mature(GameTestHelper t, ServerPlayer p, BlockPos h, int line, int horn, String... traits) {
         Roster r = Ranch.roster(t.getLevel().getServer());
         int before = r.of(p.getUUID()).size();
         dev.frosthaven.ranchercompanion.ranch.Nest.putEgg(p, h, CreativeEggItem.egg(4));
@@ -68,11 +68,11 @@ public final class PairingTests {
         return e;
     }
 
-    private static HatcheryBlockEntity be(GameTestHelper t, BlockPos h) { return (HatcheryBlockEntity) t.getLevel().getBlockEntity(h); }
+    static HatcheryBlockEntity be(GameTestHelper t, BlockPos h) { return (HatcheryBlockEntity) t.getLevel().getBlockEntity(h); }
 
     /** a breeding's day is out: its start and the parents' clock times a day back (as if the day had passed), then the
      *  hatchery's check */
-    private static void dayPasses(GameTestHelper t, BlockPos h, Roster.Entry a, Roster.Entry b) { timePasses(t, h, a, b, Pairing.DAY); }
+    static void dayPasses(GameTestHelper t, BlockPos h, Roster.Entry a, Roster.Entry b) { timePasses(t, h, a, b, Pairing.DAY); }
 
     private static void timePasses(GameTestHelper t, BlockPos h, Roster.Entry a, Roster.Entry b, long ticks) {
         HatcheryBlockEntity be = be(t, h);

@@ -17,5 +17,9 @@ public final class TonicItem extends Item {
     public void appendHoverText(ItemStack stack, TooltipContext context, List<Component> lines, TooltipFlag flag) {
         String key = getDescriptionId() + ".desc";
         if (Language.getInstance().has(key)) lines.add(Component.translatable(key).withStyle(ChatFormatting.GRAY));
+        /* a stat tonic: what the pup will do with its stat, as the pairing tab's marker says it */
+        var f = StatTonics.favor(stack);
+        if (f != null) lines.add(Component.translatable(f.greater() ? "screen.rancher_companion.breed.favors" : "screen.rancher_companion.breed.neglects",
+            Component.translatable("stat.rancher_companion." + f.stat().name().toLowerCase())).withStyle(f.greater() ? ChatFormatting.GREEN : ChatFormatting.RED));
     }
 }

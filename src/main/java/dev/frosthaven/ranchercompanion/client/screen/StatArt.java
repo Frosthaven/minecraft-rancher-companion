@@ -31,6 +31,13 @@ public final class StatArt {
         for (int r = 0; r < rows.length; r++) for (int c = 0; c < 8; c++) if (rows[r].charAt(c) == 'X') g.fill(x + c, y + r, x + c + 1, y + r + 1, color);
     }
 
+    /** a stat tonic's mark, 3 x 4 beside a letter: up (green) for Greater, down (red) for Lesser, as on the tonic's bottle */
+    static void arrow(GuiGraphics g, int x, int y, boolean up) {
+        String[] rows = up ? new String[]{".a.", "aaa", ".a.", ".a."} : new String[]{".a.", ".a.", "aaa", ".a."};
+        int c = up ? 0xFF60E060 : 0xFFE05050;
+        for (int r = 0; r < 4; r++) for (int k = 0; k < 3; k++) if (rows[r].charAt(k) == 'a') g.fill(x + k, y + 2 + r, x + k + 1, y + 3 + r, c);
+    }
+
     public static String letter(int rank) { return String.valueOf(Ranks.LETTERS.charAt(rank)); }
 
     public static Component name(Ranks.Stat s) { return Component.translatable("stat.rancher_companion." + s.name().toLowerCase()); }

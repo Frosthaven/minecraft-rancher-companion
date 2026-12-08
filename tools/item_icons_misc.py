@@ -31,6 +31,23 @@ def _tonic(light, dark, sparkle=None):
                      "w": "ffffff", "s": sparkle or light}
 
 
+def _stat_tonic(light, dark, greater):
+    """A stat tonic (spec, Drekki stats: tonics): the tonic bottle in the stat's color with an arrow beside the neck, up
+    (green) for Greater, down (red) for Lesser."""
+    arrow = [".a.", "aaa", ".a.", ".a."] if greater else [".a.", ".a.", "aaa", ".a."]
+    rows = list(_BOTTLE)
+    for i, a in enumerate(arrow):
+        r = rows[1 + i]
+        rows[1 + i] = r[:1] + a + r[4:]
+    pal = dict(_tonic(light, dark)[1])
+    pal["a"] = "60e060" if greater else "e05050"
+    return rows, pal
+
+
+# Power red, Speed yellow, Toughness steel, Stamina orange: liquid light and dark
+_STATS = {"power": ("e04838", "a02418"), "speed": ("f0d848", "b09820"), "toughness": ("9ab0c8", "5a7088"), "stamina": ("f09838", "b06418")}
+
+
 # The Potion of Horizons and the two potions brewed on the way to it (spec, Traits: caps): the tonics' bottle filling up.
 # Stopper (S, s), liquid rows 1 to 6 by letter, the tonics' shine (w) and sparkle (k).
 def _brew(stopper, liquid):
@@ -122,6 +139,7 @@ ICONS = {
     "visions_tonic": _tonic("3a6ae0", "1f3a9a", "fff4b0"),
     "minds_eye_tonic": _tonic("f08a30", "b0581a", "fff4b0"),
     "unstable_knowledge_tonic": _tonic("c8b8f0", "7060b0", "ffffff"),
+    **{f"tonic_{k}_{stat}": _stat_tonic(c[0], c[1], k == "greater") for k in ("greater", "lesser") for stat, c in _STATS.items()},
     # the Drekki Whistle: a carved bone (b, B shade, w shine) with an iron band (i, I) on a string loop (s)
     "drekki_whistle": ([
         "................",

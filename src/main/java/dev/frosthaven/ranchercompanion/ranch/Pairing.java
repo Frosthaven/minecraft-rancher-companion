@@ -213,6 +213,8 @@ public final class Pairing {
         /* the parents' stat ranks, for the child's at its hatch (Drekki stats, 0.11.0); the egg's tooltip shows none */
         int[] ra = life(ea).ranks, rb = life(eb).ranks;
         if (ra != null && rb != null) { bred.putIntArray("RanksA", ra); bred.putIntArray("RanksB", rb); }
+        int favor = dev.frosthaven.ranchercompanion.item.StatTonics.pack(dev.frosthaven.ranchercompanion.item.StatTonics.favor(be.breedTonic()));
+        if (favor != 0) bred.putInt("Favor", favor);  /* a stat tonic's favor, for the hatch */
         bred.putString("A", Ranch.label(ea.save).getString());
         bred.putString("B", Ranch.label(eb.save).getString());
         ItemStack egg = new ItemStack(DrekkiItems.INTRIGUING_EGG.get());
@@ -239,7 +241,8 @@ public final class Pairing {
            before 0.11.0); the budget is its own coat's */
         int[] ra = Ranks.valid(bred.getIntArray("RanksA")), rb = Ranks.valid(bred.getIntArray("RanksB"));
         int budget = Ranks.budget(d.line());
-        d.life.ranks = ra != null && rb != null ? Ranks.inherit(ra, rb, budget, rng(rnd)) : Ranks.fresh(budget, rng(rnd));
+        d.life.ranks = ra != null && rb != null ? Ranks.inherit(ra, rb, budget, dev.frosthaven.ranchercompanion.item.StatTonics.unpack(bred.getInt("Favor")), rng(rnd))
+            : Ranks.fresh(budget, rng(rnd));
     }
 
     /** the game's random numbers as the pure rules draw them */

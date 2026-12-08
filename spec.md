@@ -2433,15 +2433,32 @@ From the investigation (`stable-shots/reports/combat-balance.md`); everywhere, n
   **Stamina** (how slowly it gets hungry, and every ability cooldown: Pounce, breath, Steel edge, Rejuvenate).
 - Rank effect: D -10%, C -5%, B 0 (a drekki before 0.11.0), A +5%, S +10%. For cooldown and hunger "better" is shorter
   and slower by that share. Jobs have no work pace of their own (a courier's walk is Speed).
-- Rank points: D -2, C -1, B 0, A +1, S +2. A drekki's points sum to its budget, set by its coat: muted 0, clear 1,
-  vivid 2, pure 3, any rare or ultra rare line 3, over the four stats.
-- Where ranks come from: a hatch with two known parents takes each stat from one parent at even odds, then each stat has
-  10% to move one rank up or down (D..S), then the sum is balanced to the pup's budget (over: a random stat above D one
-  down; under: a random stat below S one up). An egg with no known parents (a trader or found egg, and an egg laid
-  before 0.11.0): all B, two random one-point moves from one stat to another, then balanced up to its budget. A drekki
-  from before 0.11.0 gets the same roll once, when the world loads it (the roster's copies too), saved and never rolled
-  again. Ranks are fixed for life; trades, lends and Take ownership keep them. The egg shows nothing of them.
-- Not built: mentor influence on ranks, a tonic that changes ranks.
+- Rank points: D -2, C -1, B 0, A +1, S +2. A drekki's points sum to its budget, set by its coat (Shane, 2026-12-08,
+  revised the same day): muted -2, clear -1, vivid +1, pure +3, any rare or ultra rare line +3, over the four stats. A
+  muted or clear drekki is a little below all B on purpose.
+- Where ranks come from (Shane, 2026-12-08, final), a hatch with two known parents: (1) a stat both parents share is the
+  pup's; one they differ in is one parent's at even odds; (2) a stat tonic acts (below); (3) the budget fit to the
+  pup's own coat: spare points one at a time to a stat below S, first the stat both parents share at their highest
+  shared rank (ties at random; none shared: a random stat); over the budget, one point at a time from the pup's highest
+  stat (ties at random); (4) the variance: each stat has a 10% chance to move one rank up or down (D..S), then the fit
+  again, so the sum is always the budget. Identical parents give an identical pup about 78% of the time (measured over
+  10,000 seeded hatches: a drift the fit takes back leaves the pup exact), never more than one rank off in a stat. An egg
+  with no known parents (a trader or found egg, an egg laid before 0.11.0): all B, two random one-point moves from one
+  stat to another, then the budget at random (under: a random stat below S up; over, a muted or clear coat: a random
+  stat above D down). A drekki from before 0.11.0 gets the same roll once, when the world loads it (the roster's copies
+  too), saved and never rolled again. Ranks are fixed for life; trades, lends and Take ownership keep them. The egg
+  shows nothing of them.
+- Stat tonics (Shane, 2026-12-08): "Tonic of Greater X" and "Tonic of Lesser X" for each of the four stats, in the
+  hatchery's tonic slot like any breeding tonic (one a pairing, used up at Pair). Greater X: the pup takes the higher
+  parent's X, then one rank up (S at most); in the fits spare points go to X first while below S, and X pays last.
+  Lesser X: X one rank down (D at least) and that point to the pup's lowest other stat (ties at random); in the fits
+  spare points go to the other stats, and X pays first while above D. The variance still runs after. Brewed at a brewing
+  stand or (Create) in a heated Basin: Greater X from an Awkward Potion and blaze rod (Power), feather (Speed), armadillo
+  scute (Toughness) or honey bottle (Stamina) (blaze powder, sugar and a golden carrot are vanilla potions' already);
+  Lesser X from Greater X and a fermented spider eye. Structure chests hold them as every tonic a recipe makes
+  (`item/ChestLoot`). The pairing tab marks the stat on both parents (an arrow, up green or down red; hover "The pup
+  favors Power" / "The pup neglects Power"), the tonic's tooltip says the same; the child preview shows no ranks.
+- Not built: mentor influence on ranks.
 - As built (0.11.0): `life/Ranks` (pure; budgets, inherit, fresh, Power's bite), saved as `ranks` in the drekki's Life
   (an int array, stat order); the screens read it from the synced trait view (`ranks`, packed) and the roster from the
   optional `net/RowRanks`. Each effect in one place: Toughness on the max health attribute's base with the stage's

@@ -24,6 +24,38 @@
     {
       "id": "rancher_companion:unstable_knowledge_tonic",
       "required": false
+    },
+    {
+      "id": "rancher_companion:tonic_greater_power",
+      "required": false
+    },
+    {
+      "id": "rancher_companion:tonic_greater_speed",
+      "required": false
+    },
+    {
+      "id": "rancher_companion:tonic_greater_toughness",
+      "required": false
+    },
+    {
+      "id": "rancher_companion:tonic_greater_stamina",
+      "required": false
+    },
+    {
+      "id": "rancher_companion:tonic_lesser_power",
+      "required": false
+    },
+    {
+      "id": "rancher_companion:tonic_lesser_speed",
+      "required": false
+    },
+    {
+      "id": "rancher_companion:tonic_lesser_toughness",
+      "required": false
+    },
+    {
+      "id": "rancher_companion:tonic_lesser_stamina",
+      "required": false
     }
   ]
 }

@@ -41,7 +41,12 @@ public final class TonicFluids {
     public static final Tonic VISIONS = tonic("visions_tonic", 0xFF3A6AE0);  /* the deep blue */
     public static final Tonic MINDS_EYE = tonic("minds_eye_tonic", 0xFFF08A30);  /* the amber */
     public static final Tonic UNSTABLE = tonic("unstable_knowledge_tonic", 0xFFC8B8F0);  /* the End's pale lavender */
-    public static final java.util.List<Tonic> ALL = java.util.List.of(STARLIGHT, HEIRLOOM, HORIZONS, POTENTIAL, VISIONS, MINDS_EYE, UNSTABLE);
+    /** the stat tonics (item/StatTonics), Greater then Lesser in stat order, each its liquid's color in the bottle */
+    public static final java.util.List<Tonic> STATS = java.util.stream.Stream.of(true, false)
+        .flatMap(g -> java.util.Arrays.stream(dev.frosthaven.ranchercompanion.life.Ranks.Stat.values())
+            .map(s -> tonic(StatTonics.id(s, g), switch (s) { case POWER -> 0xFFE04838; case SPEED -> 0xFFF0D848; case TOUGHNESS -> 0xFF9AB0C8; case STAMINA -> 0xFFF09838; })))
+        .toList();
+    public static final java.util.List<Tonic> ALL = java.util.stream.Stream.concat(java.util.stream.Stream.of(STARLIGHT, HEIRLOOM, HORIZONS, POTENTIAL, VISIONS, MINDS_EYE, UNSTABLE), STATS.stream()).toList();
 
     private static Tonic tonic(String name, int color) {
         /* as haven-compat's Bleach (water-like, no new sources), without its harm: a tonic neither hurts nor nauseates */
