@@ -82,6 +82,27 @@ public final class BiteBonusTests {
         t.succeed();
     }
 
+    /** a real bite through the Attack goal (the drekki ordered at a husk with no armor): the health it takes is 4 + iron's 4 */
+    @GameTest(template = "floor", timeoutTicks = 200)
+    public static void aRealBiteInIronBardingTakesEight(GameTestHelper t) {
+        ServerPlayer p = LifeTests.player(t);
+        DrekkiEntity d = CombatTests.out(t, p, 3, Diet.RAW, Life.Stance.PASSIVE);
+        d.setBardingItem(GearTests.barding(Barding.IRON));
+        d.abilityAt = Long.MAX_VALUE;  /* no Pounce: a plain bite */
+        net.minecraft.world.entity.monster.Husk h = t.spawn(EntityType.HUSK, LifeTests.H.offset(-2, 0, 3));
+        h.setNoAi(true);
+        h.getAttribute(Attributes.ARMOR).setBaseValue(0);
+        h.getAttribute(Attributes.MAX_HEALTH).setBaseValue(100);
+        h.setHealth(100);
+        d.moveTo(h.getX() + 1.5, h.getY(), h.getZ());
+        d.ordered = h;
+        d.setTarget(h);
+        float[] first = {-1};
+        t.onEachTick(() -> { if (first[0] < 0 && h.getHealth() < 100) first[0] = 100 - h.getHealth(); });
+        t.succeedWhen(() -> t.assertTrue(first[0] > 0 && Math.abs(first[0] - (CombatGoals.BITE + Barding.IRON.bite)) < 0.01f,
+            "the first real bite took " + first[0] + ", expected " + (CombatGoals.BITE + Barding.IRON.bite)));
+    }
+
     private static float ball(GameTestHelper t, DrekkiEntity d, int dx) {
         Pig pig = target(t, dx, 3);
         ElementalBall b = RancherCompanion.ELEMENTAL_BALL.get().create(t.getLevel());

@@ -2375,6 +2375,7 @@ Shane's later requests:
   player put on, and equips only drekki that hold a colony job.
 - **Combat balance:** investigation only (guard drekki per stage and barding tier against colony guards per tower
   level). No combat number changes and no colony-only modifier in this work; a report for a later polish round.
+  (The numbers changed in 0.10.1: "Combat balance as built".)
 
 Details decided by Claude while Shane was away (for Shane to confirm):
 - Hiring stays at the tower or warehouse hut as today. The drekki's home hatchery must be a Drekki Stable of that
@@ -2408,17 +2409,21 @@ From the investigation (`stable-shots/reports/combat-balance.md`); everywhere, n
   ball's in `ElementalBall`. The breath (4) has its own number and no bonus. A Mature bites 20/18 a second: diamond
   11.1 and netherite 12.2 damage a second, under a player's diamond (11.2) and netherite (12.8) sword.
 - **Wear:** 5 durability per 8 damage absorbed (`Barding.wear`, the one rule in `DrekkiEntity.actuallyHurt`; was 1 per
-  1), times the Fledgling's wearScale; the fraction rounds at random; Thorns' 2 on top. Max durability unchanged.
+  1), times the Fledgling's wearScale; the fraction rounds at random; Thorns' 2 on top; never more than breaks it (a
+  huge hit breaks it and costs no health). Max durability unchanged.
 - **Stable ladder:** level 1 leather, 2 stone, 3 iron, 4 diamond, 5 netherite (gold left it; the Blacksmith makes
   netherite barding from its level 4: diamond barding, a netherite ingot, 7 diamonds and netherrack, the template
-  given back). The rancher repairs from level 1.
+  given back). The rancher repairs from level 1. An open gear request for an item no employed drekki wants any more
+  (a gold barding asked before the change) is cancelled.
 - **Ranged footwork** (Cooked, Root; `combat/RangedMoves`): in to 12 blocks, throws from 14. A target under 5 blocks:
   it backs off to a spot about 11 from it, until past 9, only by a walk that drops at most one block and crosses no
-  liquid, fire or other harm, inside its area (its pen when checked in; a pet within 14 of its leader; a colony guard
+  liquid, fire or other harm, with the target in sight from it, inside its area (its pen when checked in; a pet within 14 of its leader; a colony guard
   within its hut's patrol range on its colony's land); never on Stay or ridden (a ridden drekki does not fight). No
   such spot: it holds and keeps attacking. A Cooked Mature with its breath ready dashes in from 8 blocks, breathes and
   stands until the breath lands, then backs off; not under 30% health or on Stay; given up after 3 s until the next
-  cooldown (`RangedMoves.DASH` switches the dash off).
+  cooldown, or at once when a moving target leaves no safe way in (`RangedMoves.DASH` switches the dash off). A
+  search that finds nothing waits (a dash 1 s, a back-off 2 s). Its ball passes through anything it may not fight (its
+  owner's other drekki and pets, villagers), as a colony guard's always did.
 
 ### Permission modes per hatchery (Shane, 2026-12-06)
 

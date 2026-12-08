@@ -236,14 +236,16 @@ final class ColonyGuards {
         return l.getBlockState(at).getCollisionShape(l, at).isEmpty() && l.getBlockState(at.above()).getCollisionShape(l, at.above()).isEmpty();
     }
 
-    /** a spot a guard may stand on in a fight (a ranged one backing off): within its hut's patrol range, on its colony's
-     *  land, as its patrol spots are */
-    static boolean area(DrekkiEntity d, BlockPos p) {
+    /** where a guard may stand in a fight (a ranged one backing off): within its hut's patrol range, on its colony's
+     *  land, as its patrol spots are; the hut and colony looked up once */
+    static java.util.function.Predicate<BlockPos> area(DrekkiEntity d) {
         IColony c = colonyOf(d);
         IBuilding b = c == null ? null : hutOf(d, c);
-        if (b == null) return false;
+        if (b == null) return p -> false;
         int range = b instanceof IGuardBuilding g ? g.getPatrolDistance() : 32;
-        return p.distSqr(b.getPosition()) <= (double) range * range && c.isCoordInColony(d.level(), p);
+        BlockPos hut = b.getPosition();
+        var l = d.level();
+        return p -> p.distSqr(hut) <= (double) range * range && c.isCoordInColony(l, p);
     }
 
     /** a spot no farther from the hut than its patrol range, in loaded ground (else the hut) */

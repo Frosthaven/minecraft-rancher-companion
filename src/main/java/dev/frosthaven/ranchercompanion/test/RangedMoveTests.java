@@ -176,6 +176,97 @@ public final class RangedMoveTests {
         holds(t, d, husk(t, new BlockPos(16, 1, 17), false), "its owner 14 blocks off, beyond the target");
     }
 
+    @GameTest(template = "field", timeoutTicks = 400)
+    public static void noDashWhenToldToStay(GameTestHelper t) {
+        arena(t);
+        ServerPlayer p = LifeTests.player(t);
+        DrekkiEntity d = drekki(t, p, Diet.COOKED, MID, MID.offset(0, 0, 2));
+        d.setStaying(true);
+        d.abilityAt = 0;  /* the breath ready, the target at 7: outside its reach, a dash it may not make */
+        holds(t, d, husk(t, MID.offset(0, 0, -7), false), "told to Stay, breath ready, target at 7");
+    }
+
+    /** a 3-wide corridor running north and south (walls 5 high), its floor `floor` blocks up; the drekki at z 16, its
+     *  target 3 north; the only spot 11 south of the target is at z 24 */
+    private static void corridor(GameTestHelper t) {
+        arena(t);
+        for (int z = 1; z < 32; z++) for (int y = 1; y <= 5; y++) { t.setBlock(new BlockPos(14, y, z), Blocks.STONE); t.setBlock(new BlockPos(18, y, z), Blocks.STONE); }
+    }
+
+    /** the spot exists and a path reaches it: what rejects it is the walk's own check (RangedMoves.safe) */
+    private static void reachable(GameTestHelper t, DrekkiEntity d, BlockPos spot) {
+        var path = d.getNavigation().createPath(t.absolutePos(spot), 1);
+        t.assertTrue(path != null && path.canReach(), "a path to the spot exists (" + path + ")");
+    }
+
+    @GameTest(template = "field", timeoutTicks = 400)
+    public static void noBackingOffAcrossAWaterStrip(GameTestHelper t) {
+        corridor(t);
+        for (int z = 1; z < 32; z++) for (int x = 15; x <= 17; x++) t.setBlock(new BlockPos(x, 1, z), z == 20 ? Blocks.WATER : Blocks.STONE);
+        ServerPlayer p = LifeTests.player(t);
+        DrekkiEntity d = drekki(t, p, Diet.ROOT, new BlockPos(16, 2, 16), new BlockPos(16, 2, 17));
+        holds(t, d, husk(t, new BlockPos(16, 2, 13), false), "the only spot behind a 1-wide water strip");
+        t.runAfterDelay(20, () -> reachable(t, d, new BlockPos(16, 2, 24)));  /* once it stands on the ground */
+    }
+
+    @GameTest(template = "field", timeoutTicks = 400)
+    public static void noBackingOffDownATwoBlockStep(GameTestHelper t) {
+        corridor(t);
+        for (int z = 1; z < 32; z++) for (int x = 15; x <= 17; x++) {
+            int top = z == 21 ? 0 : z == 22 ? 1 : 2;  /* down 2 at z 21, back up one at a time */
+            for (int y = 1; y <= 2; y++) t.setBlock(new BlockPos(x, y, z), y <= top ? Blocks.STONE : Blocks.AIR);
+        }
+        ServerPlayer p = LifeTests.player(t);
+        DrekkiEntity d = drekki(t, p, Diet.ROOT, new BlockPos(16, 3, 16), new BlockPos(16, 3, 17));
+        holds(t, d, husk(t, new BlockPos(16, 3, 13), false), "the only spot past a 2-block drop");
+        t.runAfterDelay(20, () -> reachable(t, d, new BlockPos(16, 3, 24)));
+    }
+
+    /** a wall right behind it, across the way straight back: the spot there has no sight of the target; it takes one off to
+     *  the side that has, and keeps hitting */
+    @GameTest(template = "field", timeoutTicks = 600)
+    public static void itBacksOffOnlyToASpotWithSight(GameTestHelper t) {
+        arena(t);
+        for (int x = 14; x <= 18; x++) for (int y = 1; y <= 3; y++) t.setBlock(new BlockPos(x, y, 22), Blocks.STONE);
+        ServerPlayer p = LifeTests.player(t);
+        DrekkiEntity d = drekki(t, p, Diet.ROOT, MID, new BlockPos(16, 1, 18));
+        Husk h = husk(t, MID.offset(0, 0, -3), false);
+        h.getAttribute(net.minecraft.world.entity.ai.attributes.Attributes.MAX_HEALTH).setBaseValue(200);
+        h.setHealth(200);
+        order(d, h);
+        t.runAfterDelay(300, () -> {
+            t.assertTrue(flat(d, h) > 7 && d.hasLineOfSight(h), "it stands off (" + flat(d, h) + ") with the target in sight (" + d.hasLineOfSight(h) + ") at " + d.blockPosition());
+            t.assertTrue(h.getHealth() < 200 - 9, "and keeps hitting it (" + h.getHealth() + ")");
+            t.succeed();
+        });
+    }
+
+    /** its ball passes through its owner's other drekki in the line of fire and still hits the target */
+    @GameTest(template = "field", timeoutTicks = 600)
+    public static void theBallPassesThroughItsOwnersOtherDrekki(GameTestHelper t) {
+        arena(t);
+        ServerPlayer p = LifeTests.player(t);
+        DrekkiEntity d = drekki(t, p, Diet.ROOT, new BlockPos(16, 1, 4), new BlockPos(14, 1, 4));
+        BlockPos nest = t.absolutePos(LifeTests.H);
+        dev.frosthaven.ranchercompanion.ranch.Nest.putEgg(p, nest, dev.frosthaven.ranchercompanion.item.CreativeEggItem.egg(4));
+        dev.frosthaven.ranchercompanion.ranch.Nest.hatch(p, nest);
+        DrekkiEntity other = t.getLevel().getEntitiesOfClass(DrekkiEntity.class, new net.minecraft.world.phys.AABB(nest).inflate(40), x -> x != d && p.getUUID().equals(x.owner())).get(0);
+        other.setLook(3, other.line(), Diet.RAW.ordinal(), Astral.SOLAR, other.horn());
+        other.applyStageHealth(true);
+        other.setNoAi(true);
+        other.moveTo(t.absoluteVec(new BlockPos(16, 1, 10).getBottomCenter()));
+        float otherFull = other.getHealth();
+        Husk h = husk(t, new BlockPos(16, 1, 16), false);
+        h.getAttribute(net.minecraft.world.entity.ai.attributes.Attributes.MAX_HEALTH).setBaseValue(200);
+        h.setHealth(200);
+        order(d, h);
+        t.runAfterDelay(200, () -> {
+            t.assertTrue(other.getHealth() == otherFull, "the owner's other drekki took nothing (" + other.getHealth() + ")");
+            t.assertTrue(h.getHealth() < 200 - 6, "the target was hit (" + h.getHealth() + ")");
+            t.succeed();
+        });
+    }
+
     @GameTest(template = "field", timeoutTicks = 600)
     public static void aCookedDrekkiDashesInToBreatheAndGoesBack(GameTestHelper t) {
         arena(t);

@@ -100,6 +100,27 @@ public final class StableGearTests {
         });
     }
 
+    /** a gear request from before the ladder changed (gold barding at level 4) is cancelled, and the level's own (diamond)
+     *  asked for */
+    @GameTest(template = "field", timeoutTicks = 2400, batch = "stable_ladder_stale")
+    public static void aStaleGearRequestIsCancelled(GameTestHelper t) {
+        if (ColonyJobTests.skip(t)) return;
+        t.getLevel().setDayTime(1000);
+        ServerPlayer p = StableTests.player(t, "Stale4");
+        Object c = StableTests.colony(t, p);
+        Object b = StableTests.handStable(t, c, 4);
+        BlockPos h = StableTestKit.hatchery(b);
+        drekki(t, p, h, c, 3, Astral.LUNAR, ColonyRules.GUARD);
+        StableSelfKit.rancher(t.getLevel(), b, new BlockPos(0, 0, 3));
+        StableReviewKit.askGear(b, DrekkiItems.BARDING.get(Barding.GOLD).get());
+        t.succeedWhen(() -> {
+            t.assertFalse(StableReviewKit.asked(b, StableReviewKit.gearKey(), DrekkiItems.BARDING.get(Barding.GOLD).get()), "the old gold barding request is cancelled (" + StableSelfKit.rancherInfo(b) + ")");
+            t.assertTrue(StableReviewKit.asked(b, StableReviewKit.gearKey(), DrekkiItems.BARDING.get(Barding.DIAMOND).get()), "diamond barding is asked for (" + StableSelfKit.rancherInfo(b) + ")");
+            SiteTests.cleanUp(t, p);
+            ColonyTestKit.delete((com.minecolonies.api.colony.IColony) c);
+        });
+    }
+
     /** repair from level 1 (Shane, 2026-12-07; from level 3 before 0.10.1) */
     @GameTest(template = "field", timeoutTicks = 2400, batch = "stable_repair")
     public static void atLevel1TheRancherRepairsWornBarding(GameTestHelper t) {

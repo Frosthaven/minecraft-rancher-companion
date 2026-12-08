@@ -190,6 +190,9 @@ public final class CombatGoals {
             }
         }
 
+        /** the dash is given up until the next breath cooldown */
+        private void endDash(long now) { dashing = false; noDashUntil = now + Abilities.COOLDOWN; d.getNavigation().stop(); }
+
         /** a ranged drekki's footwork (RangedMoves, Shane 2026-12-07): the breath dash while it runs; else backing off
          *  from a near target to a safe spot (from under CLOSE until past CLEAR), else in to STAND and stand */
         private void rangedMoves(LivingEntity t, double distSqr, boolean sees) {
@@ -197,23 +200,29 @@ public final class CombatGoals {
             if (d.breathIn > 0) { d.getNavigation().stop(); backing = false; return; }
             double dist = Math.sqrt(distSqr);
             long now = dev.frosthaven.ranchercompanion.life.Vitals.now(d);
-            if (!dashing && cooldown == 0) {
-                var path = RangedMoves.dash(d, t, now, noDashUntil);
+            if (!dashing && cooldown == 0 && RangedMoves.mayDash(d, t, now, noDashUntil)) {
+                var path = RangedMoves.dashPath(d, t);
                 if (path != null) { dashing = true; dashTicks = 0; backing = false; d.getNavigation().moveTo(path, 1.25); repath = 8; }
+                else noDashUntil = now + RangedMoves.DASH_RETRY;  /* no safe way in: not another search every tick */
             }
             if (dashing) {
                 if (!Abilities.ready(d)) { dashing = false; }  /* breathed (or spent elsewhere): back to its spacing */
-                else if (++dashTicks > RangedMoves.DASH_TICKS || !RangedMoves.mayMove(d)) { dashing = false; noDashUntil = now + Abilities.COOLDOWN; d.getNavigation().stop(); }
+                else if (++dashTicks > RangedMoves.DASH_TICKS || !RangedMoves.mayMove(d)) { endDash(now); }
                 else {
                     if (dist <= Abilities.BREATH_RANGE && sees) d.getNavigation().stop();
-                    else if (--repath <= 0) { d.getNavigation().moveTo(t, 1.25); repath = 8; }
+                    else if (--repath <= 0) {
+                        /* a target that moves: each new way in is checked as the first was, else the dash ends */
+                        var path = RangedMoves.dashPath(d, t);
+                        if (path == null) { endDash(now); return; }
+                        d.getNavigation().moveTo(path, 1.25); repath = 8;
+                    }
                     return;
                 }
             }
             if (backing && (dist >= RangedMoves.CLEAR || d.getNavigation().isDone())) backing = false;
             if (!backing && dist < RangedMoves.CLOSE && --backRepath <= 0) {
-                backRepath = RangedMoves.BACK_REPATH;
                 var path = RangedMoves.mayMove(d) ? RangedMoves.backOff(d, t) : null;
+                backRepath = path == null ? RangedMoves.BACK_NONE : RangedMoves.BACK_REPATH;  /* none found: look again less often */
                 if (path != null) { backing = true; d.getNavigation().moveTo(path, 1.25); }
             }
             if (backing) return;

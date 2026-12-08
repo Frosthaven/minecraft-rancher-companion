@@ -227,13 +227,29 @@ public class RancherAI extends AbstractEntityAIInteract<RancherJob, StableBuildi
 
     /** an employed drekki with an empty slot whose gear is in the hut or with the rancher; the gear is asked for when not */
     private DrekkiEntity needsGear() {
+        java.util.Set<Item> wanted = new java.util.HashSet<>();
+        DrekkiEntity found = null;
         for (DrekkiEntity d : employed()) {
             Item want = want(d);
-            if (want == null || blocked(d.getUUID())) continue;
-            if (has(s -> s.is(want))) return d;
-            request(GEAR, List.of(want), 1);
+            if (want == null) continue;
+            wanted.add(want);
+            if (found != null || blocked(d.getUUID())) continue;
+            if (has(s -> s.is(want))) found = d;
+            else request(GEAR, List.of(want), 1);
         }
-        return null;
+        dropStaleGear(wanted);
+        return found;
+    }
+
+    /** the rancher's open gear requests for items no employed drekki wants now are cancelled: a ladder change (a level 4
+     *  stable's gold barding request from before 0.10.1, now diamond) or a drekki that got its gear elsewhere */
+    private void dropStaleGear(java.util.Set<Item> wanted) {
+        for (var r : List.copyOf(building.getOpenRequests(worker.getCitizenData().getId()))) {
+            if (!(r.getRequest() instanceof StackList l) || !GEAR.equals(l.getDescription())) continue;
+            if (l.getStacks().stream().anyMatch(x -> wanted.contains(x.getItem()))) continue;
+            try { building.getColony().getRequestManager().updateRequestState(r.getId(), com.minecolonies.api.colony.requestsystem.request.RequestState.CANCELLED); }
+            catch (IllegalArgumentException ignored) {}
+        }
     }
 
     /** the gear this employed drekki should get now; none after its owner took colony gear off at this hire */

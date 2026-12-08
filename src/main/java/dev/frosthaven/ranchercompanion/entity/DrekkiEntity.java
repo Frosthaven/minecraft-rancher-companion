@@ -754,8 +754,11 @@ public class DrekkiEntity extends PathfinderMob implements net.minecraft.world.e
                    wearScale (a Fledgling's barding lasts as many hits as Fledgling barding did); the fraction rounded at
                    random, so on average nothing is lost */
                 float scaled = bi.tier.wear(absorbed, thorns, stage());
+                /* never past what breaks it: a huge hit (/damage 1e10, a mod's Float.MAX_VALUE) is infinite here, and its
+                   int wrapped negative, which repaired the barding. The hit that breaks it still costs no health */
+                scaled = Math.min(scaled, bardingItem.getMaxDamage() - bardingItem.getDamageValue() + 1);
                 wear = (int) scaled + (getRandom().nextFloat() < scaled - (int) scaled ? 1 : 0);
-            } else wear = net.minecraft.util.Mth.ceil(absorbed) + thorns;
+            } else wear = (int) Math.min(net.minecraft.util.Mth.ceil(Math.min(absorbed, 1e6f)) + (long) thorns, bardingItem.getMaxDamage() - bardingItem.getDamageValue() + 1L);
             bardingItem.hurtAndBreak(wear, sl, this, item -> {
                 playSound(net.minecraft.sounds.SoundEvents.WOLF_ARMOR_BREAK);
                 setBardingItem(net.minecraft.world.item.ItemStack.EMPTY);

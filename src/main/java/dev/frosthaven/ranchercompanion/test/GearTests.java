@@ -149,6 +149,23 @@ public final class GearTests {
         t.succeed();
     }
 
+    /** a huge hit (/damage 1e10, a mod's Float.MAX_VALUE) breaks the barding and costs no health; its wear once wrapped
+     *  to a negative number and repaired it */
+    @GameTest(template = "floor", timeoutTicks = 40)
+    public static void aHugeHitBreaksTheBarding(GameTestHelper t) {
+        ServerPlayer p = LifeTests.player(t);
+        DrekkiEntity d = CombatTests.out(t, p, 3, Diet.RAW, Life.Stance.PASSIVE);
+        float full = d.getHealth();
+        for (float hit : new float[]{1e10f, Float.MAX_VALUE}) {
+            d.setBardingItem(barding(Barding.IRON));
+            d.invulnerableTime = 0;
+            d.hurt(d.damageSources().generic(), hit);
+            t.assertTrue(d.bardingItem().isEmpty() && d.getHealth() == full, "a hit of " + hit + " breaks the barding (" + d.bardingItem() + ", wear "
+                + d.bardingItem().getDamageValue() + ") and costs no health (" + d.getHealth() + ")");
+        }
+        t.succeed();
+    }
+
     /** on a Fledgling the barding (the Mature's durability) wears by Mature/Fledgling a point, so it takes as many hits as
      *  the Fledgling barding did, each at 5 durability per 8 damage: iron, about 118 points of hits break it there and 166
      *  on a Mature */

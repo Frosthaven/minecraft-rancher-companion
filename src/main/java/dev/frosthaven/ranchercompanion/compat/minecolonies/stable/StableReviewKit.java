@@ -65,6 +65,14 @@ public final class StableReviewKit {
 
     public static String gearKey() { return RancherAI.GEAR; }
 
+    /** a gear request of the stable's rancher for this item, as one made before an update */
+    public static void askGear(Object b, Item item) {
+        StableBuilding s = (StableBuilding) b;
+        var m = s.getModule(StableCompat.WORK);
+        if (m == null || m.getAssignedCitizen().isEmpty()) return;
+        m.getAssignedCitizen().get(0).createRequestAsync(new StackList(java.util.List.of(new ItemStack(item)), RancherAI.GEAR, 1, 1));
+    }
+
     /** a builder's deconstruction finished: MineColonies' construction event with a REMOVE work order */
     public static void removeOrderDone(Object b) {
         IBuilding s = (IBuilding) b;

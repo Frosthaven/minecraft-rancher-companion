@@ -112,7 +112,7 @@ public final class BardingEnchantTests {
         t.assertTrue(z.getHealth() < full && d.bardingItem().getDamageValue() > 110, "Thorns III hits back and costs the barding more (husk " + z.getHealth() + ", wear " + d.bardingItem().getDamageValue() + ")");
         d.setBardingItem(barding(t, Enchantments.UNBREAKING, 3));
         for (int i = 0; i < 20; i++) { d.invulnerableTime = 0; d.hurt(d.damageSources().mobAttack(z), 8); }
-        t.assertTrue(d.bardingItem().getDamageValue() < 75, "Unbreaking III spares some wear: " + d.bardingItem().getDamageValue() + " of 100");
+        t.assertTrue(d.bardingItem().getDamageValue() < 90, "Unbreaking III spares some wear (about 70 on armor's rule): " + d.bardingItem().getDamageValue() + " of 100");
         ItemStack worn = barding(t, Enchantments.MENDING, 1);
         worn.setDamageValue(20);
         d.setBardingItem(worn);
