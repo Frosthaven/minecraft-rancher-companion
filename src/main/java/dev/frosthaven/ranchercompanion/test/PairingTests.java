@@ -342,4 +342,41 @@ public final class PairingTests {
         child.discard();
         t.succeed();
     }
+
+    /** a rare line's cross is drawn at the hatch (review, 2026-12-08): the egg holds the two lines it can be, not the
+     *  outcome nor a legendary trait; hatches give the rare line about a quarter of the time, a Bakeneko with Spirit Veil,
+     *  the other the pure parent's own line; an egg of an earlier build (its Line stored) hatches as that line */
+    @GameTest(template = "floor", timeoutTicks = 200)
+    public static void aRareCrossIsDrawnAtTheHatch(GameTestHelper t) {
+        BlockPos h = stable(t);
+        ServerPlayer p = player(t);
+        int bak = dev.frosthaven.ranchercompanion.look.Lineage.BAKENEKO, slate = 4 + 3;
+        Roster.Entry a = mature(t, p, h, bak, 0, "hearty");
+        Roster.Entry b = mature(t, p, h, slate, 0, "hearty");
+        Ranch.act(p, h, Ranch.Action.PAIR, a.id, b.id);
+        HatcheryBlockEntity be = be(t, h);
+        dayPasses(t, h, a, b);
+        var egg = be.egg().get(DrekkiData.BRED.get());
+        if (egg == null) throw new GameTestAssertException("no bred egg");
+        t.assertTrue(!egg.contains("Line") && java.util.Arrays.equals(egg.getIntArray("Cross"), new int[]{bak, slate}), "the egg: the two lines, no outcome: " + egg);
+        t.assertTrue(!egg.getList("Traits", 8).toString().contains("spirit_veil"), "and no Spirit Veil before the hatch");
+        var rnd = t.getLevel().random;
+        int rare = 0, n = 400;
+        for (int i = 0; i < n; i++) {
+            var child = RancherCompanion.DREKKI.get().create(t.getLevel());
+            Pairing.hatchBred(child, egg, rnd);
+            t.assertTrue(child.line() == bak || child.line() == slate, "either parent's line, its tier kept: " + child.line());
+            if (child.line() == bak) { rare++; t.assertTrue(child.life.traits.contains("spirit_veil") && child.life.rareBlood, "a Bakeneko: Spirit Veil and rare blood"); }
+            child.discard();
+        }
+        t.assertTrue(rare > n * 0.17 && rare < n * 0.33, "about a quarter rare: " + rare + " of " + n);
+        var old = egg.copy();
+        old.remove("Cross");
+        old.putInt("Line", slate);
+        var child = RancherCompanion.DREKKI.get().create(t.getLevel());
+        Pairing.hatchBred(child, old, rnd);
+        t.assertTrue(child.line() == slate, "an earlier build's egg hatches as its line");
+        child.discard();
+        t.succeed();
+    }
 }

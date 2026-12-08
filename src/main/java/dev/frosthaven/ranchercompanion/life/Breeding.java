@@ -100,6 +100,9 @@ public final class Breeding {
     /** a line's purity tier; a rare line counts as pure */
     public static int tier(int line) { return line >= 0 && line < BLOODLINES ? line % TIERS : TIERS - 1; }
 
+    /** a coat a player has had (a bit per line, Roster.coats), or any muted one: shown; any other is "?" / "Unknown" */
+    public static boolean known(int line, long coats) { return tier(line) == 0 && line >= 0 && line < BLOODLINES || line >= 0 && line < 64 && (coats >> line & 1) != 0; }
+
     public static boolean sameLine(int a, int b) { return family(a) >= 0 && family(a) == family(b); }
 
     /** a rare line paired with an ordinary bloodline: the chance the child is the rare line (Shane, 2026-12-08: 1/4); the
@@ -108,6 +111,22 @@ public final class Breeding {
 
     /** the two lines a pair with a rare line can give (the rare one first; two different rare lines: A's, B's), or null:
      *  no rare line, or two of the same one (that line). A ghost parent goes before this (always a Bakeneko) */
+    /** a rare cross's child line from its two (rareCross): the rare one at RARE_CROSS, two rare lines at even odds */
+    public static int crossLine(int[] two, Rng rng) {
+        boolean bothRare = family(two[1]) < 0;
+        return (bothRare ? rng.below(2) == 0 : rng.unit() < RARE_CROSS) ? two[0] : two[1];
+    }
+
+    /** a line's legendary trait first, as child() puts it, within KEEP */
+    public static List<String> withLegendary(int line, List<String> traits) {
+        String leg = legendary(line);
+        if (leg == null || traits.contains(leg)) return traits;
+        List<String> out = new ArrayList<>(traits);
+        out.add(0, leg);
+        while (out.size() > KEEP) out.remove(out.size() - 1);
+        return out;
+    }
+
     public static int[] rareCross(int lineA, int lineB) {
         boolean ra = lineA >= BLOODLINES, rb = lineB >= BLOODLINES;
         if (lineA < 0 || lineB < 0 || !ra && !rb || lineA == lineB) return null;
@@ -164,7 +183,11 @@ public final class Breeding {
     }
 
     /** twin: the Starlight Tonic; keep: the Heirloom Tonic's trait, or null */
-    public static Child child(Parent pa, Parent pb, boolean twin, String keep, Rng rng) {
+    public static Child child(Parent pa, Parent pb, boolean twin, String keep, Rng rng) { return child(pa, pb, twin, keep, rng, false); }
+
+    /** crossAtHatch: a rare line's cross leaves its line -1 (the egg must not hold the outcome: the hatch draws it with
+     *  {@link #crossLine} and adds a legendary trait then, {@link #withLegendary}) */
+    public static Child child(Parent pa, Parent pb, boolean twin, String keep, Rng rng, boolean crossAtHatch) {
         int lineA = pa.line(), lineB = pb.line(), hornA = pa.horn(), hornB = pb.horn();
         int tier = childTier(lineA, lineB);
         int line, horn;
@@ -175,9 +198,7 @@ public final class Breeding {
             line = lineA;
             horn = hornA == hornB ? hornA : rng.below(2) == 0 ? hornA : hornB;
         } else if (rareCross(lineA, lineB) != null) {  /* a rare line with another line: either parent's, its tier kept */
-            int[] two = rareCross(lineA, lineB);
-            boolean bothRare = family(two[1]) < 0;
-            line = (bothRare ? rng.below(2) == 0 : rng.unit() < RARE_CROSS) ? two[0] : two[1];
+            line = crossAtHatch ? -1 : crossLine(rareCross(lineA, lineB), rng);
             horn = hornA == hornB ? hornA : rng.below(2) == 0 ? hornA : hornB;
         } else if (sameLine(lineA, lineB)) {
             line = family(lineA) * TIERS + tier;
