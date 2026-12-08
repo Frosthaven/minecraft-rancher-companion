@@ -5,10 +5,10 @@ package dev.frosthaven.ranchercompanion.item;
  * Barding: it soaks up damage into its durability, as wolf armor does; iron on a Fledgling matches a wolf in wolf armor).
  */
 public enum Barding {
-    /* plate, durability (Fledgling, Mature), bite, ball, absorbed share, same-tier sword damage (the Power cap) */
-    WOOD(0xa2834f, 24, 34, 0, 0, 0.50f, 4), LEATHER(0x8b5a2b, 32, 45, 1, 1, 0.55f, 4), STONE(0x8a8a8a, 48, 67, 2, 1.5f, 0.60f, 5),
-    IRON(0xd6d9dc, 74, 104, 4, 2, 0.70f, 6), GOLD(0xf5c542, 90, 126, 5, 2.5f, 0.70f, 4), DIAMOND(0x4fe0d8, 120, 169, 6, 3, 0.80f, 7),
-    NETHERITE(0x4a4347, 150, 211, 7, 3.5f, 0.85f, 8);
+    /* plate, durability (Fledgling, Mature), bite, ball, absorbed share */
+    WOOD(0xa2834f, 24, 34, 0, 0, 0.50f), LEATHER(0x8b5a2b, 32, 45, 1, 1, 0.55f), STONE(0x8a8a8a, 48, 67, 2, 1.5f, 0.60f),
+    IRON(0xd6d9dc, 74, 104, 4, 2, 0.70f), GOLD(0xf5c542, 90, 126, 5, 2.5f, 0.70f), DIAMOND(0x4fe0d8, 120, 169, 6, 3, 0.80f),
+    NETHERITE(0x4a4347, 150, 211, 7, 3.5f, 0.85f);
 
     /** The plate color when the barding has no dye. */
     public final int plate;
@@ -24,13 +24,9 @@ public enum Barding {
     /** the share of each hit it absorbs (Shane, 2026-12-08: barding as armor); the rest reaches health. Tune here; the
      *  tooltip reads it */
     public final float absorbs;
-    /** the attack damage of the same tier's player sword (wood for none, leather and gold: no sword of their own above it) */
-    public final int sword;
-
-    Barding(int plate, int fledgling, int mature, int bite, float ball, float absorbs, int sword) {
+    Barding(int plate, int fledgling, int mature, int bite, float ball, float absorbs) {
         this.plate = plate;
         this.absorbs = absorbs;
-        this.sword = sword;
         this.fledglingDurability = fledgling;
         this.matureDurability = mature;
         this.bite = bite;
@@ -56,12 +52,6 @@ public enum Barding {
     public float wearScale(int stage) { return stage == 2 ? (float) matureDurability / fledglingDurability : 1f; }
 
     public int durability(int stage) { return stage == 2 ? fledglingDurability : matureDurability; }
-
-    /** a Mature bites 20 times in 18 s; a player swings a sword 1.6 times a second */
-    public static final float BITES_A_SECOND = 20f / 18, SWINGS_A_SECOND = 1.6f;
-
-    /** the damage of one bite that matches the sword's damage a second: the most Power may raise a bite to (none: wood) */
-    public static float swordBite(Barding tier) { return (tier == null ? WOOD.sword : tier.sword) * SWINGS_A_SECOND / BITES_A_SECOND; }
 
     /** the share of a hit that reaches health, and the share the barding takes (none: all of it reaches health) */
     public static float healthShare(Barding tier) { return tier == null ? 1 : 1 - tier.absorbs; }

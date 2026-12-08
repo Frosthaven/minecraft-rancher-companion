@@ -151,6 +151,66 @@ public final class StatTests {
         t.succeed();
     }
 
+    /** the guard against a rank that means nothing (Shane, 2026-12-08: no meaningless S): at every barding tier and none,
+     *  S beats B and B beats D by the rank's share within rounding, for every stat through its real path: bite and Pounce
+     *  (BardingEnchants.strike), ball (ElementalBall), breath (a real breath hit), max health, the walking speed
+     *  attribute, the ability cooldown and the hunger rate. Damage and health are floats end to end (LivingEntity.hurt
+     *  and setHealth take floats), so +5% of a bite of 4 is dealt whole: 4.2 */
+    @GameTest(template = "floor", timeoutTicks = 60)
+    public static void everyRankMattersAtEveryTier(GameTestHelper t) {
+        ServerPlayer p = LifeTests.player(t);
+        DrekkiEntity d = CombatTests.out(t, p, 3, Diet.COOKED, Life.Stance.AGGRESSIVE);
+        d.setNoAi(true);
+        d.setYRot(-90); d.yBodyRot = -90; d.yHeadRot = -90;
+        var h = MatureTests.EntityAt.husk(t, d, 2, 0);
+        h.getAttribute(Attributes.ARMOR).setBaseValue(0);
+        h.getAttribute(Attributes.MAX_HEALTH).setBaseValue(1000);
+        int[] ranks = {Ranks.D, Ranks.B, Ranks.S};
+        java.util.List<dev.frosthaven.ranchercompanion.item.Barding> tiers = new java.util.ArrayList<>();
+        tiers.add(null);
+        tiers.addAll(java.util.List.of(dev.frosthaven.ranchercompanion.item.Barding.values()));
+        for (var tier : tiers) {
+            d.setBardingItem(tier == null ? net.minecraft.world.item.ItemStack.EMPTY : GearTests.barding(tier));
+            String name = tier == null ? "none" : tier.name();
+            for (int k = 0; k < 4; k++) {
+                double[] v = new double[3];
+                for (int i = 0; i < 3; i++) {
+                    d.life.ranks = with(Ranks.Stat.POWER, ranks[i]);
+                    h.setHealth(1000); h.invulnerableTime = 0;
+                    switch (k) {
+                        case 0 -> dev.frosthaven.ranchercompanion.item.BardingEnchants.strike(d, h, d.damageSources().mobAttack(d), CombatGoals.BITE, true);
+                        case 1 -> dev.frosthaven.ranchercompanion.item.BardingEnchants.strike(d, h, d.damageSources().mobAttack(d), Abilities.POUNCE, true);
+                        case 2 -> { var b = RancherCompanion.ELEMENTAL_BALL.get().create(t.getLevel()); b.setOwner(d); b.strike(h); b.discard(); }
+                        default -> { d.breathIn = Abilities.BREATH_LEN - Abilities.BREATH_AT; Abilities.tick(d); d.breathIn = 0; }
+                    }
+                    v[i] = 1000 - h.getHealth();
+                }
+                String what = new String[]{"bite", "Pounce", "ball", "breath"}[k] + " " + name;
+                ratio(t, what, v);
+            }
+        }
+        d.setBardingItem(net.minecraft.world.item.ItemStack.EMPTY);
+        /* the stats that do not hang on barding: once is enough, but each with D, B, S */
+        double[] hp = new double[3], speed = new double[3], cool = new double[3], hunger = new double[3];
+        var attr = d.getAttribute(Attributes.MOVEMENT_SPEED);
+        for (int i = 0; i < 3; i++) {
+            d.life.ranks = with(Ranks.Stat.TOUGHNESS, ranks[i]); d.applyStageHealth(true); hp[i] = d.getMaxHealth();
+            d.life.ranks = with(Ranks.Stat.SPEED, ranks[i]); Vitals.speedRank(d, attr); speed[i] = attr.getValue();
+            d.life.ranks = with(Ranks.Stat.STAMINA, ranks[i]); cool[i] = 1.0 / Abilities.cooldown(d); hunger[i] = 1 / Vitals.hungerShare(d.life);
+        }
+        d.life.ranks = Ranks.average(); d.applyStageHealth(true); Vitals.speedRank(d, attr);
+        ratio(t, "max health", hp); ratio(t, "speed", speed);
+        t.assertTrue(cool[2] > cool[1] && cool[1] > cool[0], "cooldown shorter with a better Stamina: " + java.util.Arrays.toString(cool));
+        t.assertTrue(hunger[2] > hunger[1] && hunger[1] > hunger[0], "hunger slower with a better Stamina: " + java.util.Arrays.toString(hunger));
+        t.succeed();
+    }
+
+    /** D, B, S values: S is B x 1.1 and D is B x 0.9, within rounding, and none is equal */
+    private static void ratio(GameTestHelper t, String what, double[] v) {
+        t.assertTrue(v[1] > 0 && Math.abs(v[2] / v[1] - 1.1) < 2e-3 && Math.abs(v[0] / v[1] - 0.9) < 2e-3,
+            what + ": D " + v[0] + ", B " + v[1] + ", S " + v[2] + " (want 0.9, 1, 1.1 of B)");
+    }
+
     /** Power through the real Attack goal: the first bite of a bare Mature on an armorless husk takes 4.4 at S and 3.6 at D */
     @GameTest(template = "floor", timeoutTicks = 200)
     public static void powerOnARealBite(GameTestHelper t) {

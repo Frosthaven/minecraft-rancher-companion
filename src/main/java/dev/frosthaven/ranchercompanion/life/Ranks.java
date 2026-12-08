@@ -184,13 +184,8 @@ public final class Ranks {
         return r.clone();
     }
 
-    /** Power on a bite (spec, Drekki stats; "a barded drekki never out-damages a same-tier player sword"): the rank scales
-     *  the bite with its barding bonus, but never past the same tier's sword per bite ({@code cap}) unless the B bite is
-     *  already there (gold), where Power adds nothing. {@code base} is the bite's own damage (a Pounce is two bites' base),
-     *  {@code bite} the plain bite's base (4), bonus the barding's. Returns the damage before enchantments */
-    public static float bite(float base, float bite, float bonus, int rank, float cap) {
-        float plain = bite + bonus, extra = (float) (plain * effect(rank));
-        if (extra > 0) extra = Math.min(extra, Math.max(0, cap - plain));
-        return (base + bonus) + extra * (base + bonus) / plain;
-    }
+    /** Power on a bite or Pounce (spec, Drekki stats; Shane, 2026-12-08: no cap, so every rank means something at every
+     *  tier): the bite's base (a Pounce's is two bites') with its barding bonus, times the rank's share; the enchantments
+     *  add theirs after */
+    public static float bite(float base, float bonus, int rank) { return (float) ((base + bonus) * more(rank)); }
 }

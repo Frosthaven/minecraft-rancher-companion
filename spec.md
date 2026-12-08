@@ -2471,11 +2471,53 @@ From the investigation (`stable-shots/reports/combat-balance.md`); everywhere, n
   tenth and the rank's share added; a glide's pace along is that speed), Stamina on the hunger rate
   (`Vitals.hungerShare`: Hibernation Plan's third and the rank's share added) and on the ability cooldown
   (`Abilities.cooldown`), Power on the Elemental ball (base and barding bonus, `ElementalBall.damage`), on the breath
-  (sized from the ball) and on the bite and Pounce (`Ranks.bite` from
-  `BardingEnchants.strike`: the base and barding bonus, before Sharpness and the other enchantments, and never past the
-  same tier's sword a bite: sword damage x 1.6 swings / (20/18 bites) a second; none, wood, leather and gold against
-  the wood or gold sword's 4, stone 5, iron 6, diamond 7, netherite 8; gold's plain bite is past that already, so Power
-  only lowers it). A drekki with no ranks (a guardian) counts as all B.
+  (sized from the ball) and on the bite and Pounce (`Ranks.bite` from `BardingEnchants.strike`: the base and barding
+  bonus times the rank's share, before Sharpness and the other enchantments). No cap (Shane, 2026-12-08: "we don't want
+  a meaningless S tier"): every rank moves every damage source by its share at every barding tier, so a barded Raw or
+  Seed drekki at S Power out-damages the same-tier sword from iron up (table below). Damage and health are floats end
+  to end: +5% of a bite of 4 is dealt as 4.2 (`StatTests.everyRankMattersAtEveryTier` guards every stat at every tier). A drekki with no ranks (a guardian) counts as all B.
+- Damage a second as built (Mature, unarmored target; columns: all B / S Power / S Power + S Stamina / the same in home
+  terrain; * above the same-tier sword). Raw: a bite every 18 ticks, the Pounce takes one bite's place on each cooldown
+  (300 ticks, 150 at home, x0.9 at S Stamina). Cooked: a ball every 30 ticks, the breath worth 1.5 times the 75 ticks of
+  balls it costs. Seed and Root have no damage ability (one value for S Power on).
+
+  | Diet | Tier | B | S Power | S Pow + S Sta | + home | Sword |
+  |---|---|---|---|---|---|---|
+  | Raw | none | 4.76 | 5.23 | 5.27 | 5.65 | 6.4 |
+  | Raw | wood | 4.76 | 5.23 | 5.27 | 5.65 | 6.4 |
+  | Raw | leather | 5.88 | 6.47 | 6.50 | 6.90 | - |
+  | Raw | stone | 7.00 | 7.70 | 7.74 | 8.15* | 8.0 |
+  | Raw | iron | 9.24 | 10.17* | 10.21* | 10.65* | 9.6 |
+  | Raw | gold | 10.37* | 11.40* | 11.45* | 11.90* | 6.4 |
+  | Raw | diamond | 11.49* | 12.64* | 12.68* | 13.15* | 11.2 |
+  | Raw | netherite | 12.61 | 13.87* | 13.92* | 14.40* | 12.8 |
+  | Seed | none | 4.44 | 4.89 | 4.89 | 4.89 | 6.4 |
+  | Seed | wood | 4.44 | 4.89 | 4.89 | 4.89 | 6.4 |
+  | Seed | leather | 5.56 | 6.11 | 6.11 | 6.11 | - |
+  | Seed | stone | 6.67 | 7.33 | 7.33 | 7.33 | 8.0 |
+  | Seed | iron | 8.89 | 9.78* | 9.78* | 9.78* | 9.6 |
+  | Seed | gold | 10.00* | 11.00* | 11.00* | 11.00* | 6.4 |
+  | Seed | diamond | 11.11 | 12.22* | 12.22* | 12.22* | 11.2 |
+  | Seed | netherite | 12.22 | 13.44* | 13.44* | 13.44* | 12.8 |
+  | Cooked | none | 2.25 | 2.48 | 2.51 | 2.81 | 6.4 |
+  | Cooked | wood | 2.25 | 2.48 | 2.51 | 2.81 | 6.4 |
+  | Cooked | leather | 3.00 | 3.30 | 3.34 | 3.75 | - |
+  | Cooked | stone | 3.38 | 3.71 | 3.76 | 4.22 | 8.0 |
+  | Cooked | iron | 3.75 | 4.12 | 4.18 | 4.69 | 9.6 |
+  | Cooked | gold | 4.12 | 4.54 | 4.59 | 5.15 | 6.4 |
+  | Cooked | diamond | 4.50 | 4.95 | 5.01 | 5.62 | 11.2 |
+  | Cooked | netherite | 4.88 | 5.36 | 5.43 | 6.09 | 12.8 |
+  | Root | none | 2.00 | 2.20 | 2.20 | 2.20 | 6.4 |
+  | Root | wood | 2.00 | 2.20 | 2.20 | 2.20 | 6.4 |
+  | Root | leather | 2.67 | 2.93 | 2.93 | 2.93 | - |
+  | Root | stone | 3.00 | 3.30 | 3.30 | 3.30 | 8.0 |
+  | Root | iron | 3.33 | 3.67 | 3.67 | 3.67 | 9.6 |
+  | Root | gold | 3.67 | 4.03 | 4.03 | 4.03 | 6.4 |
+  | Root | diamond | 4.00 | 4.40 | 4.40 | 4.40 | 11.2 |
+  | Root | netherite | 4.33 | 4.77 | 4.77 | 4.77 | 12.8 |
+
+  References: MineColonies Knight by stable level 9.7 / 11.0 / 12.4 / 13.8 / 13.8 (its hit doubled by
+  `MeleeCombatAI.getAttackDamage`), Ranger 2.7 to 3.0.
 - Rolls on the GameTest server are fixed (`Ranks.pinned`: all B, the budget on Stamina then Speed), so older tests keep
   their numbers.
 

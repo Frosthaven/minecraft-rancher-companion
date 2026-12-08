@@ -89,11 +89,10 @@ public final class BardingEnchants {
     public static boolean strike(DrekkiEntity d, LivingEntity t, DamageSource source, float base, boolean bite) {
         ItemStack b = d.bardingItem();
         /* a bite and the Pounce gain the barding tier's bite bonus (Barding.bite; a broken or removed barding is empty) and
-           Power's share of both, never past the same tier's sword (Ranks.bite); then the enchantments add theirs */
+           Power's share of both (Ranks.bite, no cap); then the enchantments add theirs */
         if (bite) {
             Barding tier = b.getItem() instanceof BardingItem bi ? bi.tier : null;
-            base = dev.frosthaven.ranchercompanion.life.Ranks.bite(base, CombatGoals.BITE, tier == null ? 0 : tier.bite,
-                d.life.rank(dev.frosthaven.ranchercompanion.life.Ranks.Stat.POWER), Barding.swordBite(tier));
+            base = dev.frosthaven.ranchercompanion.life.Ranks.bite(base, tier == null ? 0 : tier.bite, d.life.rank(dev.frosthaven.ranchercompanion.life.Ranks.Stat.POWER));
         }
         float damage = base + dev.frosthaven.ranchercompanion.look.EnchantMath.bonus(level(b, Enchantments.SHARPNESS), level(b, Enchantments.SMITE), level(b, Enchantments.BANE_OF_ARTHROPODS),
             t.getType().is(EntityTypeTags.SENSITIVE_TO_SMITE), t.getType().is(EntityTypeTags.SENSITIVE_TO_BANE_OF_ARTHROPODS));

@@ -117,19 +117,15 @@ class RanksTest {
         assertEquals(3, Ranks.budget(Breeding.BLOODLINES + 4));         /* a rare line */
     }
 
-    /** Power on a bite: S and D move the bite with its bonus by a tenth, never past the same tier's sword a bite; a
-     *  Pounce (two bites' base) takes the same share */
+    /** Power on a bite and a Pounce: the base and barding bonus times the rank's share, at every tier, no cap */
     @Test
     void powerOnABite() {
-        float wood = 5.76f, iron = 8.64f, netherite = 11.52f;
-        assertEquals(4.4f, Ranks.bite(4, 4, 0, Ranks.S, wood), 1e-4);
-        assertEquals(3.6f, Ranks.bite(4, 4, 0, Ranks.D, wood), 1e-4);
-        assertEquals(8.64f, Ranks.bite(4, 4, 4, Ranks.S, iron), 1e-4, "iron S: 8.8 capped at the iron sword's 8.64");
-        assertEquals(7.2f, Ranks.bite(4, 4, 4, Ranks.D, iron), 1e-4);
-        assertEquals(11.52f, Ranks.bite(4, 4, 7, Ranks.S, netherite), 1e-4);
-        assertEquals(9, Ranks.bite(4, 4, 5, Ranks.S, 5.76f), 1e-4, "gold's B bite is past its sword already: no more");
-        assertEquals(8f, Ranks.bite(4, 4, 4, Ranks.B, iron), 1e-4);
-        assertEquals(12 * 1.1f, Ranks.bite(8, 4, 4, Ranks.S, 100), 1e-4, "a Pounce (8 base, 4 bonus) takes the bite's tenth");
+        assertEquals(4.4f, Ranks.bite(4, 0, Ranks.S), 1e-4);
+        assertEquals(3.6f, Ranks.bite(4, 0, Ranks.D), 1e-4);
+        assertEquals(8.8f, Ranks.bite(4, 4, Ranks.S), 1e-4, "iron S");
+        assertEquals(12.1f, Ranks.bite(4, 7, Ranks.S), 1e-4, "netherite S");
+        assertEquals(8f, Ranks.bite(4, 4, Ranks.B), 1e-4);
+        assertEquals(12 * 1.1f, Ranks.bite(8, 4, Ranks.S), 1e-4, "a Pounce (8 base, 4 bonus) takes the same share");
     }
 
     /** identical parents give an exact copy when the variance moves nothing; with it, about 2 in 3 pups are exact and
