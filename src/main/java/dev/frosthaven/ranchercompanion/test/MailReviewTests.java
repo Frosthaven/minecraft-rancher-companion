@@ -14,6 +14,7 @@ import dev.frosthaven.ranchercompanion.mail.MailSyncs;
 import dev.frosthaven.ranchercompanion.net.MailAct;
 import dev.frosthaven.ranchercompanion.net.MailRun;
 import dev.frosthaven.ranchercompanion.net.MailSync;
+import dev.frosthaven.ranchercompanion.entity.DrekkiEntity;
 import dev.frosthaven.ranchercompanion.ranch.Ranch;
 import dev.frosthaven.ranchercompanion.ranch.Roster;
 import java.util.ArrayList;
@@ -325,6 +326,28 @@ public final class MailReviewTests {
         t.assertFalse(dev.frosthaven.ranchercompanion.ranch.Keep.takeOwnership(q, c), "Take ownership of a working courier is refused");
         t.assertTrue(p.getUUID().equals(c.owner) && MailCourier.hired(be) == c, "it stays its owner's courier");
         MailKit.cleanUp(t, p, q);
+        t.succeed();
+    }
+
+    /** a courier takes food from its owner's hand as any working drekki does: a plain click with its food (spec, Hunger) */
+    @GameTest(template = "field", timeoutTicks = 200, batch = "mail")
+    public static void aCourierTakesFoodFromTheHand(GameTestHelper t) {
+        BlockPos h = SiteTests.stable(t, H);
+        ServerPlayer p = MailKit.player(t, H.offset(2, 0, 2));
+        MailboxBlockEntity be = MailKit.mailbox(t, p, H.offset(2, 0, -3));
+        Roster.Entry c = MailKit.courier(t, p, h, be, 2);
+        DrekkiEntity d = Ranch.liveOf(c.id);
+        d.setLook(2, d.line(), dev.frosthaven.ranchercompanion.FoodDiets.of(new ItemStack(Items.CARROT)).ordinal(), d.astral(), d.horn());
+        d.life.food = 0;
+        d.syncLife();  /* hungry, as its bar shows */
+        p.setGameMode(net.minecraft.world.level.GameType.SURVIVAL);  /* a mock player is creative: its hand would keep the carrot */
+        p.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, new ItemStack(Items.CARROT, 2));
+        /* at work a plain click comes first to the work-click handler, as in the game (EntityInteractSpecific) */
+        var ev = new net.neoforged.neoforge.event.entity.player.PlayerInteractEvent.EntityInteractSpecific(p, net.minecraft.world.InteractionHand.MAIN_HAND, d, net.minecraft.world.phys.Vec3.ZERO);
+        net.neoforged.neoforge.common.NeoForge.EVENT_BUS.post(ev);
+        t.assertTrue(ev.isCanceled() && d.life.food > 0 && p.getMainHandItem().getCount() == 1, "fed from the hand: food " + d.life.food + ", carrots " + p.getMainHandItem().getCount());
+        t.assertTrue(MailCourier.hired(be) == c, "still the mailbox's courier");
+        MailKit.cleanUp(t, p);
         t.succeed();
     }
 }

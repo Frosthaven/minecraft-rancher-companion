@@ -3328,8 +3328,11 @@ Decided by Claude where the design was silent (for Shane to confirm):
   mailbox's linked hatchery (No hatchery while unlinked). Mail alone does not open a hatchery screen. Hiring is the
   owner's, with their own drekki out with them (the colony hire rule); dismissing is a call back: the owner or Take
   out on the courier (as Recall from a job).
-- **The courier** stays by its mailbox (told to stay: it sits there), shows "Mail courier" on the roster, eats from the
-  linked hatchery's troughs from where it sits (as an employed drekki eats from its base). Dismissed or its mailbox
+- **The courier** stays by its mailbox (told to stay: it sits there), shows "Mail courier" on the roster, eats as every
+  employed drekki does, from where it sits (one chain, `EatGoal.packMeal`): first its bag, when the bag has a
+  Sophisticated feeding upgrade (a plain bag never feeds it), then the troughs of the mailbox's linked hatchery while that
+  hatchery is loaded; it never walks to a trough. Food from the hand works as for any drekki. With the linked hatchery
+  unloaded and no feeding bag it goes hungry, as any worker away from home. Dismissed or its mailbox
   broken: home to its base hatchery when it has room, else No hatchery.
 - **Animations** are client-side puppets driven by one optional packet, shown to players within 48 blocks: never an
   entity on the server, nothing to click, nothing left when a chunk unloads. The run-off is 8 blocks in the freest of
