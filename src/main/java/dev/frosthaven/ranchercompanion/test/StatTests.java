@@ -137,9 +137,9 @@ public final class StatTests {
             t.assertTrue(Math.abs(fresh.getMaxHealth() - want) < 0.01f, Ranks.LETTERS.charAt(rank) + " Toughness: max " + want + ", got " + fresh.getMaxHealth());
             t.assertTrue(Math.abs(fresh.getHealth() - want / 2) < 0.01f, "half health kept as half: " + fresh.getHealth() + " of " + fresh.getMaxHealth());
             var speed = fresh.getAttribute(Attributes.MOVEMENT_SPEED);
-            t.assertTrue(Math.abs(speed.getValue() - 0.25 * Ranks.more(rank)) < 1e-6, "Speed " + Ranks.LETTERS.charAt(rank) + " at once: " + speed.getValue());
+            t.assertTrue(Math.abs(speed.getValue() - 0.25 * Math.sqrt(Ranks.more(rank))) < 1e-6, "Speed " + Ranks.LETTERS.charAt(rank) + " at once: " + speed.getValue());
             fresh.ranksChanged();
-            t.assertTrue(Math.abs(speed.getValue() - 0.25 * Ranks.more(rank)) < 1e-6, "once, not twice: " + speed.getValue());
+            t.assertTrue(Math.abs(speed.getValue() - 0.25 * Math.sqrt(Ranks.more(rank))) < 1e-6, "once, not twice: " + speed.getValue());
             cur[0] = fresh;
         }
         t.succeed();
@@ -215,7 +215,7 @@ public final class StatTests {
         for (int rank : new int[]{Ranks.S, Ranks.D, Ranks.B}) {
             d.life.ranks = with(Ranks.Stat.SPEED, rank);
             Vitals.speedRank(d, speed);
-            t.assertTrue(Math.abs(speed.getValue() - 0.25 * Ranks.more(rank)) < 1e-6, "Speed " + Ranks.LETTERS.charAt(rank) + ": " + speed.getValue());
+            t.assertTrue(Math.abs(speed.getValue() - 0.25 * Math.sqrt(Ranks.more(rank))) < 1e-6, "Speed " + Ranks.LETTERS.charAt(rank) + ": the root of its share on the attribute (pace grows with its square; PaceTests measures it): " + speed.getValue());
         }
         long base = Vitals.atHome(d) ? Abilities.COOLDOWN / 2 : Abilities.COOLDOWN;
         d.life.ranks = with(Ranks.Stat.STAMINA, Ranks.S);
@@ -284,7 +284,7 @@ public final class StatTests {
         var attr = d.getAttribute(Attributes.MOVEMENT_SPEED);
         for (int i = 0; i < 3; i++) {
             d.life.ranks = with(Ranks.Stat.TOUGHNESS, ranks[i]); d.applyStageHealth(true); hp[i] = d.getMaxHealth();
-            d.life.ranks = with(Ranks.Stat.SPEED, ranks[i]); Vitals.speedRank(d, attr); speed[i] = attr.getValue();
+            d.life.ranks = with(Ranks.Stat.SPEED, ranks[i]); Vitals.speedRank(d, attr); speed[i] = attr.getValue() * attr.getValue();  /* pace: the value squared (PaceTests) */
             d.life.ranks = with(Ranks.Stat.STAMINA, ranks[i]); cool[i] = 1.0 / Abilities.cooldown(d); hunger[i] = 1 / Vitals.hungerShare(d.life);
         }
         d.life.ranks = Ranks.average(); d.applyStageHealth(true); Vitals.speedRank(d, attr);

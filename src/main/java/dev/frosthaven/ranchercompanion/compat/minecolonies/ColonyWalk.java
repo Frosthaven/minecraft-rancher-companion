@@ -79,7 +79,7 @@ public final class ColonyWalk {
         t.asked = true;
         t.to = to;
         var nav = d.getNavigation();
-        double sp = d.blockPosition().distSqr(to) > 24 * 24 ? speed * 1.3 : speed;
+        double sp = speed;  /* a steady pace, a colonist's (Vitals.speedRank on duty); no run when far (Shane, 2026-12-08) */
         BlockPos had = nav.getTargetPos();
         if (!nav.isDone() && had != null && had.distSqr(to) <= 4 && d.tickCount % 100 >= 20) return Go.WALKING;  /* on its way: planned anew every 5 s */
         long now = l.getGameTime();

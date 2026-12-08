@@ -2453,6 +2453,26 @@ From the investigation (`stable-shots/reports/combat-balance.md`); everywhere, n
   **Stamina** (how slowly it gets hungry, and every ability cooldown: Pounce, breath, Steel edge, Rejuvenate).
 - Rank effect: D -10%, C -5%, B 0 (a drekki before 0.11.0), A +5%, S +10%. For cooldown and hunger "better" is shorter
   and slower by that share. Jobs have no work pace of their own (a courier's walk is Speed).
+- Speed is pace in blocks a second (Shane, 2026-12-08). A mob's pace grows with the square of its speed value
+  (`Mob.setSpeed` is also its forward input; measured 43.2 x s^2 blocks a second on flat ground), so the attribute takes
+  the square root of the share (`Vitals.speedRank`): off duty 2.43 / 2.70 / 2.97 b/s at D / B / S (it was 2.19 / 2.70 /
+  3.27, the share squared). Ridden and gliding speed read the rank once in `getRiddenSpeed`, linear (the rider's input
+  is not the speed value). `test/PaceTests` measures every case on a lane.
+- Colony pace (Shane, 2026-12-08): a drekki on a colony job walks at a NEW colonist's pace times its Speed share,
+  Fledgling and Mature alike (`ColonyRules.COURIER_PACE` 0.33, `GUARD_PACE` 0.30, the sources in the comment; a
+  modifier on the total while `job()` is a colony role, gone at once off duty). No run when far (the old x1.3 past 24
+  blocks is gone for colony walks). A colonist veteran courier (skill 50) walks about 8.5 b/s; research and path blocks
+  speed colonists further.
+
+  | b/s at D / B / S | Before | After |
+  |---|---|---|
+  | Courier, short legs | 2.19 / 2.70 / 3.27 | 4.23 / 4.70 / 5.17 |
+  | Courier, past 24 blocks | 3.70 / 4.56 / 5.52 | 4.23 / 4.70 / 5.17 |
+  | Guard patrol and post | 2.19 / 2.70 / 3.27 | 3.50 / 3.89 / 4.27 |
+  | Guard chase (x1.2) | 3.15 / 3.89 / 4.70 | 5.04 / 5.60 / 6.16 |
+  | Guard dash (x1.25) | 3.42 / 4.22 / 5.11 | 5.47 / 6.07 / 6.68 |
+
+  Combat keeps its factors on the on-duty base (chase 1.2, ranged stand 1.1, dash and back-off 1.25).
 - Rank points: D -2, C -1, B 0, A +1, S +2. A drekki's points sum to its budget, set by its coat (Shane, 2026-12-08,
   revised the same day): muted -2, clear -1, vivid +1, pure +3, any rare or ultra rare line +3, over the four stats. A
   muted or clear drekki is a little below all B on purpose.

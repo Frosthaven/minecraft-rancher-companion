@@ -447,7 +447,12 @@ public class DrekkiEntity extends PathfinderMob implements net.minecraft.world.e
     /** 0 not employed, else its role (Seats.EMPLOYED, CONDUCTOR, STOCK_KEEPER) */
     public int job() { return entityData.get(JOB); }
     /** at work it carries no rider */
-    public void setJob(int j) { entityData.set(JOB, j); if (j > 0) ejectPassengers(); }
+    public void setJob(int j) {
+        entityData.set(JOB, j);
+        if (j > 0) ejectPassengers();
+        var speed = level().isClientSide ? null : getAttribute(net.minecraft.world.entity.ai.attributes.Attributes.MOVEMENT_SPEED);
+        if (speed != null) dev.frosthaven.ranchercompanion.life.Vitals.speedRank(this, speed);  /* on or off duty: its pace at once */
+    }
     public void setStaying(boolean on) { entityData.set(MOVE, !out ? 0 : on ? 2 : 1); if (on) getNavigation().stop(); }
     /** MOVE 3: at a colony job (spec, MineColonies jobs): it neither stays nor follows; its job's goals move it */
     public static final int COLONY_WORK = 3;

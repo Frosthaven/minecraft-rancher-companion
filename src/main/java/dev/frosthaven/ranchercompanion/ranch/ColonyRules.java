@@ -29,6 +29,17 @@ public final class ColonyRules {
 
     public static boolean colonyRole(int role) { return role == COURIER || role == GUARD; }
 
+    /** a NEW colonist's speed value on flat ground, attribute x path factor, MineColonies 1.1.1368 (Shane, 2026-12-08:
+     *  an employed drekki walks at a new colonist's pace at Speed B). Pace grows with the square of this value (Mob.setSpeed
+     *  sets the forward input to it too): measured 43.2 x s^2 blocks a second. Courier: base 0.3
+     *  (AbstractEntityCitizen MOVEMENT_SPEED, CitizenConstants.BASE_MOVEMENT_SPEED) + skill 10 x 0.003
+     *  (JobDeliveryman.onLevelUp) = 0.33, at factor 1.0 (EntityNavigationUtils.walkToPos): 4.70 b/s. Guard: 0.3, no skill
+     *  bonus on the attribute, patrol and post at 1.0 (AbstractEntityAIGuard): 3.89 b/s. No research, no path block */
+    public static final double COURIER_PACE = 0.33, GUARD_PACE = 0.30;
+
+    /** the on-duty speed value for a job, or 0 off duty (not a colony job) */
+    public static double dutySpeed(int job) { return job == COURIER ? COURIER_PACE : job == GUARD ? GUARD_PACE : 0; }
+
     /** set by the MineColonies compat: a drekki leaves its colony job (dismissed, recalled, sent home, the job gone).
      *  It hands back its requests and its load; called before the roster moves it (spec, MineColonies jobs: Release) */
     public static java.util.function.Consumer<Roster.Entry> onRelease = e -> {};

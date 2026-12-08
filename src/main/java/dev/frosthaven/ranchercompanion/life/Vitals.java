@@ -120,15 +120,25 @@ public final class Vitals {
 
     private static final net.minecraft.resources.ResourceLocation SPEED_RANK = net.minecraft.resources.ResourceLocation.fromNamespaceAndPath(dev.frosthaven.ranchercompanion.RancherCompanion.ID, "speed_rank");
 
-    /** Speed's share of its walking speed (S +10%, D -10%) as a modifier on the base, so the Miserable slow (on the
-     *  total) still takes its quarter of the result; none at B. Its ridden speed reads the rank itself (getRiddenSpeed) */
+    private static final net.minecraft.resources.ResourceLocation DUTY = net.minecraft.resources.ResourceLocation.fromNamespaceAndPath(dev.frosthaven.ranchercompanion.RancherCompanion.ID, "duty_pace");
+
+    /** Speed's share of its walking pace (S +10%, D -10%, Shane 2026-12-08: in blocks a second). A mob's pace grows with
+     *  the square of its speed value (Mob.setSpeed is also its forward input), so the attribute takes the square root of
+     *  the share, on the base, so the Miserable slow (on the total) still takes its quarter; none at B. On a colony job its
+     *  value is a new colonist's (ColonyRules.dutySpeed, on the total) times that root: a colonist's pace times the share,
+     *  Fledgling and Mature alike. Its ridden and glide speed read the rank itself, once and linear (getRiddenSpeed) */
     public static void speedRank(DrekkiEntity d, net.minecraft.world.entity.ai.attributes.AttributeInstance speed) {
-        double e = Ranks.effect(d.life.rank(Ranks.Stat.SPEED));
-        var now = speed.getModifier(SPEED_RANK);
-        if (now != null && now.amount() == e) return;
-        speed.removeModifier(SPEED_RANK);
-        if (e != 0) speed.addTransientModifier(new net.minecraft.world.entity.ai.attributes.AttributeModifier(SPEED_RANK, e,
-            net.minecraft.world.entity.ai.attributes.AttributeModifier.Operation.ADD_MULTIPLIED_BASE));
+        set(speed, SPEED_RANK, Math.sqrt(Ranks.more(d.life.rank(Ranks.Stat.SPEED))) - 1, net.minecraft.world.entity.ai.attributes.AttributeModifier.Operation.ADD_MULTIPLIED_BASE);
+        double duty = dev.frosthaven.ranchercompanion.ranch.ColonyRules.dutySpeed(d.job());
+        set(speed, DUTY, duty > 0 ? duty / speed.getBaseValue() - 1 : 0, net.minecraft.world.entity.ai.attributes.AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL);
+    }
+
+    private static void set(net.minecraft.world.entity.ai.attributes.AttributeInstance a, net.minecraft.resources.ResourceLocation id, double amount,
+            net.minecraft.world.entity.ai.attributes.AttributeModifier.Operation op) {
+        var now = a.getModifier(id);
+        if (now != null && Math.abs(now.amount() - amount) < 1e-9) return;
+        a.removeModifier(id);
+        if (Math.abs(amount) > 1e-9) a.addTransientModifier(new net.minecraft.world.entity.ai.attributes.AttributeModifier(id, amount, op));
     }
 
     /** a heal of its own, which Hearty does not learn from */

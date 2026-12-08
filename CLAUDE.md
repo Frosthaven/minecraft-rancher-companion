@@ -155,7 +155,9 @@ hatching, the roster, check in and out, the small carrier, petting, names, the t
   Greater/Lesser tonics); screens `client/screen/StatsView`, `StatArt`, `CoatLine`, `Dropdown` (both header drop-downs),
   roster letters by the optional `net/RowRanks`. Budget, top rank and S allowance come only from `Ranks.coat(line,
   rareBlood)` (rare blood: `Life.rareBlood`, awake on pure coats and rare lines, +5 and two S; spec "Rare blood"); a
-  change of ranks or flag calls `DrekkiEntity.ranksChanged()` (max health, speed, sync). The one-time roll of an older drekki is seeded from its id (`Ranks.oneTime`); a rollback
+  change of ranks or flag calls `DrekkiEntity.ranksChanged()` (max health, speed, sync). Speed: pace grows with the square of
+  the speed value; the attribute takes the root of the share, a colony job sets a colonist's value (`ColonyRules.dutySpeed`,
+  `Vitals.speedRank`, `test/PaceTests`). The one-time roll of an older drekki is seeded from its id (`Ranks.oneTime`); a rollback
   to 0.10.1 drops `ranks`, and a drekki bred under 0.11.0 then loses its inherited ranks (known limit, spec). Barding is armor since 0.11.0 (spec "Barding as armor"): the split in
   `DrekkiEntity.actuallyHurt` (NeoForge reads the hit from its damage container: set it there). GameTests `test/StatTests`,
   `StatTonicTests`, `BardingArmorTests`, `BreathTests`; logged fights `test/DamageLog`; real game `./gradlew
