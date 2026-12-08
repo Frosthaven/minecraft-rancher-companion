@@ -32,18 +32,30 @@ class RanksTest {
             int[] child = Ranks.inherit(a, b, budget, f, r);
             assertEquals(budget, Ranks.sum(child), Arrays.toString(child));
             inRange(child);
+            if (budget < 0) for (int x : child) assertTrue(x <= Ranks.A, "a muted or clear pup holds no S: " + Arrays.toString(child));
         }
     }
 
     @Test
     void aParentlessEggAndAnOldDrekkiSumToTheirBudget() {
         Breeding.Rng r = rng(11);
-        for (int budget : Ranks.BUDGET)
+        int[] seenS = new int[Ranks.BUDGET.length];
+        for (int t = 0; t < Ranks.BUDGET.length; t++)
             for (int i = 0; i < 5_000; i++) {
+                int budget = Ranks.BUDGET[t];
                 int[] x = Ranks.fresh(budget, r);
                 assertEquals(budget, Ranks.sum(x));
                 inRange(x);
+                for (int v : x) { assertTrue(v <= Ranks.TOP[t], "tier " + t + " holds no rank over its top: " + Arrays.toString(x)); if (v == Ranks.S) seenS[t]++; }
             }
+        assertTrue(seenS[2] > 0 && seenS[3] > 0, "vivid and pure eggs can roll an S");
+        for (int i = 0; i < 2000; i++) {  /* the one-time roll, seeded from the id: capped, and the same twice */
+            java.util.UUID id = new java.util.UUID(i, i * 31L);
+            int[] m = Ranks.oneTime(id, -2), c = Ranks.oneTime(id, -1);
+            assertEquals(Arrays.toString(m), Arrays.toString(Ranks.oneTime(id, -2)));
+            for (int v : m) assertTrue(v <= Ranks.A);
+            for (int v : c) assertTrue(v <= Ranks.A);
+        }
     }
 
     /** a muted coat's -2 is reached with no stat under D (the fit lowers random stats above D) */
@@ -178,6 +190,26 @@ class RanksTest {
             assertEquals(1, Ranks.sum(g)); assertEquals(1, Ranks.sum(l));
         }
         assertTrue(greater > plain + 0.5 * n && lesser < plain - 0.5 * n, "averages " + greater / n + ", " + plain / n + ", " + lesser / n);
+    }
+
+    /** the top by coat: Greater X on a clear pup whose parent has X at A leaves X at A, the sum exact; an S parent gives
+     *  a muted pup at most A. Muted -2 and clear -1 are always reachable with ranks in D..A (all A is +4, all D -8) */
+    @Test
+    void theCoatsTopRank() {
+        Breeding.Rng never = new Breeding.Rng() { final Random x = new Random(4); public int below(int n) { return x.nextInt(n); } public double unit() { return 0.99; } };
+        int[] a = {Ranks.A, Ranks.B, Ranks.C, Ranks.C}, b = {Ranks.B, Ranks.B, Ranks.C, Ranks.C};
+        for (int i = 0; i < 200; i++) {
+            int[] c = Ranks.inherit(a, b, -1, new Ranks.Favor(Ranks.Stat.POWER, true), never);
+            assertEquals(Ranks.A, c[0], "Greater Power on a clear pup stops at A: " + Arrays.toString(c));
+            assertEquals(-1, Ranks.sum(c));
+        }
+        Breeding.Rng r = rng(17);
+        int[] s = {Ranks.S, Ranks.S, Ranks.D, Ranks.D};
+        for (int i = 0; i < 5000; i++) {
+            int[] c = Ranks.inherit(s, s, -2, r);
+            for (int v : c) assertTrue(v <= Ranks.A, "an S parent gives a muted pup at most A: " + Arrays.toString(c));
+            assertEquals(-2, Ranks.sum(c));
+        }
     }
 
     @Test

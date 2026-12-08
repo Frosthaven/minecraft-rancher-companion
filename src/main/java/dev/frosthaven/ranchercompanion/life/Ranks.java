@@ -27,6 +27,15 @@ public final class Ranks {
 
     public static int budget(int line) { return BUDGET[Breeding.tier(line)]; }
 
+    /** the best rank a coat can hold in any stat (Shane, 2026-12-08): muted and clear A, vivid, pure and every rare line S.
+     *  Every budget stays reachable: muted -2 and clear -1 lie between all D (-8) and all A (+4) */
+    public static final int[] TOP = {A, A, S, S};
+
+    public static int top(int line) { return TOP[Breeding.tier(line)]; }
+
+    /** the top rank for a budget (each tier has its own budget, so it names the tier) */
+    public static int topFor(int budget) { for (int i = 0; i < BUDGET.length; i++) if (BUDGET[i] == budget) return TOP[i]; return S; }
+
     /** the share a rank adds to its stat: D -0.10 .. S +0.10 */
     public static double effect(int rank) { return 0.05 * (rank - B); }
 
@@ -42,18 +51,19 @@ public final class Ranks {
     /** the rank of a stat; B when the drekki has none */
     public static int of(int[] ranks, Stat s) { return ranks == null ? B : ranks[s.ordinal()]; }
 
-    /** to the budget: over it, a random stat above D one down; under it, a random stat below S one up (in place) */
+    /** to the budget: over it, a random stat above D one down; under it, a random stat below the coat's top one up (in place) */
     public static int[] balance(int[] r, int budget, Breeding.Rng rng) {
-        while (sum(r) > budget) r[pick(r, true, rng)]--;
-        while (sum(r) < budget) r[pick(r, false, rng)]++;
+        int top = topFor(budget);
+        while (sum(r) > budget) r[pick(r, true, top, rng)]--;
+        while (sum(r) < budget) r[pick(r, false, top, rng)]++;
         return r;
     }
 
-    private static int pick(int[] r, boolean down, Breeding.Rng rng) {
+    private static int pick(int[] r, boolean down, int top, Breeding.Rng rng) {
         int n = 0;
-        for (int x : r) if (down ? x > D : x < S) n++;
+        for (int x : r) if (down ? x > D : x < top) n++;
         int k = rng.below(n);
-        for (int i = 0; i < r.length; i++) if ((down ? r[i] > D : r[i] < S) && k-- == 0) return i;
+        for (int i = 0; i < r.length; i++) if ((down ? r[i] > D : r[i] < top) && k-- == 0) return i;
         throw new IllegalStateException("no stat to move");
     }
 
@@ -81,29 +91,30 @@ public final class Ranks {
      */
     public static int[] inherit(int[] a, int[] b, int budget, Favor f, Breeding.Rng rng) {
         if (pinned != null) return pinned.apply(budget);
+        int top = topFor(budget);  /* the pup's coat's best rank: every step stays under it */
         int[] r = new int[COUNT];
-        for (int i = 0; i < COUNT; i++) r[i] = a[i] == b[i] ? a[i] : rng.below(2) == 0 ? a[i] : b[i];
+        for (int i = 0; i < COUNT; i++) r[i] = Math.min(top, a[i] == b[i] ? a[i] : rng.below(2) == 0 ? a[i] : b[i]);
         if (f != null) {
             int x = f.stat().ordinal();
-            if (f.greater()) r[x] = Math.min(S, Math.max(a[x], b[x]) + 1);
+            if (f.greater()) r[x] = Math.min(top, Math.max(a[x], b[x]) + 1);  /* at the top already: no +1, the point stays in the budget */
             else if (r[x] > D) {
                 r[x]--;
-                int low = lowest(r, x, rng);
+                int low = lowest(r, x, top, rng);
                 if (low >= 0) r[low]++;
             }
         }
         fit(r, a, b, budget, f, rng);
         for (int i = 0; i < COUNT; i++)
-            if (rng.unit() < DRIFT) r[i] = Math.max(D, Math.min(S, r[i] + (rng.below(2) == 0 ? -1 : 1)));
+            if (rng.unit() < DRIFT) r[i] = Math.max(D, Math.min(top, r[i] + (rng.below(2) == 0 ? -1 : 1)));
         return fit(r, a, b, budget, f, rng);
     }
 
     public static int[] inherit(int[] a, int[] b, int budget, Breeding.Rng rng) { return inherit(a, b, budget, null, rng); }
 
-    /** the lowest stat other than x below S (ties at random), or -1 */
-    private static int lowest(int[] r, int x, Breeding.Rng rng) {
-        int best = S, n = 0;
-        for (int i = 0; i < COUNT; i++) if (i != x && r[i] < S) { if (r[i] < best) { best = r[i]; n = 1; } else if (r[i] == best) n++; }
+    /** the lowest stat other than x below the top (ties at random), or -1 */
+    private static int lowest(int[] r, int x, int top, Breeding.Rng rng) {
+        int best = top, n = 0;
+        for (int i = 0; i < COUNT; i++) if (i != x && r[i] < top) { if (r[i] < best) { best = r[i]; n = 1; } else if (r[i] == best) n++; }
         if (n == 0) return -1;
         int k = rng.below(n);
         for (int i = 0; i < COUNT; i++) if (i != x && r[i] == best && k-- == 0) return i;
@@ -117,13 +128,13 @@ public final class Ranks {
      * pup's highest stat (ties at random): a Lesser tonic's stat first while above D, a Greater tonic's stat last.
      */
     static int[] fit(int[] r, int[] a, int[] b, int budget, Favor f, Breeding.Rng rng) {
-        int x = f == null ? -1 : f.stat().ordinal();
+        int x = f == null ? -1 : f.stat().ordinal(), cap = topFor(budget);  /* a spare point never goes to a stat at the coat's top */
         while (sum(r) < budget) {
-            if (f != null && f.greater() && r[x] < S) { r[x]++; continue; }
+            if (f != null && f.greater() && r[x] < cap) { r[x]++; continue; }
             boolean[] ok = new boolean[COUNT];
             int open = 0;
-            for (int i = 0; i < COUNT; i++) if (r[i] < S && !(f != null && !f.greater() && i == x)) { ok[i] = true; open++; }
-            if (open == 0) for (int i = 0; i < COUNT; i++) if (r[i] < S) { ok[i] = true; open++; }
+            for (int i = 0; i < COUNT; i++) if (r[i] < cap && !(f != null && !f.greater() && i == x)) { ok[i] = true; open++; }
+            if (open == 0) for (int i = 0; i < COUNT; i++) if (r[i] < cap) { ok[i] = true; open++; }
             int top = -1, n = 0;
             for (int i = 0; i < COUNT; i++) if (ok[i] && a[i] == b[i]) { if (a[i] > top) { top = a[i]; n = 1; } else if (a[i] == top) n++; }
             int k = rng.below(n > 0 ? n : open);
@@ -147,11 +158,12 @@ public final class Ranks {
         if (pinned != null) return pinned.apply(budget);
         int[] r = average();
         for (int k = 0; k < SWAPS; k++) {
-            int from = pick(r, true, rng);
+            int top = topFor(budget);
+            int from = pick(r, true, top, rng);
             int n = 0;
-            for (int i = 0; i < COUNT; i++) if (i != from && r[i] < S) n++;
+            for (int i = 0; i < COUNT; i++) if (i != from && r[i] < top) n++;
             int to = -1, j = rng.below(n);
-            for (int i = 0; i < COUNT; i++) if (i != from && r[i] < S && j-- == 0) { to = i; break; }
+            for (int i = 0; i < COUNT; i++) if (i != from && r[i] < top && j-- == 0) { to = i; break; }
             r[from]--; r[to]++;
         }
         return balance(r, budget, rng);

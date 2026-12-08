@@ -2436,6 +2436,18 @@ From the investigation (`stable-shots/reports/combat-balance.md`); everywhere, n
 - Rank points: D -2, C -1, B 0, A +1, S +2. A drekki's points sum to its budget, set by its coat (Shane, 2026-12-08,
   revised the same day): muted -2, clear -1, vivid +1, pure +3, any rare or ultra rare line +3, over the four stats. A
   muted or clear drekki is a little below all B on purpose.
+- Top rank by coat (Shane, 2026-12-08): muted and clear drekki hold at most A in any stat; vivid, pure and every rare
+  line can hold S (`Ranks.TOP`, beside the budgets). It holds wherever ranks are made: the parentless and one-time rolls
+  (still seeded from the id), a rank taken from a parent (cut to the pup's top), a Greater tonic (no +1 at the top: the
+  point stays in the budget), both budget fits (a spare point never goes to a stat at the top) and the variance (an
+  upward move at the top does nothing). Every budget stays reachable: four stats at A are +4, at D -8.
+
+  | Coat | Budget | Top | Examples (Power, Speed, Toughness, Stamina in any order) |
+  |---|---|---|---|
+  | Muted | -2 | A | A B C D, B B C C, A C C C |
+  | Clear | -1 | A | A B C C, A A C D, B B B C |
+  | Vivid | +1 | S | S C B B, A B B B, S B C B |
+  | Pure, rare | +3 | S | S A B B, A A A B, S S C B |
 - Where ranks come from (Shane, 2026-12-08, final), a hatch with two known parents: (1) a stat both parents share is the
   pup's; one they differ in is one parent's at even odds; (2) a stat tonic acts (below); (3) the budget fit to the
   pup's own coat: spare points one at a time to a stat below S, first the stat both parents share at their highest
