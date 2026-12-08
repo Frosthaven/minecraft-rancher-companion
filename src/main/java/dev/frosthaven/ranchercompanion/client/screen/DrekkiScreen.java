@@ -104,10 +104,7 @@ public final class DrekkiScreen extends AbstractContainerScreen<DrekkiMenu> {
         }
         if (d == null) return;
         int k = d.stage() == 1 ? 42 : d.stage() == 2 ? 35 : 21;  /* the frame as before: the model is at 75% from stage 2 (Dims.scale) */
-        dev.frosthaven.ranchercompanion.client.DrekkiRenderer.inScreen = true;
-        try {
-            InventoryScreen.renderEntityInInventoryFollowsMouse(g, leftPos + 29, topPos + 23, leftPos + 79, topPos + 121, k, 0.0625f, mx, my, d);
-        } finally { dev.frosthaven.ranchercompanion.client.DrekkiRenderer.inScreen = false; }
+        ModelView.follow(g, leftPos + 29, topPos + 23, leftPos + 79, topPos + 121, k, d);
     }
 
     private void ghost(GuiGraphics g, int slot, net.minecraft.world.item.ItemStack item, int sy) {
@@ -430,6 +427,7 @@ public final class DrekkiScreen extends AbstractContainerScreen<DrekkiMenu> {
     @Override
     public void render(GuiGraphics g, int mx, int my, float pt) {
         if (testMouse != null) { mx = testMouse[0]; my = testMouse[1]; }
+        ModelView.pointer(mx, my);
         super.render(g, mx, my, pt);
         if (deals.lending != null) { deals.lending.render(g, mx, my, pt); return; }
         if (menu.drekki != null) {

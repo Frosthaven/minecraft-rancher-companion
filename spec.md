@@ -2473,6 +2473,15 @@ From the investigation (`stable-shots/reports/combat-balance.md`); everywhere, n
   | Guard dash (x1.25) | 3.42 / 4.22 / 5.11 | 5.47 / 6.07 / 6.68 |
 
   Combat keeps its factors on the on-duty base (chase 1.2, ranged stand 1.1, dash and back-off 1.25).
+- Everywhere a drekki's details show (Shane, 2026-12-08): the drekki screen (its owner, a borrower, any viewer read
+  only), the roster's "i" popup and a tombstone's popup (the same view drop-down, Details / Traits / Stats, read only,
+  their own remembered pick; the shared coat line with rare blood's star, the Stats view with its hovers), the colony
+  rows (the four letters and the star, `RankStrip`). A tombstone sends its record's ranks; one from before 0.11.0 shows
+  the id-seeded one-time roll its revive gives. An undiscovered coat stays "Unknown" in every view (its star gray).
+  Bloodline names read "Slate Pure" everywhere (`Lineage`).
+- Every drekki model in a screen follows the pointer as the inventory's player does (`ModelView.follow`, one helper):
+  the drekki screen's portrait, the roster rows, the breeding parents and child (both outcomes), the info popups. Each
+  screen hands its pointer (or its self-test pointer) to `ModelView.pointer` in render.
 - Rank points: D -2, C -1, B 0, A +1, S +2. A drekki's points sum to its budget, set by its coat (Shane, 2026-12-08,
   revised the same day): muted -2, clear -1, vivid +1, pure +3, any rare or ultra rare line +3, over the four stats. A
   muted or clear drekki is a little below all B on purpose.

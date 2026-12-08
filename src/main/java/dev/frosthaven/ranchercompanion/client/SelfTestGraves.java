@@ -318,6 +318,19 @@ final class SelfTestGraves {
         step("graves_active_info", 15, () -> { if (mc().screen instanceof TombstoneScreen s) { int[] at = s.infoSpot(); TombstoneScreen.testMouse = at; s.mouseClicked(at[0], at[1], 0); TombstoneScreen.testMouse = new int[]{2, 2}; } },
             () -> mc().screen instanceof TombstoneScreen s && s.infoOpen());
         hold("graves_active_info");
+        /* the popup's view drop-down (read only), its Stats view: the shared coat line with rare blood's star, the four rows */
+        step("tombstone_details_dropdown", 10, () -> { if (mc().screen instanceof TombstoneScreen s) { int[] b = s.infoViewButton(); TombstoneScreen.testMouse = b; s.mouseClicked(b[0], b[1], 0); } },
+            () -> mc().screen instanceof TombstoneScreen s && s.infoViewButton() != null);
+        step("tombstone_details_stats", 10, () -> { if (mc().screen instanceof TombstoneScreen s) { s.keyPressed(org.lwjgl.glfw.GLFW.GLFW_KEY_ESCAPE, 0, 0); s.infoView("stats"); TombstoneScreen.testMouse = new int[]{2, 2}; } },
+            () -> mc().screen instanceof TombstoneScreen s && s.infoOpen() && s.infoPart("stat_power") != null);
+        step("tombstone_details_stats_hover", 10, () -> { if (mc().screen instanceof TombstoneScreen s) TombstoneScreen.testMouse = s.infoPart("stat_power"); },
+            () -> mc().screen instanceof TombstoneScreen s && s.shownTip() != null && s.shownTip().get(0).getString().startsWith("Power: "));
+        step("tombstone_details_coat_hover", 15, () -> { if (mc().screen instanceof TombstoneScreen s) { int[] c = s.infoPart("coat"); TombstoneScreen.testMouse = new int[]{c[0] + 20, c[1]}; } },
+            () -> mc().screen instanceof TombstoneScreen s && s.shownTip() != null && s.shownTip().stream().anyMatch(c -> c.getString().startsWith("Higher purity")));
+        step("tombstone_model_follow_left", 10, () -> { if (mc().screen instanceof TombstoneScreen s) TombstoneScreen.testMouse = new int[]{s.getGuiLeft() - 60, s.getGuiTop() + 40}; }, () -> mc().screen instanceof TombstoneScreen);
+        step("tombstone_model_follow_right", 10, () -> { if (mc().screen instanceof TombstoneScreen s) TombstoneScreen.testMouse = new int[]{s.getGuiLeft() + 260, s.getGuiTop() + 40}; }, () -> mc().screen instanceof TombstoneScreen);
+        step("tombstone_details_details", 10, () -> { if (mc().screen instanceof TombstoneScreen s) { s.infoView("details"); TombstoneScreen.testMouse = new int[]{2, 2}; } },
+            () -> mc().screen instanceof TombstoneScreen s && s.infoPart("coat") != null);
         quiet("graves_active_info_close", 5, () -> { TombstoneScreen.testMouse = null; if (mc().screen instanceof TombstoneScreen s) s.keyPressed(org.lwjgl.glfw.GLFW.GLFW_KEY_ESCAPE, 0, 0); });
         quiet("graves_active_close", 5, SelfTest::close);
         quiet("graves_to_decor", 10, () -> {

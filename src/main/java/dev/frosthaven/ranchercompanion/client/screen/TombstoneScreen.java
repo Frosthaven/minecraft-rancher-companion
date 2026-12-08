@@ -149,6 +149,7 @@ public final class TombstoneScreen extends AbstractContainerScreen<TombstoneMenu
     @Override
     public void render(GuiGraphics g, int mx, int my, float pt) {
         if (testMouse != null) { mx = testMouse[0]; my = testMouse[1]; }
+        ModelView.pointer(mx, my);
         tip = null;
         super.render(g, mx, my, pt);
         if (ready()) {
@@ -185,20 +186,20 @@ public final class TombstoneScreen extends AbstractContainerScreen<TombstoneMenu
     @Override public int infoTop() { return topPos; }
     @Override public int infoWidth() { return imageWidth; }
     @Override public void infoTip(List<Component> t) { tip = t; }
-    @Override public void infoModel(GuiGraphics g, dev.frosthaven.ranchercompanion.net.HatcheryView.Row r, int x, int y, int w, int h, float k) {
     /* its ranks and rare blood from the stone's info (the record's, or the one-time roll a revive would give) */
     @Override public int[] infoRanks(dev.frosthaven.ranchercompanion.net.HatcheryView.Row r) { TombstoneBlockEntity b = be();
         return b == null || !b.clientInfo().contains("Ranks") ? null : dev.frosthaven.ranchercompanion.life.Ranks.unpack(b.clientInfo().getInt("Ranks")); }
     @Override public boolean infoBlood(dev.frosthaven.ranchercompanion.net.HatcheryView.Row r) { TombstoneBlockEntity b = be(); return b != null && b.clientInfo().getBoolean("RareBlood"); }
+    @Override public void infoModel(GuiGraphics g, dev.frosthaven.ranchercompanion.net.HatcheryView.Row r, int x, int y, int w, int h, float k) {
         ModelView.draw(g, "tomb/" + r.id(), r.stage(), r.line(), r.diet(), r.horn(), r.hat(), false, r.astral(), r.astral2(), x, y, w, h, k);
     }
 
-    /** the info popup is open (the self test) */
     /** the self test: the info popup's view, its drop-down's button, and the middle of a part it drew ("coat", "blood", "stat_power") */
     public void infoView(String v) { if (info != null) info.showView(v); }
     public int[] infoViewButton() { return info == null ? null : info.viewButton(); }
     public int[] infoPart(String k) { int[] b = info == null ? null : info.spots.get(k); return b == null ? null : new int[]{b[0] + b[2] / 2, b[1] + b[3] / 2}; }
 
+    /** the info popup is open (the self test) */
     public boolean infoOpen() { return info != null; }
     public int[] infoSpot() { TombstoneBlockEntity b = be(); return b == null ? new int[]{0, 0} : new int[]{leftPos + datesX(b) + datesW(b) / 2, topPos + datesY(b) + datesH(b) / 2}; }
 

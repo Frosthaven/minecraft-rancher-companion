@@ -86,6 +86,10 @@ final class SelfTestStats {
             () -> ds() != null && ds().spot("view") != null);
         step("drekki_screen_stats", 20, () -> { int[] r = ds().viewRow("stats"); ds().mouseClicked(r[0], r[1], 0); DrekkiScreen.testMouse = new int[]{2, 2}; },
             () -> ds() != null && ds().spot("stat_power") != null && java.util.Arrays.equals(ranksOf(SelfTest.pup()), RANKS[0]));
+        /* every model follows the pointer: the pointer parked left of the screen, then right */
+        step("drekki_screen_model_follow_left", 10, () -> DrekkiScreen.testMouse = new int[]{ds().getGuiLeft() - 60, ds().getGuiTop() + 40}, () -> ds() != null);
+        step("drekki_screen_model_follow_right", 10, () -> DrekkiScreen.testMouse = new int[]{ds().getGuiLeft() + 260, ds().getGuiTop() + 40}, () -> ds() != null);
+        quiet("drekki_screen_model_park", 2, () -> DrekkiScreen.testMouse = new int[]{2, 2});
         step("drekki_screen_stats_hover_power", 20, () -> { int[] c = ds().spot("stat_power"); DrekkiScreen.testMouse = new int[]{c[0] - 45, c[1]}; },
             () -> ds() != null && ds().shownTip() != null && ds().shownTip().get(0).getString().startsWith("Power: S"));
         quiet("stats_muted", 30, () -> { DrekkiScreen.testMouse = new int[]{2, 2}; SelfTest.life(d -> { d.setLook(3, LINES[3], 1, Astral.SOLAR, 2); d.life.ranks = RANKS[3].clone(); d.applyStageHealth(true); }); });
@@ -180,10 +184,26 @@ final class SelfTestStats {
             herd(NAMES[3], LINES[3], RANKS[3], true); });  /* Dune: a muted carrier, the gray star */
         step("roster_rare_blood_star", 30, () -> { useOn(hatch, Direction.NORTH); HatcheryScreen.testMouse = new int[]{2, 2}; },
             () -> hs() != null && hs().view().rows().size() >= 4);
+        step("roster_model_follow_left", 10, () -> HatcheryScreen.testMouse = new int[]{hs().getGuiLeft() - 60, hs().getGuiTop() + 60}, () -> hs() != null);
+        step("roster_model_follow_right", 10, () -> HatcheryScreen.testMouse = new int[]{hs().getGuiLeft() + 300, hs().getGuiTop() + 60}, () -> hs() != null);
         step("roster_rare_blood_star_gray_hover", 15, () -> { int[] r = hs().spot("row3"); HatcheryScreen.testMouse = r == null ? null : new int[]{hs().getGuiLeft() + 79 + 138 - 35 - 6, r[1] + 7}; },
             () -> hs() != null && tip(hs().shownTip(), "Rare Blood", "Carrier of rare blood, which may activate on pure coat descendants."));
         quiet("roster_hover_off", 5, () -> HatcheryScreen.testMouse = new int[]{2, 2});
+        /* the roster's "i" popup: its view drop-down, the Stats view (shared coat line, rare blood's star, four rows) */
+        step("roster_info_details", 20, () -> hs().press("info0"), () -> hs() != null && hs().infoOpen() && hs().infoPart("coat") != null);
+        step("roster_info_dropdown", 10, () -> { int[] b = hs().infoViewButton(); HatcheryScreen.testMouse = b; hs().mouseClicked(b[0], b[1], 0); }, () -> hs() != null && hs().infoOpen());
+        step("roster_info_stats", 10, () -> { hs().keyPressed(org.lwjgl.glfw.GLFW.GLFW_KEY_ESCAPE, 0, 0); hs().infoView("stats"); HatcheryScreen.testMouse = new int[]{2, 2}; },
+            () -> hs() != null && hs().infoOpen() && hs().infoPart("stat_power") != null);
+        step("roster_info_model_follow_left", 10, () -> HatcheryScreen.testMouse = new int[]{hs().getGuiLeft() - 60, hs().getGuiTop() + 60}, () -> hs() != null);
+        step("roster_info_model_follow_right", 10, () -> HatcheryScreen.testMouse = new int[]{hs().getGuiLeft() + 300, hs().getGuiTop() + 60}, () -> hs() != null);
+        step("roster_info_stats_star_hover", 10, () -> HatcheryScreen.testMouse = hs().infoPart("blood"),
+            () -> hs() != null && tip(hs().shownTip(), "Rare Blood", "Stats are higher than normal."));
+        step("roster_info_stats_row_hover", 10, () -> HatcheryScreen.testMouse = hs().infoPart("stat_speed"),
+            () -> hs() != null && hs().shownTip() != null && hs().shownTip().get(0).getString().startsWith("Speed: "));
+        quiet("roster_info_close", 10, () -> { HatcheryScreen.testMouse = new int[]{2, 2}; hs().keyPressed(org.lwjgl.glfw.GLFW.GLFW_KEY_ESCAPE, 0, 0); });
         pair(hatch, "pairing_rare_blood_both", NAMES[0], NAMES[1], false);
+        step("pairing_model_follow_left", 10, () -> HatcheryScreen.testMouse = new int[]{hs().getGuiLeft() - 60, hs().getGuiTop() + 60}, () -> hs() != null);
+        step("pairing_model_follow_right", 10, () -> HatcheryScreen.testMouse = new int[]{hs().getGuiLeft() + 300, hs().getGuiTop() + 60}, () -> hs() != null);
         step("pairing_rare_blood_both_hover", 15, () -> HatcheryScreen.testMouse = new int[]{hs().getGuiLeft() + 9 + 54 - 3 - 3, hs().getGuiTop() + 22 + 6},
             () -> hs() != null && tip(hs().shownTip(), "Rare Blood", "Stats are higher than normal."));
         step("pairing_rare_blood_both_child_hover", 15, () -> HatcheryScreen.testMouse = childStar(),
@@ -196,6 +216,8 @@ final class SelfTestStats {
         quiet("rare_cross", 30, () -> { SelfTest.close(); herd(NAMES[0], LINES[0], RANKS[0], false);
             herd(NAMES[2], dev.frosthaven.ranchercompanion.look.Lineage.BAKENEKO, new int[]{4, 4, 3, 2}, true); });
         pair(hatch, "pairing_rare_cross_preview", NAMES[0], NAMES[2], true);
+        step("pairing_rare_cross_model_follow_left", 10, () -> HatcheryScreen.testMouse = new int[]{hs().getGuiLeft() - 60, hs().getGuiTop() + 60}, () -> hs() != null);
+        step("pairing_rare_cross_model_follow_right", 10, () -> HatcheryScreen.testMouse = new int[]{hs().getGuiLeft() + 300, hs().getGuiTop() + 60}, () -> hs() != null);
         step("pairing_rare_cross_preview_hover", 15, () -> HatcheryScreen.testMouse = new int[]{hs().getGuiLeft() + 125 + 4 + 60, hs().getGuiTop() + 67 + 4},
             () -> hs() != null && hs().shownTip() != null && hs().shownTip().stream().anyMatch(c -> c.getString().equals("Either parent's line")));
         /* the longest preview coat with the star: two Lavender Pure carriers */

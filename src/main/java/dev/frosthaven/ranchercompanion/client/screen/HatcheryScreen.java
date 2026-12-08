@@ -221,6 +221,7 @@ public final class HatcheryScreen extends AbstractContainerScreen<HatcheryMenu> 
     @Override
     public void render(GuiGraphics g, int mx, int my, float pt) {
         if (testMouse != null) { mx = testMouse[0]; my = testMouse[1]; }
+        ModelView.pointer(mx, my);
         tip = null;
         super.render(g, mx, my, pt);
         menu.groups = access.groupsHere();  /* the nest and tonic slots */
@@ -333,9 +334,9 @@ public final class HatcheryScreen extends AbstractContainerScreen<HatcheryMenu> 
     @Override public int infoTop() { return topPos; }
     @Override public int infoWidth() { return dev.frosthaven.ranchercompanion.block.HatcheryMenu.W; }
     @Override public void infoTip(List<Component> t) { tip = t; }
-    /** the popup's own model, drawn whatever covers the screen; its eyes in its astral, its body by its diet */
     @Override public int[] infoRanks(dev.frosthaven.ranchercompanion.net.HatcheryView.Row r) { return StatArt.rowRanks(view.pos(), r.id()); }
     @Override public boolean infoBlood(dev.frosthaven.ranchercompanion.net.HatcheryView.Row r) { return StatArt.rowBlood(view.pos(), r.id()); }
+    /** the popup's own model, drawn whatever covers the screen; its eyes in its astral, its body by its diet */
     @Override public void infoModel(GuiGraphics g, Row r, int x, int y, int w, int h, float k) {
         ModelView.draw(g, r.id() + "/info", r.stage(), r.line(), r.diet(), r.horn(), r.hat(), r.ghost(), r.astral(), r.astral2(), x, y, w, h, k);
     }
