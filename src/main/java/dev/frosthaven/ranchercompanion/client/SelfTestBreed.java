@@ -259,7 +259,7 @@ final class SelfTestBreed {
         step("eyes_screen", 30, () -> { cmd("tp @s " + (spot.getX() + 2.5) + " " + spot.getY() + " " + (spot.getZ() + 0.5) + " 90 10");
                 if (ember() != null) mc().gameMode.interact(mc().player, ember(), net.minecraft.world.InteractionHand.MAIN_HAND); },
             () -> mc().screen instanceof DrekkiScreen ds && ds.getMenu().drekki == ember());
-        step("eyes_screen_astral", 15, () -> { DrekkiScreen d = (DrekkiScreen) mc().screen; DrekkiScreen.testMouse = d.spot("astral"); },
+        step("eyes_screen_astral", 15, () -> { DrekkiScreen d = (DrekkiScreen) mc().screen; d.showView("details"); DrekkiScreen.testMouse = d.spot("astral"); },  /* the view is remembered for the session (0.11.0): Traits was the last one */
             () -> mc().screen instanceof DrekkiScreen d && d.shownTip() != null && d.shownTip().stream().anyMatch(c -> c.getString().equals("Lunar")) && d.shownTip().stream().anyMatch(c -> c.getString().equals("Underworld"))
                 && d.shownTip().get(d.shownTip().size() - 1).getString().startsWith("At home"));
         hold("eyes_screen_astral");

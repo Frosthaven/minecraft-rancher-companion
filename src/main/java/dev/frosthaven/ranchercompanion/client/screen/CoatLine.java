@@ -20,23 +20,33 @@ final class CoatLine {
     /** "Moss Pure", "Slate Muted"; a rare line by its own name */
     static Component name(Lineage line) {
         if (line.rare()) return Component.literal(line.name());
-        String tier = Lineage.TIER_NAMES[line.index() % Lineage.TIERS];
-        return Component.literal(Lineage.familyName(line.index() / Lineage.TIERS) + " " + Character.toUpperCase(tier.charAt(0)) + tier.substring(1));
+        return Component.literal(Lineage.familyName(line.index() / Lineage.TIERS) + " " + tier(line.index() % Lineage.TIERS));
     }
+
+    /** a purity tier's name, capitalized ("Vivid") */
+    static String tier(int tier) { String t = Lineage.TIER_NAMES[tier]; return Character.toUpperCase(t.charAt(0)) + t.substring(1); }
 
     /** draws the line at x, y (screen-relative, as the caller draws); its width goes to spot; the tooltip under the mouse or null */
     static List<Component> draw(GuiGraphics g, Font font, Lineage line, int x, int y, int rx, int ry, java.util.function.BiConsumer<String, int[]> spot) {
+        return draw(g, font, line, name(line), Art.THREAD, x, y, rx, ry, spot);
+    }
+
+    /** the same line with its own name: the breeding preview's "Any Vivid" (a swatch of the line shown now) or "Unknown"
+     *  (swatch null: no swatch, the name dim) */
+    static List<Component> draw(GuiGraphics g, Font font, Lineage swatch, Component name, int color, int x, int y, int rx, int ry, java.util.function.BiConsumer<String, int[]> spot) {
         Component label = Component.translatable("screen.rancher_companion.drekki.coat", "");
         g.drawString(font, label, x, y, Art.THREAD, false);
         int sx = x + font.width(label);
-        g.fill(sx, y, sx + 8, y + 8, 0xFF000000 | line.fur());
-        g.renderOutline(sx, y, 8, 8, 0xFF000000 | line.trim());
-        Component name = name(line);
-        g.drawString(font, name, sx + 11, y, Art.THREAD, false);
-        int w = sx + 11 + font.width(name) - x;
+        if (swatch != null) {
+            g.fill(sx, y, sx + 8, y + 8, 0xFF000000 | swatch.fur());
+            g.renderOutline(sx, y, 8, 8, 0xFF000000 | swatch.trim());
+            sx += 11;
+        }
+        g.drawString(font, name, sx, y, color, false);
+        int w = sx + font.width(name) - x;
         spot.accept("coat", new int[]{x, y - 1, w, H});
         if (!Art.in(rx, ry, x, y - 1, w, H)) return null;
-        return List.of(name.copy().withStyle(st -> st.withColor(line.fur())),
+        return List.of(swatch == null ? name : name.copy().withStyle(st -> st.withColor(swatch.fur())),
             Component.translatable("screen.rancher_companion.drekki.coat.tip").withStyle(ChatFormatting.GRAY));
     }
 }
