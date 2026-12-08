@@ -2591,10 +2591,13 @@ as players", in a way that later traits and abilities follow without code of the
   mounted.
 - Traits for every ally: Balm & Salve, Stamp Out, Huddle Up, Undertow, Duck & Cover (one deflection per drekki per 6 s,
   whoever it covers), Hide & Seek, Open Road and Downstream (mob allies: a 1.5 s aura renewed each second), Web Cutter,
-  Frost Strider, Patchwork (an ally's tool or weapon), Creature Comforts. Soft Landing: a mob ally's landing damage is
+  Frost Strider, Patchwork (an ally's tool or weapon), Creature Comforts, Draconic Vampirism (Shane, 2026-12-08: its owner
+  and every ally near it heal a tenth of the damage each deals, from one allowance per drekki of 2 health a second shared
+  by all of them, first come first served; a unit near two holders draws from the second when the first is spent; a
+  unit at full health takes nothing; the drekki's own share from its own hits stays apart, 1 a hit and 2 a second). Soft Landing: a mob ally's landing damage is
   cancelled (the Slow Falling ahead of a landing stays a player's). Player-only by nature: Hook, Line & Sinker, Fallen
   Emperor, Staring Contest, Night Watch, Hibernation Plan, Rewind, Live Wire's Night Vision, the ridden traits, and the
-  drekki's own combat and world traits. Draconic Vampirism stays its owner's and its own: an ally gets no lifesteal.
+  drekki's own combat and world traits.
 
 ### Permission modes per hatchery (Shane, 2026-12-06)
 

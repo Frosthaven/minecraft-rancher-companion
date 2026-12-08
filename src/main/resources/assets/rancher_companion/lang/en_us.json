@@ -334,7 +334,7 @@
   "trait.rancher_companion.inverse_luminance": "Inverse Luminance",
   "trait.rancher_companion.inverse_luminance.desc": "The drekki gives off light, brighter the darker it is around it.",
   "trait.rancher_companion.draconic_vampirism": "Draconic Vampirism",
-  "trait.rancher_companion.draconic_vampirism.desc": "10% of damage dealt by the drekki or its owner is returned as health.",
+  "trait.rancher_companion.draconic_vampirism.desc": "10% of damage dealt by the drekki, its owner or friendly units near it is returned as health, up to 2 health a second from each drekki.",
   "trait.rancher_companion.leap_of_faith": "Leap of Faith",
   "trait.rancher_companion.leap_of_faith.desc": "When ridden, the drekki and its rider fall slowly and safely from any height.",
   "trait.rancher_companion.wings_of_hope": "Wings of Hope",

@@ -117,7 +117,7 @@ public final class RoamTraits {
 
     public static void clear() {
         for (UUID id : new java.util.ArrayList<>(LAMPS.keySet())) dark(id);
-        TRAILS.clear(); FED.clear();
+        TRAILS.clear(); FED.clear(); OWN.clear();
     }
 
     public static void forget(UUID player) { TRAILS.remove(player); }
@@ -271,27 +271,49 @@ public final class RoamTraits {
         return !p.level().isClientSide && Traits.near(p, Trait.HIBERNATION) != null ? amount * 0.67f : amount;
     }
 
-    /** Draconic Vampirism: a tenth of the damage the drekki or its owner deals comes back as health, 2 a second at most */
+    /** Draconic Vampirism (Shane, 2026-12-08: it reaches every ally): a tenth of the damage the drekki's owner or any
+     *  friendly unit near it (combat/Allies, Traits' 10 blocks) deals comes back to that unit as health, from ONE
+     *  allowance per drekki of 2 health a second shared by all of them (first come, first served within the second). A
+     *  unit near two holders takes its tenth from the first with room, the rest from the next. A unit at full health takes
+     *  nothing. The drekki's own share from its own hits stays apart: at most 1 a hit, 2 a second, its own window */
     private static void hurt(LivingDamageEvent.Post e) {
         LivingEntity victim = e.getEntity();
         if (victim.level().isClientSide || e.getNewDamage() <= 0) return;
         if (victim instanceof ServerPlayer p && e.getSource().is(DamageTypeTags.IS_FALL)) TRAILS.computeIfAbsent(p.getUUID(), k -> new Trail()).fallHurtAt = p.level().getGameTime();
         Entity by = e.getSource().getEntity();
-        if (by == victim) return;
-        if (by instanceof ServerPlayer p && Traits.near(p, Trait.DRACONIC_VAMPIRISM) != null) { float h = feed(p, e.getNewDamage()); if (h > 0) p.heal(h); }
-        /* the drekki's own share: at most 1 health a hit it lands (0.11.0, barding as armor: a split hit must not be out-healed) */
-        else if (by instanceof DrekkiEntity d && !d.life.ghost && d.life.traits.contains(Trait.DRACONIC_VAMPIRISM.id)) { float h = feed(d, Math.min(e.getNewDamage(), VAMPIRISM_HIT / VAMPIRISM)); if (h > 0) Vitals.ownHeal(d, h); }
+        if (by == victim || !(by instanceof LivingEntity hitter) || !hitter.isAlive()) return;
+        if (by instanceof DrekkiEntity d && !d.life.ghost && d.life.traits.contains(Trait.DRACONIC_VAMPIRISM.id)) {
+            float h = feed(OWN, d.getUUID(), d.level().getGameTime(), Math.min(e.getNewDamage(), VAMPIRISM_HIT / VAMPIRISM) * VAMPIRISM);
+            if (h > 0) Vitals.ownHeal(d, h);
+            return;
+        }
+        float want = Math.min(e.getNewDamage() * VAMPIRISM, hitter.getMaxHealth() - hitter.getHealth());
+        for (DrekkiEntity d : Traits.holders(Trait.DRACONIC_VAMPIRISM)) {
+            if (want <= 0) return;
+            if (d.level() != hitter.level() || !d.isAlive() || d.life.ghost || d.distanceToSqr(hitter) > Traits.RANGE * Traits.RANGE
+                || !dev.frosthaven.ranchercompanion.combat.Allies.is(d, hitter, dev.frosthaven.ranchercompanion.combat.Allies.Players.OWNER)) continue;
+            float h = feed(SHARED, d.getUUID(), d.level().getGameTime(), want);
+            if (h <= 0) continue;
+            dev.frosthaven.ranchercompanion.combat.AllyEffects.heal(h).apply(d, hitter);
+            want -= h;
+        }
     }
 
-    private static float feed(LivingEntity healer, float dealt) {
-        long now = healer.level().getGameTime();
-        long[] f = FED.computeIfAbsent(healer.getUUID(), k -> new long[]{now, 0});
+    /** the allowances: each drekki's shared one (owner and allies) and its own, by drekki id: {window start, milli-health given} */
+    private static final Map<UUID, long[]> SHARED = FED, OWN = new HashMap<>();
+
+    /** up to `want` health from this drekki's allowance in its current second; what it gives */
+    private static float feed(Map<UUID, long[]> m, UUID drekki, long now, float want) {
+        long[] f = m.computeIfAbsent(drekki, k -> new long[]{now, 0});
         if (now - f[0] >= 20) { f[0] = now; f[1] = 0; }
-        float room = VAMPIRISM_CAP - f[1] / 1000f, heal = Math.min(room, dealt * VAMPIRISM);
+        float heal = Math.min(VAMPIRISM_CAP - f[1] / 1000f, want);
         if (heal <= 0) return 0;
         f[1] += Math.round(heal * 1000);
         return heal;
     }
+
+    /** the GameTests: a fresh second for this drekki's allowances */
+    public static void resetAllowance(UUID drekki) { SHARED.remove(drekki); OWN.remove(drekki); }
 
     // ---- Inverse Luminance ----
 

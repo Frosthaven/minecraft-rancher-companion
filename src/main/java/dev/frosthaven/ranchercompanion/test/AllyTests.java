@@ -278,4 +278,48 @@ public final class AllyTests {
         }
         t.succeed();
     }
+
+    /** Draconic Vampirism for allies: a golem's own hit heals it a tenth; the owner's as before; a non-ally nothing; five
+     *  allies at once share one 2 health a second from the drekki */
+    @GameTest(template = "floor", timeoutTicks = 100)
+    public static void vampirismReachesAlliesFromOneSharedAllowance(GameTestHelper t) {
+        ServerPlayer p = LifeTests.player(t);
+        DrekkiEntity d = CombatTests.out(t, p, 3, Diet.RAW, Life.Stance.PASSIVE);
+        d.life.traits.add(Trait.DRACONIC_VAMPIRISM.id); d.syncLife();
+        dev.frosthaven.ranchercompanion.trait.RoamTraits.resetAllowance(d.getUUID());
+        var dummy = at(t, EntityType.HUSK, d, 0, 6);
+        dummy.getAttribute(net.minecraft.world.entity.ai.attributes.Attributes.MAX_HEALTH).setBaseValue(2000); dummy.setHealth(2000);
+        dummy.getAttribute(net.minecraft.world.entity.ai.attributes.Attributes.ARMOR).setBaseValue(0);  /* the whole hit counts */
+        var golem = at(t, EntityType.IRON_GOLEM, d, 2, 0);
+        golem.setHealth(golem.getMaxHealth() - 30);
+        float g0 = golem.getHealth();
+        dummy.invulnerableTime = 0;
+        dummy.hurt(dummy.damageSources().mobAttack(golem), 10);
+        t.assertTrue(Math.abs(golem.getHealth() - g0 - 1) < 0.01f, "the golem's hit of 10 heals it 1: " + (golem.getHealth() - g0));
+        p.setHealth(10);
+        dummy.invulnerableTime = 0;
+        dummy.hurt(dummy.damageSources().playerAttack(p), 5);
+        t.assertTrue(Math.abs(p.getHealth() - 10.5f) < 0.01f, "its owner's hit of 5 heals 0.5, as before: " + p.getHealth());
+        var stranger = at(t, EntityType.ZOMBIE, d, -2, 0);
+        stranger.setHealth(stranger.getMaxHealth() - 10);
+        float z0 = stranger.getHealth();
+        var villager = at(t, EntityType.VILLAGER, d, -3, 2);
+        villager.hurt(villager.damageSources().mobAttack(stranger), 5);
+        t.assertTrue(stranger.getHealth() == z0, "a zombie (no ally) heals nothing");
+        /* five golems hitting every tick of three seconds: at most 2 health a second among them all */
+        java.util.List<net.minecraft.world.entity.animal.IronGolem> five = new java.util.ArrayList<>();
+        for (int i = 0; i < 5; i++) { var g = at(t, EntityType.IRON_GOLEM, d, -2 + i, -2); g.setHealth(10); five.add(g); }
+        dev.frosthaven.ranchercompanion.trait.RoamTraits.resetAllowance(d.getUUID());
+        int[] ticks = {0};
+        t.onEachTick(() -> {
+            if (ticks[0]++ >= 60) return;
+            for (var g : five) { dummy.invulnerableTime = 0; dummy.setHealth(2000); dummy.hurt(dummy.damageSources().mobAttack(g), 20); }
+        });
+        t.runAfterDelay(62, () -> {
+            float healed = 0;
+            for (var g : five) healed += g.getHealth() - 10;
+            t.assertTrue(healed > 3.9f && healed <= 6.01f, "three seconds of five golems: at most 2 a second in all (with the window's edges): " + healed);
+            t.succeed();
+        });
+    }
 }

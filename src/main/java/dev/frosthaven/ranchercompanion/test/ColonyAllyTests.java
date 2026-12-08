@@ -32,6 +32,7 @@ public final class ColonyAllyTests {
             t.assertTrue(dev.frosthaven.ranchercompanion.combat.Allies.is(d, c, dev.frosthaven.ranchercompanion.combat.Allies.Players.ANY), "the citizen is an ally");
             var zombie = net.minecraft.world.entity.EntityType.ZOMBIE.create(t.getLevel());
             zombie.moveTo(d.getX() + 6, d.getY(), d.getZ()); zombie.setNoAi(true); t.getLevel().addFreshEntity(zombie);
+            zombie.getAttribute(Attributes.ARMOR).setBaseValue(0);  /* a hit counts whole (Vampirism below) */
             c.setLastHurtByMob(zombie);  /* in a fight */
             double base = c.getAttributeValue(Attributes.ATTACK_DAMAGE);
             d.abilityAt = 0; d.tickCount = 10;
@@ -44,6 +45,15 @@ public final class ColonyAllyTests {
             d.abilityAt = 0;
             Abilities.tick(d);
             t.assertTrue(c.getHealth() >= before + Abilities.HEAL - 0.01f, "Rejuvenate called by the hurt citizen healed it: " + before + " to " + c.getHealth());
+            /* Draconic Vampirism: a citizen's own hit heals it a tenth (the hit given straight: the colony test world runs no
+               guard's attack; a Knight's hit is MineColonies' GUARD damage source with the citizen as its entity, the same event) */
+            d.life.traits.add(dev.frosthaven.ranchercompanion.trait.Trait.DRACONIC_VAMPIRISM.id); d.syncLife();
+            dev.frosthaven.ranchercompanion.trait.RoamTraits.resetAllowance(d.getUUID());
+            c.setHealth(c.getMaxHealth() - 5);
+            float c0 = c.getHealth();
+            zombie.invulnerableTime = 0;
+            zombie.hurt(t.getLevel().damageSources().mobAttack(c), 8);
+            t.assertTrue(Math.abs(c.getHealth() - c0 - 0.8f) < 0.01f, "the citizen's hit of 8 heals it 0.8: " + (c.getHealth() - c0));
             zombie.discard();
             t.succeed();
         } finally { ColonyJobTests.done(t, k); }
