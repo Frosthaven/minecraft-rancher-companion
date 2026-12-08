@@ -155,6 +155,10 @@ final class SelfTestCombat {
             int n = i + 1;
             step("ranged_keeps_distance_pen_" + n, 50, () -> report("pen " + n), () -> SelfTest.pup() != null);
         }
+        /* barding as armor (0.11.0): mid-fight its screen shows the hearts below full with the barding still worn */
+        step("drekki_health_drops_with_barding", 20, () -> { SelfTest.near(SelfTest.pup()); SelfTest.interact("open its screen mid-fight"); },
+            () -> SelfTest.ds() != null && SelfTest.pup() != null && SelfTest.pup().getHealth() < SelfTest.pup().getMaxHealth() && !SelfTest.pup().bardingItem().isEmpty());
+        quiet("combat_screen_close", 5, SelfTest::close);
         quiet("combat_end", 10, () -> { cmd("kill @e[type=husk]"); cmd("difficulty peaceful"); cmd("fill " + at(f.offset(-4, 0, -4)) + " " + at(f.offset(4, 0, 4)) + " air"); });
     }
 }
