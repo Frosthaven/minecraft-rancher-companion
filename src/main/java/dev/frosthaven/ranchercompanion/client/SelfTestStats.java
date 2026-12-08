@@ -29,8 +29,9 @@ final class SelfTestStats {
     private SelfTestStats() {}
 
     private static final String[] NAMES = {"Ashford", "Bramble", "Cinder", "Dune"};
-    /** pure Slate (S A B B, budget 3), pure Slate (A A A B), vivid Rose (S A C B: 2), muted Moss (B A C B: 0) */
-    private static final int[][] RANKS = {{4, 3, 2, 2}, {3, 3, 3, 2}, {4, 3, 1, 2}, {2, 3, 1, 2}};
+    /** budgets muted -2, clear -1, vivid +1, pure +3: pure Slate (S A B B), pure Slate (A A A B), vivid Rose (S B C B),
+     *  muted Moss (C A D B) */
+    private static final int[][] RANKS = {{4, 3, 2, 2}, {3, 3, 3, 2}, {4, 2, 1, 2}, {1, 3, 0, 2}};
     private static final int[] LINES = {4 + 3, 4 + 3, 8 + 2, 0};
 
     private static HatcheryScreen hs() { return mc().screen instanceof HatcheryScreen s ? s : null; }
@@ -102,6 +103,22 @@ final class SelfTestStats {
         step("pairing_parent_stats_hover", 15, () -> { int[] a = hs().spot("parent0"); HatcheryScreen.testMouse = new int[]{hs().getGuiLeft() + 9 + 27 - 16 + 9 + 2, hs().getGuiTop() + 22 + 60 + 3}; },
             () -> hs() != null);
         hold("pairing_parent_stats");
+        /* the stat tonics in the slot: an arrow on that stat's letter on both parents, its hover */
+        quiet("tonic_give", 10, () -> { SelfTest.hotbar(0, "rancher_companion:tonic_greater_power"); SelfTest.hotbar(1, "rancher_companion:tonic_lesser_speed"); });
+        step("pairing_stat_tonic_greater", 20, () -> { HatcheryScreen.testMouse = new int[]{2, 2}; SelfTest.shiftClick(28); },
+            () -> hs() != null && !hs().getMenu().tonic().isEmpty());
+        step("pairing_stat_tonic_greater_hover", 15, () -> HatcheryScreen.testMouse = new int[]{hs().getGuiLeft() + 9 + 27 - 16 + 2, hs().getGuiTop() + 22 + 60 + 3},
+            () -> hs() != null && hs().shownTip() != null);
+        step("pairing_stat_tonic_lesser", 20, () -> { HatcheryScreen.testMouse = new int[]{2, 2}; SelfTest.shiftClick(0); SelfTest.shiftClick(29); },
+            () -> hs() != null && hs().getMenu().tonic().is(dev.frosthaven.ranchercompanion.item.DrekkiItems.statTonic(dev.frosthaven.ranchercompanion.life.Ranks.Stat.SPEED, false)));
+        step("pairing_stat_tonic_lesser_hover", 15, () -> HatcheryScreen.testMouse = new int[]{hs().getGuiLeft() + 9 + 27 - 16 + 9 + 2, hs().getGuiTop() + 22 + 60 + 3},
+            () -> hs() != null && hs().shownTip() != null);
+        quiet("tonic_out", 10, () -> { HatcheryScreen.testMouse = new int[]{2, 2}; SelfTest.shiftClick(0); });
+        /* the tonics' tooltips in the player's inventory */
+        step("stat_tonic_tooltip_greater", 20, () -> { SelfTest.close(); cmd("gamemode survival");
+            mc().setScreen(new net.minecraft.client.gui.screens.inventory.InventoryScreen(mc().player)); SelfTest.hover(invSlot(8)); }, () -> mc().screen != null);
+        step("stat_tonic_tooltip_lesser", 15, () -> SelfTest.hover(invSlot(7)), () -> mc().screen != null);
+        quiet("tonic_tooltips_end", 10, () -> { SelfTest.close(); cmd("gamemode creative"); });
         /* a long hatchery name with the picker on the left and the drop-down on the right */
         quiet("stats_long_name", 30, () -> {
             SelfTest.close();
@@ -145,6 +162,13 @@ final class SelfTestStats {
         step("breath_channel", 22, () -> {}, () -> SelfTest.pup() != null);
         quiet("breath_done", 40, () -> cmd("kill @e[type=husk]"));
         quiet("stats_end", 10, () -> { HatcheryScreen.testMouse = null; SelfTest.close(); });
+    }
+
+    /** a hotbar slot's GUI spot in the survival inventory screen (176 by 166, centered) */
+    private static int[] invSlot(int i) {
+        var w = mc().getWindow();
+        int left = (w.getGuiScaledWidth() - 176) / 2, top = (w.getGuiScaledHeight() - 166) / 2;
+        return new int[]{left + 8 + i * 18 + 8, top + 142 + 8};
     }
 
     /** the picker row of a named drekki among the fit ones (the list the right well shows) */

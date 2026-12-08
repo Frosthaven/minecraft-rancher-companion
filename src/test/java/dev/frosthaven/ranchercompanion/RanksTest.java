@@ -25,10 +25,11 @@ class RanksTest {
     @Test
     void everyHatchSumsToItsBudget() {
         Breeding.Rng r = rng(7);
-        for (int i = 0; i < 20_000; i++) {
-            int[] a = Ranks.fresh(r.below(4), r), b = Ranks.fresh(r.below(4), r);
-            int budget = r.below(4);
-            int[] child = Ranks.inherit(a, b, budget, r);
+        for (int i = 0; i < 40_000; i++) {
+            int[] a = Ranks.fresh(Ranks.BUDGET[r.below(4)], r), b = Ranks.fresh(Ranks.BUDGET[r.below(4)], r);
+            int budget = Ranks.BUDGET[r.below(4)];
+            Ranks.Favor f = r.below(3) == 0 ? null : new Ranks.Favor(Ranks.Stat.values()[r.below(4)], r.below(2) == 0);
+            int[] child = Ranks.inherit(a, b, budget, f, r);
             assertEquals(budget, Ranks.sum(child), Arrays.toString(child));
             inRange(child);
         }
@@ -37,7 +38,7 @@ class RanksTest {
     @Test
     void aParentlessEggAndAnOldDrekkiSumToTheirBudget() {
         Breeding.Rng r = rng(11);
-        for (int budget = 0; budget <= 3; budget++)
+        for (int budget : Ranks.BUDGET)
             for (int i = 0; i < 5_000; i++) {
                 int[] x = Ranks.fresh(budget, r);
                 assertEquals(budget, Ranks.sum(x));
@@ -45,13 +46,24 @@ class RanksTest {
             }
     }
 
-    /** a muted egg's two swaps move points, they do not always cancel out: some stat leaves B */
+    /** a muted coat's -2 is reached with no stat under D (the fit lowers random stats above D) */
+    @Test
+    void negativeBudgetsAreReachable() {
+        Breeding.Rng r = rng(13);
+        for (int i = 0; i < 5000; i++) {
+            int[] x = Ranks.fresh(-2, r);
+            assertEquals(-2, Ranks.sum(x));
+            inRange(x);
+        }
+    }
+
+    /** a vivid egg's two swaps move points, they do not always cancel out: some stat leaves B */
     @Test
     void aMutedEggIsNotAlwaysAllB() {
         Breeding.Rng r = rng(3);
         int plain = 0;
-        for (int i = 0; i < 1000; i++) if (Arrays.equals(Ranks.fresh(0, r), Ranks.average())) plain++;
-        assertTrue(plain < 200, plain + " of 1000 all B");
+        for (int i = 0; i < 1000; i++) { int[] x = Ranks.fresh(1, r); x[0]--; if (Arrays.stream(x).allMatch(v -> v == Ranks.B)) plain++; }
+        assertTrue(plain < 200, plain + " of 1000 all B but the point");
     }
 
     /** two A-Power parents give an A-Power pup, or one rank off by the drift, never C or D (the rest B, a vivid pup) */
@@ -61,24 +73,25 @@ class RanksTest {
         int[] parent = {Ranks.A, Ranks.B, Ranks.B, Ranks.B};
         int a = 0, n = 20_000;
         for (int i = 0; i < n; i++) {
-            int p = Ranks.inherit(parent, parent, 2, r)[Ranks.Stat.POWER.ordinal()];
+            int p = Ranks.inherit(parent, parent, 1, r)[Ranks.Stat.POWER.ordinal()];
             assertTrue(p >= Ranks.B, "Power " + Ranks.LETTERS.charAt(p));
             if (p == Ranks.A) a++;
         }
         assertTrue(a > n * 0.6, a + " of " + n + " kept A");
     }
 
-    /** each stat is one parent's at even odds: S from one parent and D from the other split about half and half */
+    /** a stat the parents differ in is one parent's at even odds: Power A or C when Speed takes the other parent's (sum
+     *  0, nothing for the fit to do at budget 0, no variance) */
     @Test
     void eachStatComesFromEitherParentAtEvenOdds() {
-        Breeding.Rng r = rng(9);
-        int[] a = {Ranks.S, Ranks.B, Ranks.B, Ranks.B}, b = {Ranks.D, Ranks.B, Ranks.B, Ranks.B};
+        Breeding.Rng r = new Breeding.Rng() { final Random x = new Random(9); public int below(int n) { return x.nextInt(n); } public double unit() { return 0.99; } };
+        int[] a = {Ranks.A, Ranks.C, Ranks.B, Ranks.B}, b = {Ranks.C, Ranks.A, Ranks.B, Ranks.B};
         int high = 0, low = 0, n = 20_000;
         for (int i = 0; i < n; i++) {
-            int p = Ranks.inherit(a, b, 0, r)[0];
-            if (p >= Ranks.A) high++; else if (p <= Ranks.C) low++;
+            int[] c = Ranks.inherit(a, b, 0, r);
+            if (c[0] == Ranks.A && c[1] == Ranks.C) high++; else if (c[0] == Ranks.C && c[1] == Ranks.A) low++;
         }
-        assertTrue(Math.abs(high - low) < n * 0.05, high + " high, " + low + " low");
+        assertTrue(Math.abs(high - low) < n * 0.03 && high + low > n * 0.45, high + " from a, " + low + " from b");
     }
 
     @Test
@@ -89,9 +102,9 @@ class RanksTest {
 
     @Test
     void budgetsByCoat() {
-        assertEquals(0, Ranks.budget(0));                               /* muted */
-        assertEquals(1, Ranks.budget(1));                               /* clear */
-        assertEquals(2, Ranks.budget(2));                               /* vivid */
+        assertEquals(-2, Ranks.budget(0));                              /* muted */
+        assertEquals(-1, Ranks.budget(1));                              /* clear */
+        assertEquals(1, Ranks.budget(2));                               /* vivid */
         assertEquals(3, Ranks.budget(3));                               /* pure */
         assertEquals(3, Ranks.budget(Breeding.BLOODLINES + 4));         /* a rare line */
     }
@@ -109,6 +122,58 @@ class RanksTest {
         assertEquals(9, Ranks.bite(4, 4, 5, Ranks.S, 5.76f), 1e-4, "gold's B bite is past its sword already: no more");
         assertEquals(8f, Ranks.bite(4, 4, 4, Ranks.B, iron), 1e-4);
         assertEquals(12 * 1.1f, Ranks.bite(8, 4, 4, Ranks.S, 100), 1e-4, "a Pounce (8 base, 4 bonus) takes the bite's tenth");
+    }
+
+    /** identical parents give an exact copy when the variance moves nothing; with it, about 2 in 3 pups are exact and
+     *  none is more than one rank off in a stat */
+    @Test
+    void identicalParentsGiveAnIdenticalPup() {
+        int[] p = {Ranks.A, Ranks.B, Ranks.B, Ranks.C};  /* sums to 0, the budget given */
+        Breeding.Rng never = new Breeding.Rng() { final Random x = new Random(1); public int below(int n) { return x.nextInt(n); } public double unit() { return 0.99; } };
+        assertEquals(Arrays.toString(p), Arrays.toString(Ranks.inherit(p, p, 0, never)));
+        int[] q = {Ranks.A, Ranks.A, Ranks.B, Ranks.C};  /* vivid's +1 */
+        Breeding.Rng r = rng(21);
+        int exact = 0, n = 10_000;
+        for (int i = 0; i < n; i++) {
+            int[] c = Ranks.inherit(q, q, 1, r);
+            if (Arrays.equals(c, q)) exact++;
+            for (int k = 0; k < Ranks.COUNT; k++) assertTrue(Math.abs(c[k] - q[k]) <= 1, Arrays.toString(c));
+        }
+        System.out.println("identical parents: " + exact + " of " + n + " pups exact");
+        assertTrue(exact > n * 0.55 && exact < n * 0.8, exact + " of " + n);
+    }
+
+    /** spare points: to the stat both parents share at their highest shared rank */
+    @Test
+    void sparePointsGoToTheHighestSharedStat() {
+        Breeding.Rng never = new Breeding.Rng() { final Random x = new Random(2); public int below(int n) { return x.nextInt(n); } public double unit() { return 0.99; } };
+        int[] a = {Ranks.C, Ranks.A, Ranks.B, Ranks.C}, b = {Ranks.C, Ranks.A, Ranks.C, Ranks.B};  /* shared: Power C, Speed A */
+        for (int i = 0; i < 200; i++) {
+            int[] c = Ranks.inherit(a, b, 1, never);
+            assertEquals(Ranks.S, c[1], "the spare point went to Speed, the highest shared: " + Arrays.toString(c));
+        }
+        int[] hi = {Ranks.S, Ranks.A, Ranks.B, Ranks.B};  /* over a muted budget: the highest stat pays first */
+        int[] c = Ranks.inherit(hi, hi, 2, never);
+        assertEquals(Ranks.A, c[0], "3 over 2: Power (S) paid once: " + Arrays.toString(c));
+    }
+
+    /** Greater X: X is never below the higher parent's X less the variance's one rank, and on average higher than with no
+     *  tonic; Lesser X: X is never above the higher parent's X, and on average lower; both still sum to the budget */
+    @Test
+    void statTonicsFavorAndNeglect() {
+        Breeding.Rng r = rng(31);
+        int[] a = {Ranks.B, Ranks.A, Ranks.B, Ranks.C}, b = {Ranks.A, Ranks.B, Ranks.C, Ranks.B};
+        double plain = 0, greater = 0, lesser = 0;
+        int n = 20_000, x = Ranks.Stat.POWER.ordinal();
+        for (int i = 0; i < n; i++) {
+            int[] g = Ranks.inherit(a, b, 1, new Ranks.Favor(Ranks.Stat.POWER, true), r);
+            int[] l = Ranks.inherit(a, b, 1, new Ranks.Favor(Ranks.Stat.POWER, false), r);
+            plain += Ranks.inherit(a, b, 1, r)[x]; greater += g[x]; lesser += l[x];
+            assertTrue(g[x] >= Math.max(a[x], b[x]) - 1, "Greater Power under A less one: " + Arrays.toString(g));
+            assertTrue(l[x] <= Math.max(a[x], b[x]), "Lesser Power over the higher parent's: " + Arrays.toString(l));
+            assertEquals(1, Ranks.sum(g)); assertEquals(1, Ranks.sum(l));
+        }
+        assertTrue(greater > plain + 0.5 * n && lesser < plain - 0.5 * n, "averages " + greater / n + ", " + plain / n + ", " + lesser / n);
     }
 
     @Test

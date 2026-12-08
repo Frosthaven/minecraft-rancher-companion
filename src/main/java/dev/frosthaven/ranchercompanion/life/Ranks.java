@@ -21,8 +21,11 @@ public final class Ranks {
 
     public static int sum(int[] ranks) { int s = 0; for (int r : ranks) s += points(r); return s; }
 
-    /** the points a coat may hold: its purity tier (Breeding.tier: a rare line counts as pure) */
-    public static int budget(int line) { return Breeding.tier(line); }
+    /** the points a coat holds by purity tier (Shane, 2026-12-08): muted -2, clear -1, vivid +1, pure +3; a rare line
+     *  counts as pure (Breeding.tier) */
+    public static final int[] BUDGET = {-2, -1, 1, 3};
+
+    public static int budget(int line) { return BUDGET[Breeding.tier(line)]; }
 
     /** the share a rank adds to its stat: D -0.10 .. S +0.10 */
     public static double effect(int rank) { return 0.05 * (rank - B); }
@@ -54,30 +57,91 @@ public final class Ranks {
         throw new IllegalStateException("no stat to move");
     }
 
-    /** the GameTest server's rolls (RancherCompanion sets it there; null in a game): all B, the budget on Stamina, then
-     *  Speed, so the tests written before ranks keep their health, speed and damage. The stat tests set ranks themselves */
+    /** the GameTest server's rolls (RancherCompanion sets it there; null in a game): all B, a positive budget on Stamina,
+     *  then Speed, and a muted or clear coat's negative budget left out (all B), so the tests written before ranks keep
+     *  their health, speed and damage. The stat tests set ranks themselves */
     public static java.util.function.IntFunction<int[]> pinned;
 
     /** the GameTests' spread for a budget (see {@link #pinned}) */
     public static int[] testSpread(int budget) {
         int[] r = average();
-        for (int k = 0; k < budget; k++) r[r[Stat.STAMINA.ordinal()] < S ? Stat.STAMINA.ordinal() : Stat.SPEED.ordinal()]++;
+        for (int k = 0; k < budget; k++) r[r[Stat.STAMINA.ordinal()] < S ? Stat.STAMINA.ordinal() : Stat.SPEED.ordinal()]++;  /* none for a budget at or under 0 */
         return r;
     }
 
-    /** a hatch from two parents: each stat from one parent at even odds, a 10% drift of one rank, then the budget */
-    public static int[] inherit(int[] a, int[] b, int budget, Breeding.Rng rng) {
+    /** a stat tonic in the pairing (Greater: the pup favors the stat; Lesser: it neglects it), or none */
+    public record Favor(Stat stat, boolean greater) {}
+
+    /**
+     * A hatch from two parents (Shane, 2026-12-08, final): (1) each stat the parents share is the pup's, a stat they
+     * differ in is one parent's at even odds; (2) a stat tonic acts (Greater X: the higher parent's X, then one up;
+     * Lesser X: X one down and that point to the lowest other stat); (3) the budget fit ({@link #fit}); (4) the variance:
+     * each stat has DRIFT to move one rank up or down, then the fit again.
+     */
+    public static int[] inherit(int[] a, int[] b, int budget, Favor f, Breeding.Rng rng) {
         if (pinned != null) return pinned.apply(budget);
         int[] r = new int[COUNT];
-        for (int i = 0; i < COUNT; i++) {
-            r[i] = rng.below(2) == 0 ? a[i] : b[i];
-            if (rng.unit() < DRIFT) r[i] = Math.max(D, Math.min(S, r[i] + (rng.below(2) == 0 ? -1 : 1)));
+        for (int i = 0; i < COUNT; i++) r[i] = a[i] == b[i] ? a[i] : rng.below(2) == 0 ? a[i] : b[i];
+        if (f != null) {
+            int x = f.stat().ordinal();
+            if (f.greater()) r[x] = Math.min(S, Math.max(a[x], b[x]) + 1);
+            else if (r[x] > D) {
+                r[x]--;
+                int low = lowest(r, x, rng);
+                if (low >= 0) r[low]++;
+            }
         }
-        return balance(r, budget, rng);
+        fit(r, a, b, budget, f, rng);
+        for (int i = 0; i < COUNT; i++)
+            if (rng.unit() < DRIFT) r[i] = Math.max(D, Math.min(S, r[i] + (rng.below(2) == 0 ? -1 : 1)));
+        return fit(r, a, b, budget, f, rng);
+    }
+
+    public static int[] inherit(int[] a, int[] b, int budget, Breeding.Rng rng) { return inherit(a, b, budget, null, rng); }
+
+    /** the lowest stat other than x below S (ties at random), or -1 */
+    private static int lowest(int[] r, int x, Breeding.Rng rng) {
+        int best = S, n = 0;
+        for (int i = 0; i < COUNT; i++) if (i != x && r[i] < S) { if (r[i] < best) { best = r[i]; n = 1; } else if (r[i] == best) n++; }
+        if (n == 0) return -1;
+        int k = rng.below(n);
+        for (int i = 0; i < COUNT; i++) if (i != x && r[i] == best && k-- == 0) return i;
+        return -1;
+    }
+
+    /**
+     * The budget fit of a hatch (in place). Spare points, one at a time, to a stat below S: a Greater tonic's stat first;
+     * else the stat both parents share at their highest shared rank (ties at random; never a Lesser tonic's stat while
+     * another can take it); with no shared rank left to raise, a random one. Over budget, one point at a time from the
+     * pup's highest stat (ties at random): a Lesser tonic's stat first while above D, a Greater tonic's stat last.
+     */
+    static int[] fit(int[] r, int[] a, int[] b, int budget, Favor f, Breeding.Rng rng) {
+        int x = f == null ? -1 : f.stat().ordinal();
+        while (sum(r) < budget) {
+            if (f != null && f.greater() && r[x] < S) { r[x]++; continue; }
+            boolean[] ok = new boolean[COUNT];
+            int open = 0;
+            for (int i = 0; i < COUNT; i++) if (r[i] < S && !(f != null && !f.greater() && i == x)) { ok[i] = true; open++; }
+            if (open == 0) for (int i = 0; i < COUNT; i++) if (r[i] < S) { ok[i] = true; open++; }
+            int top = -1, n = 0;
+            for (int i = 0; i < COUNT; i++) if (ok[i] && a[i] == b[i]) { if (a[i] > top) { top = a[i]; n = 1; } else if (a[i] == top) n++; }
+            int k = rng.below(n > 0 ? n : open);
+            for (int i = 0; i < COUNT; i++) if (ok[i] && (n == 0 || a[i] == b[i] && a[i] == top) && k-- == 0) { r[i]++; break; }
+        }
+        while (sum(r) > budget) {
+            if (f != null && !f.greater() && r[x] > D) { r[x]--; continue; }
+            int top = -1, n = 0;
+            for (int i = 0; i < COUNT; i++) if (r[i] > D && i != (f != null && f.greater() ? x : -1)) { if (r[i] > top) { top = r[i]; n = 1; } else if (r[i] == top) n++; }
+            if (n == 0) { r[x]--; continue; }  /* only a Greater tonic's stat is left above D */
+            int k = rng.below(n);
+            for (int i = 0; i < COUNT; i++) if (r[i] == top && i != (f != null && f.greater() ? x : -1) && k-- == 0) { r[i]--; break; }
+        }
+        return r;
     }
 
     /** no known parents (a trader or found egg, an egg laid before 0.11.0, a drekki from before 0.11.0): all B, two
-     *  one-point moves from a stat above D to another below S, then up to the budget */
+     *  one-point moves from a stat above D to another below S, then the budget at random (under it: a random stat below S
+     *  up; over it, a muted or clear coat: a random stat above D down) */
     public static int[] fresh(int budget, Breeding.Rng rng) {
         if (pinned != null) return pinned.apply(budget);
         int[] r = average();

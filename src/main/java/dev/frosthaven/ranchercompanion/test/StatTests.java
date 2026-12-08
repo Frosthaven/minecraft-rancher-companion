@@ -45,10 +45,10 @@ public final class StatTests {
         t.assertTrue(Ranks.valid(e.save.getCompound("Life").getIntArray("ranks")) == null, "setup: no ranks on the record either");
         t.runAfterDelay(3, () -> {
             int[] rolled = d.life.ranks;
-            t.assertTrue(rolled != null && Ranks.sum(rolled) == 2, "rolled at its first tick within the vivid budget: " + Arrays.toString(rolled));
+            t.assertTrue(rolled != null && Ranks.sum(rolled) == Ranks.budget(d.line()), "rolled at its first tick within the vivid budget: " + Arrays.toString(rolled));
             t.assertTrue(Arrays.equals(Ranks.valid(e.save.getCompound("Life").getIntArray("ranks")), rolled), "the record keeps the same ranks");
             d.life.ranks = with(Ranks.Stat.POWER, Ranks.S);  /* a roll from now on would show as a change */
-            d.life.ranks[1] = Ranks.C; d.life.ranks[2] = Ranks.A;  /* S C A B: vivid's 2 */
+            d.life.ranks[1] = Ranks.C; d.life.ranks[2] = Ranks.A;  /* S C A B: marked, not a roll */
             int[] marked = d.life.ranks.clone();
             DrekkiEntity copy = RancherCompanion.DREKKI.get().create(t.getLevel());
             copy.load(d.saveWithoutId(new net.minecraft.nbt.CompoundTag()));
