@@ -148,11 +148,12 @@ def mailbox_link():
 
 
 # ---- mailbox/courier and mailbox/receive: 13 x 3 x 13 each, centered for their scenes (MailScenes.send: the mailbox at
-# (5, 1, 2), a hatchery at (2, 1, 1), the run off south to z 11.6; MailScenes.receive: the mailbox at (5, 1, 6), a hatchery at
+# (5, 1, 2), its courier's Straw Bedding at (5, 1, 3), a hatchery at (2, 1, 1), the run off south to z 11.6; MailScenes.receive: the mailbox at (5, 1, 6), a hatchery at
 # (2, 1, 5), the visit along z 7.6) ----
 def mailbox_courier():
     s = Schematic(13, 3, 13)
     s.set(5, 1, 2, f"{NS}:mailbox", facing="south", flag=False)
+    s.set(5, 1, 3, f"{NS}:straw_bedding")  # the courier's bedding, in front of the mailbox (within 2 blocks: the hire needs it)
     s.set(2, 1, 1, f"{NS}:hatchery", facing="south", color=0)
     s.save("mailbox/courier")
     r = Schematic(13, 3, 13)  # receive: the visit runs along z 7.6 from the plate's east edge

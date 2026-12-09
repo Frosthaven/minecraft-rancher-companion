@@ -51,8 +51,17 @@ public final class Beds {
         return b;
     }
 
-    /** another drekki's: claimed by one live near it, or one stands on it */
+    /** a mail courier's bedding, not this drekki's own (spec, Mail: the courier's bedding): never a sleep or rest target
+     *  for another drekki, also while that courier is away on a trip, until it is dismissed (Shane, 2026-12-08) */
+    public static boolean reservedOther(DrekkiEntity d, BlockPos b) {
+        if (d.getServer() == null) return false;
+        UUID by = dev.frosthaven.ranchercompanion.mail.MailCourier.reservedBy(d.getServer(), d.level().dimension(), b);
+        return by != null && !by.equals(d.drekkiId());
+    }
+
+    /** another drekki's: a mail courier's bedding, claimed by one live near it, or one stands on it */
     static boolean taken(DrekkiEntity d, BlockPos b) {
+        if (reservedOther(d, b)) return true;
         UUID by = CLAIMS.get(new Spot(d.level().dimension(), b.asLong()));
         if (by != null && !by.equals(d.drekkiId())) {
             DrekkiEntity o = dev.frosthaven.ranchercompanion.ranch.Ranch.liveOf(by);
@@ -80,6 +89,7 @@ public final class Beds {
      * enough. {@code tries} is the caller's counter, one per call.
      */
     public static Step approach(DrekkiEntity d, BlockPos bed, int[] tries) {
+        if (reservedOther(d, bed)) return Step.STUCK;  /* a mail courier took it on the way: another one */
         if (d.blockPosition().equals(bed)) return Step.ON;
         double dx = bed.getX() + 0.5 - d.getX(), dz = bed.getZ() + 0.5 - d.getZ();
         boolean close = dx * dx + dz * dz < 2.5 * 2.5 && Math.abs(bed.getY() - d.getY()) < 1.5;

@@ -143,7 +143,19 @@ public final class DrekkiScreen extends AbstractContainerScreen<DrekkiMenu> {
         int rx = mx - leftPos, ry = my - topPos;
         /* the name only (2026-11-20: no stage, no ghost tag), at the right where the tabs were; the view picker has the left */
         /* the name at the left, the view drop-down at the right (Shane, 2026-12-08) */
-        Art.nameCut(g, font, title, 8, 6, views.x() - 8 - 4, Art.THREAD);
+        /* who it is out with when that is not its owner ("Lent to Sam", "Lent by Alex", "With Sam"): small, on the name's row
+           after the name, so it shows at every stage (2026-12-08: below the mood a Mature's second heart row left it no room) */
+        Component deal = d == null ? null : DrekkiDeals.label(d);
+        int room = views.x() - 8 - 4;
+        if (deal == null) Art.nameCut(g, font, title, 8, 6, room, Art.THREAD);
+        else {
+            int dealW = Math.min(Art.smallWidth(font, deal), room / 2), nameW = Math.min(font.width(title), room - dealW - 5);
+            Art.nameCut(g, font, title, 8, 6, nameW, Art.THREAD);
+            int dx = 8 + nameW + 5, dw = room - nameW - 5;
+            Art.smallCut(g, font, deal, dx, 8, dw, Art.GLOW);
+            spot("deal_label", dx, 6, Math.min(dw, Art.smallWidth(font, deal)), 9);
+            if (Art.in(rx, ry, 8, 4, room, 12) && (Art.smallWidth(font, deal) > dw || font.width(title) > nameW)) tip = List.of(title, deal);
+        }
         if (d == null) return;
         spot("view", views.x(), Dropdown.Y, ViewPicker.W, Dropdown.H);
         switch (views.view) {
@@ -212,9 +224,6 @@ public final class DrekkiScreen extends AbstractContainerScreen<DrekkiMenu> {
         g.drawString(font, bandName, bx, ty, BAND_COLOR[band.ordinal()], false);
         if (Art.in(rx, ry, x, ty - 1, font.width(mood) + font.width(bandName), 10)) tip = DrekkiTips.mood(d, band, BAND_COLOR[band.ordinal()]);
         spot("mood", x, ty - 1, font.width(mood) + font.width(bandName), 10);
-        /* who it is out with when that is not its owner ("Lent to Sam", "Lent by Alex", "With Sam"), the line below the mood */
-        Component deal = DrekkiDeals.label(d);
-        if (deal != null && ty + 21 <= WELL_BOTTOM - STANCE - 2) Art.small(g, font, deal, x, ty + 12, INFO_W, Art.GLOW);
         /* buffs after the band: Recently pet, Kinship */
         int ix = bx + font.width(bandName) + 3;
         if (d.petLeft() > 0) {

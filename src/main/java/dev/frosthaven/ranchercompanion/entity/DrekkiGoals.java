@@ -89,6 +89,11 @@ public final class DrekkiGoals {
             boolean outside = !d.inPen(d.blockPosition());
             if (!outside && d.getRandom().nextInt(adjustedTickDelay(100)) != 0) return false;
             Set<Long> beds = d.bedding();
+            if (beds != null && !beds.isEmpty()) {  /* a mail courier's bedding draws no one (Shane, 2026-12-08) */
+                Set<Long> open = new java.util.HashSet<>();
+                for (long b : beds) if (!Beds.reservedOther(d, new BlockPos(Flood.x(b), Flood.y(b), Flood.z(b)))) open.add(b);
+                beds = open;
+            }
             Set<Long> from = beds != null && !beds.isEmpty() && d.getRandom().nextInt(4) != 0 ? beds : pen;  /* bedding draws it */
             target = pick(d, from);
             return target != null;
@@ -162,6 +167,9 @@ public final class DrekkiGoals {
                 var path = to == null ? null : d.getNavigation().createPath(to, 0);
                 if (path != null && path.canReach()) { bed = to; tries[0] = 0; settle = 0; d.setSleepingLoop(false); }
                 else if (to != null) { gaveUp.add(to); Beds.release(d); }
+            }
+            if (bed != null && Beds.reservedOther(d, bed)) {  /* a mail courier was hired onto it: up, and another one */
+                gaveUp.add(bed); Beds.release(d); bed = freeBed(); tries[0] = 0; settle = 0; d.setSleepingLoop(false);
             }
             if (d.isSleepingLoop()) return;
             if (bed != null) {

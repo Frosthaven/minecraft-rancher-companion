@@ -93,7 +93,7 @@ hatching, the roster, check in and out, the small carrier, petting, names, the t
   window's edits: the owner, or a member of a shared hatchery for their own list; tier edits), packets `net/GrantSync`,
   `net/GrantEdit`, both optional. The client asks its held copy (`Access.held`) only to gray controls:
   `client/screen/ScreenAccess`, `client/screen/PermissionsWindow` on `client/screen/TickGrid` (the one grid: players,
-  tiers, the stable tab's read-only view), `client/screen/DrekkiDeals` (Lend, Take ownership, the lent label).
+  tiers, the stable tab's read-only view), `client/screen/DrekkiDeals` (Lend, Take ownership, the lent label: drawn small on the name row, spot `deal_label`, so every stage has room).
   The roster shows a loan as "@<borrower>", "Lent to" on hover (`RosterTab.lentTip`). Player-name fields (Lend, the
   mail's To) are `client/screen/NameDialog.plain` with a supplier of names: chat-style suggestions (`look/NameMatch`,
   unit tested); Mail's names come by the optional `net/PlayerNames` when a mailbox window opens. GameTests
@@ -196,7 +196,10 @@ hatching, the roster, check in and out, the small carrier, petting, names, the t
   welcomed players; each player's mailboxes), `Letter`, `MailRules` (pure: minutes by Speed rank, Inbox cap 54, 7 days,
   text), `Mail` (who may, the window's actions from `net/MailAct`, deliveries and returns once a second, flags, chat lines,
   the Benefactor's welcome), `MailCourier` (hire, dismiss, the trip: the real courier leaves the world and its record is
-  `WORK` role 6; `Jobs.employMail`, `Jobs.dismiss`; its meals are every job's chain in `entity/EatGoal.packMeal`, a
+  `WORK` role 6; since 0.11.2 it sits on its own Straw Bedding within 2 blocks of the mailbox (Chebyshev), its stay spot:
+  no hire without one, dismissed when it is gone and no other is free (`MailCourier.beds`, `keepBed`; reserved from every other
+  drekki's sleep and rest picks until dismissed: `MailCourier.reservedBy`, `entity/Beds.reservedOther`), not pushed, facing the mailbox, asleep there at its bedtime (`DrekkiEntity.atMailPost`,
+  `facePost`; GameTests `test/CourierBedTests`); `Jobs.employMail`, `Jobs.dismiss`; its meals are every job's chain in `entity/EatGoal.packMeal`, a
   feeding-upgrade bag then the linked hatchery's troughs through `MailCourier.mealPlace`), `MailSyncs` (`net/MailSync` to every window open on a list), `MailLook`
   (a courier's look and details on a letter). Blocks `block/MailboxBlock`, `MailboxBlockEntity` (implements `Linked`, the
   trough link code path), `MailMenu` (the compose slots; letters' attachments only by packet). Client `client/screen/Mail*`,

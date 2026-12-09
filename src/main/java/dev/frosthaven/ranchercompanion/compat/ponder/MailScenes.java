@@ -28,7 +28,7 @@ final class MailScenes {
     /* tools/ponder_scenes.py mailbox_link(): hatchery A at (2, 1, 5), B at (10, 1, 5); a mailbox near A at (4, 1, 7) and
        one tuned to B at (8, 1, 7), both facing south (centered on the 13 x 13 plate) */
     private static final BlockPos HA = new BlockPos(2, 1, 5), HB = new BlockPos(10, 1, 5), NEAR = new BlockPos(4, 1, 7), TUNED = new BlockPos(8, 1, 7);
-    /* mailbox/courier (send): the mailbox at (5, 1, 2) facing south, a hatchery at (2, 1, 1); the run off goes 8 blocks
+    /* mailbox/courier (send): the mailbox at (5, 1, 2) facing south, Straw Bedding at (5, 1, 3), a hatchery at (2, 1, 1); the run off goes 8 blocks
        south from (5.5, 3.6) to (5.5, 11.6), on the 13 x 13 plate. mailbox/receive: the mailbox at (5, 1, 6), a hatchery at
        (2, 1, 5); the visit runs along z 7.6 from x 12.5 */
     private static final BlockPos BOX = new BlockPos(5, 1, 2), RBOX = new BlockPos(5, 1, 6);
@@ -124,18 +124,23 @@ final class MailScenes {
         scene.world().showSection(util.select().position(BOX), Direction.DOWN);
         scene.world().showSection(util.select().position(2, 1, 1), Direction.DOWN);
         scene.idle(10);
-        Vec3 spot = new Vec3(5.5, 1, 3.6);
+        Vec3 spot = new Vec3(5.5, 1, 3.5);  /* on the bedding */
         var c = courier(scene, new Vec3(9.5, 1, 6.5), 135, 2, 4 + 2, 0, false);
         scene.idle(10);
         scene.overlay().showText(90).text("A courier drekki carries your mail: your own Fledgling wearing a satchel, or a Mature wearing a saddlebag")
             .pointAt(new Vec3(9.5, 1.6, 6.5)).placeNearTarget().attachKeyFrame();
         scene.idle(100);
+        scene.world().showSection(util.select().position(5, 1, 3), Direction.DOWN);
+        scene.idle(10);
+        scene.overlay().showText(100).text("First place Straw Bedding within 2 blocks of the mailbox: the courier sits on it. Without free bedding there, Hire is refused. Each courier needs its own")
+            .pointAt(util.vector().topOf(5, 1, 3)).placeNearTarget().attachKeyFrame();
+        scene.idle(100);
         run(scene, c, new Vec3(9.5, 1, 6.5), spot, 30);
         scene.overlay().showControls(util.vector().topOf(BOX), Pointing.DOWN, 50).rightClick();
         scene.idle(10);
-        scene.overlay().showText(90).text("With it out with you, open the mailbox and press Hire. It stays by the mailbox. When hungry it eats from its bag, then from the linked hatchery's troughs")
+        scene.overlay().showText(90).text("With it out with you, open the mailbox and press Hire. It sits on the bedding facing the mailbox and sleeps there at its bedtime. When hungry it eats from its bag, then from the linked hatchery's troughs")
             .pointAt(util.vector().topOf(BOX)).placeNearTarget().attachKeyFrame();
-        scene.world().modifyEntity(c, e -> { if (e instanceof DrekkiEntity k) k.setJob(dev.frosthaven.ranchercompanion.mail.MailCourier.ROLE); turn(e, 0); });
+        scene.world().modifyEntity(c, e -> { if (e instanceof DrekkiEntity k) { k.setJob(dev.frosthaven.ranchercompanion.mail.MailCourier.ROLE); k.sitView = true; } turn(e, 180); });  /* sits on its bedding, facing the mailbox */
         scene.idle(100);
         scene.overlay().showText(80).text("At work it wears a News Cap, unless it already wears a hat of its own")
             .pointAt(spot.add(0, 1, 0)).placeNearTarget();
@@ -144,6 +149,7 @@ final class MailScenes {
             .pointAt(util.vector().topOf(BOX)).placeNearTarget().attachKeyFrame();
         scene.idle(110);
         Vec3 out = spot.add(0, 0, 8);  /* ponder place 5.5, 11.6 */
+        scene.world().modifyEntity(c, e -> { if (e instanceof DrekkiEntity k) k.sitView = false; });  /* up, and off */
         run(scene, c, spot, out, 40);
         poof(scene, out);
         scene.world().modifyEntity(c, net.minecraft.world.entity.Entity::discard);
@@ -153,7 +159,7 @@ final class MailScenes {
         scene.overlay().showText(90).text("Send more while it is away: there is no limit. It comes back when its trip is over")
             .pointAt(util.vector().topOf(BOX)).placeNearTarget();
         scene.idle(100);
-        scene.overlay().showText(90).text("Dismiss sends it home to its hatchery. Breaking the mailbox does too; your letters stay yours")
+        scene.overlay().showText(90).text("Dismiss sends it home to its hatchery. Breaking the mailbox or its bedding does too; your letters stay yours")
             .pointAt(util.vector().topOf(BOX)).placeNearTarget();
         scene.idle(100);
         scene.markAsFinished();

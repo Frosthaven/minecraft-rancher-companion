@@ -289,8 +289,21 @@ public class DrekkiEntity extends PathfinderMob implements net.minecraft.world.e
     /** a ghost and players pass through each other (Shane, 2026-11-26): players do not push it, it does not push them */
     /* a ghost is not pushed by a player; two trail walkers blocked against each other pass through (trail/Passing); a
        drekki asleep is not pushed off its bedding by another drekki walking to its own (GameTest, 2026-11-28) */
-    @Override public void push(net.minecraft.world.entity.Entity by) { if (!(ghost() && by instanceof net.minecraft.world.entity.player.Player) && !dev.frosthaven.ranchercompanion.trail.Passing.through(this, by) && !(isSleepingLoop() && by instanceof DrekkiEntity)) super.push(by); }
-    @Override protected void doPush(net.minecraft.world.entity.Entity e) { if (!(ghost() && e instanceof net.minecraft.world.entity.player.Player) && !dev.frosthaven.ranchercompanion.trail.Passing.through(this, e) && !(isSleepingLoop() && e instanceof DrekkiEntity)) super.doPush(e); }
+    /** a mail courier at its mailbox (spec, Mail: the courier's bedding): it sits or sleeps on its Straw Bedding, is not
+     *  pushed and pushes nothing (players, mobs, drekki), takes no knockback, and faces its mailbox ({@link #postYaw}).
+     *  By the synced job, so both games agree on the push */
+    public boolean atMailPost() { return job() == dev.frosthaven.ranchercompanion.mail.MailCourier.ROLE && live(); }
+    /** server: a mail courier's fixed facing (toward its mailbox), NaN for none; MailCourier.upkeep sets it */
+    public float postYaw = Float.NaN;
+    /** a mail courier's facing, head and body at once */
+    public void facePost(float yaw) {
+        postYaw = yaw;
+        setYRot(yaw); yRotO = yaw; setYBodyRot(yaw); yBodyRotO = yaw; setYHeadRot(yaw); yHeadRotO = yaw; setXRot(0);
+    }
+    @Override public boolean isPushable() { return !atMailPost() && super.isPushable(); }
+    @Override public void push(double x, double y, double z) { if (!atMailPost()) super.push(x, y, z); }
+    @Override public void push(net.minecraft.world.entity.Entity by) { if (atMailPost()) return; if (!(ghost() && by instanceof net.minecraft.world.entity.player.Player) && !dev.frosthaven.ranchercompanion.trail.Passing.through(this, by) && !(isSleepingLoop() && by instanceof DrekkiEntity)) super.push(by); }
+    @Override protected void doPush(net.minecraft.world.entity.Entity e) { if (atMailPost()) return; if (!(ghost() && e instanceof net.minecraft.world.entity.player.Player) && !dev.frosthaven.ranchercompanion.trail.Passing.through(this, e) && !(isSleepingLoop() && e instanceof DrekkiEntity)) super.doPush(e); }
     /** a screen's stand-in model (never in the world): drawn as a ghost */
     public void setGhostView(boolean g) { entityData.set(GHOST, g); }
     public boolean ghostFlame() { return entityData.get(GHOST_FLAME); }
@@ -702,7 +715,10 @@ public class DrekkiEntity extends PathfinderMob implements net.minecraft.world.e
 
     /** it sits: told to stay or on a seat, awake, and not under a rider (2026-12-07: a staying drekki kept its sit pose
      *  when mounted and slid along on folded legs; the Stay order itself is kept, so it sits again when the rider gets off) */
-    public boolean sitsDown() { return live() && (isStaying() && !(getControllingPassenger() instanceof net.minecraft.world.entity.player.Player) || isPassenger()) && !entityData.get(SLEEPING); }
+    /** client only: a Ponder scene's display drekki shown sitting (a hired courier on its bedding); never in the world */
+    public boolean sitView;
+
+    public boolean sitsDown() { return sitView || live() && (isStaying() && !(getControllingPassenger() instanceof net.minecraft.world.entity.player.Player) || isPassenger()) && !entityData.get(SLEEPING); }
 
     public double sitBlend(double t) {
         boolean now = sitsDown();
@@ -758,12 +774,12 @@ public class DrekkiEntity extends PathfinderMob implements net.minecraft.world.e
         targetSelector.addGoal(1, new dev.frosthaven.ranchercompanion.combat.CombatGoals.PickTarget(this));
         /* not at work on a train: Create turns it toward where the train goes */
         goalSelector.addGoal(5, new net.minecraft.world.entity.ai.goal.LookAtPlayerGoal(this, net.minecraft.world.entity.player.Player.class, 6f) {
-            @Override public boolean canUse() { return !steered() && super.canUse(); }
-            @Override public boolean canContinueToUse() { return !steered() && super.canContinueToUse(); }
+            @Override public boolean canUse() { return !steered() && !atMailPost() && super.canUse(); }
+            @Override public boolean canContinueToUse() { return !steered() && !atMailPost() && super.canContinueToUse(); }
         });
         goalSelector.addGoal(6, new net.minecraft.world.entity.ai.goal.RandomLookAroundGoal(this) {
-            @Override public boolean canUse() { return !steered() && super.canUse(); }
-            @Override public boolean canContinueToUse() { return !steered() && super.canContinueToUse(); }
+            @Override public boolean canUse() { return !steered() && !atMailPost() && super.canUse(); }
+            @Override public boolean canContinueToUse() { return !steered() && !atMailPost() && super.canContinueToUse(); }
         });
     }
 
@@ -890,7 +906,7 @@ public class DrekkiEntity extends PathfinderMob implements net.minecraft.world.e
     private int braced = -1;
 
     @Override
-    public void knockback(double strength, double x, double z) { if (braced != tickCount) super.knockback(strength, x, z); }
+    public void knockback(double strength, double x, double z) { if (braced != tickCount && !atMailPost()) super.knockback(strength, x, z); }
 
     @Override
     /** a fall never hurts a drekki, ridden or not; a rider takes the fall as their own (decided 2026-11-23: only the rider is hurt) */
@@ -1179,6 +1195,7 @@ public class DrekkiEntity extends PathfinderMob implements net.minecraft.world.e
             if (owned()) dev.frosthaven.ranchercompanion.trait.WorldTraits.standing(this);
             if (stage() == 1 && isAlive() && getHealth() < getMaxHealth()) setHealth(getMaxHealth());  /* a pup hurt before 0.3.2 */
             if (actionLeft > 0 && --actionLeft == 0) entityData.set(ACTION, 0);
+            if (atMailPost() && !Float.isNaN(postYaw)) facePost(postYaw);  /* a waiting mail courier keeps facing its mailbox */
             if (owned() && isAlive()) {
                 if (!birthKnown) settleBirth();
                 if (life.ranks == null) settleRanks();
