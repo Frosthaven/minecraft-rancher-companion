@@ -3335,7 +3335,8 @@ Decided by Claude where the design was silent (for Shane to confirm):
   mailbox's linked hatchery (No hatchery while unlinked). Mail alone does not open a hatchery screen. Hiring is the
   owner's, with their own drekki out with them (the colony hire rule); dismissing is a call back: the owner or Take
   out on the courier (as Recall from a job).
-- **The courier** stays by its mailbox (told to stay: it sits there), shows "Mail courier" on the roster, eats as every
+- **The courier** stays by its mailbox (told to stay: it sits there; since 0.11.2 on its own Straw Bedding, see "The
+  courier's bedding"), shows "Mail courier" on the roster, eats as every
   employed drekki does, from where it sits (one chain, `EatGoal.packMeal`): first its bag, when the bag has a
   Sophisticated feeding upgrade (a plain bag never feeds it), then the troughs of the mailbox's linked hatchery while that
   hatchery is loaded; it never walks to a trough. Food from the hand works as for any drekki. With the linked hatchery
@@ -3426,6 +3427,10 @@ Decided by Claude where the design was silent (for Shane to confirm):
   (`look/NameMatch`); Up and Down pick, Tab or a click completes, Escape closes the list first; Enter and Done keep the
   field as typed. Lend: the players online (the client's tab list). Mail: every player who joined this world (the mail's
   name map plus those online, sent by the optional `net/PlayerNames` when a mailbox window opens).
+- **The loan line on the drekki screen** ("Lent by <player>", "Lent to <player>", "With <player>"): drawn small after the
+  name on the title row (the name cut with "..." to make room; both in full on hover), every stage and every view. Below
+  the mood (until 0.11.2) a Fledgling's or Mature's second row of hearts left it no room, so a borrower never saw who
+  lent it.
 - **Mentors take two extra days** ("Mentors should take 2 extra days instead of 1"): under a mentor (a drekki, or a
   Drekki Stable's rancher) time passes at stage days / (stage days + 2) of travel: 6/8 with the 6-day stage.
 - **The stable's mentor is its rancher:** at a Drekki Stable the mentor panel names the rancher colonist at work (a
@@ -3437,3 +3442,52 @@ Decided by Claude where the design was silent (for Shane to confirm):
 - Compatibility: the new packets (`PlayerNames`, `StableMentor`) are optional, the roster's lender flag is a new bit an
   older game ignores; the lender is a new saved value an older release drops (the loan then ends only by its owner,
   borrower or a logout).
+
+### The courier's bedding (Shane, 2026-12-08; 0.11.2)
+
+"drekki hired as a mail courier should sit on drekki bedding within 2 blocks of the mailbox and not be hirable if there
+isnt drekki bedding within 2 blocks. it should also not be nudged or collide with other entities, nor should it turn its
+head around. it should obey its sleep schedule unless its being sent out." Bedding gone: dismissed (Shane's decision).
+
+- **Drekki bedding** is Straw Bedding. "Within 2 blocks" is Chebyshev distance: at most 2 blocks off the mailbox on each
+  axis, up and down too (a 5 x 5 x 5 cube around it). The block must have room to sit: ground under it, nothing solid in
+  it or over it.
+- **Hire** is refused unless a free Straw Bedding lies in reach: "Place Straw Bedding within 2 blocks of the mailbox
+  first", or, when every one in reach is another mail courier's, "Each courier needs its own Straw Bedding: place one
+  more within 2 blocks of the mailbox". This is the first check after the owner's and the mailbox's own, so the Hire
+  button's hover says it before the drekki's checks. The courier takes the nearest free one (then the one nearest the
+  mailbox's front), and that block is its stay spot (saved in its roster record).
+- **Each courier its own, reserved** (Shane, 2026-12-08): a bedding block that is a hired mail courier's stay spot (any
+  mailbox, any owner) is reserved from the hire until the courier is dismissed, also while it is away on a trip and the
+  block looks free. No other drekki takes it as a sleep or rest target: the pen's night sleep (day for night-owl eyes),
+  the stroll's pull to bedding, a trail walker's rest stop, a colony courier's bed by its warehouse, and the hire at a
+  second mailbox. A drekki on its way there, or already asleep on it when a courier is hired onto it, gets up and picks
+  another (`MailCourier.reservedBy`, an index of the roster's couriers rebuilt at most once a second and at once on a hire,
+  a move or a dismissal here; `entity/Beds.reservedOther`, asked by `Beds.pick` and `Beds.approach`). The block still
+  counts as an anchor of the pen's area.
+- **Waiting:** it sits on its bedding (told to stay), facing the mailbox (straight over or under it: the mailbox's
+  facing). No look goals; head, body and yaw are held each tick. It is not pushed and pushes nothing: players, mobs and
+  other drekki pass into it, and hits give no knockback (`DrekkiEntity.atMailPost`, by the synced job, so both games
+  agree). Anything that still moves it (a teleport, a block) is undone at the next second's check.
+- **Sleep:** its own bedtime (night; day for a Lunar, Underworld or Deep first eye; none in the Nether or the End), on
+  its bedding, set once a second by the mailbox. A send while it sleeps wakes it and it leaves at once; back from the
+  trip it appears on its bedding and sleeps again if it is still its bedtime.
+- **Bedding gone** (broken, replaced, covered so it cannot sit there, or moved out of reach): when another free Straw
+  Bedding lies in reach it moves onto that one and stays hired; else it is dismissed as Dismiss does it (home to its
+  hatchery when it has room, else No hatchery; a letter already on its way still arrives on its timer). Its owner gets
+  "<name> was dismissed as mail courier: its Straw Bedding is gone." and where it went: in chat when online, else at the
+  next login (ranch/Notices). Judged once a second while the mailbox and the bedding's spot are loaded, also while the
+  courier is away on a trip.
+- **Existing saves:** a courier hired under 0.11.0 or 0.11.1 has its spot beside the mailbox. On its mailbox's first check
+  after the update it moves onto a free Straw Bedding in reach, or is dismissed with the same line.
+- **Ponder:** the courier scene (`mailbox_courier`) shows the Straw Bedding in front of the mailbox before the hire, says a
+  hire without free bedding in reach is refused, and shows the hired courier sitting on it facing the mailbox
+  (`DrekkiEntity.sitView`, a display drekki's pose); it gets up for the run off. The closing line names breaking its
+  bedding with breaking the mailbox.
+- **Compatibility:** no new synced value or packet; an older game sees the courier sitting and may push it locally for a
+  moment (the server puts it back).
+- Tests: `test/CourierBedTests` (refused at 3 blocks and allowed at 2 on both axes, a shared bedding taken, no push from a
+  mob, a player and a knockback with a player circling it and no turn, sleep by day and night for a Solar and a Lunar eye
+  in their own batches, a send from a sleeping courier delivers and it sleeps again on return, bedding gone with another
+  free one, an old courier's spot, dismissed with its letter in flight still delivered, and a home drekki at night beside
+  a courier's bedding that never picks it or steps on it, also while the courier is out, and may after the dismissal).

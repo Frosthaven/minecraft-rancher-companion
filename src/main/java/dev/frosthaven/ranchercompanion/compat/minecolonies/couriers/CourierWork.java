@@ -354,6 +354,9 @@ public final class CourierWork {
     private static void sleep(DrekkiEntity d, Entry e, IColony c, BlockPos home, ServerLevel l) {
         status.accept(e.id, "colony.status.sleeping");
         BlockPos bed = BEDS.get(e.id);
+        if (bed != null && !bed.equals(home) && Beds.reservedOther(d, bed)) {  /* a mail courier was hired onto it: another one */
+            Beds.release(d); BEDS.remove(e.id); d.setSleepingLoop(false); bed = null;
+        }
         if (bed == null) {
             List<BlockPos> beds = new ArrayList<>();
             Set<Long> pens = penBeds(l, home);

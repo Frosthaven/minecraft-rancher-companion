@@ -23,7 +23,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.state.BlockState;
 
 /** The mail GameTests' setup (spec, Mail): players with test screens, mailboxes placed as the game places them, a
- *  courier hired through the real hire, the window's actions through the server's packet handler. */
+ *  courier hired through the real hire (on Straw Bedding in front of its mailbox), the window's actions through the server's packet handler. */
 final class MailKit {
     private MailKit() {}
 
@@ -61,6 +61,17 @@ final class MailKit {
     /** the player's drekki hatched at the hatchery (absolute), checked out, made a Fledgling with a satchel and this Speed
      *  rank, and hired at the mailbox by the real hire */
     static Roster.Entry courier(GameTestHelper t, ServerPlayer p, BlockPos hatchery, MailboxBlockEntity be, int speed) {
+        bedding(t, be.getBlockPos().relative(be.getBlockState().getValue(MailboxBlock.FACING)));  /* its Straw Bedding, in front of the mailbox */
+        Roster.Entry e = outBy(t, p, hatchery, be, speed);
+        var why = MailCourier.whyNotHire(p, be);
+        MailCourier.hire(p, be);
+        t.assertTrue(MailCourier.hired(be) == e && e.role == MailCourier.ROLE, "hired as the mailbox's courier" + (why == null ? "" : " (refused: " + why.getString() + ")"));
+        return e;
+    }
+
+    /** the player's drekki hatched, checked out, a Fledgling with a satchel and this Speed rank, by the mailbox: ready for
+     *  Hire */
+    static Roster.Entry outBy(GameTestHelper t, ServerPlayer p, BlockPos hatchery, MailboxBlockEntity be, int speed) {
         Roster.Entry e = SiteTests.hatch(t, p, hatchery);
         Ranch.act(p, hatchery, Ranch.Action.CHECK_OUT, e.id);
         DrekkiEntity d = Ranch.liveOf(e.id);
@@ -71,9 +82,13 @@ final class MailKit {
         d.ranksChanged();
         d.teleportTo(be.getBlockPos().getX() + 0.5, be.getBlockPos().getY(), be.getBlockPos().getZ() + 2.5);
         Ranch.touch(d);
-        MailCourier.hire(p, be);
-        t.assertTrue(MailCourier.hired(be) == e && e.role == MailCourier.ROLE, "hired as the mailbox's courier");
         return e;
+    }
+
+    /** Straw Bedding at an absolute spot (a courier's post, spec Mail: the courier's bedding) */
+    static void bedding(GameTestHelper t, BlockPos abs) {
+        if (t.getLevel().getBlockState(abs.below()).isAir()) t.getLevel().setBlockAndUpdate(abs.below(), net.minecraft.world.level.block.Blocks.STONE.defaultBlockState());  /* the field template has no floor */
+        t.getLevel().setBlockAndUpdate(abs, DrekkiBlocks.STRAW_BEDDING.get().defaultBlockState());
     }
 
     static MailMenu open(ServerPlayer p, MailboxBlockEntity be) {

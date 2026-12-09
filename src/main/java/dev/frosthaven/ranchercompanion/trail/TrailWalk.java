@@ -104,6 +104,10 @@ public final class TrailWalk extends Goal {
         Passing.check(d);   /* two walkers stuck against each other on a narrow path pass through each other */
         Trails tr = Trails.get(level());
         boolean night = d.restTime();   /* its night: day for a nocturnal one */
+        if (w.asleep && night && rest != null && dev.frosthaven.ranchercompanion.entity.Beds.reservedOther(d, rest)) {  /* a mail courier was hired onto it */
+            w.asleep = false; d.setSleepingLoop(false); walks().changed();
+            gaveUp.add(rest); rest = null; dev.frosthaven.ranchercompanion.entity.Beds.release(d);
+        }
         if (w.asleep) {
             if (night) return;
             w.asleep = false; d.setSleepingLoop(false); walks().changed();
