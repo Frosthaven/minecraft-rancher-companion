@@ -73,6 +73,29 @@ public final class StableTests {
         } finally { ColonyTestKit.delete((com.minecolonies.api.colony.IColony) c); }
     }
 
+    /** a stable saved under the pack's old name loads as MineColonies loads a colony: a new building from its saved data,
+     *  with no block entity yet (0.11.3 called setStructurePack there, which threw and dropped the stable, haven.397) */
+    @GameTest(template = "field", timeoutTicks = 100, batch = "stable_hut")
+    public static void aStableSavedUnderTheOldPackNameLoads(GameTestHelper t) {
+        if (ColonyJobTests.skip(t)) return;
+        ServerPlayer p = player(t, "OldPackOwner");
+        Object c = colony(t, p);
+        try {
+            var b = (com.minecolonies.api.colony.buildings.IBuilding) StableTestKit.hut(t.getLevel(), c, t.absolutePos(new BlockPos(16, 1, 20)));
+            var reg = t.getLevel().registryAccess();
+            net.minecraft.nbt.CompoundTag tag = b.serializeNBT(reg);
+            t.assertTrue(dev.frosthaven.ranchercompanion.compat.minecolonies.stable.StableCompat.PACK.equals(tag.getString("pack")), "saved with the pack name: " + tag.getString("pack"));
+            tag.putString("pack", dev.frosthaven.ranchercompanion.compat.minecolonies.stable.StableCompat.OLD_PACK);
+            t.getLevel().setBlockAndUpdate(b.getPosition(), net.minecraft.world.level.block.Blocks.AIR.defaultBlockState());  /* as at a server start: the colony loads before the hut's chunk, no block entity */
+            var loaded = com.minecolonies.api.colony.buildings.registry.IBuildingDataManager.getInstance()
+                .createFrom((com.minecolonies.api.colony.IColony) c, tag, reg);
+            t.assertTrue(loaded != null, "the stable loads");
+            t.assertTrue(dev.frosthaven.ranchercompanion.compat.minecolonies.stable.StableCompat.PACK.equals(loaded.getStructurePack()), "with the new pack name: " + loaded.getStructurePack());
+            t.assertTrue(loaded.getPosition().equals(b.getPosition()), "at its hut");
+            t.succeed();
+        } finally { ColonyTestKit.delete((com.minecolonies.api.colony.IColony) c); }
+    }
+
     @GameTest(template = "field", timeoutTicks = 400, batch = "stable_build")
     public static void levelsOneToFiveKeepTheStablesState(GameTestHelper t) {
         if (ColonyJobTests.skip(t)) return;

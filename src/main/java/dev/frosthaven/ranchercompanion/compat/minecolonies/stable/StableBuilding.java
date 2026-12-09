@@ -132,8 +132,10 @@ public class StableBuilding extends AbstractBuilding {
 
     @Override
     public void deserializeNBT(HolderLookup.Provider reg, CompoundTag tag) {
+        /* the pack was renamed in 0.11.3: the saved name is moved over before MineColonies reads it (setStructurePack here, during
+           load, reaches for the hut's block entity, which is not there yet: 0.11.3 dropped a stable that way, haven.397) */
+        if (StableCompat.OLD_PACK.equals(tag.getString("pack"))) tag.putString("pack", StableCompat.PACK);
         super.deserializeNBT(reg, tag);
-        if (StableCompat.OLD_PACK.equals(getStructurePack())) setStructurePack(StableCompat.PACK);  /* the pack was renamed in 0.11.3 */
         CompoundTag s = tag.getCompound("DrekkiStable");
         hatchery = NbtUtils.readBlockPos(s, "Hatchery").orElse(null);
         troughs.clear(); food.clear(); lastFoods.clear(); drekki.clear();
