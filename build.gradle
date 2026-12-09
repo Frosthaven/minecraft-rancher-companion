@@ -155,6 +155,14 @@ neoForge {
             if (project.hasProperty('rancher_nocaptions')) jvmArgument '-Drancher_companion.selftest.nocaptions=true'
             jvmArgument "-Drancher_companion.selftest.hold=${project.findProperty('rancher_hold') ?: '40'}"
         }
+        // the Build Tool's first pick of a blueprint in a fresh session (client/SelfTestBuildTool; MineColonies in run/mods);
+        // -Prancher_buildtool="<pack>|<folder path>|<blueprint key>", default the Drekki Stable
+        selfTestBuildTool {
+            client()
+            programArguments.addAll '--quickPlaySingleplayer', 'selftest'
+            jvmArgument '-Drancher_companion.selftest=true'
+            jvmArgument "-Drancher_companion.selftest.buildtool=${project.findProperty('rancher_buildtool') ?: 'Haven Drekki Ranch|stable|drekkistable'}"
+        }
         // the Drekki Stable with a real builder, warehouse and courier (client/SelfTestStableLive; MineColonies in run/mods)
         selfTestStableLive {
             client()

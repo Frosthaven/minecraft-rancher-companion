@@ -75,6 +75,8 @@ public final class SelfTest {
     private static final boolean MAIL = Boolean.getBoolean("rancher_companion.selftest.mail");
     /* the Drekki Stable (client/SelfTestStable; MineColonies and its libraries in run/mods) */
     private static final boolean STABLE = Boolean.getBoolean("rancher_companion.selftest.stable"), STABLE_LIVE = Boolean.getBoolean("rancher_companion.selftest.stablelive");
+    /* the Build Tool's first pick of a style pack's blueprint (client/SelfTestBuildTool; MineColonies in run/mods) */
+    private static final String BUILD_TOOL = System.getProperty("rancher_companion.selftest.buildtool");
 
     /** patience: for a check that waits on the server (movement, AI), how many more 20-tick tries before it fails */
     private record Step(String name, int delay, Runnable act, BooleanSupplier check, boolean shot, int patience) {}
@@ -242,6 +244,7 @@ public final class SelfTest {
             cmd("setblock " + at(hatch) + " rancher_companion:hatchery[facing=west]");
             cmd("setblock " + at(o.offset(1, 0, -3)) + " torch");
         });
+        if (BUILD_TOOL != null) { SelfTestBuildTool.steps(o, BUILD_TOOL); return; }
         step("creative_egg_turns_into_egg", 30, () -> hotbar(0, "rancher_companion:creative_egg_day_1"), () -> {
             ItemStack s = mc().player.getInventory().getItem(0);
             return s.is(DrekkiItems.INTRIGUING_EGG.get()) && s.has(DrekkiData.INCUBATION.get());
