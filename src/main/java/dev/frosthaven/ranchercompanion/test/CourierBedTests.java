@@ -99,7 +99,8 @@ public final class CourierBedTests {
         onBed(t, d, bed, "hired");
         Vec3 at = d.position();
         float yaw = d.getYHeadRot(), body = d.yBodyRot;
-        t.assertTrue(Math.abs(net.minecraft.util.Mth.wrapDegrees(yaw - 180)) < 0.01, "it faces the mailbox (north, " + yaw + ")");
+        float boxYaw = be.getBlockState().getValue(dev.frosthaven.ranchercompanion.block.MailboxBlock.FACING).toYRot();
+        t.assertTrue(Math.abs(net.minecraft.util.Mth.wrapDegrees(yaw - boxYaw)) < 0.01, "it faces the way the mailbox faces (" + boxYaw + ", " + yaw + ")");
         t.assertFalse(d.isPushable(), "nothing pushes it");
         /* a mob and a player stand in it; a player's shove, a hit's knockback */
         var zombie = EntityType.ZOMBIE.create(t.getLevel());

@@ -126,9 +126,9 @@ final class MailScenes {
         run(scene, c, new Vec3(9.5, 1, 6.5), spot, 30);
         scene.overlay().showControls(util.vector().topOf(BOX), Pointing.DOWN, 50).rightClick();
         scene.idle(10);
-        scene.overlay().showText(90).text("With it out with you, open the mailbox and press Hire. It sits on the bedding facing the mailbox and sleeps there at its bedtime. When hungry it eats from its bag, then from its home hatchery's troughs")
+        scene.overlay().showText(90).text("With it out with you, open the mailbox and press Hire. It sits on the bedding facing the way the mailbox faces and sleeps there at its bedtime. When hungry it eats from its bag, then from its home hatchery's troughs")
             .pointAt(util.vector().topOf(BOX)).placeNearTarget().attachKeyFrame();
-        scene.world().modifyEntity(c, e -> { if (e instanceof DrekkiEntity k) { k.setJob(dev.frosthaven.ranchercompanion.mail.MailCourier.ROLE); k.sitView = true; } turn(e, 180); });  /* sits on its bedding, facing the mailbox */
+        scene.world().modifyEntity(c, e -> { if (e instanceof DrekkiEntity k) { k.setJob(dev.frosthaven.ranchercompanion.mail.MailCourier.ROLE); k.sitView = true; } turn(e, 0); });  /* sits on its bedding, facing the way the mailbox faces (south) */
         scene.idle(100);
         scene.overlay().showText(80).text("At work it wears a News Cap, unless it already wears a hat of its own")
             .pointAt(spot.add(0, 1, 0)).placeNearTarget();

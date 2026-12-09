@@ -290,7 +290,7 @@ public class DrekkiEntity extends PathfinderMob implements net.minecraft.world.e
     /* a ghost is not pushed by a player; two trail walkers blocked against each other pass through (trail/Passing); a
        drekki asleep is not pushed off its bedding by another drekki walking to its own (GameTest, 2026-11-28) */
     /** a mail courier at its mailbox (spec, Mail: the courier's bedding): it sits or sleeps on its Straw Bedding, is not
-     *  pushed and pushes nothing (players, mobs, drekki), takes no knockback, and faces its mailbox ({@link #postYaw}).
+     *  pushed and pushes nothing (players, mobs, drekki), takes no knockback, and faces the way its mailbox faces ({@link #postYaw}).
      *  By the synced job, so both games agree on the push */
     public boolean atMailPost() { return job() == dev.frosthaven.ranchercompanion.mail.MailCourier.ROLE && live(); }
     /** server: a mail courier's fixed facing (toward its mailbox), NaN for none; MailCourier.upkeep sets it */

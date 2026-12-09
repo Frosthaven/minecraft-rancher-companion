@@ -3467,8 +3467,8 @@ head around. it should obey its sleep schedule unless its being sent out." Beddi
   another (`MailCourier.reservedBy`, an index of the roster's couriers rebuilt at most once a second and at once on a hire,
   a move or a dismissal here; `entity/Beds.reservedOther`, asked by `Beds.pick` and `Beds.approach`). The block still
   counts as an anchor of the pen's area.
-- **Waiting:** it sits on its bedding (told to stay), facing the mailbox (straight over or under it: the mailbox's
-  facing). No look goals; head, body and yaw are held each tick. It is not pushed and pushes nothing: players, mobs and
+- **Waiting:** it sits on its bedding (told to stay), facing the way the mailbox faces (Shane, 2026-12-08; it used to face toward the mailbox). The
+  rule: the mailbox block's FACING. No look goals; head, body and yaw are held each tick. It is not pushed and pushes nothing: players, mobs and
   other drekki pass into it, and hits give no knockback (`DrekkiEntity.atMailPost`, by the synced job, so both games
   agree). Anything that still moves it (a teleport, a block) is undone at the next second's check.
 - **Sleep:** its own bedtime (night; day for a Lunar, Underworld or Deep first eye; none in the Nether or the End), on
@@ -3483,7 +3483,7 @@ head around. it should obey its sleep schedule unless its being sent out." Beddi
 - **Existing saves:** a courier hired under 0.11.0 or 0.11.1 has its spot beside the mailbox. On its mailbox's first check
   after the update it moves onto a free Straw Bedding in reach, or is dismissed with the same line.
 - **Ponder:** the courier scene (`mailbox_courier`) shows the Straw Bedding in front of the mailbox before the hire, says a
-  hire without free bedding in reach is refused, and shows the hired courier sitting on it facing the mailbox
+  hire without free bedding in reach is refused, and shows the hired courier sitting on it facing the way the mailbox faces
   (`DrekkiEntity.sitView`, a display drekki's pose); it gets up for the run off. The closing line names breaking its
   bedding with breaking the mailbox.
 - **Compatibility:** no new synced value or packet; an older game sees the courier sitting and may push it locally for a

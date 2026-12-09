@@ -164,9 +164,7 @@ public final class MailCourier {
 
     /** the yaw from its bedding to the mailbox (straight over or under it: the mailbox's own facing) */
     static float facing(MailboxBlockEntity be, BlockPos bed) {
-        double dx = be.getBlockPos().getX() - bed.getX(), dz = be.getBlockPos().getZ() - bed.getZ();
-        if (dx == 0 && dz == 0) return be.getBlockState().getValue(MailboxBlock.FACING).toYRot();
-        return (float) Math.toDegrees(Math.atan2(-dx, dz));
+        return be.getBlockState().getValue(MailboxBlock.FACING).toYRot();  /* the way the mailbox faces (Shane, 2026-12-08) */
     }
 
     /**

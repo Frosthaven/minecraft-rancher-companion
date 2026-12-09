@@ -1154,7 +1154,7 @@
   "rancher_companion.ponder.mailbox_courier.header": "A courier carries the mail",
   "rancher_companion.ponder.mailbox_courier.text_1": "A courier drekki carries your mail: your own Fledgling wearing a satchel, or a Mature wearing a saddlebag",
   "rancher_companion.ponder.mailbox_courier.text_2": "First place Straw Bedding within 2 blocks of the mailbox: the courier sits on it. Without free bedding there, Hire is refused. Each courier needs its own",
-  "rancher_companion.ponder.mailbox_courier.text_3": "With it out with you, open the mailbox and press Hire. It sits on the bedding facing the mailbox and sleeps there at its bedtime. When hungry it eats from its bag, then from its home hatchery's troughs",
+  "rancher_companion.ponder.mailbox_courier.text_3": "With it out with you, open the mailbox and press Hire. It sits on the bedding facing the way the mailbox faces and sleeps there at its bedtime. When hungry it eats from its bag, then from its home hatchery's troughs",
   "rancher_companion.ponder.mailbox_courier.text_4": "At work it wears a News Cap, unless it already wears a hat of its own",
   "rancher_companion.ponder.mailbox_courier.text_5": "Press Write: pick a player who has joined this world, write up to 256 characters, put up to 3 stacks in, and press Send",
   "rancher_companion.ponder.mailbox_courier.text_6": "The courier runs off with it. By its Speed rank the letter arrives in S 1, A 2, B 3, C 4 or D 5 minutes, however far",
