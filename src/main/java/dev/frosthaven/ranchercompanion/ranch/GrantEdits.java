@@ -119,7 +119,8 @@ public final class GrantEdits {
             if (e == null) continue;
             boolean away = e.holder != null && !p.getUUID().equals(e.holder) && (e.where == Roster.Where.OUT || e.where == Roster.Where.CARRIED);
             int flags = (away ? dev.frosthaven.ranchercompanion.net.HatcheryModes.Extra.AWAY : 0) | (e.lent ? dev.frosthaven.ranchercompanion.net.HatcheryModes.Extra.LENT : 0)
-                | (e.lent && Keep.mayEndLoan(p, e) ? dev.frosthaven.ranchercompanion.net.HatcheryModes.Extra.LENDER : 0);
+                | (e.lent && Keep.mayEndLoan(p, e) ? dev.frosthaven.ranchercompanion.net.HatcheryModes.Extra.LENDER : 0)
+                | Hidden.flags(e);
             out.add(new dev.frosthaven.ranchercompanion.net.HatcheryModes.Extra(row.id(), row.note(), row.mine(), groupsOn(p, e), flags));
         }
         return out;

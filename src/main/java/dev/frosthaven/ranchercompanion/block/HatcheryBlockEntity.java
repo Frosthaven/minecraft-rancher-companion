@@ -188,6 +188,8 @@ public class HatcheryBlockEntity extends BlockEntity {
     public static void serverTick(Level level, BlockPos pos, BlockState state, HatcheryBlockEntity be) {
         if (be.hasEgg()) be.count();
         if (be.breeding() && (level.getGameTime() + pos.asLong()) % 20 == 0) dev.frosthaven.ranchercompanion.ranch.Pairing.tick((ServerLevel) level, pos, be);
+        /* its hidden drekki live their second here, so only while the hatchery ticks (spec, Hidden at the hatchery) */
+        if ((level.getGameTime() + pos.asLong()) % 20 == 0) dev.frosthaven.ranchercompanion.ranch.Hidden.tick((ServerLevel) level, pos);
         if ((level.getGameTime() + pos.asLong()) % SYNC_EVERY == 0) Ranch.syncHatchery((ServerLevel) level, pos);
     }
 

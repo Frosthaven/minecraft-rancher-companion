@@ -276,6 +276,7 @@ public final class Sites {
             case HatcheryEdit.RAISE -> { try { Mentors.setRaise(p, here, Integer.parseInt(a.text())); } catch (NumberFormatException ignored) { return; } }
             case HatcheryEdit.CALL_BACK -> { if (!Keep.callBack(p, a.id() == null ? null : Ranch.roster(p.server).get(a.id()))) return; }
             case HatcheryEdit.TAKE_OWNERSHIP -> Keep.takeOwnership(p, a.id() == null ? null : Ranch.roster(p.server).get(a.id()));
+            case HatcheryEdit.VISIBILITY -> Hidden.set(p, a.id(), "hide".equals(a.text()));
             default -> { return; }
         }
         Ranch.send(p, be);

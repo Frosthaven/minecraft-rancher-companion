@@ -21,6 +21,8 @@ public record HatcheryEdit(BlockPos pos, int op, GlobalPos site, UUID id, String
     public static final int VIEW = 0, TRANSFER = 1, NAME_DREKKI = 2, NAME_HATCHERY = 3, MENTOR = 4, UNMENTOR = 5, RAISE = 6;
     /** a roster row's Return home (a drekki out with someone else: Keep.callBack) and Take ownership (Keep.takeOwnership) */
     public static final int CALL_BACK = 7, TAKE_OWNERSHIP = 8;
+    /** a roster row's eye (Hidden): text "hide" or "show"; an older server ignores the op */
+    public static final int VISIBILITY = 9;
     /** the longest name either takes with its formatting codes (ranch/Names) */
     public static final int MAX_NAME = dev.frosthaven.ranchercompanion.ranch.Names.MAX_RAW;
     public static final UUID NONE = new UUID(0, 0);

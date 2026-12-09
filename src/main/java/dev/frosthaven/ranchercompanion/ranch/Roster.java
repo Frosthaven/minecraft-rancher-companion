@@ -84,6 +84,14 @@ public final class Roster extends SavedData {
          *  pair again; 0 when not breeding */
         public long breedUntil;
 
+        /** the roster's eye is shut (spec, Hidden at the hatchery): while it lives at its hatchery (HOME) it has no entity
+         *  and its life goes on as data (ranch/Hidden). Away (out, lent, carried, employed) it is always in the world; the
+         *  flag stays as set and applies again when it comes home. Saved as "hidden", absent (visible) by default */
+        public boolean hidden;
+
+        /** kept off the world now: the eye shut and at home */
+        public boolean offWorld() { return hidden && where == Where.HOME; }
+
         public boolean breeding(long now) { return breedUntil != 0 && now < breedUntil; }
 
         /** whole days of rest left, rounded up (0: not resting). Never more than a full rest: a clock set back adds nothing */
@@ -280,6 +288,7 @@ public final class Roster extends SavedData {
                 if (c.contains("post")) e.post = GlobalPos.CODEC.parse(NbtOps.INSTANCE, c.get("post")).result().orElse(null);
             }
             if ((where == Where.OUT || where == Where.CARRIED) && c.hasUUID("holder")) { e.holder = c.getUUID("holder"); e.lent = c.getBoolean("lent"); if (e.lent && c.hasUUID("lender")) e.lender = c.getUUID("lender"); }
+            e.hidden = c.getBoolean("hidden");
             e.restUntil = c.getLong("restUntil");
             e.breedUntil = c.getLong("breedUntil");
             if (c.contains("stay")) e.stay = GlobalPos.CODEC.parse(NbtOps.INSTANCE, c.get("stay")).result().orElse(null);
@@ -338,6 +347,7 @@ public final class Roster extends SavedData {
             if (!e.cargo.isEmpty()) c.put("cargo", e.cargo);
             if (e.post != null) GlobalPos.CODEC.encodeStart(NbtOps.INSTANCE, e.post).result().ifPresent(h -> c.put("post", h));
             if (e.holder != null) { c.putUUID("holder", e.holder); if (e.lent) c.putBoolean("lent", true); if (e.lent && e.lender != null) c.putUUID("lender", e.lender); }
+            if (e.hidden) c.putBoolean("hidden", true);
             if (e.restUntil != 0) c.putLong("restUntil", e.restUntil);
             if (e.breedUntil != 0) c.putLong("breedUntil", e.breedUntil);
             if (e.home != null) GlobalPos.CODEC.encodeStart(NbtOps.INSTANCE, e.home).result().ifPresent(h -> c.put("home", h));

@@ -647,6 +647,8 @@ public class DrekkiEntity extends PathfinderMob implements net.minecraft.world.e
     public int offJob;
     /** under a mentor: the part of a tick of growth not yet counted (Vitals.mentorTime); not saved */
     public double mentorCarry;
+    /** a hidden drekki's copy for its second of life (ranch/Hidden): never in the level, shows no particles; not saved */
+    public boolean offstage;
 
     /** room for it to stand on the block above the one under pos, out of lava and fire (Go here's exact spot) */
     public boolean fitsAt(BlockPos p) {
