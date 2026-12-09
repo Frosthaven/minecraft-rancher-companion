@@ -337,7 +337,7 @@ Integrations with other mods are optional and stay that way, as in arachnowhat's
   (job slots, replaces the old colony limit), `StableRemoval`, `StableModule`/`StableModuleView`/`client/StableWindow`
   (`gui/layoutdrekkistable.xml`). The hut block's model (a rancher's work table) comes from `tools/hut_model.py`
   (`python3 -I tools/hut_model.py`; pictures: `./gradlew runSelfTestStable -Prancher_hutonly`, client/SelfTestHut). Blueprints: `uv run --with nbtlib python -I tools/stable_blueprints.py` writes
-  `blueprints/rancher_companion/haven_drekki_ranch/stable/drekkistable1..5.blueprint` (pack "Haven Drekki Ranch"; each
+  `blueprints/rancher_companion/haven_drekki_ranch/stable/drekkistable1..5.blueprint` (pack "Drekki Rancher", "Haven Drekki Ranch" before 0.11.3, renamed on load; each
   name one trailing digit, no other digits). Every level is written at the box of all levels (level 5's, one anchor), as
   MineColonies' own huts are, so the Build Tool's level 1 border shows the space the stable grows into: air over the
   ground, the keep-placeholder in the ground row (never above it: Structurize draws placeholders in a preview). Build Tool

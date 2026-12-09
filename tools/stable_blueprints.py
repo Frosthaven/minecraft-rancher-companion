@@ -1,5 +1,5 @@
 """The Drekki Stable's blueprints (spec, Part 2: the Drekki Stable): levels 1 to 5 of the MineColonies hut in one pack of
-our own, "Haven Drekki Ranch", built from this mod's blocks (rancher planks, beams, shingles, tufted leather, straw
+our own, "Drekki Rancher", built from this mod's blocks (rancher planks, beams, shingles, tufted leather, straw
 bedding, footprints, the rancher fence) and vanilla blocks, in the style of the maintainer's stable. Only vanilla
 blocks, ours, MineColonies' rack and Structurize's keep-the-world placeholder (Shane, 2026-12-07); stable_checks.py
 refuses anything else.
@@ -37,7 +37,7 @@ import stable_checks  # noqa: E402
 ROOT = Path(__file__).resolve().parent.parent
 PACK = ROOT / "src/main/resources/blueprints/rancher_companion/haven_drekki_ranch"
 NS = "rancher_companion"
-PACK_NAME = "Haven Drekki Ranch"
+PACK_NAME = "Drekki Rancher"
 DATA_VERSION = 3955  # 1.21.1
 HUT = f"{NS}:blockhutdrekkistable"
 HUT_AT = (-5, 0, 3)  # the hut block, relative to the hatchery, in every level

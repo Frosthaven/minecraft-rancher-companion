@@ -33,7 +33,9 @@ public final class StableCompat {
     static final Logger LOG = LoggerFactory.getLogger("rancher_companion/stable");
     public static final String SCHEMATIC = "drekkistable", HUT_NAME = "blockhutdrekkistable";
     /** the blueprint pack of our own (tools/stable_blueprints.py) and its level files' folder */
-    public static final String PACK = "Haven Drekki Ranch", PATH = "stable/" + SCHEMATIC;
+    public static final String PACK = "Drekki Rancher", PATH = "stable/" + SCHEMATIC;
+    /** the pack's name before 0.11.3 (Shane, 2026-12-09: the pack is "Drekki Rancher"); a stable saved with it is moved over on load */
+    public static final String OLD_PACK = "Haven Drekki Ranch";
 
     static final DeferredRegister.Blocks BLOCKS = DeferredRegister.createBlocks(RancherCompanion.ID);
     static final DeferredRegister.Items ITEMS = DeferredRegister.createItems(RancherCompanion.ID);

@@ -2750,7 +2750,7 @@ Where the decision above was silent, the build chose the simplest rule:
   job `rancher_companion:rancher`). Recipe: rancher planks around MineColonies' build tool (top) and a hatchery
   (middle), as MineColonies' own huts are made. Only with MineColonies loaded (the recipe and loot table carry a
   mod_loaded condition). In our creative tab.
-- **Blueprints:** pack "Haven Drekki Ranch" (`tools/stable_blueprints.py`): level 1 an open stall (hatchery, four troughs,
+- **Blueprints:** pack "Drekki Rancher" (named "Haven Drekki Ranch" before 0.11.3; a stable saved with the old name is moved over on load) (`tools/stable_blueprints.py`): level 1 an open stall (hatchery, four troughs,
   straw floor, tufted leather back wall, shingle roof, lanterns) and a fenced yard with a 3-wide gate; level 2 closed
   tufted leather sides, racks; level 3 a tack room to the west, footprints; level 4 a barn roof over the stall (pitched,
   ridge east to west) with a hay loft over its back half (stairs up the east wall, a fence rail on the loft's edge), a

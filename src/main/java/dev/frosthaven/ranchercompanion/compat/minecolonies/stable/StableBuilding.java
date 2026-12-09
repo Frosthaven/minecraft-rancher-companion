@@ -133,6 +133,7 @@ public class StableBuilding extends AbstractBuilding {
     @Override
     public void deserializeNBT(HolderLookup.Provider reg, CompoundTag tag) {
         super.deserializeNBT(reg, tag);
+        if (StableCompat.OLD_PACK.equals(getStructurePack())) setStructurePack(StableCompat.PACK);  /* the pack was renamed in 0.11.3 */
         CompoundTag s = tag.getCompound("DrekkiStable");
         hatchery = NbtUtils.readBlockPos(s, "Hatchery").orElse(null);
         troughs.clear(); food.clear(); lastFoods.clear(); drekki.clear();

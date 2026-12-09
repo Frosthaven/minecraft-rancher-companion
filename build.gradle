@@ -161,7 +161,7 @@ neoForge {
             client()
             programArguments.addAll '--quickPlaySingleplayer', 'selftest'
             jvmArgument '-Drancher_companion.selftest=true'
-            jvmArgument "-Drancher_companion.selftest.buildtool=${project.findProperty('rancher_buildtool') ?: 'Haven Drekki Ranch|stable|drekkistable'}"
+            jvmArgument "-Drancher_companion.selftest.buildtool=${project.findProperty('rancher_buildtool') ?: 'Drekki Rancher|stable|drekkistable'}"
         }
         // the Drekki Stable with a real builder, warehouse and courier (client/SelfTestStableLive; MineColonies in run/mods)
         selfTestStableLive {
