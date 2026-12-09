@@ -93,6 +93,7 @@ final class SelfTestStable {
                 step("stable_level" + lv + "_interior_night", 40, () -> cmd("time set 18000"), () -> true);
                 quiet("stable_level" + lv + "_day", 20, () -> cmd("time set 1000"));
             }
+            if (lv == 1 && Boolean.getBoolean("rancher_companion.selftest.stableui")) { SelfTestStableUi.steps(() -> colony, hut, h); return; }  /* -Prancher_stableui: the window hovers only */
             if (lv == 1) { SelfTestHut.steps(c, hut); if (Boolean.getBoolean("rancher_companion.selftest.hutonly")) return; }  /* the hut block close up, in the stall, as an item, beside a MineColonies hut; -Prancher_hutonly stops there */
         }
         quiet("stable_creative", 10, () -> cmd("gamemode creative"));

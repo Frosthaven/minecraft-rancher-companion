@@ -152,6 +152,7 @@ neoForge {
             jvmArgument '-Drancher_companion.selftest=true'
             jvmArgument '-Drancher_companion.selftest.stable=true'
             if (project.hasProperty('rancher_hutonly')) jvmArgument '-Drancher_companion.selftest.hutonly=true'
+            if (project.hasProperty('rancher_stableui')) jvmArgument '-Drancher_companion.selftest.stableui=true'
             if (project.hasProperty('rancher_nocaptions')) jvmArgument '-Drancher_companion.selftest.nocaptions=true'
             jvmArgument "-Drancher_companion.selftest.hold=${project.findProperty('rancher_hold') ?: '40'}"
         }

@@ -26,7 +26,7 @@ public final class RankStrip extends Pane {
 
     private int[] ranks;
     private int blood;
-    private List<Component> tip;
+    private final PaneTip tip = new PaneTip();
 
     /** this row's strip in its holder view (made once per row pane), filled from the last RowRanks for this hut */
     public static RankStrip put(View holder, BlockPos hut, UUID id) {
@@ -46,17 +46,16 @@ public final class RankStrip extends Pane {
 
     @Override
     public void drawSelf(BOGuiGraphics g, double mx, double my) {
-        tip = null;
-        if (ranks == null) return;
+        List<Component> over = null;
+        if (ranks == null) { tip.set(this, null); return; }
         int lx = x + width - (PAD - 2) - StatArt.STRIP_W + 1, ty = y + (height - 8) / 2 + 1;
         g.fill(x + width - shown(), y, x + width, y + height, StatArt.CHIP);  /* the chip: the roster's colors as they are */
-        if (blood != BloodStar.NONE) tip = BloodStar.draw(g, mc.font, blood, lx - 11, ty, (int) mx, (int) my);
-        int over = StatArt.strip(g, mc.font, ranks, lx, ty, StatArt.STRIP_STEP, (int) mx, (int) my);
-        if (over >= 0 && ty <= my && my < ty + 9) tip = StatArt.cellTip(Ranks.Stat.values()[over], ranks[over]);
+        if (blood != BloodStar.NONE) over = BloodStar.draw(g, mc.font, blood, lx - 11, ty, (int) mx, (int) my);
+        int cell = StatArt.strip(g, mc.font, ranks, lx, ty, StatArt.STRIP_STEP, (int) mx, (int) my);
+        if (cell >= 0 && ty <= my && my < ty + 9) over = StatArt.cellTip(Ranks.Stat.values()[cell], ranks[cell]);
+        tip.set(this, isPointInPane(mx, my) ? over : null);  /* BlockUI's tooltip (PaneTip), not the game's: see there */
     }
 
-    @Override
-    public void drawSelfLast(BOGuiGraphics g, double mx, double my) {
-        if (tip != null && isPointInPane(mx, my)) g.renderComponentTooltip(mc.font, tip, (int) mx, (int) my);
-    }
+    /** the self test reads the hover text now */
+    public List<String> tipText() { return tip.text(); }
 }

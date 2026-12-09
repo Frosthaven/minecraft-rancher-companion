@@ -159,10 +159,7 @@ public final class TickGrid {
      * heads and ticks show what they cover on hover. Height: 20 + rows * 12.
      */
     public static void renderCompact(GuiGraphics g, Font font, int x, int y, int w, List<Row> rows, int mx, int my, int text, Consumer<List<Component>> tip) {
-        int label = 0;  /* the row names' column: as wide as the widest name (no cut "Everyone else"), at most 70 */
-        for (Row r : rows) label = Math.max(label, Art.smallWidth(font, r.label()) + 4);
-        label = Math.min(70, Math.max(40, label));
-        int col = (w - label) / Access.Group.values().length;
+        int label = compactLabel(font, rows), col = (w - label) / Access.Group.values().length;
         for (Access.Group gr : Access.Group.values()) {
             Component l = head(gr);
             int cx = x + label + gr.ordinal() * col, lw = Art.smallWidth(font, l), hy = y + (gr.ordinal() % 2) * 8;
@@ -182,6 +179,23 @@ public final class TickGrid {
                     Component.translatable("screen.rancher_companion.perms.open_locked").withStyle(ChatFormatting.GRAY)) : groupTip(a));
             }
         }
+    }
+
+    /** the compact grid's row names' column: as wide as the widest name (no cut "Everyone else"), 40 to 70 */
+    private static int compactLabel(Font font, List<Row> rows) {
+        int label = 0;
+        for (Row r : rows) label = Math.max(label, Art.smallWidth(font, r.label()) + 4);
+        return Math.min(70, Math.max(40, label));
+    }
+
+    /** the self test's spot in the compact grid (from its x, y, width): group g's head (row -1), or row i's tick */
+    public static int[] compactSpot(Font font, int w, List<Row> rows, int i, int g) {
+        int label = compactLabel(font, rows), col = (w - label) / Access.Group.values().length;
+        if (i < 0) {
+            int lw = Art.smallWidth(font, head(Access.Group.values()[g])), hx = Math.max(label, Math.min(label + g * col + (col - lw) / 2, w - lw - 2));
+            return new int[]{hx + lw / 2, (g % 2) * 8 + 3};
+        }
+        return new int[]{label + g * col + (col - 9) / 2 + 4, 20 + i * 12 + 4};
     }
 
     /** the self test's spot of row i's tick for group g, and a column's All or None */

@@ -359,6 +359,12 @@ Integrations with other mods are optional and stay that way, as in arachnowhat's
   test's takes that colony's claims, so run it to work on it, not as a gate). In-game: `./gradlew runSelfTestStable` (`client/SelfTestStable`,
   the MineColonies jars in `run/mods`): every level outside and inside, the window's tabs, two colors, a refused and a
   made hire, the rancher filling a trough. Crafter recipes (Blacksmith, Fletcher) in `data/rancher_companion/crafterrecipes`.
+  Hover text inside a BlockUI window goes through `compat/minecolonies/client/PaneTip` (BlockUI's own tooltip), never the
+  game's `renderComponentTooltip`: in the Haven pack Legendary Tooltips drew that as an empty box past the window (0.11.5).
+  `-Prancher_stableui` stops `runSelfTestStable` after level 1 and checks the hovers (`client/SelfTestStableUi`: the grid's
+  heads and ticks, a rank letter, the hire window's skill line); put Legendary Tooltips, Iceberg and Prism in `run/mods`
+  to see the pack's tooltip path. MineColonies reads `<job id>.job.desc` and `<job id>.skills.desc` (hire window),
+  `block.minecolonies.<hut>` (Build Tool cost line) and `com.minecolonies.coremod.setting.tooltip.<setting id>`.
 - **Part 3** (spec "Part 3 as built"): `stable/RancherGear` (the gear ladder, leather to netherite since 0.10.1,
   empty-slot equip, repair by the tier's own material from level 1; the chores in `RancherAI`, which does each chore standing within 2.5 blocks of its target),
   `CitizenPets` (idle colonists walk to and pet stable and employed drekki; "Petted a drekki" happiness) and

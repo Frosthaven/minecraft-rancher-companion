@@ -77,27 +77,40 @@ public class StableWindow extends AbstractModuleWindow<StableModuleView> {
         }
     }
 
-    /** the tab's read-only tier grid, drawn by our TickGrid in MineColonies' paper colors */
+    /** the grid's rows: each colony tier, its groups, the groups it can never get */
+    private java.util.List<dev.frosthaven.ranchercompanion.client.screen.TickGrid.Row> tierRows() {
+        java.util.List<dev.frosthaven.ranchercompanion.client.screen.TickGrid.Row> rows = new java.util.ArrayList<>();
+        for (int i = 0; i < dev.frosthaven.ranchercompanion.ranch.AccessModes.TIERS && i < moduleView.tiers.length; i++)
+            rows.add(new dev.frosthaven.ranchercompanion.client.screen.TickGrid.Row(Component.translatable("screen.rancher_companion.perms.tier.1." + i), null, moduleView.tiers[i],
+                dev.frosthaven.ranchercompanion.ranch.Access.Group.ALL_BITS & ~dev.frosthaven.ranchercompanion.ranch.AccessModes.allowed(i)));
+        return rows;
+    }
+
+    /** the tab's read-only tier grid, drawn by our TickGrid in MineColonies' paper colors; its hovers by BlockUI (PaneTip) */
     private final class GridPane extends Pane {
-        @Override
-        public void drawSelf(com.ldtteam.blockui.BOGuiGraphics g, double mx, double my) {
-            java.util.List<dev.frosthaven.ranchercompanion.client.screen.TickGrid.Row> rows = new java.util.ArrayList<>();
-            for (int i = 0; i < dev.frosthaven.ranchercompanion.ranch.AccessModes.TIERS && i < moduleView.tiers.length; i++)
-                rows.add(new dev.frosthaven.ranchercompanion.client.screen.TickGrid.Row(Component.translatable("screen.rancher_companion.perms.tier.1." + i), null, moduleView.tiers[i],
-                    dev.frosthaven.ranchercompanion.ranch.Access.Group.ALL_BITS & ~dev.frosthaven.ranchercompanion.ranch.AccessModes.allowed(i)));
-            dev.frosthaven.ranchercompanion.client.screen.TickGrid.renderCompact(g, mc.font, x, y, width, rows, (int) mx, (int) my, 0xFF000000, t -> tip = t);
-        }
+        final dev.frosthaven.ranchercompanion.compat.minecolonies.client.PaneTip tip = new dev.frosthaven.ranchercompanion.compat.minecolonies.client.PaneTip();
 
         @Override
-        public void drawSelfLast(com.ldtteam.blockui.BOGuiGraphics g, double mx, double my) {
-            if (tip != null && isPointInPane(mx, my)) g.renderComponentTooltip(mc.font, tip, (int) mx, (int) my);
-            tip = null;
+        public void drawSelf(com.ldtteam.blockui.BOGuiGraphics g, double mx, double my) {
+            java.util.List<java.util.List<Component>> over = new java.util.ArrayList<>(1);
+            dev.frosthaven.ranchercompanion.client.screen.TickGrid.renderCompact(g, mc.font, x, y, width, tierRows(), (int) mx, (int) my, 0xFF000000, over::add);
+            tip.set(this, over.isEmpty() || !isPointInPane(mx, my) ? null : over.get(over.size() - 1));
         }
     }
 
-    private java.util.List<Component> tip;
-
     /** the self test reads these */
     public int rows() { return moduleView.mine().size(); }
+    /** the self test's spot (window coordinates) of group g's head (row -1) or of row i's tick in the grid */
+    public int[] gridSpot(int i, int g) {
+        var holder = findPaneOfTypeByID("grid", com.ldtteam.blockui.views.View.class);
+        int[] s = dev.frosthaven.ranchercompanion.client.screen.TickGrid.compactSpot(mc.font, holder.getWidth(), tierRows(), i, g);
+        return new int[]{holder.getX() + s[0], holder.getY() + s[1]};
+    }
+
+    /** the self test reads the grid's hover text now (one string per line; empty: none) */
+    public java.util.List<String> gridTip() {
+        var holder = findPaneOfTypeByID("grid", com.ldtteam.blockui.views.View.class);
+        return holder.getChildren().isEmpty() || !(holder.getChildren().get(0) instanceof GridPane gp) ? java.util.List.of() : gp.tip.text();
+    }
     public String slotsText() { return t("slots", moduleView.used, moduleView.slots).getString(); }
 }
