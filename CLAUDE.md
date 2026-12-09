@@ -152,7 +152,8 @@ hatching, the roster, check in and out, the small carrier, petting, names, the t
   `combat/Abilities` (Pounce, Elemental breath, Steel edge, Rejuvenate), `look/FootTint` (the birth biome's tint).
   Drekki stats (0.11.0, spec "Drekki stats"): `life/Ranks` (pure: budgets, inheritance, the parentless roll, Power on a
   bite; `Ranks.pinned` fixes the GameTest server's rolls), saved as `ranks` in Life; `item/StatTonics` (the eight
-  Greater/Lesser tonics); screens `client/screen/StatsView`, `StatArt`, `CoatLine`, `Dropdown` (both header drop-downs),
+  Greater/Lesser tonics: since 0.11.1 only the last step of a hatch, `Ranks.rearrange`: Greater X swaps X with the
+  highest value, Lesser X with the lowest, first in stat order on a tie; the ranks are otherwise made as without a tonic); screens `client/screen/StatsView`, `StatArt`, `CoatLine`, `Dropdown` (both header drop-downs),
   roster letters by the optional `net/RowRanks`. Budget, top rank and S allowance come only from `Ranks.coat(line,
   rareBlood)` (rare blood: `Life.rareBlood`, awake on pure coats and rare lines, +5 and two S; spec "Rare blood"); a
   change of ranks or flag calls `DrekkiEntity.ranksChanged()` (max health, speed, sync). Speed: pace grows with the square of

@@ -2492,14 +2492,14 @@ From the investigation (`stable-shots/reports/combat-balance.md`); everywhere, n
   muted or clear drekki is a little below all B on purpose.
 - Top rank by coat (Shane, 2026-12-08): muted and clear drekki hold at most A in any stat; vivid, pure and every rare
   line can hold S (`Ranks.TOP`, beside the budgets). It holds wherever ranks are made: the parentless and one-time rolls
-  (still seeded from the id), a rank taken from a parent (cut to the pup's top), a Greater tonic (no +1 at the top: the
-  point stays in the budget), both budget fits (a spare point never goes to a stat at the top) and the variance (an
-  upward move at the top does nothing). Every budget stays reachable: four stats at A are +4, at D -8.
+  (still seeded from the id), a rank taken from a parent (cut to the pup's top), both budget fits (a spare point never
+  goes to a stat at the top) and the variance (an upward move at the top does nothing); a stat tonic only rearranges
+  the values, so it holds there too. Every budget stays reachable: four stats at A are +4, at D -8.
 - How many S a coat may hold (Shane, 2026-12-08): muted 0, clear 0, vivid 1, pure 1, any rare line 2 (`Ranks.S_COUNT`,
   `RARE_S`; a coat's budget, top and S allowance together are `Ranks.Coat`). Wherever ranks are made: ranks taken from
-  the parents past the allowance keep the S in a Greater tonic's stat, else one both parents hold at S, else a random
-  one, the others lowered to A; a Greater tonic's stat wins the S (an S elsewhere drops to A); no fit, Lesser point or
-  upward variance makes an S past the allowance (the point goes to the next stat that may rise). Reachable: vivid +1
+  the parents past the allowance keep the S both parents hold at S, else a random one, the others lowered to A; no fit
+  or upward variance makes an S past the allowance (the point goes to the next stat that may rise); a stat tonic moves
+  values, never adds an S. Reachable: vivid +1
   and pure +3 with one S (S A A A is +5), a rare line +5 with two (S S A B).
 
   | Coat | Budget | Top | Examples (Power, Speed, Toughness, Stamina in any order) |
@@ -2536,11 +2536,11 @@ From the investigation (`stable-shots/reports/combat-balance.md`); everywhere, n
     The preview's coat line leaves out "Coat:" (its panel is too narrow for "Slate Pure" with the star); a name past
     the room is cut with "..." (only Lavender's), whole on hover.
 - Where ranks come from (Shane, 2026-12-08, final), a hatch with two known parents: (1) a stat both parents share is the
-  pup's; one they differ in is one parent's at even odds; (2) a stat tonic acts (below); (3) the budget fit to the
+  pup's; one they differ in is one parent's at even odds; (2) the budget fit to the
   pup's own coat: spare points one at a time to a stat below S, first the stat both parents share at their highest
   shared rank (ties at random; none shared: a random stat); over the budget, one point at a time from the pup's highest
-  stat (ties at random); (4) the variance: each stat has a 10% chance to move one rank up or down (D..S), then the fit
-  again, so the sum is always the budget. Identical parents give an identical pup about 78% of the time (measured over
+  stat (ties at random); (3) the variance: each stat has a 10% chance to move one rank up or down (D..S), then the fit
+  again, so the sum is always the budget; (4) a stat tonic rearranges the four values (below). Identical parents give an identical pup about 78% of the time (measured over
   10,000 seeded hatches: a drift the fit takes back leaves the pup exact), never more than one rank off in a stat. An egg
   with no known parents (a trader or found egg, an egg laid before 0.11.0): all B, two random one-point moves from one
   stat to another, then the budget at random (under: a random stat below S up; over, a muted or clear coat: a random
@@ -2552,10 +2552,15 @@ From the investigation (`stable-shots/reports/combat-balance.md`); everywhere, n
   Ranks are fixed for life; trades, lends and Take ownership keep them. The egg
   shows nothing of them.
 - Stat tonics (Shane, 2026-12-08): "Tonic of Greater X" and "Tonic of Lesser X" for each of the four stats, in the
-  hatchery's tonic slot like any breeding tonic (one a pairing, used up at Pair). Greater X: the pup takes the higher
-  parent's X, then one rank up (S at most); in the fits spare points go to X first while below S, and X pays last.
-  Lesser X: X one rank down (D at least) and that point to the pup's lowest other stat (ties at random); in the fits
-  spare points go to the other stats, and X pays first while above D. The variance still runs after. Brewed at a brewing
+  hatchery's tonic slot like any breeding tonic (one a pairing, used up at Pair). Revised for 0.11.1 (Shane, 2026-12-08):
+  the pup's ranks are made exactly as without a tonic (inheritance, the fit to its own coat, top rank and S allowance,
+  the variance), then, as the last step, the four values are rearranged among the stats (`Ranks.rearrange`). Greater X:
+  X gets the highest value; if X already holds a value equal to it nothing changes, else X swaps with the stat holding
+  it (the first in stat order Power, Speed, Toughness, Stamina on a tie). Lesser X: the same with the lowest value. The
+  other stats keep their values unless one must give way. A permutation of a valid spread, so the sum, top rank, S
+  allowance and rare blood rules still hold (`Ranks.inherit` asserts them). The tonic no longer changes which parent rank
+  is taken, adds no rank and steers no fit (0.11.0's +1 and fit preference are gone). An egg laid with a tonic under
+  0.11.0 (its `Favor`) hatches under this rule. Brewed at a brewing
   stand or (Create) in a heated Basin: Greater X from an Awkward Potion and blaze rod (Power), feather (Speed), armadillo
   scute (Toughness) or honey bottle (Stamina) (blaze powder, sugar and a golden carrot are vanilla potions' already);
   Lesser X from Greater X and a fermented spider eye. Structure chests hold them as every tonic a recipe makes

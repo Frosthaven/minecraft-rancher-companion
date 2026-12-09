@@ -187,26 +187,53 @@ class RanksTest {
         assertEquals(Ranks.A, c[0], "3 over 2: Power (S) paid once: " + Arrays.toString(c));
     }
 
-    /** Greater X: X is never below the higher parent's X less the variance's one rank, and on average higher than with no
-     *  tonic; Lesser X: X is never above the higher parent's X, and on average lower; both still sum to the budget */
+    /** a stat tonic only rearranges the spread the same seed gives without it (Shane, 2026-12-08, 0.11.1): Greater X puts
+     *  the highest value on X, Lesser X the lowest; the same values, the sum, the top and the S allowance, every coat (rare
+     *  blood too); at most two stats change (X and the one it swapped with), none when X already held the extreme */
     @Test
-    void statTonicsFavorAndNeglect() {
-        Breeding.Rng r = rng(31);
-        int[] a = {Ranks.B, Ranks.A, Ranks.B, Ranks.C}, b = {Ranks.A, Ranks.B, Ranks.C, Ranks.B};
-        double plain = 0, greater = 0, lesser = 0;
-        int n = 20_000, x = Ranks.Stat.POWER.ordinal();
-        for (int i = 0; i < n; i++) {
-            int[] g = Ranks.inherit(a, b, 1, new Ranks.Favor(Ranks.Stat.POWER, true), r);
-            int[] l = Ranks.inherit(a, b, 1, new Ranks.Favor(Ranks.Stat.POWER, false), r);
-            plain += Ranks.inherit(a, b, 1, r)[x]; greater += g[x]; lesser += l[x];
-            assertTrue(g[x] >= Math.max(a[x], b[x]) - 1, "Greater Power under A less one: " + Arrays.toString(g));
-            assertTrue(l[x] <= Math.max(a[x], b[x]), "Lesser Power over the higher parent's: " + Arrays.toString(l));
-            assertEquals(1, Ranks.sum(g)); assertEquals(1, Ranks.sum(l));
+    void statTonicsRearrangeTheSameSpread() {
+        Breeding.Rng pick = rng(31);
+        for (int i = 0; i < 40_000; i++) {
+            Ranks.Coat ca = Ranks.coat(line(pick), pick.below(2) == 0), cb = Ranks.coat(line(pick), pick.below(2) == 0), cc = Ranks.coat(line(pick), pick.below(2) == 0);
+            int[] a = Ranks.fresh(ca, pick), b = Ranks.fresh(cb, pick);
+            int x = pick.below(Ranks.COUNT);
+            long seed = pick.below(Integer.MAX_VALUE);
+            int[] plain = Ranks.inherit(a, b, cc, null, rng(seed));
+            for (boolean greater : new boolean[]{true, false}) {
+                int[] t = Ranks.inherit(a, b, cc, new Ranks.Favor(Ranks.Stat.values()[x], greater), rng(seed));
+                String what = (greater ? "Greater " : "Lesser ") + x + " on " + Arrays.toString(plain) + " -> " + Arrays.toString(t);
+                int[] ps = plain.clone(), ts = t.clone();
+                Arrays.sort(ps); Arrays.sort(ts);
+                assertEquals(Arrays.toString(ps), Arrays.toString(ts), "the same values: " + what);
+                assertEquals(greater ? ps[Ranks.COUNT - 1] : ps[0], t[x], "X holds the " + (greater ? "highest" : "lowest") + ": " + what);
+                assertEquals(cc.budget(), Ranks.sum(t), what);
+                for (int v : t) assertTrue(v >= Ranks.D && v <= cc.top(), "under the coat's top: " + what);
+                assertTrue(Ranks.sCount(t) <= cc.maxS(), cc + ": " + what);
+                int moved = 0;
+                for (int k = 0; k < Ranks.COUNT; k++) if (t[k] != plain[k]) moved++;
+                if (plain[x] == t[x]) assertEquals(0, moved, "X already held it: unchanged: " + what);
+                else assertEquals(2, moved, "one swap: " + what);
+            }
         }
-        assertTrue(greater > plain + 0.5 * n && lesser < plain - 0.5 * n, "averages " + greater / n + ", " + plain / n + ", " + lesser / n);
     }
 
-    /** the top by coat: Greater X on a clear pup whose parent has X at A leaves X at A, the sum exact; an S parent gives
+    /** ties: X already holding a value equal to the extreme keeps the spread; else X swaps with the first stat in stat order
+     *  (Power, Speed, Toughness, Stamina) holding it */
+    @Test
+    void statTonicTies() {
+        int[] r = {Ranks.A, Ranks.S, Ranks.S, Ranks.B};
+        assertEquals(Arrays.toString(r), Arrays.toString(Ranks.rearrange(r, new Ranks.Favor(Ranks.Stat.TOUGHNESS, true))), "Toughness already holds an S");
+        assertEquals(Arrays.toString(new int[]{Ranks.A, Ranks.B, Ranks.S, Ranks.S}), Arrays.toString(Ranks.rearrange(r, new Ranks.Favor(Ranks.Stat.STAMINA, true))), "Stamina swaps with Speed, the first S");
+        assertEquals(Arrays.toString(new int[]{Ranks.S, Ranks.A, Ranks.S, Ranks.B}), Arrays.toString(Ranks.rearrange(r, new Ranks.Favor(Ranks.Stat.POWER, true))), "Power swaps with Speed");
+        int[] l = {Ranks.C, Ranks.B, Ranks.C, Ranks.A};
+        assertEquals(Arrays.toString(l), Arrays.toString(Ranks.rearrange(l, new Ranks.Favor(Ranks.Stat.TOUGHNESS, false))), "Toughness already holds a C");
+        assertEquals(Arrays.toString(new int[]{Ranks.A, Ranks.B, Ranks.C, Ranks.C}), Arrays.toString(Ranks.rearrange(l, new Ranks.Favor(Ranks.Stat.STAMINA, false))), "Stamina swaps with Power, the first C");
+        assertEquals(Arrays.toString(l), Arrays.toString(Ranks.rearrange(l, null)), "no tonic");
+        int[] flat = {Ranks.B, Ranks.B, Ranks.B, Ranks.B};
+        assertEquals(Arrays.toString(flat), Arrays.toString(Ranks.rearrange(flat, new Ranks.Favor(Ranks.Stat.SPEED, true))), "all equal: nothing moves");
+    }
+
+    /** the top by coat: Greater X on a clear pup leaves X at most A (its highest value), the sum exact; an S parent gives
      *  a muted pup at most A. Muted -2 and clear -1 are always reachable with ranks in D..A (all A is +4, all D -8) */
     @Test
     void theCoatsTopRank() {
@@ -214,7 +241,7 @@ class RanksTest {
         int[] a = {Ranks.A, Ranks.B, Ranks.C, Ranks.C}, b = {Ranks.B, Ranks.B, Ranks.C, Ranks.C};
         for (int i = 0; i < 200; i++) {
             int[] c = Ranks.inherit(a, b, -1, new Ranks.Favor(Ranks.Stat.POWER, true), never);
-            assertEquals(Ranks.A, c[0], "Greater Power on a clear pup stops at A: " + Arrays.toString(c));
+            assertEquals(Ranks.A, c[0], "Greater Power on a clear pup: its highest, A: " + Arrays.toString(c));
             assertEquals(-1, Ranks.sum(c));
         }
         Breeding.Rng r = rng(17);

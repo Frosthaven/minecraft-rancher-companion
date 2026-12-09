@@ -40,8 +40,8 @@ public final class StatTonicTests {
         t.succeed();
     }
 
-    /** a pairing with Greater Power in the slot: the egg carries the favor and the tonic is used up; the pup hatched from it
-     *  has its parents' higher Power and one more */
+    /** a pairing with Greater Power in the slot: the egg carries the favor and the tonic is used up; every pup hatched from it
+     *  has Power as its highest stat (spec, Drekki stats: the tonic rearranges the hatch's values) */
     @GameTest(template = "floor")
     public static void aStatTonicGoesWithTheEggToTheHatch(GameTestHelper t) {
         BlockPos h = PairingTests.stable(t);
@@ -61,23 +61,20 @@ public final class StatTonicTests {
         var pinned = Ranks.pinned;
         Ranks.pinned = null;  /* the real roll for this hatch (the GameTest server pins rolls) */
         try {
-            int sure = 0;
             for (int i = 0; i < 40; i++) {
                 DrekkiEntity pup = RancherCompanion.DREKKI.get().create(t.getLevel());
                 Pairing.hatchBred(pup, bred, t.getLevel().getRandom());
-                t.assertTrue(Ranks.sum(pup.life.ranks) == 3, "the pup sums to its pure budget: " + java.util.Arrays.toString(pup.life.ranks));
-                t.assertTrue(pup.life.ranks[0] >= Ranks.A, "Power from the higher parent (A), one up, the variance at most one down: " + java.util.Arrays.toString(pup.life.ranks));
-                if (pup.life.ranks[0] == Ranks.S) sure++;
+                int[] r = pup.life.ranks;
+                t.assertTrue(Ranks.sum(r) == 3 && Ranks.sCount(r) <= 1, "the pup keeps its pure coat's rules: " + java.util.Arrays.toString(r));
+                t.assertTrue(r[0] == java.util.Arrays.stream(r).max().getAsInt(), "Power is the pup's highest stat: " + java.util.Arrays.toString(r));
                 pup.discard();
             }
-            t.assertTrue(sure >= 30, "mostly S Power: " + sure + " of 40");
         } finally { Ranks.pinned = pinned; }
         for (Roster.Entry e : Ranch.roster(t.getLevel().getServer()).of(p.getUUID())) Ranch.act(p, h, Ranch.Action.RELEASE, e.id);
         t.succeed();
     }
 
-    /** a pairing with Lesser Speed: the egg carries it, the tonic is used up, and the pups neglect Speed (never above the
-     *  higher parent's, lower than both parents' A most of the time) */
+    /** a pairing with Lesser Speed: the egg carries it, the tonic is used up, and Speed is every pup's lowest stat */
     @GameTest(template = "floor")
     public static void aLesserTonicThroughARealPairing(GameTestHelper t) {
         BlockPos h = PairingTests.stable(t);
@@ -98,15 +95,14 @@ public final class StatTonicTests {
         var pinned = Ranks.pinned;
         Ranks.pinned = null;
         try {
-            int below = 0;
             for (int i = 0; i < 40; i++) {
                 DrekkiEntity pup = RancherCompanion.DREKKI.get().create(t.getLevel());
                 Pairing.hatchBred(pup, bred, t.getLevel().getRandom());
-                t.assertTrue(Ranks.sum(pup.life.ranks) == 3 && pup.life.ranks[1] <= Ranks.A, "Speed never above the parents' A: " + java.util.Arrays.toString(pup.life.ranks));
-                if (pup.life.ranks[1] < Ranks.A) below++;
+                int[] r = pup.life.ranks;
+                t.assertTrue(Ranks.sum(r) == 3 && Ranks.sCount(r) <= 1, "the pup keeps its pure coat's rules: " + java.util.Arrays.toString(r));
+                t.assertTrue(r[1] == java.util.Arrays.stream(r).min().getAsInt(), "Speed is the pup's lowest stat: " + java.util.Arrays.toString(r));
                 pup.discard();
             }
-            t.assertTrue(below >= 30, "mostly under A: " + below + " of 40");
         } finally { Ranks.pinned = pinned; }
         for (Roster.Entry e : Ranch.roster(t.getLevel().getServer()).of(p.getUUID())) Ranch.act(p, h, Ranch.Action.RELEASE, e.id);
         t.succeed();
