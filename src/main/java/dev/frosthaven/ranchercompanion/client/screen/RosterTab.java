@@ -1,5 +1,6 @@
 package dev.frosthaven.ranchercompanion.client.screen;
 
+import dev.frosthaven.ranchercompanion.life.DietPick;
 import static dev.frosthaven.ranchercompanion.client.screen.HatcheryScreen.BAR_Y;
 import static dev.frosthaven.ranchercompanion.client.screen.HatcheryScreen.BW;
 import static dev.frosthaven.ranchercompanion.client.screen.HatcheryScreen.HATCH_W;
@@ -279,8 +280,8 @@ final class RosterTab {
             int ix = x + LIST_W - 36;
             if (callShown(r)) { rowIcon(g, true, ix, y + 2, mx, my); ix -= 12; }
             if (takeShown(r)) { rowIcon(g, false, ix, y + 2, mx, my); ix -= 12; }
-            int pick = DietIcons.rosterPick(view().pos(), r.id());  /* a pup's diet pick (Pup diet pick): its food, or the die for Random */
-            if (r.stage() == 1 && pick >= 0 && DietIcons.mark(g, ix, y + 2, pick, mx, my)) s.tip = DietIcons.tip(pick, null);
+            int pick = DietIcons.rosterPick(view().pos(), r.id());  /* a pup's picked diet (Pup diet pick): its food; Random shows nothing (Shane, 2026-12-08) */
+            if (r.stage() == 1 && pick > DietPick.RANDOM && DietIcons.mark(g, ix, y + 2, pick, mx, my)) s.tip = DietIcons.tip(pick, null);
         }
         s.knob(g, L + 217, T + LIST_Y, rows.size(), scroll);
     }
@@ -300,7 +301,7 @@ final class RosterTab {
     }
 
     /** the row's extra icons, right to left before the pencil: Return home, Take ownership, a pup's diet pick */
-    private int icons(Row r) { return (callShown(r) ? 1 : 0) + (takeShown(r) ? 1 : 0) + (r.stage() == 1 && DietIcons.rosterPick(view().pos(), r.id()) >= 0 ? 1 : 0); }
+    private int icons(Row r) { return (callShown(r) ? 1 : 0) + (takeShown(r) ? 1 : 0) + (r.stage() == 1 && DietIcons.rosterPick(view().pos(), r.id()) > DietPick.RANDOM ? 1 : 0); }
 
     /** a drekki that cannot be checked out from here now */
     static boolean held(Row r) { return r.where() == HatcheryView.EMPLOYED || r.breeding() || r.rest() > 0 || r.mentoring(); }

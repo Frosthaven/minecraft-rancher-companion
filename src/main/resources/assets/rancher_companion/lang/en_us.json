@@ -607,7 +607,7 @@
   "item.rancher_companion.minds_eye_tonic.desc": "Put it in the hatchery's tonic slot: the child hatches Dormant, and 2 inherited traits are cleared at random to free up trait slots.",
   "fluid_type.rancher_companion.minds_eye_tonic": "Drekki Tonic of Mind's Eye",
   "block.rancher_companion.minds_eye_tonic": "Drekki Tonic of Mind's Eye",
-  "screen.rancher_companion.info.tip": "Its traits and astral",
+  "screen.rancher_companion.info.tip": "View drekki traits and stats",
   "screen.rancher_companion.info.close": "Close",
   "screen.rancher_companion.info.no_traits": "None yet",
   "move.rancher_companion.home.desc": "Goes back to its hatchery (No hatchery when it has none).",
