@@ -154,7 +154,7 @@ final class SelfTestMail {
         quiet("mail_dropdown_close", 10, () -> ms().press("views"));
         /* the hire: Biscuit comes along, the window's Hire */
         quiet("mail_call", 40, () -> { close(); server(p -> dev.frosthaven.ranchercompanion.ranch.Follow.setStay(p, false)); });
-        quiet("mail_walk", 80, () -> cam(mx + 1.5, my, mz + 2.5, 160, 30));
+        quiet("mail_walk", 80, () -> { cmd("setblock " + SelfTest.at(mb.west(2)) + " rancher_companion:straw_bedding"); cam(mx + 1.5, my, mz + 2.5, 160, 30); });  /* the courier's bedding (hire needs it within 2 blocks) */
         quiet("mail_open_hire", 30, SelfTestMail::openBox);
         step("mail_window_hire_empty", 15, () -> hover("hire"), () -> ms() != null && ms().sync().courierState() == MailSync.NONE);
         step("mail_window_hired", 30, () -> { park(); ms().press("hire"); }, () -> ms() != null && ms().sync().courierState() == MailSync.HOME);
