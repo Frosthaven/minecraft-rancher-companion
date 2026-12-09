@@ -137,6 +137,13 @@ hatching, the roster, check in and out, the small carrier, petting, names, the t
   drekki screen (shift-clicks, the stage checks, the bag screen), a hit into the barding, both dye recipes, and close
   shots of the gear on a Fledgling and a Mature. Run it in the pack too: with Sophisticated Backpacks the bags are its
   backpacks (compat/sophisticated).
+- `ranch/Hidden` (spec "Hidden at the hatchery", 0.11.2): the roster's eye (`client/screen/RosterTab.eye`, `Art.seen`).
+  A hidden drekki at home has no entity (`Roster.Entry.offWorld`: `Ranch.syncHatchery` skips it, `Ranch.onJoin` refuses
+  its copies); the hatchery's block entity calls `Hidden.tick` once a second, which runs `Vitals.update` and a
+  `Feeding.fromPack`/`fromHome` meal on a copy of its entity never added to the level (`DrekkiEntity.offstage`: no
+  particles) and writes the save back. Away it is always visible; the flag is kept and applies when it is home again. A
+  new per-second life rule belongs in `Vitals`, so hidden drekki get it too. GameTests `test/HiddenTests`,
+  `test/StableHiddenTests` (colony run).
 - `life/DietPick` (spec "Pup diet pick"): a pup's diet pick (Random or one diet), saved in its Life, set by the drekki
   screen's buttons (`DrekkiMenu`, ids from `DietPick.BUTTON`), asked by `Vitals.eats`, `Feeding` and the growth lock;
   `client/screen/DietIcons` draws the selector and the roster's mark (`net/PupDiets`, optional). GameTests

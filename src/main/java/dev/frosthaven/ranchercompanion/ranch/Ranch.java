@@ -292,6 +292,7 @@ public final class Ranch {
         var walks = dev.frosthaven.ranchercompanion.trail.TrailWalks.get(level.getServer());
         for (Entry e : r.at(Roster.at(level, pos))) {
             if (live(e.id) != null || walks.of(e.id) != null) continue;  /* one out on a trail appears where its walk is */
+            if (e.offWorld()) continue;  /* kept off the world by the roster's eye (Hidden) */
             int stage = e.save.getInt("Stage");
             BlockPos at = new Ground(level).place(pos, Math.max(1, stage));
             if (at == null) continue;  /* no room: it waits as data */
@@ -350,6 +351,7 @@ public final class Ranch {
         if (walk != null && !walk.live) ok = false;
         /* a colony drekki's copy anywhere in its colony's level: its load is on its record, never on the entity, so an
            older copy duplicates nothing; one live copy at a time (above) */
+        if (ok && e.offWorld()) ok = false;  /* hidden at its hatchery (Hidden): a chunk's old copy stays out */
         if (ok && other != d && e.where == Where.WORK && ColonyRules.colonyRole(e.role) && (e.post == null || !e.post.dimension().equals(ev.getLevel().dimension()))) ok = false;
         /* a mail courier away on a trip is only its record: a chunk's old copy never comes back early (spec, Mail) */
         if (ok && e.where == Where.WORK && e.role == dev.frosthaven.ranchercompanion.mail.MailCourier.ROLE && dev.frosthaven.ranchercompanion.mail.MailCourier.away(ev.getLevel().getServer(), e)) ok = false;

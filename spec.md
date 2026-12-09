@@ -3491,3 +3491,39 @@ head around. it should obey its sleep schedule unless its being sent out." Beddi
   in their own batches, a send from a sleeping courier delivers and it sleeps again on return, bedding gone with another
   free one, an old courier's spot, dismissed with its letter in flight still delivered, and a home drekki at night beside
   a courier's bedding that never picks it or steps on it, also while the courier is out, and may after the dismissal).
+
+## Hidden at the hatchery (Shane, 2026-12-08; 0.11.2)
+
+Shane: "instead of the random icon on the roster before edit, make it an eye toggle for visibility. visible is default.
+if not set to visible it'll still be at the hatchery but not in the world. it should still receive hunger and
+mentorship growth etc." Its purpose (Shane): to save rendering for drekki that only wander the stable. Player text never
+says so; it speaks only of showing or hiding the drekki at its hatchery.
+
+- **The eye:** each roster row of a drekki with a hatchery (not a ghost, not at No hatchery) has an eye right beside the
+  pencil (then Return home, Take ownership, a pup's diet pick to its left). Open: visible (every drekki, old saves too);
+  shut (a lid with lashes): hidden. Hover: "Visible at the hatchery" / "Hidden: stays home, not shown in the world", with
+  "Click to hide it..." / "Click to bring it back into the world" in gray. The same at a Drekki Stable's rows.
+- **Who:** its owner, or Handle on the drekki (Handle is "command it"; the server checks it, `Hidden.set`). Without it
+  the eye is dim and its hover names the group to ask for.
+- **Only at home:** the toggle hides a drekki only while it lives at its hatchery. Out with a player, lent, carried,
+  employed (Create, MineColonies, a mail courier): always in the world, whatever the eye says. Its flag stays as set while
+  it is away (the eye shows dim, "Always visible while away", no click) and applies again when it comes home (checked in,
+  called back, off its job, its loan over): it leaves the world on its hatchery's next second, with a poof.
+- **Hidden:** no entity (no collision, no sound, nothing to target), still checked in: it counts toward the 20, shows in
+  the roster with its name, ranks and info, may be checked out (it appears with the player), transferred, released,
+  paired and set as mentor (both run on the roster's records). Show puts it back at the hatchery as a missing drekki is
+  put back (one entity; a chunk's old copy is refused while it is hidden).
+- **It lives as a visible drekki at home does, no more:** once a second while its hatchery ticks, a copy of its entity is
+  made from its record (never added to the level) and runs the same `Vitals.update` (hunger at the at-home rate, mood,
+  mentor growth and astral under a mentor or a stable's rancher, Training Day), then, when it wants food, a meal from its
+  bag (feeding upgrade) or its hatchery's linked troughs (`Feeding.fromHome`, the employed drekki's path; a stable's
+  troughs filled by the rancher count); the copy's save is the record. The hatchery unloaded: nothing, and no catch-up
+  after (the gap rule of Hunger). No particles or sounds come from it (a growth's chat line still comes). Breeding
+  cooldowns are on the clock as for any drekki. Sleep: it takes no bedding; nothing else hangs on it.
+- **The rancher** (Drekki Stable) acts only on drekki in the world: it does not walk to, hand-feed, pet or repair a hidden
+  one (a hidden drekki's barding does not wear). It still raises it as mentor, and its troughs feed it.
+- **Saved** as `hidden` on the roster entry (absent: visible). Network: three new bits in the roster row's flags
+  (`HatcheryModes.Extra.EYE`, `HIDDEN`, `AWAY_EYE`) and a new `HatcheryEdit` op (`VISIBILITY`); an older game ignores
+  the bits (no eye), an older server sends none (no eye) and ignores the op. A rollback to an earlier release drops the
+  flag: every drekki is visible again.
+- GameTests `test/HiddenTests` (normal run), `test/StableHiddenTests` (colony run).

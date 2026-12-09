@@ -138,6 +138,21 @@ public final class Art {
         for (int r = 0; r < KEY.length; r++) for (int c = 0; c < 9; c++) if (KEY[r].charAt(c) == 'X') g.fill(x + c, y + r, x + c + 1, y + r + 1, color);
     }
 
+    /** a roster row's visibility (Hidden), 9 x 7: open, the astral eye's shape in one color (rim, iris in shade, pupil
+     *  darker), or shut (a lid with lashes) */
+    private static final String[] EYE_SHUT = {".........", ".........", "R.......R", ".RR...RR.", "...RRR...", "..R.R.R..", ".R..R..R."};
+
+    static void seen(GuiGraphics g, int x, int y, boolean open, int color) {
+        String[] art = open ? EYE : EYE_SHUT;
+        for (int r = 0; r < EYE_H; r++)
+            for (int c = 0; c < EYE_W; c++) {
+                char ch = art[r].charAt(c);
+                if (ch == '.') continue;
+                int col = ch == 'R' ? color & 0xFFFFFF : dev.frosthaven.ranchercompanion.look.Palette.shade(color & 0xFFFFFF, ch == 'P' ? -.7 : -.45);
+                g.fill(x + c, y + r, x + c + 1, y + r + 1, 0xFF000000 | col);
+            }
+    }
+
     /** an "i" glyph, 8 x 8 (a roster row's info) */
     private static final String[] INFO = {"...XX...", "...XX...", "........", "..XXX...", "...XX...", "...XX...", "...XX...", "..XXXX.."};
 

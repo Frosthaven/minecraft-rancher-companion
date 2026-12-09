@@ -232,7 +232,7 @@ public final class Vitals {
     }
 
     public static void burst(DrekkiEntity d, int rgb) {
-        if (!(d.level() instanceof ServerLevel sl)) return;
+        if (d.offstage || !(d.level() instanceof ServerLevel sl)) return;
         var c = new Vector3f(((rgb >> 16) & 255) / 255f, ((rgb >> 8) & 255) / 255f, (rgb & 255) / 255f);
         sl.sendParticles(new DustParticleOptions(c, 1.2f), d.getX(), d.getY() + d.getBbHeight() * 0.6, d.getZ(), 40,
             d.getBbWidth() * 0.6, d.getBbHeight() * 0.4, d.getBbWidth() * 0.6, 0.05);
@@ -257,7 +257,7 @@ public final class Vitals {
         l.eat(props != null ? props.nutrition() / 2.0 : 1, props != null ? props.saturation() / 2.0 : 0.6);
         if (show) l.addMood(5);
         if (d.stage() == 1 && diet != null) l.meals[diet.ordinal()]++;
-        if (show && d.level() instanceof ServerLevel sl) {
+        if (show && !d.offstage && d.level() instanceof ServerLevel sl) {
             sl.sendParticles(new ItemParticleOption(ParticleTypes.ITEM, food.copyWithCount(1)), d.getX(), d.getY() + d.getBbHeight() * 0.7, d.getZ(),
                 6, 0.15, 0.1, 0.15, 0.05);
             sl.playSound(null, d.getX(), d.getY(), d.getZ(), DrekkiSounds.EAT.get(), SoundSource.NEUTRAL, 0.8f, 1f + (3 - d.stage()) * 0.2f);

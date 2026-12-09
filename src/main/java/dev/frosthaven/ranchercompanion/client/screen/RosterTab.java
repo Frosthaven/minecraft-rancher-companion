@@ -278,6 +278,7 @@ final class RosterTab {
             if (s.sites != null && s.access.need(HANDLE) == null) pen(g, r, x + LIST_W - 24, y + 2, mx, my);  /* renaming: Handle */
             infoButton(g, x + LIST_W - 12, y + 2, mx, my);
             int ix = x + LIST_W - 36;
+            if (eyeShown(r)) { eye(g, r, ix, y + 2, mx, my); ix -= 12; }  /* the eye first, beside the pencil (Hidden; Shane, 2026-12-08) */
             if (callShown(r)) { rowIcon(g, true, ix, y + 2, mx, my); ix -= 12; }
             if (takeShown(r)) { rowIcon(g, false, ix, y + 2, mx, my); ix -= 12; }
             int pick = DietIcons.rosterPick(view().pos(), r.id());  /* a pup's picked diet (Pup diet pick): its food; Random shows nothing (Shane, 2026-12-08) */
@@ -300,8 +301,40 @@ final class RosterTab {
         return !r.mine() && (s.groupsOn(r.id()) & OWNER.bit) != 0 && !r.ghost() && r.where() != HatcheryView.EMPLOYED && r.where() != HatcheryView.TOMB;
     }
 
-    /** the row's extra icons, right to left before the pencil: Return home, Take ownership, a pup's diet pick */
-    private int icons(Row r) { return (callShown(r) ? 1 : 0) + (takeShown(r) ? 1 : 0) + (r.stage() == 1 && DietIcons.rosterPick(view().pos(), r.id()) > DietPick.RANDOM ? 1 : 0); }
+    /** a row's eye (spec, Hidden at the hatchery): the server offers it on a drekki at home, not a ghost */
+    boolean eyeShown(Row r) { return (s.flagsOn(r.id()) & dev.frosthaven.ranchercompanion.net.HatcheryModes.Extra.EYE) != 0; }
+
+    boolean hidden(Row r) { return (s.flagsOn(r.id()) & dev.frosthaven.ranchercompanion.net.HatcheryModes.Extra.HIDDEN) != 0; }
+
+    /** away (out, lent, carried, employed): always in the world; the eye is dim and takes no click */
+    boolean eyeAway(Row r) { return (s.flagsOn(r.id()) & dev.frosthaven.ranchercompanion.net.HatcheryModes.Extra.AWAY_EYE) != 0; }
+
+    /** why the viewer may not toggle this row's eye, or null: Handle on the drekki (its owner has every group) */
+    Component eyeWhy(Row r) {
+        if ((s.groupsOn(r.id()) & HANDLE.bit) != 0) return null;
+        Component need = s.access.need(HANDLE);
+        return need != null ? need : Component.translatable("screen.rancher_companion.need", s.access.ownerName(),
+            Component.translatable("screen.rancher_companion.access.handle"));
+    }
+
+    /** the eye: open while it is in the world, shut while hidden; dim when the viewer may not toggle it */
+    private void eye(GuiGraphics g, Row r, int x, int y, int mx, int my) {
+        boolean hover = Art.in(mx, my, x - 1, y - 1, 11, 10), shut = hidden(r);
+        if (eyeAway(r)) {
+            Art.seen(g, x, y + 1, !shut, Art.DIM);
+            if (hover) s.tip = List.of(Component.translatable("screen.rancher_companion.row.away"),
+                Component.translatable("screen.rancher_companion.row.away.tip").withStyle(net.minecraft.ChatFormatting.GRAY));
+            return;
+        }
+        Component why = eyeWhy(r);
+        Art.seen(g, x, y + 1, !shut, why != null ? Art.DIM : hover ? Art.GLOW : shut ? Art.DIM : Art.THREAD);
+        if (hover) s.tip = why != null ? List.of(Component.translatable(shut ? "screen.rancher_companion.row.hidden" : "screen.rancher_companion.row.visible"), why.copy().withStyle(net.minecraft.ChatFormatting.GRAY))
+            : List.of(Component.translatable(shut ? "screen.rancher_companion.row.hidden" : "screen.rancher_companion.row.visible"),
+                Component.translatable(shut ? "screen.rancher_companion.row.show.tip" : "screen.rancher_companion.row.hide.tip").withStyle(net.minecraft.ChatFormatting.GRAY));
+    }
+
+    /** the row's extra icons, right to left before the pencil: the eye, Return home, Take ownership, a pup's diet pick */
+    private int icons(Row r) { return (eyeShown(r) ? 1 : 0) + (callShown(r) ? 1 : 0) + (takeShown(r) ? 1 : 0) + (r.stage() == 1 && DietIcons.rosterPick(view().pos(), r.id()) > DietPick.RANDOM ? 1 : 0); }
 
     /** a drekki that cannot be checked out from here now */
     static boolean held(Row r) { return r.where() == HatcheryView.EMPLOYED || r.breeding() || r.rest() > 0 || r.mentoring(); }
@@ -365,6 +398,10 @@ final class RosterTab {
             if (Art.in(mx, my, x + LIST_W - 13, y, 13, 12)) { s.info = new DrekkiInfo(s, r); HatcheryScreen.click(); return true; }
             if (s.sites != null && s.access.need(HANDLE) == null && Art.in(mx, my, x + LIST_W - 25, y, 12, 12)) { name(r, x, y); return true; }
             int ix = x + LIST_W - 37;
+            if (eyeShown(r)) {
+                if (Art.in(mx, my, ix, y, 12, 12)) { s.selected = r.id(); if (!eyeAway(r) && eyeWhy(r) == null) s.edit(HatcheryEdit.VISIBILITY, null, r.id(), hidden(r) ? "show" : "hide"); return true; }
+                ix -= 12;
+            }
             if (callShown(r)) { if (Art.in(mx, my, ix, y, 12, 12)) { s.selected = r.id(); s.edit(HatcheryEdit.CALL_BACK, null, r.id(), ""); return true; } ix -= 12; }
             if (takeShown(r) && Art.in(mx, my, ix, y, 12, 12)) { s.selected = r.id(); s.edit(HatcheryEdit.TAKE_OWNERSHIP, null, r.id(), ""); return true; }
             s.selected = r.id();
