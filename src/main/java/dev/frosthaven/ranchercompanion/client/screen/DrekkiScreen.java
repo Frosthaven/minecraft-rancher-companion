@@ -64,6 +64,8 @@ public final class DrekkiScreen extends AbstractContainerScreen<DrekkiMenu> {
     /** the self test: the Lend popup is open; a name typed into it */
     public boolean lending() { return deals.lending != null; }
     public void typeLend(String name) { deals.lendTo(name, false); }
+    /** the self test: the names the Lend popup suggests now (empty when its list is hidden) */
+    public List<String> lendSuggestions() { return deals.lending == null ? List.of() : deals.lending.suggested(); }
     /** the tooltip drawn last frame, null for none (the self test reads it) */
     public List<Component> shownTip() { return tip; }
 

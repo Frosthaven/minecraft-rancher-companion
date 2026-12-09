@@ -28,17 +28,19 @@ import net.neoforged.neoforge.common.util.FakePlayerFactory;
 
 /**
  * The six-group window, Lend and the borrower's view in the real game (part of SelfTestPerms; spec, Owner decides how far
- * access goes): a full partner row beside a mixed one, a column head's and the info mark's hover, the Lend popup on the
- * player's own drekki, the drekki lent to "Sam" in the owner's roster and on its screen, then a drekki of "Alex" lent to
- * the player (its screen says Lent by). Sam and Alex are server-side stand-ins (fake players): one client drives one
- * player, so the other side's own screen is not shown.
+ * access goes): a full partner row beside a mixed one, a column head's (Take out, Manage) and the info mark's hover, the
+ * Lend popup on the player's own drekki with its name suggestions, the drekki lent to "Sam" in the owner's roster ("@Sam",
+ * "Lent to Sam" on hover) and on its screen, then a drekki of "Alex" lent to the player (its screen says Lent by; the
+ * borrower opens its bag). Sam and Alex are server-side stand-ins (fake players, in the player's tab list for the
+ * suggestions) beside the drekki (Lends.NEAR): one client drives one player, so the other side's own screen is not shown.
  */
 final class SelfTestDeals {
     private SelfTestDeals() {}
 
     private static final int HOLD = Integer.getInteger("rancher_companion.selftest.hold", 40);
     private static final UUID ALEX = UUID.nameUUIDFromBytes("OfflinePlayer:Alex".getBytes(StandardCharsets.UTF_8)),
-        SAM = UUID.nameUUIDFromBytes("OfflinePlayer:Sam".getBytes(StandardCharsets.UTF_8));
+        SAM = UUID.nameUUIDFromBytes("OfflinePlayer:Sam".getBytes(StandardCharsets.UTF_8)),
+        LONG_ID = UUID.nameUUIDFromBytes(("OfflinePlayer:" + SelfTestPerms.LONG).getBytes(StandardCharsets.UTF_8));
 
     private static UUID taken;
 
@@ -68,12 +70,26 @@ final class SelfTestDeals {
         if (server != null) server.execute(() -> { var p = server.getPlayerList().getPlayer(me); if (p != null) act.accept(p); });
     }
 
-    private static ServerPlayer fake(ServerPlayer near, UUID id, String name) {
+    /** a stand-in player beside this entity (a borrower stands within Lends.NEAR of the drekki, in its world) */
+    private static ServerPlayer fake(net.minecraft.world.entity.Entity near, UUID id, String name) {
+        var server = near.getServer();
         GameProfile profile = new GameProfile(id, name);
-        if (near.server.getProfileCache() != null) near.server.getProfileCache().add(profile);  /* its name in the labels, as a real player's */
-        ServerPlayer f = FakePlayerFactory.get(near.serverLevel(), profile);
-        f.moveTo(near.getX() + 2, near.getY(), near.getZ() + 2);
+        if (server.getProfileCache() != null) server.getProfileCache().add(profile);  /* its name in the labels, as a real player's */
+        ServerPlayer f = FakePlayerFactory.get((net.minecraft.server.level.ServerLevel) near.level(), profile);
+        f.moveTo(near.getX() + 1.5, near.getY(), near.getZ() + 1.5);
         return f;
+    }
+
+    /** the stand-ins in the player's tab list, as players online (the Lend popup suggests the tab list's names) */
+    private static void listed(ServerPlayer p, boolean on) {
+        if (on) p.connection.send(net.minecraft.network.protocol.game.ClientboundPlayerInfoUpdatePacket.createPlayerInitializing(
+            java.util.List.of(fake(p, SAM, "Sam"), fake(p, ALEX, "Alex"), fake(p, LONG_ID, SelfTestPerms.LONG))));
+        else p.connection.send(new net.minecraft.network.protocol.game.ClientboundPlayerInfoRemovePacket(java.util.List.of(SAM, ALEX, LONG_ID)));
+    }
+
+    /** the roster row's where line is "@Sam", its hover "Lent to Sam" */
+    private static boolean atSam() {
+        return hs() != null && hs().view().rows().stream().anyMatch(r -> r.note().getString().equals("@Sam"));
     }
 
     /** the player's drekki out with them (the self test checked one out before) */
@@ -90,6 +106,10 @@ final class SelfTestDeals {
         hold("perms_six_window");
         step("perms_head_take_out_tip", 10, () -> HatcheryScreen.testMouse = hs().spot("perm_head4"), () -> hs().shownTip() != null);
         hold("perms_head_take_out_tip");
+        /* Manage's column head: lend and open bags are in its list (0.11.2) */
+        step("perms_head_manage_tip", 10, () -> HatcheryScreen.testMouse = hs().spot("perm_head2"),
+            () -> hs().shownTip() != null && hs().shownTip().stream().anyMatch(c -> c.getString().contains("lend")));
+        hold("perms_head_manage_tip");
         step("perms_info_tip", 10, () -> HatcheryScreen.testMouse = hs().spot("perm_info"), () -> hs().shownTip() != null);
         hold("perms_info_tip");
         quiet("deals_close_window", 10, () -> { HatcheryScreen.testMouse = null; SelfTest.close(); });
@@ -101,16 +121,26 @@ final class SelfTestDeals {
         /* the Lend popup on the player's own drekki (out with them) */
         quiet("lend_near", 20, () -> SelfTest.near(SelfTest.pup()));
         step("lend_drekki_screen", 30, () -> SelfTest.interact("open its screen"), () -> ds() != null);
+        quiet("lend_names_listed", 10, () -> server(p -> listed(p, true)));
         step("lend_dialog", 20, () -> SelfTest.clickSpot("deal"), () -> ds() != null && ds().lending());
+        /* "S": the names online that start with it, as chat suggests (0.11.2) */
+        quiet("lend_dialog_type_prefix", 5, () -> ds().typeLend("S"));
+        step("lend_dialog_suggestions", 10, () -> {},
+            () -> ds() != null && ds().lendSuggestions().equals(java.util.List.of("Sam", SelfTestPerms.LONG)));
+        hold("lend_dialog_suggestions");
         quiet("lend_dialog_type", 5, () -> ds().typeLend("Sam"));
         step("lend_dialog_typed", 10, () -> {}, () -> ds() != null && ds().lending());
         hold("lend_dialog_typed");
         quiet("lend_dialog_cancel", 10, () -> { if (ds() != null) ds().keyPressed(org.lwjgl.glfw.GLFW.GLFW_KEY_ESCAPE, 0, 0); SelfTest.close(); });
-        /* lent to Sam (a stand-in borrower near the player): the owner's roster and its screen */
-        quiet("lend_to_sam", 30, () -> server(p -> { Roster.Entry e = out(p); if (e != null) Lends.lend(p, e, fake(p, SAM, "Sam")); }));
-        step("lend_roster_owner", 30, () -> useOn(hatch, Direction.NORTH),
-            () -> hs() != null && hs().view().rows().stream().anyMatch(r -> r.note().getString().startsWith("@")));
+        /* lent to Sam (a stand-in borrower beside the drekki, Lends.NEAR): the owner's roster and its screen */
+        quiet("lend_to_sam", 30, () -> server(p -> { Roster.Entry e = out(p); DrekkiEntity d = e == null ? null : Ranch.liveOf(e.id);
+            if (d != null) Lends.lend(p, e, fake(d, SAM, "Sam")); }));
+        step("lend_roster_owner", 30, () -> useOn(hatch, Direction.NORTH), SelfTestDeals::atSam);
         hold("lend_roster_owner");
+        step("lend_roster_at_sam_hover", 10, () -> HatcheryScreen.testMouse = hs().spot("rowwhere" + lentRow()),
+            () -> atSam() && hs().shownTip() != null && hs().shownTip().stream().anyMatch(c -> c.getString().equals("Lent to Sam")));
+        hold("lend_roster_at_sam_hover");
+        quiet("lend_roster_mouse", 1, () -> HatcheryScreen.testMouse = null);
         quiet("lend_roster_close", 10, SelfTest::close);
         step("lend_drekki_owner", 30, () -> server(p -> {
             for (Roster.Entry e : Ranch.roster(p.server).of(p.getUUID())) if (e.lent) { DrekkiEntity d = Ranch.liveOf(e.id); if (d != null) { p.teleportTo(d.getX() + 1.5, d.getY(), d.getZ() + 1.5); DrekkiInteract.openScreen(p, d, false); } }
@@ -130,6 +160,8 @@ final class SelfTestDeals {
             for (Roster.Entry e : Ranch.roster(p.server).of(p.getUUID())) if (e.lent) { DrekkiEntity d = Ranch.liveOf(e.id); if (d != null) Checkout.returnHome(p, d); }
         }); });
         /* a drekki of Alex's lent to the player: its screen says Lent by Alex */
+        quiet("borrow_mouse", 1, () -> DrekkiScreen.testMouse = new int[]{2, 2});  /* off the screen's controls: the Lend click left the
+                                                                                     cursor over a Fledgling's stance (its tip hid Lent by) */
         quiet("borrow_setup", 40, () -> server(p -> {
             dev.frosthaven.ranchercompanion.ranch.Nest.putEgg(p, hatch, dev.frosthaven.ranchercompanion.item.CreativeEggItem.egg(4));
             dev.frosthaven.ranchercompanion.ranch.Nest.hatch(p, hatch);
@@ -137,8 +169,17 @@ final class SelfTestDeals {
             Roster.Entry e = mine.get(mine.size() - 1);
             Ranch.roster(p.server).setOwner(e, ALEX);
             DrekkiEntity d = Ranch.liveOf(e.id);
-            if (d != null) d.bind(ALEX, e.id, d.home());
-            Lends.lend(fake(p, ALEX, "Alex"), e, p);
+            if (d == null) return;
+            d.bind(ALEX, e.id, d.home());
+            /* a Fledgling with a satchel holding food: the borrower opens it (0.11.2) */
+            d.setLook(2, d.line(), d.diet(), d.astral(), d.horn()); d.applyStageHealth(true);
+            var bag = new net.minecraft.world.item.ItemStack(dev.frosthaven.ranchercompanion.item.DrekkiItems.BAGS.get(0).get());
+            d.setAccessory(bag);
+            var st = d.bagStorage();
+            if (st != null) { st.insertItem(0, new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.APPLE, 12), false);
+                st.insertItem(1, new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.BREAD, 6), false); }
+            p.teleportTo(d.getX() + 1.5, d.getY(), d.getZ() + 1.5);  /* the borrower beside it (Lends.NEAR) */
+            Lends.lend(fake(d, ALEX, "Alex"), e, p);
         }));
         step("lend_drekki_borrower", 30, () -> server(p -> {
             Roster.Entry e = out(p);
@@ -150,6 +191,11 @@ final class SelfTestDeals {
         step("lend_borrower_gear_locked", 10, () -> SelfTest.hoverSpot("gear_slot0"), () -> ds() != null && ds().shownTip() != null);
         hold("lend_borrower_gear_locked");
         quiet("lend_borrower_mouse", 1, () -> DrekkiScreen.testMouse = null);
+        /* the borrower opens its bag (0.11.2): a right click on the bag it wears */
+        step("lend_borrower_bag_open", 20, () -> { var s = ds(); int[] c = s == null ? null : s.spot("accessory"); if (c != null) s.mouseClicked(c[0], c[1], 1); },
+            () -> mc().screen instanceof dev.frosthaven.ranchercompanion.client.screen.BagScreen
+                || mc().screen != null && mc().screen.getClass().getSimpleName().equals("SophBagScreen"));
+        hold("lend_borrower_bag_open");
         quiet("borrow_end", 20, () -> { SelfTest.close(); server(p -> {
             Roster.Entry e = out(p);
             if (e != null && e.lent) { DrekkiEntity d = Ranch.liveOf(e.id); if (d != null) d.discard(); Ranch.roster(p.server).remove(e.id); }
@@ -185,6 +231,7 @@ final class SelfTestDeals {
         quiet("own_end", 20, () -> { SelfTest.close(); server(p -> {
             DrekkiEntity d = Ranch.liveOf(taken); if (d != null) d.discard(); Ranch.roster(p.server).remove(taken);
             Grants.get(p.server).groups(ALEX, p.getUUID(), 0); GrantEdits.sync(p.server, p.getUUID());
+            listed(p, false);
             p.teleportTo(hatch.getX() + 1.5, hatch.getY(), hatch.getZ() + 5.5);  /* back by the hatchery for the trough steps */
         }); });
     }

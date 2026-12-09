@@ -74,6 +74,7 @@ final class ScreenSpots {
         if (what.equals("perm_info")) return s.permissions == null ? null : s.permissions.infoSpot();
         if (what.startsWith("perm_head")) return s.permissions == null ? null : s.permissions.headSpot(what.charAt(9) - '0');  /* perm_head<g> */
         if (what.startsWith("perm_col_")) return s.permissions == null ? null : s.permissions.columnSpot(what.charAt(12) - '0', what.startsWith("perm_col_all"));
+        if (what.startsWith("rowwhere")) return new int[]{L + LIST_X + 64, T + LIST_Y + Integer.parseInt(what.substring(8)) * ROW_H + 14};  /* a row's where line, right of its text (the tooltip leaves it in view) */
         return switch (what) {
             case "kept" -> new int[]{L + BreedTab.C_X + 20, T + BreedTab.TRAITS_Y + 14};
             case "eyes" -> new int[]{L + BreedTab.C_X + 40, T + 87 + 3};
