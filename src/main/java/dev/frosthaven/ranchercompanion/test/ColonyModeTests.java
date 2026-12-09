@@ -60,27 +60,29 @@ public final class ColonyModeTests {
         t.succeed();
     }
 
-    /** the Mail group in Follow colony (spec, Mail): off by default for every tier, a tier ticked for Mail opens the owner's
-     *  mail, never everyone else */
+    /** every mailbox is everyone's (0.11.2): a player who is nobody in the colony clicks the owner's mailbox inside it: the
+     *  click goes through (the real event) and opens their own mail; they cannot break it */
     @GameTest(template = "field", timeoutTicks = 200, batch = "colony_mode")
-    public static void mailFollowsTheColonyTiers(GameTestHelper t) {
+    public static void aStrangerOpensAMailboxInAColony(GameTestHelper t) {
         if (ColonyJobTests.skip(t)) return;
         var l = t.getLevel();
-        ServerPlayer p = ColonyJobTests.player(t, "MailOwner"), officer = ColonyJobTests.player(t, "MailOfficer"), neutral = ColonyJobTests.player(t, "MailNeutral");
+        ServerPlayer p = ColonyJobTests.player(t, "MailOwner");
+        ServerPlayer neutral = MailKit.plain(t, "MailNeutral", new BlockPos(14, 1, 14));
         BlockPos a = SiteTests.stable(t, new BlockPos(16, 1, 16));
         SiteTests.hatch(t, p, a);
-        var box = MailKit.mailboxOf(t, p, new BlockPos(13, 1, 13), a);
+        var box = MailKit.mailboxOf(t, p, new BlockPos(13, 1, 13));
         var c = ColonyTestKit.colony(l, t.absolutePos(new BlockPos(2, 1, 30)), p);
         try {
-            ColonyTestKit.rank(c, officer, "officer");
-            t.assertTrue(AccessModes.set(l, a, p.getUUID(), AccessModes.COLONY), "Follow colony set");
-            GlobalPos at = Roster.at(l, a);
-            t.assertFalse(dev.frosthaven.ranchercompanion.mail.Mail.mayUse(officer, box) || dev.frosthaven.ranchercompanion.mail.Mail.mayUse(neutral, box), "the default tiers: no Mail");
-            AccessModes.setTier(l.getServer(), at, 0, CARE.bit | Access.Group.MAIL.bit);
-            AccessModes.setTier(l.getServer(), at, AccessModes.OPEN_TIER, Access.Group.MAIL.bit);
-            t.assertTrue(dev.frosthaven.ranchercompanion.mail.Mail.mayUse(officer, box), "the managers' tier ticked for Mail: the officer opens the mail");
-            t.assertFalse(dev.frosthaven.ranchercompanion.mail.Mail.mayUse(neutral, box), "everyone else never gets Mail");
+            BlockPos at = box.getBlockPos();
+            var hit = new net.minecraft.world.phys.BlockHitResult(net.minecraft.world.phys.Vec3.atCenterOf(at), net.minecraft.core.Direction.UP, at, false);
+            boolean through = !net.neoforged.neoforge.common.NeoForge.EVENT_BUS.post(new net.neoforged.neoforge.event.entity.player.PlayerInteractEvent.RightClickBlock(neutral, net.minecraft.world.InteractionHand.MAIN_HAND, at, hit)).isCanceled();
+            t.assertTrue(through, "the click on the mailbox goes through the colony");
+            var m = MailKit.open(neutral, box);
+            t.assertTrue(m != null && neutral.getUUID().equals(m.listOwner), "and opens their own mail");
+            boolean broke = !net.neoforged.neoforge.common.NeoForge.EVENT_BUS.post(new net.neoforged.neoforge.event.level.BlockEvent.BreakEvent(l, at, box.getBlockState(), neutral)).isCanceled();
+            t.assertFalse(broke, "they cannot break it");
         } finally { ColonyTestKit.delete(c); }
+        MailKit.cleanUp(t, neutral);
         SiteTests.cleanUp(t, p);
         t.succeed();
     }

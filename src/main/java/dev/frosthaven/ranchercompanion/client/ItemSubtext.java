@@ -25,7 +25,7 @@ public final class ItemSubtext {
         }
         /* a tuned trough names the hatchery it links to where it is placed (trough links) */
         var tune = e.getItemStack().get(dev.frosthaven.ranchercompanion.item.DrekkiData.TROUGH_TUNE.get());
-        if (tune != null && !e.getToolTip().isEmpty())
+        if (tune != null && !e.getToolTip().isEmpty() && e.getItemStack().is(dev.frosthaven.ranchercompanion.block.DrekkiBlocks.TROUGH.get().asItem()))  /* a mailbox tuned before 0.11.2: no link any more */
             e.getToolTip().add(1, Component.translatable("tooltip.rancher_companion.trough_tuned", tune.name()).withStyle(ChatFormatting.AQUA));
         bardingStats(e);
         String kind = kind(e.getItemStack());

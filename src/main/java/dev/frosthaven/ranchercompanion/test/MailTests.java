@@ -34,7 +34,7 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
  * arrives; a save and load mid-flight keeps it and its items; recall before it is opened, not after; 7 days unopened and
  * it goes back (a faked wall clock, its own batch); delete only once its items are taken; the Benefactor's letter once,
  * archived not deleted; a full Inbox; no courier, no send; a dismissed courier's letter still arrives; a broken
- * mailbox; one list at two mailboxes; the News Cap; the receiver's run leaves no entity.
+ * mailbox; one list at two mailboxes (and any player's, MailOpenTests); the News Cap; the receiver's run leaves no entity.
  */
 @GameTestHolder(RancherCompanion.ID)
 @PrefixGameTestTemplate(false)
@@ -66,7 +66,7 @@ public final class MailTests {
             t.assertTrue(runs.stream().anyMatch(r -> r.kind() == MailRun.VISIT), "the receiver's mailbox gets the courier's visit");
             int after = t.getLevel().getEntitiesOfClass(DrekkiEntity.class, new net.minecraft.world.phys.AABB(theirs.getBlockPos()).inflate(16)).size();
             t.assertTrue(after == before, "the visit is only a client's display: no entity at the receiver's mailbox (" + before + " -> " + after + ")");
-            t.assertTrue(theirs.getBlockState().getValue(dev.frosthaven.ranchercompanion.block.MailboxBlock.FLAG), "the recipient's flag is up");
+            t.assertTrue(MailData.get(s(t)).unread(q.getUUID()) > 0, "the recipient has unread mail: their own flag is up (Mail.flagTo)");
             t.assertFalse(MailCourier.away(s(t), c), "its trip is over: it comes back");
         } finally { MailRun.SENT = r -> {}; }
         MailKit.cleanUp(t, p, q);
@@ -153,7 +153,7 @@ public final class MailTests {
             Mail.tick(s(t));
             t.assertTrue(l.returned && !l.opened && MailData.get(s(t)).inbox(p.getUUID()).contains(l) && l.items.get(0).getCount() == 4,
                 "7 days unopened: back in the sender's Inbox, unread, with its items");
-            t.assertTrue(MailData.get(s(t)).unread(p.getUUID()) >= 1 && be.getBlockState().getValue(dev.frosthaven.ranchercompanion.block.MailboxBlock.FLAG), "the sender's flag is up");
+            t.assertTrue(MailData.get(s(t)).unread(p.getUUID()) >= 1, "the sender has unread mail: their own flag is up (Mail.flagTo)");
         } finally { Mail.wall = System::currentTimeMillis; }
         MailKit.cleanUp(t, p, q);
         t.succeed();
@@ -319,7 +319,8 @@ public final class MailTests {
         MailKit.open(p, b);
         var lb = dev.frosthaven.ranchercompanion.mail.MailSyncs.build(p).letters();
         t.assertTrue(la.size() == lb.size() && la.size() >= 1 && la.get(0).id().equals(lb.get(0).id()), "both mailboxes list the same letters");
-        t.assertTrue(a.getBlockState().getValue(dev.frosthaven.ranchercompanion.block.MailboxBlock.FLAG) && b.getBlockState().getValue(dev.frosthaven.ranchercompanion.block.MailboxBlock.FLAG), "both flags up");
+        t.assertTrue(!a.getBlockState().getValue(dev.frosthaven.ranchercompanion.block.MailboxBlock.FLAG) && !b.getBlockState().getValue(dev.frosthaven.ranchercompanion.block.MailboxBlock.FLAG),
+            "both block states' flags stay down: each player's flag is their own (MailFlag)");
         MailKit.cleanUp(t, p);
         t.succeed();
     }

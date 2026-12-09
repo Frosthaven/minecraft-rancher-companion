@@ -267,7 +267,7 @@ public final class MailReviewTests {
         forced.clickMenuButton(r, 1);
         forced.getSlot(0).set(new ItemStack(Items.DIRT));
         dev.frosthaven.ranchercompanion.net.DrekkiNet.onMail(r, new MailAct(be.getBlockPos(), MailAct.SEND, null, 0, name, "spam"));
-        t.assertTrue(MailData.get(s(t)).sent(p.getUUID()).isEmpty(), "no Mail group: the SEND packet sends nothing with the owner's courier");
+        t.assertTrue(MailData.get(s(t)).sent(p.getUUID()).isEmpty(), "a forced window on another's list: the SEND packet sends nothing with the owner's courier");
         MailMenu m = MailKit.open(p, be);
         m.clickMenuButton(p, 1);
         dev.frosthaven.ranchercompanion.net.DrekkiNet.onMail(p, new MailAct(be.getBlockPos(), MailAct.SEND, null, 0, name, "§cHello\nthere\u0007"));
@@ -304,7 +304,7 @@ public final class MailReviewTests {
         tag.putUUID("Owner", p.getUUID());
         be.loadWithComponents(tag, t.getLevel().registryAccess());  /* a structure or schematic copy naming an owner */
         Mail.trusted(be);
-        t.assertTrue(be.owner() == null && be.link() == null && be.courier() == null, "owner data the server never recorded: unowned");
+        t.assertTrue(be.owner() == null && be.courier() == null, "owner data the server never recorded: unowned");
         var fake = net.neoforged.neoforge.common.util.FakePlayerFactory.getMinecraft(t.getLevel());
         Mail.open(fake, be);
         t.assertTrue(be.owner() == null, "a fake player never claims it");

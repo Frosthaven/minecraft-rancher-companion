@@ -38,7 +38,38 @@ final class MailKit {
         return p;
     }
 
-    /** a mailbox placed by a player, facing south, as the game places it (link, list, the welcome) */
+    /** a mock player as above whose chat lines are kept in {@code said} (GameTestHelper.makeMockServerPlayerInLevel with
+     *  sendSystemMessage caught) */
+    static ServerPlayer listener(GameTestHelper t, BlockPos rel, List<net.minecraft.network.chat.Component> said) {
+        var cookie = net.minecraft.server.network.CommonListenerCookie.createInitial(new com.mojang.authlib.GameProfile(UUID.randomUUID(), "test-mock-player"), false);
+        ServerPlayer p = new ServerPlayer(t.getLevel().getServer(), t.getLevel(), cookie.gameProfile(), cookie.clientInformation()) {
+            @Override public boolean isSpectator() { return false; }
+            @Override public boolean isCreative() { return true; }
+            @Override public void sendSystemMessage(net.minecraft.network.chat.Component c, boolean bar) { said.add(c); }
+        };
+        var conn = new net.minecraft.network.Connection(net.minecraft.network.protocol.PacketFlow.SERVERBOUND);
+        new io.netty.channel.embedded.EmbeddedChannel(conn);
+        t.getLevel().getServer().getPlayerList().placeNewPlayer(conn, p, cookie);
+        p.moveTo(t.absoluteVec(rel.getCenter()));
+        Ranch.TEST_SCREENS.add(p.getUUID());
+        return p;
+    }
+
+    /** a real (not fake) player who never logged in: no connection, not in the player list. The colony and FTB suites'
+     *  strangers: a fake player never opens a mailbox (Mail.mayOpen), and a logged-in mock one fails those mods' login packets */
+    static ServerPlayer plain(GameTestHelper t, String name, BlockPos rel) {
+        ServerPlayer p = new ServerPlayer(t.getLevel().getServer(), t.getLevel(), new com.mojang.authlib.GameProfile(UUID.randomUUID(), name),
+            net.minecraft.server.level.ClientInformation.createDefault()) {
+            @Override public void sendSystemMessage(net.minecraft.network.chat.Component c, boolean bar) {}  /* no connection: a claim's refusal line goes nowhere */
+            @Override public void moveTo(double x, double y, double z) { setPos(x, y, z); }  /* ServerPlayer's resets its connection's position */
+        };
+        p.moveTo(t.absoluteVec(rel.getCenter()));
+        p.setGameMode(net.minecraft.world.level.GameType.SURVIVAL);
+        Ranch.TEST_SCREENS.add(p.getUUID());
+        return p;
+    }
+
+    /** a mailbox placed by a player, facing south, as the game places it (list, the welcome) */
     static MailboxBlockEntity mailbox(GameTestHelper t, ServerPlayer p, BlockPos rel) {
         t.setBlock(rel, DrekkiBlocks.MAILBOX.get().defaultBlockState().setValue(MailboxBlock.FACING, Direction.SOUTH));
         BlockPos abs = t.absolutePos(rel);
@@ -47,13 +78,12 @@ final class MailKit {
         return (MailboxBlockEntity) t.getLevel().getBlockEntity(abs);
     }
 
-    /** a mailbox of this player linked to this hatchery, set directly (fake players never own one by placement: the colony
-     *  and FTB suites' players are fake) */
-    static MailboxBlockEntity mailboxOf(GameTestHelper t, ServerPlayer p, BlockPos rel, BlockPos hatchery) {
+    /** a mailbox of this player, set directly (fake players never own one by placement: the colony, FTB and Sophisticated
+     *  suites' players are fake) */
+    static MailboxBlockEntity mailboxOf(GameTestHelper t, ServerPlayer p, BlockPos rel) {
         t.setBlock(rel, DrekkiBlocks.MAILBOX.get().defaultBlockState().setValue(MailboxBlock.FACING, Direction.SOUTH));
         MailboxBlockEntity be = (MailboxBlockEntity) t.getLevel().getBlockEntity(t.absolutePos(rel));
         be.claim(p.getUUID());
-        be.setLink(dev.frosthaven.ranchercompanion.ranch.Roster.at(t.getLevel(), hatchery));
         Mail.loaded(be);
         return be;
     }

@@ -65,7 +65,7 @@ public final class TroughLinks {
         return best;
     }
 
-    /** an owned trough (or mailbox) without a live link (none yet, or its hatchery gone) takes its owner's nearest hatchery */
+    /** an owned trough without a live link (none yet, or its hatchery gone) takes its owner's nearest hatchery */
     public static void refresh(Linked be) {
         if (!(be.getLevel() instanceof ServerLevel level) || be.owner() == null) return;
         if (valid(level.getServer(), be.owner(), be.link()) && !gone(level.getServer(), be.link())) return;
@@ -77,7 +77,7 @@ public final class TroughLinks {
      *  line says which */
     static void placed(ServerPlayer p, TroughBlockEntity be, ItemStack stack) { placed(p, be, stack, "message.rancher_companion.trough.linked"); }
 
-    /** the same for any linked block, its chat line by key (a mailbox: "Mailbox linked to <name>") */
+    /** the same for any linked block, its chat line by key */
     public static void placed(ServerPlayer p, Linked be, ItemStack stack, String said) {
         DrekkiData.TroughTune tune = stack.get(DrekkiData.TROUGH_TUNE.get());
         /* a tune to a hatchery in another dimension does not hold: the trough's own nearest instead (Part 1 review) */
@@ -124,12 +124,10 @@ public final class TroughLinks {
 
     private static GlobalPos link(Level level, BlockPos at) { return level.getBlockEntity(at) instanceof TroughBlockEntity t ? t.link() : null; }
 
-    /** the items that tune this way: the trough and the mailbox (spec, Mail: tuned as a trough is) */
-    public static boolean tunes(ItemStack stack) {
-        return stack.is(DrekkiBlocks.TROUGH.get().asItem()) || stack.is(DrekkiBlocks.MAILBOX.get().asItem());
-    }
+    /** the items that tune this way: the trough (a mailbox has no link since 0.11.2) */
+    public static boolean tunes(ItemStack stack) { return stack.is(DrekkiBlocks.TROUGH.get().asItem()); }
 
-    /** the tuning gesture: troughs (or a mailbox) in hand right-clicked on a hatchery of the player's (owner only: it links
+    /** the tuning gesture: troughs in hand right-clicked on a hatchery of the player's (owner only: it links
      *  to a hatchery of its owner, who is the player placing it) */
     public static void tune(ServerPlayer p, HatcheryBlockEntity h, ItemStack stack) {
         if (h.owner() == null) h.claim(p.getUUID());  /* an unclaimed hatchery: the first user claims it, as any use does */
@@ -139,7 +137,7 @@ public final class TroughLinks {
         stack.set(DrekkiData.TROUGH_TUNE.get(), new DrekkiData.TroughTune(at, name.getString()));
         stack.set(DataComponents.ENCHANTMENT_GLINT_OVERRIDE, true);
         p.level().playSound(null, h.getBlockPos(), SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.BLOCKS, 0.8f, 1.4f);
-        Ranch.say(p, stack.is(DrekkiBlocks.MAILBOX.get().asItem()) ? "mail.tuned" : "trough.tuned", name);
+        Ranch.say(p, "trough.tuned", name);
     }
 
     /** a stack with its tuning cleared (crafting the trough alone) */

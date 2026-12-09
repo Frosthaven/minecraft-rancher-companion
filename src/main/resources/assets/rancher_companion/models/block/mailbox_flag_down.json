@@ -1,0 +1,292 @@
+{
+ "parent": "minecraft:block/block",
+ "ambientocclusion": false,
+ "render_type": "minecraft:solid",
+ "textures": {
+  "planks": "rancher_companion:block/rancher_planks",
+  "beam": "rancher_companion:block/rancher_beam_side",
+  "steel": "rancher_companion:block/style_steel",
+  "steel_dark": "rancher_companion:block/style_steel_dark",
+  "wood": "rancher_companion:block/style_wood",
+  "rivet": "rancher_companion:block/style_rivet",
+  "flag": "rancher_companion:block/mailbox_flag",
+  "band": "rancher_companion:block/style_feather_light",
+  "leather": "rancher_companion:block/style_leather",
+  "leather_light": "rancher_companion:block/style_leather_light",
+  "particle": "rancher_companion:block/rancher_planks"
+ },
+ "elements": [
+  {
+   "from": [
+    12.25,
+    10.5,
+    4.5
+   ],
+   "to": [
+    12.75,
+    12,
+    6
+   ],
+   "faces": {
+    "down": {
+     "uv": [
+      12.25,
+      10,
+      12.75,
+      11.5
+     ],
+     "texture": "#rivet"
+    },
+    "up": {
+     "uv": [
+      12.25,
+      4.5,
+      12.75,
+      6
+     ],
+     "texture": "#rivet"
+    },
+    "north": {
+     "uv": [
+      3.25,
+      4,
+      3.75,
+      5.5
+     ],
+     "texture": "#rivet"
+    },
+    "south": {
+     "uv": [
+      12.25,
+      4,
+      12.75,
+      5.5
+     ],
+     "texture": "#rivet"
+    },
+    "west": {
+     "uv": [
+      4.5,
+      4,
+      6,
+      5.5
+     ],
+     "texture": "#rivet"
+    },
+    "east": {
+     "uv": [
+      10,
+      4,
+      11.5,
+      5.5
+     ],
+     "texture": "#rivet"
+    }
+   }
+  },
+  {
+   "from": [
+    12.5,
+    11,
+    5
+   ],
+   "to": [
+    13,
+    12,
+    12
+   ],
+   "faces": {
+    "down": {
+     "uv": [
+      12.5,
+      4,
+      13,
+      11
+     ],
+     "texture": "#steel_dark"
+    },
+    "up": {
+     "uv": [
+      12.5,
+      5,
+      13,
+      12
+     ],
+     "texture": "#steel_dark"
+    },
+    "north": {
+     "uv": [
+      3,
+      4,
+      3.5,
+      5
+     ],
+     "texture": "#steel_dark"
+    },
+    "south": {
+     "uv": [
+      12.5,
+      4,
+      13,
+      5
+     ],
+     "texture": "#steel_dark"
+    },
+    "west": {
+     "uv": [
+      5,
+      4,
+      12,
+      5
+     ],
+     "texture": "#steel_dark"
+    },
+    "east": {
+     "uv": [
+      4,
+      4,
+      11,
+      5
+     ],
+     "texture": "#steel_dark"
+    }
+   }
+  },
+  {
+   "from": [
+    12.75,
+    9.5,
+    9
+   ],
+   "to": [
+    13.25,
+    12.25,
+    12.5
+   ],
+   "faces": {
+    "down": {
+     "uv": [
+      12.75,
+      3.5,
+      13.25,
+      7
+     ],
+     "texture": "#flag"
+    },
+    "up": {
+     "uv": [
+      12.75,
+      9,
+      13.25,
+      12.5
+     ],
+     "texture": "#flag"
+    },
+    "north": {
+     "uv": [
+      2.75,
+      3.75,
+      3.25,
+      6.5
+     ],
+     "texture": "#flag"
+    },
+    "south": {
+     "uv": [
+      12.75,
+      3.75,
+      13.25,
+      6.5
+     ],
+     "texture": "#flag"
+    },
+    "west": {
+     "uv": [
+      9,
+      3.75,
+      12.5,
+      6.5
+     ],
+     "texture": "#flag"
+    },
+    "east": {
+     "uv": [
+      3.5,
+      3.75,
+      7,
+      6.5
+     ],
+     "texture": "#flag"
+    }
+   }
+  },
+  {
+   "from": [
+    12.75,
+    12.25,
+    9
+   ],
+   "to": [
+    13.25,
+    13,
+    12.5
+   ],
+   "faces": {
+    "down": {
+     "uv": [
+      12.75,
+      3.5,
+      13.25,
+      7
+     ],
+     "texture": "#band"
+    },
+    "up": {
+     "uv": [
+      12.75,
+      9,
+      13.25,
+      12.5
+     ],
+     "texture": "#band"
+    },
+    "north": {
+     "uv": [
+      2.75,
+      3,
+      3.25,
+      3.75
+     ],
+     "texture": "#band"
+    },
+    "south": {
+     "uv": [
+      12.75,
+      3,
+      13.25,
+      3.75
+     ],
+     "texture": "#band"
+    },
+    "west": {
+     "uv": [
+      9,
+      3,
+      12.5,
+      3.75
+     ],
+     "texture": "#band"
+    },
+    "east": {
+     "uv": [
+      3.5,
+      3,
+      7,
+      3.75
+     ],
+     "texture": "#band"
+    }
+   }
+  }
+ ]
+}

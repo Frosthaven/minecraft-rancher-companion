@@ -113,7 +113,7 @@ hatching, the roster, check in and out, the small carrier, petting, names, the t
   with `ftbchunks`). GameTests: `test/ModeTests` (a stand-in mode, normal run), `test/ColonyModeTests` (colony run),
   `test/FtbModeTests` (namespace `rancher_ftb`: `./gradlew runGameTestServer -PftbTests` with the four jars of
   `run/mods-ftb/` (FTB Chunks, Teams, Library, Architectury, the pack's versions) in `run/mods`; fake players, as FTB's
-  packets fail on a mock player's connection). `entity/OwnClicks` lets a click through a claim's cancel by our answer.
+  packets fail on a mock player's connection). `entity/OwnClicks` lets a click through a claim's cancel by our answer (anyone's on an owned mailbox).
 - `ranch/Stables`: the Drekki Stable's hooks into the plain ranch (a shared hatchery, the rancher as mentor and its name
   for the mentor panel, `rancherName` and the optional `net/StableMentor`; the colony border for the pen, the raid
   hold), answered by `compat/minecolonies/stable` (`StableHooks.rancher`). Mentor time is stage days / (stage days + 2)
@@ -201,24 +201,32 @@ hatching, the roster, check in and out, the small carrier, petting, names, the t
   A new entity must have its real hitbox before any synced value comes (the constructor's `refreshDimensions`).
 - `mail/` (0.11.0, spec "Mail"): `MailData` (saved data `rancher_companion_mail`: every letter once, items with it; the
   welcomed players; each player's mailboxes), `Letter`, `MailRules` (pure: minutes by Speed rank, Inbox cap 54, 7 days,
-  text), `Mail` (who may, the window's actions from `net/MailAct`, deliveries and returns once a second, flags, chat lines,
-  the Benefactor's welcome), `MailCourier` (hire, dismiss, the trip: the real courier leaves the world and its record is
+  text), `Mail` (who may: any real player opens any mailbox on their own list, `mayOpen`; only its owner sends from it,
+  `maySend`, or breaks it, `mayBreak` and the BreakEvent; the window's actions from `net/MailAct`, deliveries and returns
+  once a second, each player's own flag by the optional `net/MailFlag` (`flagTo`, at login and on every change), chat
+  lines, the Benefactor's welcome), `MailCourier` (hire, dismiss, the trip: the real courier leaves the world and its record is
   `WORK` role 6; since 0.11.2 it sits on its own Straw Bedding within 2 blocks of the mailbox (Chebyshev), its stay spot:
   no hire without one, dismissed when it is gone and no other is free (`MailCourier.beds`, `keepBed`; reserved from every other
   drekki's sleep and rest picks until dismissed: `MailCourier.reservedBy`, `entity/Beds.reservedOther`), not pushed, facing the mailbox, asleep there at its bedtime (`DrekkiEntity.atMailPost`,
   `facePost`; GameTests `test/CourierBedTests`); `Jobs.employMail`, `Jobs.dismiss`; its meals are every job's chain in `entity/EatGoal.packMeal`, a
-  feeding-upgrade bag then the linked hatchery's troughs through `MailCourier.mealPlace`), `MailSyncs` (`net/MailSync` to every window open on a list), `MailLook`
-  (a courier's look and details on a letter). Blocks `block/MailboxBlock`, `MailboxBlockEntity` (implements `Linked`, the
-  trough link code path), `MailMenu` (the compose slots; letters' attachments only by packet). Client `client/screen/Mail*`,
-  `client/MailMarker` (the envelope over a mailbox), `client/MailPuppets` (the couriers' runs: display copies, never
+  feeding-upgrade bag then its own base hatchery's troughs, `Feeding.fromHome`, as every job's), `MailSyncs` (`net/MailSync` to every window open on a list), `MailLook`
+  (a courier's look and details on a letter). Blocks `block/MailboxBlock`, `MailboxBlockEntity` (owner and courier; no hatchery link since
+  0.11.2, an old save's `Link` is ignored), `MailMenu` (`listOwner` is always the viewer) (the compose slots; letters' attachments only by packet). Client `client/screen/Mail*`,
+  `client/MailMarker` (the flag and the envelope, per viewer: drawn from `MailMarker.unread`; the block model has no flag,
+  the standalone `block/mailbox_flag_up`/`_down` models are drawn turned by FACING; the FLAG block state stays down on the
+  server, kept for block state ids and Ponder), `client/MailPuppets` (the couriers' runs: display copies, never
   entities; `DrekkiRenderer.fade`). The model and marker from `tools/mailbox_model.py` (`uv run --with pillow python -I
-  tools/mailbox_model.py`). GameTests `test/MailTests`, `test/MailSecurityTests`, `test/MailReviewTests` (helpers `test/MailKit`),
+  tools/mailbox_model.py`). GameTests `test/MailTests`, `test/MailSecurityTests`, `test/MailReviewTests`, `test/MailOpenTests` (every mailbox is
+  everyone's, the flag per player, old Mail bits and links; helpers `test/MailKit`, whose `plain` player is a real,
+  connection-less stranger for the colony and FTB runs: a fake player never opens a mailbox), the colony and FTB runs'
+  `aStrangerOpensAMailbox...` (the real claim cancel),
   `test/CourierFoodTests` (namespace `rancher_soph`: `./gradlew runGameTestServer -PsophTests` with the two jars of
   `run/mods-soph/` (Sophisticated Backpacks and Core, the pack's versions, from the Gradle cache) in `run/mods`; fake
   players, as Sophisticated's login payloads fail on a mock player); real game
   `./gradlew runSelfTestMail` (`-PwithPonder` adds the Ponder scenes; `client/SelfTestMail`, `SelfTestMailMore`;
   `-Prancher_mailnames` only the pictures showing the News Cap's name). Rollback to 0.10.1: a drekki wearing the News Cap
-  item may fail there and Mail grants are dropped (spec, Mail as built).
+  item may fail there and Mail grants are dropped (spec, Mail as built). Group bit 6 (the old Mail group) is reserved:
+  never give it to a new group.
 - `compat/journeymap/DrekkiMap` (the magenta death marker; JourneyMap finds it by its annotation),
   `compat/jei/DrekkiJei` (barding dye recipes for JEI) and `compat/ponder/DrekkiPonder` with `TroughScenes` (build
   guides; schematics and lang from `uv run --with nbtlib python -I tools/ponder_scenes.py`, which reads both classes'

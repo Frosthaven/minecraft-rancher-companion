@@ -136,12 +136,10 @@ def links():
     s.save("trough/links")
 
 
-# ---- mailbox/link: 13 x 3 x 7, hatchery A at (2, 1, 3) and B at (10, 1, 3); a mailbox near A at (4, 1, 5) and one
-# tuned to B at (8, 1, 5), both facing south (MailScenes.link) ----
+# ---- mailbox/link: 13 x 3 x 13, the viewer's mailbox at (4, 1, 7) and another player's at (8, 1, 7), both facing south
+# (MailScenes.link; no hatchery: a mailbox has no link since 0.11.2) ----
 def mailbox_link():
     s = Schematic(13, 3, 13)
-    s.set(2, 1, 5, f"{NS}:hatchery", facing="south", color=0)
-    s.set(10, 1, 5, f"{NS}:hatchery", facing="south", color=0)
     s.set(4, 1, 7, f"{NS}:mailbox", facing="south", flag=False)
     s.set(8, 1, 7, f"{NS}:mailbox", facing="south", flag=False)
     s.save("mailbox/link")

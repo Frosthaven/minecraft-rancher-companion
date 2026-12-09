@@ -18,7 +18,8 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.item.ItemStack;
 import net.neoforged.neoforge.network.PacketDistributor;
 
-/** The mail window's list (MailSync), built for one viewer and sent to every window open on a list (spec, Mail). */
+/** The mail window's list (MailSync), built for one viewer: always the viewer's own mail, at whichever mailbox (spec, Mail;
+ *  "Every mailbox is everyone's"), with that mailbox's courier. */
 public final class MailSyncs {
     private MailSyncs() {}
 
@@ -29,10 +30,13 @@ public final class MailSyncs {
     /** each viewer's last looked-up name and its answer, sent with every list */
     private static final Map<UUID, Object[]> LOOKS = new java.util.HashMap<>();
 
-    /** every window open on this player's list gets it again */
+    /** every window open on this player's list gets it again, and every window open at one of their mailboxes (its
+     *  courier: hired, away, home; any viewer's list) */
     public static void list(MinecraftServer s, UUID owner) {
         if (owner == null) return;
-        for (ServerPlayer p : s.getPlayerList().getPlayers()) if (p.containerMenu instanceof MailMenu m && owner.equals(m.listOwner)) send(p);
+        for (ServerPlayer p : s.getPlayerList().getPlayers())
+            if (p.containerMenu instanceof MailMenu m && (owner.equals(m.listOwner)
+                || p.level().getBlockEntity(m.pos) instanceof MailboxBlockEntity be && owner.equals(be.owner()))) send(p);
     }
 
     static void lookup(ServerPlayer p, String name, int state) { LOOKS.put(p.getUUID(), new Object[]{name, state}); send(p); }
@@ -59,7 +63,7 @@ public final class MailSyncs {
         int state = c == null ? MailSync.NONE : MailCourier.away(s, c) ? MailSync.AWAY : MailSync.HOME;
         Component name = c == null ? Component.empty() : Ranch.label(c.save);
         CompoundTag look = c == null ? new CompoundTag() : MailLook.of(s, c.save);
-        Component hire = MailCourier.whyNotHire(p, be), dismiss = MailCourier.whyNotDismiss(p, be), send = Mail.whyNotSend(be);
+        Component hire = MailCourier.whyNotHire(p, be), dismiss = MailCourier.whyNotDismiss(p, be), send = Mail.whyNotSend(p, be);
         Map<UUID, int[]> views = new LinkedHashMap<>();
         Map<UUID, Letter> byId = new LinkedHashMap<>();
         for (Letter l : first(d.inbox(owner))) { views.computeIfAbsent(l.id, k -> new int[1])[0] |= MailSync.Mail.INBOX; byId.put(l.id, l); }

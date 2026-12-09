@@ -24,6 +24,7 @@ public final class RancherCompanionClient {
         modBus.addListener(EntityRenderersEvent.RegisterRenderers.class, e -> e.registerEntityRenderer(RancherCompanion.ELEMENTAL_BALL.get(), net.minecraft.client.renderer.entity.NoopRenderer::new));
         modBus.addListener(RegisterColorHandlersEvent.Item.class, BardingColors::register);
         modBus.addListener(net.neoforged.neoforge.client.event.ModelEvent.RegisterAdditional.class, PotionModels::additional);
+        modBus.addListener(net.neoforged.neoforge.client.event.ModelEvent.RegisterAdditional.class, MailMarker::additional);  /* the per-viewer flag */
         modBus.addListener(net.neoforged.neoforge.client.event.ModelEvent.ModifyBakingResult.class, PotionModels::wrap);
         modBus.addListener(RegisterColorHandlersEvent.Block.class, BlockClient::blockColors);
         if (dev.frosthaven.ranchercompanion.item.Bags.sophisticated())
@@ -62,9 +63,10 @@ public final class RancherCompanionClient {
         dev.frosthaven.ranchercompanion.net.DrekkiNet.onMailSync = dev.frosthaven.ranchercompanion.client.screen.MailScreen::show;
         dev.frosthaven.ranchercompanion.net.DrekkiNet.onStableMentor = m -> dev.frosthaven.ranchercompanion.client.screen.HatcheryScreen.stableMentor = m;
         dev.frosthaven.ranchercompanion.net.DrekkiNet.onPlayerNames = n -> dev.frosthaven.ranchercompanion.client.screen.MailScreen.names(n.names());
+        dev.frosthaven.ranchercompanion.net.DrekkiNet.onMailFlag = m -> MailMarker.unread = m.unread();
         MailPuppets.register();
         NeoForge.EVENT_BUS.addListener(net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent.LoggingOut.class,
-            e -> dev.frosthaven.ranchercompanion.client.screen.HatcheryScreen.showGrants(new dev.frosthaven.ranchercompanion.net.GrantSync(java.util.List.of(), java.util.List.of())));
+            e -> { dev.frosthaven.ranchercompanion.client.screen.HatcheryScreen.showGrants(new dev.frosthaven.ranchercompanion.net.GrantSync(java.util.List.of(), java.util.List.of())); MailMarker.unread = null; });
         /* MineColonies: the Drekki button on its town hall's pages (spec, MineColonies jobs: Town hall) */
         if (net.neoforged.fml.ModList.get().isLoaded("minecolonies")) { dev.frosthaven.ranchercompanion.compat.minecolonies.client.TownHallDrekki.register(); dev.frosthaven.ranchercompanion.compat.minecolonies.stable.StableModuleView.register(); }
         NeoForge.EVENT_BUS.addListener(ClientTickEvent.Post.class, DrekkiAudio::tick);

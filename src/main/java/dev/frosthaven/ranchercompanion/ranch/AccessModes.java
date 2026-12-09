@@ -44,8 +44,8 @@ public final class AccessModes {
     public static final int[] DEFAULT_TIERS = {Access.Group.CARE.bit | Access.Group.MANAGE.bit, Access.Group.CARE.bit | Access.Group.MANAGE.bit, 0};
 
     /** the open tier (everyone else, a stranger) never gets Take out or Owner rights: they would let anyone take or release
-     *  the owner's drekki; nor Mail: anyone would read the owner's letters and take their items (spec, Mail) */
-    public static final int OPEN_TIER = 2, OPEN_FORBIDDEN = Access.Group.TAKE_OUT.bit | Access.Group.OWNER.bit | Access.Group.MAIL.bit;
+     *  the owner's drekki */
+    public static final int OPEN_TIER = 2, OPEN_FORBIDDEN = Access.Group.TAKE_OUT.bit | Access.Group.OWNER.bit;
 
     /** the groups a tier may hold */
     public static int allowed(int tier) { return tier == OPEN_TIER ? Access.Group.ALL_BITS & ~OPEN_FORBIDDEN : Access.Group.ALL_BITS; }
@@ -54,7 +54,7 @@ public final class AccessModes {
     public static int[] tiers(Hatcheries.Site site, int mode) {
         int[] t = site == null || mode <= MANUAL || mode >= COUNT ? null : site.tiers[mode];
         int[] out = t != null ? t.clone() : DEFAULT_TIERS.clone();
-        if (out.length > OPEN_TIER) out[OPEN_TIER] &= allowed(OPEN_TIER);  /* a saved open tier from before: never more than allowed */
+        for (int i = 0; i < out.length; i++) out[i] &= allowed(i);  /* a saved tier from before: never more than allowed (the old Mail bit goes) */
         return out;
     }
 

@@ -3,8 +3,12 @@ turns it with the block's facing), a flag on its east side that lies along the b
 and the envelope marker that floats over a mailbox with new mail (the mood icons' bubble, 12 x 12). Only this mod's
 textures; the red flag's texture is painted here with the mod's pixel grain.
 
-Run: uv run --with pillow python -I tools/mailbox_model.py   (writes the blockstate, both block models, the item model,
-the loot table, the recipe, the flag texture and the marker)
+The placed block's model has no flag (block/mailbox_body, both FLAG values): each player sees the flag up or down by their
+own unread mail, drawn by client/MailMarker from the standalone flag models block/mailbox_flag_up and
+block/mailbox_flag_down (spec, "Every mailbox is everyone's"). The item keeps block/mailbox (body and the flag down).
+
+Run: uv run --with pillow python -I tools/mailbox_model.py   (writes the blockstate, the body, item and flag models, the
+loot table, the recipe, the flag texture and the marker)
 """
 import random
 import sys
@@ -97,12 +101,19 @@ DISPLAY = {  # the box sits high on its post: lifted and enlarged so a slot show
 
 
 def main():
-    for up in (False, True):
-        put(A / f"models/block/mailbox{'_flag' if up else ''}.json", {"parent": "minecraft:block/block", "ambientocclusion": False,
-                                                                     "render_type": "minecraft:solid", "textures": TEX,
-                                                                     "elements": post() + box() + flag(up)})
+    def model(name, elements):
+        put(A / f"models/block/{name}.json", {"parent": "minecraft:block/block", "ambientocclusion": False,
+                                             "render_type": "minecraft:solid", "textures": TEX, "elements": elements})
+    model("mailbox_body", post() + box())
+    model("mailbox", post() + box() + flag(False))  # the item's look
+    model("mailbox_flag_up", flag(True))
+    model("mailbox_flag_down", flag(False))
+    old = A / "models/block/mailbox_flag.json"  # 0.11.0's whole model with the flag up
+    if old.exists():
+        old.unlink()
     turn = {"north": 0, "east": 90, "south": 180, "west": 270}
-    put(A / "blockstates/mailbox.json", {"variants": {f"facing={f},flag={str(up).lower()}": {"model": f"{NS}:block/mailbox{'_flag' if up else ''}", "y": y}
+    # FLAG stays in the block state (block state ids match 0.11.2) but no longer changes the placed model
+    put(A / "blockstates/mailbox.json", {"variants": {f"facing={f},flag={str(up).lower()}": {"model": f"{NS}:block/mailbox_body", "y": y}
                                                       for f, y in turn.items() for up in (False, True)}})
     put(A / "models/item/mailbox.json", {"parent": f"{NS}:block/mailbox", "display": DISPLAY})
     put(D / NS / "loot_table/blocks/mailbox.json", {"type": "minecraft:block", "random_sequence": f"{NS}:blocks/mailbox", "pools": [

@@ -99,23 +99,33 @@ public final class FtbModeTests {
         t.succeed();
     }
 
-    /** the Mail group in Follow chunk (spec, Mail): off by default, the team's tier ticked for Mail opens it, never a stranger */
+    /** every mailbox is everyone's (0.11.2): on a chunk the owner's team claimed, a stranger's click on the owner's
+     *  mailbox goes through FTB Chunks' cancel (the real event) and opens the stranger's own mail; the same click on a
+     *  barrel there stays cancelled, and the stranger cannot break the mailbox */
     @GameTest(template = "field", timeoutTicks = 200)
-    public static void mailFollowsTheChunkTiers(GameTestHelper t) {
+    public static void aStrangerOpensAMailboxOnAClaimedChunk(GameTestHelper t) {
         if (!ModList.get().isLoaded("ftbchunks") || !FtbTestKit.on()) { t.succeed(); return; }
-        var l = t.getLevel();
-        ServerPlayer p = player(t, "MailClaimOwner"), member = player(t, "MailClaimMember"), ally = player(t, "MailClaimAlly"), stranger = player(t, "MailClaimStranger");
+        ServerPlayer p = player(t, "MailClaimOwner");
+        ServerPlayer stranger = MailKit.plain(t, "MailClaimStranger", new BlockPos(14, 1, 14));
         BlockPos a = SiteTests.stable(t, new BlockPos(16, 1, 16));
         SiteTests.hatch(t, p, a);
-        var box = MailKit.mailboxOf(t, p, new BlockPos(13, 1, 13), a);
-        t.assertTrue(FtbTestKit.party(p, member, ally) == null && FtbTestKit.claim(p, a) == null, "a team and its claim");
-        t.assertTrue(AccessModes.set(l, a, p.getUUID(), AccessModes.CHUNK), "Follow chunk set");
-        var at = Roster.at(l, a);
-        t.assertFalse(dev.frosthaven.ranchercompanion.mail.Mail.mayUse(member, box), "the default tiers: no Mail");
-        AccessModes.setTier(l.getServer(), at, 0, CARE.bit | Access.Group.MAIL.bit);
-        AccessModes.setTier(l.getServer(), at, AccessModes.OPEN_TIER, Access.Group.MAIL.bit);
-        t.assertTrue(dev.frosthaven.ranchercompanion.mail.Mail.mayUse(member, box) && !dev.frosthaven.ranchercompanion.mail.Mail.mayUse(stranger, box), "the team's tier ticked: a member opens the mail, a stranger never");
+        var box = MailKit.mailboxOf(t, p, new BlockPos(13, 1, 13));
+        t.setBlock(new BlockPos(13, 1, 15), net.minecraft.world.level.block.Blocks.BARREL);
+        t.assertTrue(FtbTestKit.claim(p, a) == null, "the owner's team claims the chunk");
+        var hand = net.minecraft.world.InteractionHand.MAIN_HAND;
+        java.util.function.Function<BlockPos, Boolean> click = rel -> {
+            BlockPos at = t.absolutePos(rel);
+            var hit = new net.minecraft.world.phys.BlockHitResult(net.minecraft.world.phys.Vec3.atCenterOf(at), net.minecraft.core.Direction.UP, at, false);
+            return !net.neoforged.neoforge.common.NeoForge.EVENT_BUS.post(new net.neoforged.neoforge.event.entity.player.PlayerInteractEvent.RightClickBlock(stranger, hand, at, hit)).isCanceled();
+        };
+        t.assertFalse(click.apply(new BlockPos(13, 1, 15)), "the claim cancels the stranger's click on a barrel");
+        t.assertTrue(click.apply(new BlockPos(13, 1, 13)), "the click on the mailbox goes through the claim");
+        var m = MailKit.open(stranger, box);
+        t.assertTrue(m != null && stranger.getUUID().equals(m.listOwner), "and opens the stranger's own mail");
+        boolean broke = !net.neoforged.neoforge.common.NeoForge.EVENT_BUS.post(new net.neoforged.neoforge.event.level.BlockEvent.BreakEvent(t.getLevel(), box.getBlockPos(), box.getBlockState(), stranger)).isCanceled();
+        t.assertFalse(broke, "the stranger cannot break it");
         FtbTestKit.unclaim(p, a);
+        MailKit.cleanUp(t, stranger);
         SiteTests.cleanUp(t, p);
         t.succeed();
     }

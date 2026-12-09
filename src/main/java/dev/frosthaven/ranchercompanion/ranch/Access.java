@@ -41,10 +41,9 @@ public final class Access {
          *  in only at its owner's hatcheries or a shared stable both use, and goes home when the holder logs off (Keep) */
         TAKE_OUT,
         /** release, move or check in at any hatchery (the grantee's own too), take ownership */
-        OWNER,
-        /** the owner's mail at a mailbox linked here (spec, Mail): read, collect, send, recall, delete, archive. Off by
-         *  default; it never opens a hatchery screen on its own (any, anyOn) */
-        MAIL;
+        OWNER;
+        /* bit 6 was Mail (0.11.0 to 0.11.2; spec, "Every mailbox is everyone's"): reserved, never reused, and masked off
+           wherever group bits are read (ALL_BITS), so an old save's Mail tick is ignored */
 
         public final int bit = 1 << ordinal();
         public static final int ALL_BITS = (1 << values().length) - 1;
@@ -180,13 +179,13 @@ public final class Access {
 
     /** any group at all at this place: a guest may open the owner's hatchery screen to see it */
     public static boolean any(MinecraftServer s, UUID player, UUID owner, GlobalPos place) {
-        for (Group g : Group.values()) if (g != Group.MAIL && may(s, player, owner, place, g)) return true;
+        for (Group g : Group.values()) if (may(s, player, owner, place, g)) return true;
         return false;
     }
 
     /** any group at all on this drekki (server): the hatchery screen lists it to the player */
     public static boolean anyOn(Player p, Roster.Entry e) {
-        for (Group g : Group.values()) if (g != Group.MAIL && may(p, e, g)) return true;
+        for (Group g : Group.values()) if (may(p, e, g)) return true;
         return false;
     }
 

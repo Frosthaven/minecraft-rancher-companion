@@ -134,7 +134,7 @@ final class MailViews {
     private void listBar(GuiGraphics g, int mx, int my) {
         Font font = font();
         MailSync v = s.sync;
-        s.bar(g, mx, my, 10, 50, Component.translatable("screen.rancher_companion.mail.write"), null, false);
+        s.bar(g, mx, my, 10, 50, Component.translatable("screen.rancher_companion.mail.write"), writeWhy(), false);
         int px = s.getGuiLeft() + 66, py = s.getGuiTop() + MailScreen.BAR_Y;
         if (v.courierState() == MailSync.NONE) {
             g.drawString(font, Component.translatable("screen.rancher_companion.mail.no_courier_label"), px, py + 4, Art.DIM, false);
@@ -164,8 +164,16 @@ final class MailViews {
 
     static Component why(Component c) { return c == null || c.getString().isEmpty() ? null : c; }
 
+    /** Write is grayed at a mailbox that is not the viewer's: mail goes out only from one's own mailbox (its courier) */
+    private Component writeWhy() {
+        var mc = Minecraft.getInstance();
+        boolean mine = mc.level != null && mc.level.getBlockEntity(s.getMenu().pos) instanceof dev.frosthaven.ranchercompanion.block.MailboxBlockEntity be
+            && dev.frosthaven.ranchercompanion.mail.Mail.maySend(mc.player, be);
+        return mine ? null : Component.translatable("screen.rancher_companion.mail.send_not_yours");
+    }
+
     boolean listClick(double mx, double my) {
-        if (s.inBar(mx, my, 10, 50)) { s.setComposing(true); HatcheryScreen.click(); return true; }
+        if (s.inBar(mx, my, 10, 50)) { if (writeWhy() == null) { s.setComposing(true); HatcheryScreen.click(); } return true; }
         if (s.inBar(mx, my, 162, 60)) {
             MailSync v = s.sync;
             if (v.courierState() == MailSync.NONE) { if (why(v.hireWhy()) == null) s.act(MailAct.HIRE, null, 0); }

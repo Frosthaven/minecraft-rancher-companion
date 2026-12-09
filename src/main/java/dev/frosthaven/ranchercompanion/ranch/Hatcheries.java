@@ -128,7 +128,9 @@ public final class Hatcheries extends SavedData {
             s.modeFixed = c.getBoolean("modeFixed");
             for (int m = 1; m < AccessModes.COUNT; m++) {
                 int[] tt = c.getIntArray("tiers" + m);
-                if (tt.length == AccessModes.TIERS) s.tiers[m] = tt;
+                if (tt.length != AccessModes.TIERS) continue;
+                for (int i = 0; i < tt.length; i++) tt[i] &= AccessModes.allowed(i);  /* the old Mail bit (0.11.0 to 0.11.2) is ignored */
+                s.tiers[m] = tt;
             }
             h.sites.put(pos, s);
         }

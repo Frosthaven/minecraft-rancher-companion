@@ -304,12 +304,5 @@ public final class MailCourier {
     /** tests: forget the run-in waits */
     public static void clearForTest() { ARRIVING.clear(); RESERVED.clear(); reservedFor = null; changed(); }
 
-    /** where it eats (spec, Mail: the linked hatchery's troughs, from where it sits), or null: the mailbox's link */
-    public static GlobalPos mealPlace(MinecraftServer s, Entry e) {
-        if (e.post == null) return null;
-        ServerLevel level = s.getLevel(e.post.dimension());
-        return level != null && level.isLoaded(e.post.pos()) && level.getBlockEntity(e.post.pos()) instanceof MailboxBlockEntity be ? be.link() : null;
-    }
-
     static Roster roster(MinecraftServer s) { return Ranch.roster(s); }
 }

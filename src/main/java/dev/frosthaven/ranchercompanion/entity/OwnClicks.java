@@ -17,7 +17,7 @@ import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
  * These listeners run last and see cancelled events: they let the click through again where our own permission
  * answer allows it (Part 1 review: grants did nothing on claimed land). On the server that is the Access answer in
  * the hatchery's mode (Manual, colony or chunk): the owner, or Care or Handle on a drekki, any group on a hatchery,
- * Care on a trough. The client cannot know every mode's answer, so it lets a click on any owned drekki, hatchery or
+ * Care on a trough, anyone on an owned mailbox. The client cannot know every mode's answer, so it lets a click on any owned drekki, hatchery or
  * trough go to the server, which decides (and keeps the claim's cancel when the answer is no). An employed drekki is
  * left alone: its clicks are cancelled on purpose (DrekkiInteract, Create).
  */
@@ -32,9 +32,12 @@ public final class OwnClicks {
             || Access.may(p, d, Access.Group.TAKE_OUT);
     }
 
-    /** a click on a hatchery (any group there, or at No hatchery, opens its screen) or a trough (Care) goes through */
+    /** a click on a hatchery (any group there, or at No hatchery, opens its screen) or a trough (Care) goes through; on an
+     *  owned mailbox anyone's does (every mailbox is everyone's: it opens the clicker's own mail; Mail.open; a dye in hand
+     *  stays its owner's, MailboxBlock.useItemOn) */
     public static boolean through(Player p, net.minecraft.world.level.Level level, net.minecraft.core.BlockPos pos) {
         var be = level.getBlockEntity(pos);
+        if (be instanceof dev.frosthaven.ranchercompanion.block.MailboxBlockEntity m) return m.owner() != null && dev.frosthaven.ranchercompanion.mail.Mail.mayOpen(p);
         if (be instanceof HatcheryBlockEntity h) return level.isClientSide ? h.owner() != null : h.owner() != null && Ranch.mayView(p, h);
         if (be instanceof TroughBlockEntity t) return level.isClientSide ? t.owner() != null : t.owner() != null && TroughLinks.mayCare(p, t, false);
         return false;

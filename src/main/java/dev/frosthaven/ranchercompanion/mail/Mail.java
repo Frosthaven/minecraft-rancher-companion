@@ -40,6 +40,7 @@ public final class Mail {
         bus.addListener(net.neoforged.neoforge.event.entity.player.PlayerEvent.PlayerLoggedInEvent.class, e -> { if (e.getEntity() instanceof ServerPlayer p) login(p); });
         bus.addListener(net.neoforged.neoforge.event.server.ServerStoppedEvent.class, e -> { MailCourier.clearForTest(); RATE.clear(); CHAT.clear(); });
         bus.addListener(net.neoforged.neoforge.event.server.ServerStartedEvent.class, e -> seedNames(e.getServer()));
+        bus.addListener(net.neoforged.neoforge.event.level.BlockEvent.BreakEvent.class, Mail::onBreak);
     }
 
     /** server game time: delivery timers run while the server runs */
@@ -47,19 +48,31 @@ public final class Mail {
 
     // ---- who may ----
 
-    /** the mailbox's owner, or Mail at its linked hatchery (No hatchery while unlinked); both sides (the client's held grants) */
-    public static boolean mayUse(Player p, MailboxBlockEntity be) {
-        return be.owner() != null && (Access.owner(p, be.owner()) || Access.may(p, be.owner(), be.link(), Access.Group.MAIL));
+    /** every mailbox is everyone's (Shane, 2026-12-08: "make ALL mailboxes interactive by ALL players"): any real player
+     *  opens any mailbox and sees their own mail there; a fake player (a Deployer) never does */
+    public static boolean mayOpen(Player p) { return p != null && !(p instanceof net.neoforged.neoforge.common.util.FakePlayer); }
+
+    /** only at a mailbox of their own does a player send (it is that mailbox's courier that carries it); both sides */
+    public static boolean maySend(Player p, MailboxBlockEntity be) { return be.owner() != null && Access.owner(p, be.owner()); }
+
+    /** breaking it: its owner, or anyone while it is unowned (Shane: "Non owners can't destroy it of course") */
+    public static boolean mayBreak(Player p, net.minecraft.world.level.block.entity.BlockEntity be) {
+        return !(be instanceof MailboxBlockEntity m) || m.owner() == null || Access.owner(p, m.owner());
+    }
+
+    /** the server's last word on a player's break (creative's instant break never asks getDestroyProgress) */
+    static void onBreak(net.neoforged.neoforge.event.level.BlockEvent.BreakEvent e) {
+        if (!mayBreak(e.getPlayer(), e.getLevel().getBlockEntity(e.getPos()))) e.setCanceled(true);
     }
 
     // ---- the block's hooks ----
 
-    /** a click on the mailbox: an unowned one (placed by a command) is the clicker's; else the window, when they may */
+    /** a click on the mailbox: an unowned one (placed by a command or copied) is the clicker's; then the window, on the
+     *  clicker's own mail list, whoever owns the box */
     public static void open(ServerPlayer p, MailboxBlockEntity be) {
-        if (p instanceof net.neoforged.neoforge.common.util.FakePlayer) return;  /* a Deployer's fake player never claims, owns or opens a mailbox */
+        if (!mayOpen(p)) return;  /* a Deployer's fake player never claims, owns or opens a mailbox */
         if (be.owner() == null) { be.claim(p.getUUID()); loaded(be); }
         MailData.get(p.server).used(be.at(), now(p.server));
-        if (!mayUse(p, be)) { Ranch.say(p, "mail.not_yours", GrantEdits.name(p.server, be.owner())); return; }
         MailMenu.open(p, be);
         MailSyncs.send(p);
         sendNames(p);
@@ -98,11 +111,12 @@ public final class Mail {
         if (d.welcome(p.getUUID())) welcome(p.server, p.getUUID(), p.getGameProfile().getName());
     }
 
-    /** loaded or placed: known as one of its owner's mailboxes, its flag as their mail is */
+    /** loaded or placed: known as one of its owner's mailboxes (where its courier visits); its block state's flag down
+     *  (the flag a player sees is their own, MailFlag) */
     public static void loaded(MailboxBlockEntity be) {
         if (be.owner() == null || !(be.getLevel() instanceof ServerLevel l)) return;
         MailData.get(l.getServer()).addMailbox(be.owner(), be.at());
-        flag(be, MailData.get(l.getServer()).unread(be.owner()) > 0);
+        lower(be);
     }
 
     /** a mailbox loaded from its chunk: its owner data counts only when the server recorded that owner placing (or
@@ -110,8 +124,9 @@ public final class Mail {
      *  no link and no courier (the first real player who opens it claims it) */
     public static void trusted(MailboxBlockEntity be) {
         if (be.owner() == null || !(be.getLevel() instanceof ServerLevel l)) return;
-        if (MailData.get(l.getServer()).mailboxes(be.owner()).contains(be.at())) { flag(be, MailData.get(l.getServer()).unread(be.owner()) > 0); return; }
+        if (MailData.get(l.getServer()).mailboxes(be.owner()).contains(be.at())) { lower(be); return; }
         be.disown();
+        lower(be);
     }
 
     /** broken (or moved away): off its owner's list, its courier home; the mail list stays the player's */
@@ -123,23 +138,23 @@ public final class Mail {
 
     // ---- the window's actions ----
 
-    /** a MailAct from a player: only through their open window at that mailbox, within reach, with the Mail group (each
-     *  asked again here: a packet proves nothing) */
+    /** a MailAct from a player: only through their open window at that mailbox, within reach, and only ever on their own
+     *  letters (each asked again here: a packet proves nothing). Send, Hire and Dismiss ask the mailbox's owner rules */
     public static void act(ServerPlayer p, MailAct a) {
         if (!(p.containerMenu instanceof MailMenu m) || !m.pos.equals(a.pos()) || !m.stillValid(p)) return;
-        if (!(p.level().getBlockEntity(a.pos()) instanceof MailboxBlockEntity be) || !mayUse(p, be)) return;
+        if (!(p.level().getBlockEntity(a.pos()) instanceof MailboxBlockEntity be) || !mayOpen(p)) return;
         MailData d = MailData.get(p.server);
-        UUID owner = be.owner();
+        UUID me = p.getUUID();
         Letter l = d.get(a.letter());
         switch (a.op()) {
-            case MailAct.OPEN -> { if (l != null && owner.equals(l.box()) && !l.opened) { l.opened = true; d.changed(); changed(p.server, owner); } }
-            case MailAct.TAKE -> take(p, owner, l, a.value());
+            case MailAct.OPEN -> { if (l != null && me.equals(l.box()) && !l.opened) { l.opened = true; d.changed(); changed(p.server, me); } }
+            case MailAct.TAKE -> take(p, me, l, a.value());
             case MailAct.SEND -> { if (rate(p)) send(p, be, m, a.name().trim(), a.text()); }
-            case MailAct.RECALL -> recall(p.server, owner, l);
-            case MailAct.DELETE -> delete(p.server, owner, l, a.value() == 1);
-            case MailAct.ARCHIVE -> archive(p.server, owner, l);
-            case MailAct.HIRE -> { MailCourier.hire(p, be); MailSyncs.list(p.server, owner); }
-            case MailAct.DISMISS -> { MailCourier.dismiss(p, be); MailSyncs.list(p.server, owner); }
+            case MailAct.RECALL -> recall(p.server, me, l);
+            case MailAct.DELETE -> delete(p.server, me, l, a.value() == 1);
+            case MailAct.ARCHIVE -> archive(p.server, me, l);
+            case MailAct.HIRE -> { MailCourier.hire(p, be); MailSyncs.list(p.server, be.owner()); }
+            case MailAct.DISMISS -> { MailCourier.dismiss(p, be); MailSyncs.list(p.server, be.owner()); }
             case MailAct.LOOKUP -> { if (rate(p)) lookup(p, a.name().trim()); }
             default -> {}
         }
@@ -213,15 +228,16 @@ public final class Mail {
         return ++r[1] <= RATE_PER_SECOND;
     }
 
-    /** why a send from this window cannot go now (null: it can): no courier hired here */
-    public static Component whyNotSend(MailboxBlockEntity be) {
+    /** why this player cannot send from this window now (null: they can): not their mailbox, or no courier hired here */
+    public static Component whyNotSend(Player p, MailboxBlockEntity be) {
+        if (!maySend(p, be)) return Component.translatable("screen.rancher_companion.mail.send_not_yours");
         return MailCourier.hired(be) == null ? Component.translatable("screen.rancher_companion.mail.send_no_courier") : null;
     }
 
     /** Send: the compose slots' items and the text, to a player by name, carried by this mailbox's courier. The name is
      *  looked up first; the items are taken only when everything holds, on the server thread, in one step */
     static void send(ServerPlayer p, MailboxBlockEntity be, MailMenu m, String toName, String raw) {
-        Component why = whyNotSend(be);
+        Component why = whyNotSend(p, be);
         if (why != null) { p.displayClientMessage(why, true); return; }
         String text = MailRules.clean(raw);
         if (text.isEmpty() && m.composeEmpty()) { Ranch.say(p, "mail.empty"); return; }
@@ -236,6 +252,7 @@ public final class Mail {
     public static void sendResolved(ServerPlayer p, MailMenu m, com.mojang.authlib.GameProfile prof, String raw) {
         String text = MailRules.clean(raw);
         if (p.hasDisconnected() || p.containerMenu != m || !m.stillValid(p) || !(p.level().getBlockEntity(m.pos) instanceof MailboxBlockEntity box)) return;
+        if (!maySend(p, box)) { p.displayClientMessage(Component.translatable("screen.rancher_companion.mail.send_not_yours"), true); return; }  /* a forged packet at another's mailbox */
         UUID owner = box.owner(), to = prof.getId();
         Entry courier = MailCourier.hired(box);
         if (courier == null) { p.displayClientMessage(Component.translatable("screen.rancher_companion.mail.send_no_courier"), true); return; }
@@ -275,7 +292,8 @@ public final class Mail {
     }
 
     /** Recall from the Sent view: mail not opened yet comes back at once, with its items, into the sender's Inbox
-     *  (Returned, already read: the sender did it) */
+     *  (Returned, already read: the sender did it). At any mailbox: the letter is the sender's, and its courier's trip
+     *  ends wherever they stand (it is home at its own mailbox at once) */
     static void recall(MinecraftServer s, UUID owner, Letter l) {
         if (l == null || !owner.equals(l.from) || !l.inSent() || l.opened) return;
         back(s, l, false);
@@ -462,24 +480,36 @@ public final class Mail {
         MailData.get(p.server).known(p.getUUID(), p.getGameProfile().getName());
         maybeWelcome(p);
         int n = MailData.get(p.server).unread(p.getUUID());
+        flagTo(p);
         if (n > 0) p.sendSystemMessage(Component.translatable(n == 1 ? "message.rancher_companion.mail.login_one" : "message.rancher_companion.mail.login", n));
     }
 
     // ---- after a change ----
 
-    /** a player's mail changed: their open windows get the list, their mailboxes' flags follow */
+    /** a player's mail changed: their open window gets the list, their game its flag (every mailbox, for them) */
     static void changed(MinecraftServer s, UUID p) {
         if (p == null) return;
         MailSyncs.list(s, p);
-        boolean up = MailData.get(s).unread(p) > 0;
-        for (GlobalPos at : MailData.get(s).mailboxes(p)) {
-            ServerLevel level = s.getLevel(at.dimension());
-            if (level != null && level.isLoaded(at.pos()) && level.getBlockEntity(at.pos()) instanceof MailboxBlockEntity be) flag(be, up);
-        }
+        ServerPlayer on = s.getPlayerList().getPlayer(p);
+        if (on != null) flagTo(on);
     }
 
-    static void flag(MailboxBlockEntity be, boolean up) {
+    /** the player's own flag (spec, "Every mailbox is everyone's"): up at every mailbox while they have unread mail. Each
+     *  player gets only their own state (MailFlag, at login and on every change of their mail); the client draws the flag
+     *  and the envelope from it, so nobody sees another player's mail */
+    public static void flagTo(ServerPlayer p) {
+        boolean up = MailData.get(p.server).unread(p.getUUID()) > 0;
+        FLAGS.accept(p, up);
+        if (Ranch.takes(p, dev.frosthaven.ranchercompanion.net.MailFlag.TYPE)) net.neoforged.neoforge.network.PacketDistributor.sendToPlayer(p, new dev.frosthaven.ranchercompanion.net.MailFlag(up));
+    }
+
+    /** tests: every flag state sent (mock players take no payloads) */
+    public static java.util.function.BiConsumer<ServerPlayer, Boolean> FLAGS = (p, up) -> {};
+
+    /** the block state's flag stays down: kept only so block state ids match 0.11.2 (a game one release apart still joins)
+     *  and for Ponder's pictures; a save from 0.11.2 with it up is lowered on load */
+    static void lower(MailboxBlockEntity be) {
         var st = be.getBlockState();
-        if (st.hasProperty(MailboxBlock.FLAG) && st.getValue(MailboxBlock.FLAG) != up) be.getLevel().setBlock(be.getBlockPos(), st.setValue(MailboxBlock.FLAG, up), 3);
+        if (st.hasProperty(MailboxBlock.FLAG) && st.getValue(MailboxBlock.FLAG)) be.getLevel().setBlock(be.getBlockPos(), st.setValue(MailboxBlock.FLAG, false), 3);
     }
 }

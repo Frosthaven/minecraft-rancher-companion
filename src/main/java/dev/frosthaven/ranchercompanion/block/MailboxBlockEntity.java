@@ -7,7 +7,6 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.GlobalPos;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
-import net.minecraft.nbt.NbtOps;
 import net.minecraft.network.protocol.Packet;
 import net.minecraft.network.protocol.game.ClientGamePacketListener;
 import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket;
@@ -17,25 +16,23 @@ import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 
 /**
- * A mailbox's own data (spec, Mail): who placed it (its owner, whose one mail list it shows), the hatchery it links to
- * (TroughLinks, as a trough: its Mail grants and its courier's meals), and its hired courier's roster id. The mail itself
- * is the player's, in MailData; the mailbox keeps no letter and no item. Clients get the owner and link for the marker
- * (shown only to who may open it).
+ * A mailbox's own data (spec, Mail): who placed it (its owner: the one who sends from it, hires its courier, dyes and
+ * breaks it) and its hired courier's roster id. Any player reads their own mail at it; the mail is the player's, in
+ * MailData, and the mailbox keeps no letter and no item. No hatchery link since 0.11.2 (its courier eats from its own home
+ * hatchery): a "Link" saved by 0.11.0 to 0.11.2 is ignored and dropped at the next save. Clients get the owner (the
+ * window's Write button, the dye and break rules).
  */
-public final class MailboxBlockEntity extends BlockEntity implements Linked {
+public final class MailboxBlockEntity extends BlockEntity {
     private UUID owner;
-    private GlobalPos link;
     private UUID courier;
 
     public MailboxBlockEntity(BlockPos pos, BlockState state) { super(DrekkiBlocks.MAILBOX_ENTITY.get(), pos, state); }
 
-    @Override public UUID owner() { return owner; }
+    public UUID owner() { return owner; }
     public void claim(UUID p) { if (owner == null) { owner = p; changed(); } }
-    @Override public GlobalPos link() { return link; }
-    @Override public void setLink(GlobalPos at) { link = at; changed(); }
 
-    /** owner data that cannot be trusted (Mail.trusted): unowned, no link, no courier */
-    public void disown() { owner = null; link = null; courier = null; changed(); }
+    /** owner data that cannot be trusted (Mail.trusted): unowned, no courier */
+    public void disown() { owner = null; courier = null; changed(); }
 
     /** its hired courier's roster id, or null */
     public UUID courier() { return courier; }
@@ -46,13 +43,11 @@ public final class MailboxBlockEntity extends BlockEntity implements Linked {
     @Override
     public void onLoad() {
         super.onLoad();
-        if (level instanceof ServerLevel sl) sl.getServer().execute(() -> { if (!isRemoved()) { Mail.trusted(this); TroughLinks.refresh(this); } });  /* not while the chunk loads */
+        if (level instanceof ServerLevel sl) sl.getServer().execute(() -> { if (!isRemoved()) Mail.trusted(this); });  /* not while the chunk loads */
     }
 
     public static void serverTick(Level level, BlockPos pos, BlockState state, MailboxBlockEntity be) {
-        long t = level.getGameTime() + pos.asLong();
-        if (t % TroughLinks.RETRY == 0) TroughLinks.refresh(be);  /* unlinked: links once a hatchery exists; a gone one is redone */
-        if (t % 20 == 0) MailCourier.upkeep(be);
+        if ((level.getGameTime() + pos.asLong()) % 20 == 0) MailCourier.upkeep(be);
     }
 
     private void changed() {
@@ -64,7 +59,6 @@ public final class MailboxBlockEntity extends BlockEntity implements Linked {
     protected void saveAdditional(CompoundTag tag, HolderLookup.Provider reg) {
         super.saveAdditional(tag, reg);
         if (owner != null) tag.putUUID("Owner", owner);
-        if (link != null) GlobalPos.CODEC.encodeStart(NbtOps.INSTANCE, link).result().ifPresent(t -> tag.put("Link", t));
         if (courier != null) tag.putUUID("Courier", courier);
     }
 
@@ -72,16 +66,14 @@ public final class MailboxBlockEntity extends BlockEntity implements Linked {
     protected void loadAdditional(CompoundTag tag, HolderLookup.Provider reg) {
         super.loadAdditional(tag, reg);
         owner = tag.hasUUID("Owner") ? tag.getUUID("Owner") : null;
-        link = tag.contains("Link") ? GlobalPos.CODEC.parse(NbtOps.INSTANCE, tag.get("Link")).result().orElse(null) : null;
         courier = tag.hasUUID("Courier") ? tag.getUUID("Courier") : null;
     }
 
-    /** the client's copy: owner and link only (the marker asks who may open it) */
+    /** the client's copy: the owner only */
     @Override
     public CompoundTag getUpdateTag(HolderLookup.Provider reg) {
         CompoundTag tag = new CompoundTag();
         if (owner != null) tag.putUUID("Owner", owner);
-        if (link != null) GlobalPos.CODEC.encodeStart(NbtOps.INSTANCE, link).result().ifPresent(t -> tag.put("Link", t));
         return tag;
     }
 

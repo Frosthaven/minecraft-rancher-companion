@@ -1,9 +1,7 @@
 package dev.frosthaven.ranchercompanion.compat.ponder;
 
 import dev.frosthaven.ranchercompanion.RancherCompanion;
-import dev.frosthaven.ranchercompanion.block.DrekkiBlocks;
 import dev.frosthaven.ranchercompanion.block.MailboxBlock;
-import dev.frosthaven.ranchercompanion.block.MailboxBlockEntity;
 import dev.frosthaven.ranchercompanion.entity.DrekkiEntity;
 import dev.frosthaven.ranchercompanion.look.Anim;
 import dev.frosthaven.ranchercompanion.look.Astral;
@@ -20,59 +18,49 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.phys.Vec3;
 
-/** The mailbox's Ponder scenes (spec, Mail): placing and linking it, hiring a courier and sending, receiving. The
+/** The mailbox's Ponder scenes (spec, Mail): placing it (every mailbox is everyone's), hiring a courier and sending, receiving. The
  *  schematics are tools/ponder_scenes.py's (mailbox/*); the texts go into en_us.json by the same tool. */
 final class MailScenes {
     private MailScenes() {}
 
-    /* tools/ponder_scenes.py mailbox_link(): hatchery A at (2, 1, 5), B at (10, 1, 5); a mailbox near A at (4, 1, 7) and
-       one tuned to B at (8, 1, 7), both facing south (centered on the 13 x 13 plate) */
-    private static final BlockPos HA = new BlockPos(2, 1, 5), HB = new BlockPos(10, 1, 5), NEAR = new BlockPos(4, 1, 7), TUNED = new BlockPos(8, 1, 7);
+    /* tools/ponder_scenes.py mailbox_link(): the viewer's mailbox at (4, 1, 7) and another player's at (8, 1, 7), both
+       facing south (centered on the 13 x 13 plate) */
+    private static final BlockPos MINE = new BlockPos(4, 1, 7), OTHER = new BlockPos(8, 1, 7);
     /* mailbox/courier (send): the mailbox at (5, 1, 2) facing south, Straw Bedding at (5, 1, 3), a hatchery at (2, 1, 1); the run off goes 8 blocks
        south from (5.5, 3.6) to (5.5, 11.6), on the 13 x 13 plate. mailbox/receive: the mailbox at (5, 1, 6), a hatchery at
        (2, 1, 5); the visit runs along z 7.6 from x 12.5 */
     private static final BlockPos BOX = new BlockPos(5, 1, 2), RBOX = new BlockPos(5, 1, 6);
 
-    /** the nearest-hatchery rule and the tuning gesture, as a trough's */
+    /** every mailbox is everyone's: your own mail at any mailbox; sending, the courier, dye and breaking are the owner's */
     static void link(SceneBuilder scene, SceneBuildingUtil util) {
         scene.title("mailbox_link", "Placing a mailbox");
         scene.configureBasePlate(0, 0, 13);
         scene.scaleSceneView(0.8f);
         scene.showBasePlate();
         scene.idle(10);
-        scene.world().showSection(util.select().position(HA), Direction.DOWN);
-        scene.world().showSection(util.select().position(HB), Direction.DOWN);
-        scene.idle(15);
-        scene.world().showSection(util.select().position(NEAR), Direction.DOWN);
+        scene.world().showSection(util.select().position(MINE), Direction.DOWN);
         scene.idle(10);
-        scene.overlay().showText(80).text("The Mailbox holds your mail. Every mailbox you place shows the same one list of letters")
-            .pointAt(util.vector().topOf(NEAR)).placeNearTarget().attachKeyFrame();
+        scene.overlay().showText(80).text("The Mailbox holds your mail. Place it anywhere: it needs no hatchery")
+            .pointAt(util.vector().topOf(MINE)).placeNearTarget().attachKeyFrame();
         scene.idle(90);
-        scene.overlay().showOutline(PonderPalette.GREEN, "near", util.select().position(HA).add(util.select().position(NEAR)), 90);
-        scene.overlay().showText(90).text("Placed, it links to your nearest hatchery: its courier eats from that hatchery's troughs")
-            .pointAt(util.vector().topOf(HA)).placeNearTarget().attachKeyFrame();
-        scene.idle(100);
-        ItemStack tuned = new ItemStack(DrekkiBlocks.MAILBOX.get());
-        tuned.set(net.minecraft.core.component.DataComponents.ENCHANTMENT_GLINT_OVERRIDE, true);
-        scene.overlay().showControls(util.vector().topOf(HB), Pointing.DOWN, 60).rightClick().withItem(tuned);
+        scene.world().showSection(util.select().position(OTHER), Direction.DOWN);
         scene.idle(10);
-        scene.overlay().showText(90).text("For another hatchery, right-click it with a mailbox in hand: it is tuned to it and glows")
-            .pointAt(util.vector().topOf(HB)).placeNearTarget().attachKeyFrame();
+        scene.overlay().showOutline(PonderPalette.GREEN, "any", util.select().position(MINE).add(util.select().position(OTHER)), 90);
+        scene.overlay().showControls(util.vector().topOf(OTHER), Pointing.DOWN, 50).rightClick();
+        scene.overlay().showText(90).text("Every mailbox is everyone's: open any mailbox, yours or another player's, to read your own letters and take their items")
+            .pointAt(util.vector().topOf(OTHER)).placeNearTarget().attachKeyFrame();
         scene.idle(100);
-        scene.world().showSection(util.select().position(TUNED), Direction.DOWN);
+        scene.overlay().showText(90).text("You write and send only at a mailbox of your own: its courier carries the letter")
+            .pointAt(util.vector().topOf(MINE)).placeNearTarget().attachKeyFrame();
+        scene.idle(100);
+        scene.overlay().showText(90).text("Only its owner hires its courier, dyes it or breaks it")
+            .pointAt(util.vector().topOf(OTHER)).placeNearTarget();
+        scene.idle(100);
+        scene.overlay().showControls(util.vector().topOf(MINE), Pointing.DOWN, 50).rightClick().withItem(new ItemStack(Items.LIGHT_BLUE_DYE));
         scene.idle(10);
-        scene.overlay().showOutline(PonderPalette.BLUE, "tuned", util.select().position(HB).add(util.select().position(TUNED)), 90);
-        scene.overlay().showText(90).text("A tuned mailbox links to that hatchery wherever you place it. Crafting it alone clears the tuning")
-            .pointAt(util.vector().topOf(TUNED)).placeNearTarget().attachKeyFrame();
-        scene.idle(100);
-        scene.overlay().showText(90).text("A partner with Mail in that hatchery's permissions may read your letters, take their items and send for you")
-            .pointAt(util.vector().topOf(NEAR)).placeNearTarget();
-        scene.idle(100);
-        scene.overlay().showControls(util.vector().topOf(NEAR), Pointing.DOWN, 50).rightClick().withItem(new ItemStack(Items.LIGHT_BLUE_DYE));
-        scene.idle(10);
-        scene.world().modifyBlock(NEAR, st -> st.setValue(MailboxBlock.COLOR, 4), false);
+        scene.world().modifyBlock(MINE, st -> st.setValue(MailboxBlock.COLOR, 4), false);
         scene.overlay().showText(90).text("Its purple leather takes dye as a hatchery's does: right-click with a dye or craft it with one. A water cauldron washes it")
-            .pointAt(util.vector().topOf(NEAR)).placeNearTarget().attachKeyFrame();
+            .pointAt(util.vector().topOf(MINE)).placeNearTarget().attachKeyFrame();
         scene.idle(100);
         scene.markAsFinished();
     }
@@ -138,7 +126,7 @@ final class MailScenes {
         run(scene, c, new Vec3(9.5, 1, 6.5), spot, 30);
         scene.overlay().showControls(util.vector().topOf(BOX), Pointing.DOWN, 50).rightClick();
         scene.idle(10);
-        scene.overlay().showText(90).text("With it out with you, open the mailbox and press Hire. It sits on the bedding facing the mailbox and sleeps there at its bedtime. When hungry it eats from its bag, then from the linked hatchery's troughs")
+        scene.overlay().showText(90).text("With it out with you, open the mailbox and press Hire. It sits on the bedding facing the mailbox and sleeps there at its bedtime. When hungry it eats from its bag, then from its home hatchery's troughs")
             .pointAt(util.vector().topOf(BOX)).placeNearTarget().attachKeyFrame();
         scene.world().modifyEntity(c, e -> { if (e instanceof DrekkiEntity k) { k.setJob(dev.frosthaven.ranchercompanion.mail.MailCourier.ROLE); k.sitView = true; } turn(e, 180); });  /* sits on its bedding, facing the mailbox */
         scene.idle(100);
@@ -174,9 +162,7 @@ final class MailScenes {
         scene.idle(10);
         scene.world().showSection(util.select().position(RBOX), Direction.DOWN);
         scene.world().showSection(util.select().position(2, 1, 5), Direction.DOWN);
-        /* the viewer's own mailbox, so the marker shows for them as it would in their world */
-        var me = net.minecraft.client.Minecraft.getInstance().player;
-        if (me != null) scene.world().modifyBlockEntityNBT(util.select().position(RBOX), MailboxBlockEntity.class, nbt -> nbt.putUUID("Owner", me.getUUID()));
+        /* the flag and envelope follow the block state here (MailMarker.up: Ponder's level is not the player's) */
         scene.idle(15);
         Vec3 far = new Vec3(12.5, 1, 7.6), near = new Vec3(6.6, 1, 7.6);
         poof(scene, far);
@@ -190,7 +176,7 @@ final class MailScenes {
         poof(scene, far);
         scene.world().modifyEntity(c, net.minecraft.world.entity.Entity::discard);
         scene.idle(10);
-        scene.overlay().showText(90).text("The flag goes up while you have unread mail. The envelope over it shows only to you and players with Mail")
+        scene.overlay().showText(90).text("While you have unread mail, you see the flag up and an envelope over every mailbox. Each player sees their own")
             .pointAt(util.vector().topOf(RBOX)).placeNearTarget().attachKeyFrame();
         scene.idle(100);
         scene.overlay().showText(80).text("Chat says who sent it. At login, a line counts your unread letters")
@@ -198,7 +184,7 @@ final class MailScenes {
         scene.idle(90);
         scene.overlay().showControls(util.vector().topOf(RBOX), Pointing.DOWN, 50).rightClick();
         scene.idle(10);
-        scene.overlay().showText(90).text("Open the mailbox and click a letter to read it. Click an item under the text to take it")
+        scene.overlay().showText(90).text("Open any mailbox and click a letter to read it. Click an item under the text to take it")
             .pointAt(util.vector().topOf(RBOX)).placeNearTarget().attachKeyFrame();
         scene.world().modifyBlock(RBOX, st -> st.setValue(MailboxBlock.FLAG, false), false);
         scene.idle(100);

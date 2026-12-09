@@ -10,7 +10,7 @@ import net.minecraft.world.item.crafting.CustomRecipe;
 import net.minecraft.world.item.crafting.RecipeSerializer;
 import net.minecraft.world.level.Level;
 
-/** A tuned trough (or mailbox; spec, Mail) alone in the crafting grid comes out untuned, its dye kept (spec, trough links: crafting it alone clears the tuning). */
+/** A tuned trough alone in the crafting grid comes out untuned, its dye kept (spec, trough links: crafting it alone clears the tuning). */
 public final class TroughUntuneRecipe extends CustomRecipe {
     public TroughUntuneRecipe(CraftingBookCategory category) { super(category); }
 

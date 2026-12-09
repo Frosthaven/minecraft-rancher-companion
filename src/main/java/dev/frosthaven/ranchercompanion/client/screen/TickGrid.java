@@ -47,7 +47,7 @@ public final class TickGrid {
     }
 
     /**
-     * The columns' left edges from TICK_X (seven: the last is the right edge): each column is its head's width plus one
+     * The columns' left edges from TICK_X (one per group and one more: the last is the right edge): each column is its head's width plus one
      * gap, the gap the same for all, so the heads stand evenly apart and each tick sits under its head's middle.
      */
     private static int[] edges() {

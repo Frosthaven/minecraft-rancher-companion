@@ -156,8 +156,8 @@ public final class Feeding {
         var s = d.getServer();
         var e = s == null || d.drekkiId() == null ? null : dev.frosthaven.ranchercompanion.ranch.Ranch.roster(s).get(d.drekkiId());
         if (e == null) return ItemStack.EMPTY;
-        /* a mail courier eats from its mailbox's linked hatchery (spec, Mail); every other employed drekki from its base */
-        net.minecraft.core.GlobalPos base = e.role == dev.frosthaven.ranchercompanion.mail.MailCourier.ROLE ? dev.frosthaven.ranchercompanion.mail.MailCourier.mealPlace(s, e) : e.base;
+        /* every employed drekki eats from its own base hatchery's troughs, a mail courier too (0.11.2: no mailbox link) */
+        net.minecraft.core.GlobalPos base = e.base;
         if (base == null) return ItemStack.EMPTY;
         net.minecraft.server.level.ServerLevel level = s.getLevel(base.dimension());
         if (level == null || !level.isLoaded(base.pos())

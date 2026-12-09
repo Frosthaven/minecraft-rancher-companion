@@ -36,6 +36,8 @@ public final class DrekkiNet {
     public static java.util.function.Consumer<MailRun> onMailRun = m -> {};
     /** client: every player name for the mail's To suggestions (set by the client) */
     public static java.util.function.Consumer<PlayerNames> onPlayerNames = m -> {};
+    /** client: the player's own unread state, for every mailbox's flag and envelope (set by the client) */
+    public static java.util.function.Consumer<MailFlag> onMailFlag = m -> {};
     /** client: the mentor panel at a Drekki Stable (set by the client) */
     public static java.util.function.Consumer<StableMentor> onStableMentor = m -> {};
 
@@ -72,6 +74,7 @@ public final class DrekkiNet {
         opt.playToClient(MailSync.TYPE, MailSync.CODEC, (m, ctx) -> ctx.enqueueWork(() -> onMailSync.accept(m)));
         opt.playToClient(MailRun.TYPE, MailRun.CODEC, (m, ctx) -> ctx.enqueueWork(() -> onMailRun.accept(m)));
         opt.playToClient(PlayerNames.TYPE, PlayerNames.CODEC, (m, ctx) -> ctx.enqueueWork(() -> onPlayerNames.accept(m)));
+        opt.playToClient(MailFlag.TYPE, MailFlag.CODEC, (m, ctx) -> ctx.enqueueWork(() -> onMailFlag.accept(m)));
         opt.playToClient(StableMentor.TYPE, StableMentor.CODEC, (m, ctx) -> ctx.enqueueWork(() -> onStableMentor.accept(m)));
         /* a decorative tombstone's message, typed in its screen */
         r.playToServer(TombMessage.TYPE, TombMessage.CODEC, (m, ctx) -> ctx.enqueueWork(() -> {

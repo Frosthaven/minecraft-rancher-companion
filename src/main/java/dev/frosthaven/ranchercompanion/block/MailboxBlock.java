@@ -29,10 +29,11 @@ import net.minecraft.world.phys.shapes.Shapes;
 import net.minecraft.world.phys.shapes.VoxelShape;
 
 /**
- * The mailbox (spec, Mail): a ranch mailbox on a post (tools/mailbox_model.py), its door toward FACING, its flag up
- * (FLAG) while its owner has unread mail. A click opens the owner's mail list (the owner, or a player with Mail at its
- * linked hatchery). It is linked to a hatchery of its owner as a trough is (TroughLinks). It holds no items and offers no
- * item handler: nothing can be piped in or out.
+ * The mailbox (spec, Mail; "Every mailbox is everyone's"): a ranch mailbox on a post (tools/mailbox_model.py), its door
+ * toward FACING. A click by any player opens that player's own mail; only its owner sends from it, hires its courier, dyes
+ * it and breaks it. The flag is drawn per viewer from their own unread state (client/MailMarker); the FLAG property stays
+ * down on the server, kept so block state ids match 0.11.2 and for Ponder's pictures. It holds no items and offers no item
+ * handler: nothing can be piped in or out.
  */
 public final class MailboxBlock extends BaseEntityBlock {
     public static final MapCodec<MailboxBlock> CODEC = simpleCodec(MailboxBlock::new);
@@ -67,14 +68,12 @@ public final class MailboxBlock extends BaseEntityBlock {
         return level.isClientSide ? null : createTickerHelper(type, DrekkiBlocks.MAILBOX_ENTITY.get(), MailboxBlockEntity::serverTick);
     }
 
-    /** placed by a player: theirs, linked (the tuned item's hatchery, else their nearest), and the Benefactor's letter the
-     *  first time */
+    /** placed by a player: theirs, and the Benefactor's letter the first time (no hatchery link since 0.11.2) */
     @Override
     public void setPlacedBy(Level level, BlockPos pos, BlockState state, LivingEntity placer, ItemStack stack) {
         super.setPlacedBy(level, pos, state, placer, stack);
         if (level.isClientSide || !(placer instanceof ServerPlayer p) || placer instanceof net.neoforged.neoforge.common.util.FakePlayer || !(level.getBlockEntity(pos) instanceof MailboxBlockEntity be)) return;  /* a fake player (a Deployer) never owns one */
         be.claim(p.getUUID());
-        TroughLinks.placed(p, be, stack, "message.rancher_companion.mail.linked");
         Mail.placed(p, be);
     }
 
@@ -98,6 +97,14 @@ public final class MailboxBlock extends BaseEntityBlock {
     protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hit) {
         if (!level.isClientSide && player instanceof ServerPlayer p && level.getBlockEntity(pos) instanceof MailboxBlockEntity be) Mail.open(p, be);
         return InteractionResult.sidedSuccess(level.isClientSide);
+    }
+
+    /** only its owner breaks it (Shane: "Non owners can't destroy it"); an unowned one anyone may. Both sides know the
+     *  owner, so a stranger's mining makes no progress at all; the server's BreakEvent (Mail.onBreak) also stops a creative
+     *  player's instant break */
+    @Override
+    protected float getDestroyProgress(BlockState state, Player player, BlockGetter level, BlockPos pos) {
+        return Mail.mayBreak(player, level.getBlockEntity(pos)) ? super.getDestroyProgress(state, player, level, pos) : 0f;
     }
 
     /** broken or replaced: the courier goes home, the list stays the player's (Mail.broken) */

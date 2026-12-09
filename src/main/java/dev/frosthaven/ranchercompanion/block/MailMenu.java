@@ -24,7 +24,7 @@ public final class MailMenu extends AbstractContainerMenu {
     public static final int W = 232, TOP = 144, H = TOP + 89, INV_X = (W - 176) / 2 + 8, INV_Y = TOP + 9, SLOT_X = 16, SLOT_Y = 99, COMPOSE = 3;
 
     public final BlockPos pos;
-    /** whose mail list the window shows (server: the mailbox's owner) */
+    /** whose mail list the window shows (server: always the viewer's own, at any mailbox) */
     public UUID listOwner;
     private final SimpleContainer compose = new SimpleContainer(COMPOSE);
     /** the compose view shows: its slots take items */
@@ -48,13 +48,13 @@ public final class MailMenu extends AbstractContainerMenu {
         BlockPos pos = be.getBlockPos();
         if (dev.frosthaven.ranchercompanion.ranch.Ranch.TEST_SCREENS.contains(p.getUUID())) {  /* GameTests: the menu without a packet (as the hatchery's) */
             MailMenu m = new MailMenu(1, p.getInventory(), pos);
-            m.listOwner = be.owner();
+            m.listOwner = p.getUUID();
             p.containerMenu = m;
             return;
         }
         p.openMenu(new SimpleMenuProvider((id, inv, pl) -> {
             MailMenu m = new MailMenu(id, inv, pos);
-            m.listOwner = be.owner();
+            m.listOwner = p.getUUID();
             return m;
         }, net.minecraft.network.chat.Component.translatable("block.rancher_companion.mailbox")), buf -> buf.writeBlockPos(pos));
     }
@@ -91,8 +91,8 @@ public final class MailMenu extends AbstractContainerMenu {
     public boolean stillValid(Player p) {
         if (p.distanceToSqr(pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5) > 64) return false;
         if (p.level().isClientSide) return p.level().getBlockEntity(pos) instanceof MailboxBlockEntity;
-        return p.level().getBlockEntity(pos) instanceof MailboxBlockEntity be && listOwner != null && listOwner.equals(be.owner())
-            && dev.frosthaven.ranchercompanion.mail.Mail.mayUse(p, be);
+        return p.level().getBlockEntity(pos) instanceof MailboxBlockEntity && p.getUUID().equals(listOwner)
+            && dev.frosthaven.ranchercompanion.mail.Mail.mayOpen(p);
     }
 
     @Override

@@ -11,7 +11,6 @@ import dev.frosthaven.ranchercompanion.mail.MailCourier;
 import dev.frosthaven.ranchercompanion.mail.MailData;
 import dev.frosthaven.ranchercompanion.net.MailAct;
 import dev.frosthaven.ranchercompanion.ranch.Access;
-import dev.frosthaven.ranchercompanion.ranch.AccessModes;
 import dev.frosthaven.ranchercompanion.ranch.Grant;
 import dev.frosthaven.ranchercompanion.ranch.Roster;
 import java.util.List;
@@ -29,11 +28,11 @@ import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
 /**
- * The mail's item safety and access, through the server's packet handler (spec, Mail): two windows taking the same
- * attachment in one tick give one copy; a player without Mail reads, takes and sends nothing, a window forced on them
- * included; a hostile packet cannot reach another player's letters, recall their mail or use another mailbox; the
- * compose slots follow the menu's rules (shift-click only while composing, number keys, closing gives them back); no
- * item handler on the mailbox; the Mail group in Manual and in both follow modes (stand-ins where the mod is absent).
+ * The mail's item safety and access, through the server's packet handler (spec, Mail): the owner's take and a
+ * stranger's in one tick give one copy; a window forced onto another player's list reads, takes and sends nothing; a
+ * hostile packet cannot reach another player's letters, recall their mail or use another mailbox; the compose slots
+ * follow the menu's rules (shift-click only while composing, number keys, closing gives them back); no item handler on
+ * the mailbox. Every mailbox is everyone's since 0.11.2: MailOpenTests.
  */
 @GameTestHolder(RancherCompanion.ID)
 @PrefixGameTestTemplate(false)
@@ -42,7 +41,7 @@ public final class MailSecurityTests {
 
     private static MinecraftServer s(GameTestHelper t) { return t.getLevel().getServer(); }
 
-    /** the owner's hatchery (so a mailbox links), their two mailboxes, and a letter to them holding 5 diamonds */
+    /** the owner's hatchery, their two mailboxes, and a letter to them holding 5 diamonds */
     private record Setup(ServerPlayer p, MailboxBlockEntity a, MailboxBlockEntity b, Letter letter, BlockPos h) {}
 
     private static Setup setup(GameTestHelper t) {
@@ -58,8 +57,7 @@ public final class MailSecurityTests {
     public static void twoWindowsTakingOneAttachmentInOneTickGiveOneCopy(GameTestHelper t) {
         Setup k = setup(t);
         ServerPlayer g = MailKit.player(t, H.offset(4, 0, -1));
-        KeepTests.grant(t, k.p(), g, Grant.ALL, k.a().link(), Access.Group.MAIL.bit);
-        t.assertTrue(MailKit.open(k.p(), k.a()) != null && MailKit.open(g, k.b()) != null, "the owner at one mailbox, a partner with Mail at the other");
+        t.assertTrue(MailKit.open(k.p(), k.a()) != null && MailKit.open(g, k.b()) != null, "the owner at one mailbox, another player at the other");
         MailKit.act(k.p(), k.a().getBlockPos(), MailAct.TAKE, k.letter().id, 0);
         MailKit.act(g, k.b().getBlockPos(), MailAct.TAKE, k.letter().id, 0);
         int total = MailKit.count(k.p(), Items.DIAMOND) + MailKit.count(g, Items.DIAMOND);
@@ -74,7 +72,6 @@ public final class MailSecurityTests {
         Mail.maybeWelcome(k.p());
         Letter w = MailData.get(s(t)).quest(k.p().getUUID()).get(0);
         ServerPlayer g = MailKit.player(t, H.offset(4, 0, -1));
-        KeepTests.grant(t, k.p(), g, Grant.ALL, k.a().link(), Access.Group.MAIL.bit);
         MailKit.open(k.p(), k.a());
         MailKit.open(g, k.b());
         MailKit.act(k.p(), k.a().getBlockPos(), MailAct.TAKE, w.id, 0);
@@ -87,7 +84,7 @@ public final class MailSecurityTests {
 
     /** the mailbox is dyed and washed by every path a trough is: the same dye recipe family (one per dye, shapeless, the
      *  color in the block state: Create Connected's fan dyeing finds these too), the same cauldron wash (Haven Compat's
-     *  bleaching recognizes LeatherWash by name), the untune recipe */
+     *  bleaching recognizes LeatherWash by name) */
     @GameTest(template = "field", timeoutTicks = 40, batch = "mail")
     public static void theMailboxDyesAndWashesAsATroughDoes(GameTestHelper t) {
         var rm = s(t).getRecipeManager();
@@ -108,13 +105,14 @@ public final class MailSecurityTests {
     }
 
     @GameTest(template = "field", timeoutTicks = 200, batch = "mail")
-    public static void withoutMailNothingGoesThroughAnyPacket(GameTestHelper t) {
+    public static void aWindowForcedOntoAnotherPlayersListDoesNothing(GameTestHelper t) {
         Setup k = setup(t);
         Roster.Entry c = MailKit.courier(t, k.p(), k.h(), k.a(), 2);
         ServerPlayer r = MailKit.player(t, H.offset(3, 0, -1)), care = MailKit.player(t, H.offset(3, 0, -2));
-        KeepTests.grant(t, k.p(), care, Grant.ALL, k.a().link(), Access.Group.CARE.bit | Access.Group.HANDLE.bit | Access.Group.MANAGE.bit);
+        KeepTests.grant(t, k.p(), care, Grant.ALL, Roster.at(t.getLevel(), k.h()), Access.Group.CARE.bit | Access.Group.HANDLE.bit | Access.Group.MANAGE.bit);
         for (ServerPlayer x : new ServerPlayer[]{r, care}) {
-            t.assertTrue(MailKit.open(x, k.a()) == null, "no Mail: the window does not open");
+            MailMenu own = MailKit.open(x, k.a());
+            t.assertTrue(own != null && x.getUUID().equals(own.listOwner), "the window opens on their own list (every mailbox is everyone's)");
             MailMenu forced = new MailMenu(1, x.getInventory(), k.a().getBlockPos());  /* a hostile client acting as if it were open */
             forced.listOwner = k.p().getUUID();
             x.containerMenu = forced;
@@ -188,35 +186,6 @@ public final class MailSecurityTests {
         for (Direction d : Direction.values())
             t.assertTrue(t.getLevel().getCapability(Capabilities.ItemHandler.BLOCK, be.getBlockPos(), d) == null, "no handler from " + d);
         MailKit.cleanUp(t, p);
-        t.succeed();
-    }
-
-    @GameTest(template = "field", timeoutTicks = 200, batch = "mail")
-    public static void theMailGroupInManualAndBothFollowModes(GameTestHelper t) {
-        Setup k = setup(t);
-        ServerPlayer friend = MailKit.player(t, H.offset(3, 0, -1)), stranger = MailKit.player(t, H.offset(3, 0, -2));
-        var here = k.a().link();
-        t.assertFalse(Mail.mayUse(friend, k.a()), "Manual, nothing ticked: no Mail (off by default)");
-        KeepTests.grant(t, k.p(), friend, Grant.ALL, here, Access.Group.MAIL.bit);
-        t.assertTrue(Mail.mayUse(friend, k.a()) && !Mail.mayUse(stranger, k.a()), "Manual: the Mail tick lets the friend in, nobody else");
-        for (int mode : new int[]{AccessModes.COLONY, AccessModes.CHUNK}) {
-            boolean standIn = !AccessModes.available(mode);
-            ModeTests.StandIn in = new ModeTests.StandIn();
-            in.members.add(friend.getUUID());
-            if (standIn) AccessModes.register(mode, in);
-            try {
-                if (!standIn) continue;  /* the real mod is loaded: its own suite */
-                t.assertTrue(AccessModes.set(t.getLevel(), here.pos(), k.p().getUUID(), mode), "the follow mode is set");
-                dev.frosthaven.ranchercompanion.ranch.Grants.get(s(t)).groups(k.p().getUUID(), friend.getUUID(), 0);
-                t.assertFalse(Mail.mayUse(friend, k.a()), "mode " + mode + ": the default tiers give no Mail");
-                AccessModes.setTier(s(t), here, 0, Access.Group.CARE.bit | Access.Group.MAIL.bit);
-                t.assertTrue(Mail.mayUse(friend, k.a()), "mode " + mode + ": the first tier ticked for Mail");
-                AccessModes.setTier(s(t), here, AccessModes.OPEN_TIER, Access.Group.MAIL.bit);
-                t.assertFalse(Mail.mayUse(stranger, k.a()), "mode " + mode + ": everyone else never gets Mail");
-                AccessModes.set(t.getLevel(), here.pos(), k.p().getUUID(), AccessModes.MANUAL);
-            } finally { if (standIn) AccessModes.register(mode, null); }
-        }
-        MailKit.cleanUp(t, k.p(), friend, stranger);
         t.succeed();
     }
 }

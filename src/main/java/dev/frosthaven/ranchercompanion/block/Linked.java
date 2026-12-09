@@ -1,7 +1,7 @@
 package dev.frosthaven.ranchercompanion.block;
 
 /**
- * A block linked to one hatchery of its owner (TroughLinks): a trough, a mailbox. Its BlockEntity's own getLevel and
+ * A block linked to one hatchery of its owner (TroughLinks): a trough (a mailbox was one until 0.11.2). Its BlockEntity's own getLevel and
  * getBlockPos answer the last two.
  */
 public interface Linked {

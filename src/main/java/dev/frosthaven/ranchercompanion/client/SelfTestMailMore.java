@@ -91,18 +91,18 @@ final class SelfTestMailMore {
         step("mail_view_popup_details_right", 10, () -> MailScreen.testMouse = new int[]{ms().getGuiLeft() + 320, ms().getGuiTop() + 120}, () -> ms() != null && ms().infoOpen());
         step("mail_view_popup_stats", 10, () -> { ms().infoView("STATS"); park(); }, () -> ms() != null && ms().infoOpen());
         quiet("mail_view_close", 10, () -> { ms().infoView("DETAILS"); SelfTest.close(); });
-        /* the courier's roster row at its hatchery, and the Permissions grid with Alex's Mail tick */
+        /* the courier's roster row at its hatchery, and the Permissions grid (no Mail column since 0.11.2) */
         quiet("mail_grant", 20, () -> server(p -> {
             var here = dev.frosthaven.ranchercompanion.ranch.Roster.at(p.level(), hatch);
             var g = dev.frosthaven.ranchercompanion.ranch.Grants.get(p.server);
             g.add(p.getUUID(), ALEX, "Alex", here);
-            g.groups(p.getUUID(), ALEX, dev.frosthaven.ranchercompanion.ranch.Access.Group.CARE.bit | dev.frosthaven.ranchercompanion.ranch.Access.Group.MAIL.bit);
+            g.groups(p.getUUID(), ALEX, dev.frosthaven.ranchercompanion.ranch.Access.Group.CARE.bit);
             dev.frosthaven.ranchercompanion.ranch.GrantEdits.sync(p.server, p.getUUID());  /* the window's list, as an edit sends it */
         }));
         quiet("mail_hatchery_stand", 20, () -> { cmd("gamemode creative"); SelfTestMail.calm(); cam(hatch.getX() - 2.5, hatch.getY(), hatch.getZ() + 0.5, -90, 70); });
         step("roster_mail_courier", 30, () -> { SelfTest.select(8); SelfTest.useOn(hatch, Direction.WEST); HatcheryScreen.testMouse = new int[]{2, 2}; },
             () -> mc().screen instanceof HatcheryScreen);
-        step("permissions_mail_column", 20, () -> { if (mc().screen instanceof HatcheryScreen h) h.press("perms"); },
+        step("permissions_no_mail_column", 20, () -> { if (mc().screen instanceof HatcheryScreen h) h.press("perms"); },
             () -> mc().screen instanceof HatcheryScreen h && h.permissionsOpen());
         quiet("mail_perms_close", 10, () -> { HatcheryScreen.testMouse = null; SelfTest.close(); });
         /* a returned letter (7 days unopened) with its chat line, then a full Inbox */

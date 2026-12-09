@@ -57,20 +57,20 @@ public final class CourierFoodTests {
     @GameTest(template = "field", timeoutTicks = 300)
     public static void aCreateJobWithoutTheUpgradeEatsFromTheTroughs(GameTestHelper t) { meal(t, false, false, false, Meal.TROUGH); }
 
-    /** the mailbox linked to an owned hatchery far away, its chunk unloaded: the courier still eats from its feeding bag */
+    /** its home hatchery far away, its chunk unloaded: the courier still eats from its feeding bag */
     @GameTest(template = "field", timeoutTicks = 300)
     public static void aCourierWithAnUnloadedHatcheryEatsFromItsBag(GameTestHelper t) { meal(t, true, true, true, Meal.BAG); }
 
     /** one hungry worker of the raw diet with beef in its bag (a feeding upgrade or none) and in the hatchery's trough;
      *  its first meal must come from the expected source */
-    private static void meal(GameTestHelper t, boolean courier, boolean upgrade, boolean farLink, Meal expected) {
+    private static void meal(GameTestHelper t, boolean courier, boolean upgrade, boolean farHome, Meal expected) {
         if (!ModList.get().isLoaded("sophisticatedbackpacks")) { t.succeed(); return; }
         /* a fake player: Sophisticated sends its login payloads to a mock player, whose connection refuses them */
         ServerPlayer p = net.neoforged.neoforge.common.util.FakePlayerFactory.get(t.getLevel(), new com.mojang.authlib.GameProfile(java.util.UUID.randomUUID(), "CourierFood"));
         p.moveTo(t.absoluteVec(BOX.offset(0, 0, 3).getCenter()));
         BlockPos h = SiteTests.stable(t, HATCHERY);
         BlockPos trough = trough(t, p, HATCHERY.offset(2, 0, 0));
-        MailboxBlockEntity box = courier ? MailKit.mailboxOf(t, p, BOX, h) : null;
+        MailboxBlockEntity box = courier ? MailKit.mailboxOf(t, p, BOX) : null;
         Roster.Entry e;
         if (courier) e = MailKit.courier(t, p, h, box, 2);
         else {
@@ -84,29 +84,31 @@ public final class CourierFoodTests {
         }
         DrekkiEntity d = Ranch.liveOf(e.id);
         GlobalPos far = GlobalPos.of(t.getLevel().dimension(), t.absolutePos(BOX).offset(20000, 0, 20000));
-        if (farLink) {
+        GlobalPos home = e.base;
+        if (farHome) {
             Hatcheries.get(t.getLevel().getServer()).site(far).owner = p.getUUID();  /* an owned hatchery's record, its chunk never loaded */
-            box.setLink(far);
+            e.base = far;  /* its home hatchery there (a mailbox has no link since 0.11.2); set back before the clean up, so the
+                              roster's base count stays in step */
         }
         d.setLook(2, d.line(), dev.frosthaven.ranchercompanion.FoodDiets.of(new ItemStack(Items.BEEF)).ordinal(), d.astral(), d.horn());
         if (upgrade) SophBags.installForTest(d.accessory(), "sophisticatedbackpacks:feeding_upgrade");
         d.bagStorage().insertItem(0, new ItemStack(Items.BEEF, BAG), false);
         d.getNavigation().stop();
         d.life.food = 0;
-        if (courier) t.assertTrue(e.role == MailCourier.ROLE && MailCourier.mealPlace(t.getLevel().getServer(), e) != null, "a hired courier with a meal place");
+        if (courier) t.assertTrue(e.role == MailCourier.ROLE && e.base != null, "a hired courier with a home hatchery");
         String who = courier ? "the courier" : "the Create job drekki";
         t.succeedWhen(() -> {
             t.assertTrue(d.life.food > 0, who + ": not fed yet");
             int inBag = d.bagStorage().getStackInSlot(0).getCount(), inTrough = LifeTests.food(t, trough);
             Meal m = inBag < BAG ? Meal.BAG : Meal.TROUGH;
             t.assertTrue(m == expected && (inBag < BAG) != (inTrough < TROUGH), who + " ate from the " + expected + ": bag " + inBag + " of " + BAG + ", trough " + inTrough + " of " + TROUGH);
-            if (farLink) Hatcheries.get(t.getLevel().getServer()).remove(far);
+            if (farHome) { Hatcheries.get(t.getLevel().getServer()).remove(far); e.base = home; }
             MailKit.cleanUp(t, p);
         });
     }
 
     /** an owned trough of the raw diet by the hatchery, holding beef; returns its absolute position */
-    private static BlockPos trough(GameTestHelper t, ServerPlayer owner, BlockPos rel) {
+    static BlockPos trough(GameTestHelper t, ServerPlayer owner, BlockPos rel) {
         t.setBlock(rel, DrekkiBlocks.TROUGH.get().defaultBlockState().setValue(TroughBlock.FACING, Direction.WEST)
             .setValue(TroughBlock.DIET, dev.frosthaven.ranchercompanion.FoodDiets.of(new ItemStack(Items.BEEF)).ordinal() + 1));
         ((TroughBlockEntity) t.getBlockEntity(rel)).claim(owner.getUUID());

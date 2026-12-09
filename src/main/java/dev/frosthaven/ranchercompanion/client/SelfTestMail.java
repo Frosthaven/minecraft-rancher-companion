@@ -41,7 +41,8 @@ final class SelfTestMail {
 
     static MailScreen ms() { return mc().screen instanceof MailScreen s ? s : null; }
 
-    static boolean flag() { var st = mc().level.getBlockState(mb); return st.is(DrekkiBlocks.MAILBOX.get()) && st.getValue(MailboxBlock.FLAG); }
+    /** the flag this player sees (their own unread state, MailFlag; MailMarker.up) */
+    static boolean flag() { return mc().level.getBlockEntity(mb) instanceof dev.frosthaven.ranchercompanion.block.MailboxBlockEntity be && MailMarker.up(be); }
 
     /** the camera: the player put at a spot looking a way (creative flight keeps it there) */
     static void cam(double x, double y, double z, float yaw, float pitch) { cmd("tp @s " + x + " " + y + " " + z + " " + yaw + " " + pitch); }

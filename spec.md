@@ -3286,13 +3286,15 @@ handler, the block's removal, the dismount event, the colony's guard tick, the r
 Shane's decisions:
 - A **courier drekki** carries the mail (required). One courier per mailbox, hired at the mailbox: a Fledgling with a
   satchel or a Mature with a saddlebag (the colony courier rule). While hired it is tied to the mailbox: no check out or
-  other job until dismissed; it eats from the linked hatchery's troughs.
+  other job until dismissed; it eats from the linked hatchery's troughs (since 0.11.2 its own home hatchery's: see "Every
+  mailbox is everyone's").
 - No limit on how many letters go out at once. Delivery time by the courier's Speed rank only, distance not counted:
   S 1, A 2, B 3, C 4, D 5 minutes.
 - A **mailbox** links to the owner's nearest hatchery and is tuned as a trough is (hold the item, right-click a
-  hatchery; glint; crafting it alone clears it).
+  hatchery; glint; crafting it alone clears it). Removed in 0.11.2: no link, no tuning ("Every mailbox is everyone's").
 - All of a player's mailboxes show that player's **one mail list**. Access: the owner, and a new **Mail** group in the
-  Permissions window (a partner reads, collects and sends).
+  Permissions window (a partner reads, collects and sends). Replaced in 0.11.2: every player reads their own mail at any
+  mailbox, the Mail group is gone ("Every mailbox is everyone's").
 - New mail: a marker floats over the mailbox in the mod's own style, and the model changes (the flag goes up). Chat:
   "<sender> sent you a letter" when it arrives while the recipient is online; on login one line with the unread count.
 - A mail holds a letter and 3 item stacks. The sender can take back mail the recipient has not opened. Unopened mail
@@ -3330,7 +3332,7 @@ Decided by Claude where the design was silent (for Shane to confirm):
   compose slots are a real menu (shift-click and number keys go through the menu's own rules; closing gives the items
   back); a letter's attachments are taken by a packet (letter id and slot) that empties the slot in the same tick and
   re-sends the list to every open viewer. The mailbox has no item handler (no hopper, funnel or pipe).
-- **Permissions:** a seventh group, Mail (read, collect, send, recall, delete, archive), in the grid and the follow
+- **Permissions** (removed in 0.11.2, "Every mailbox is everyone's"): a seventh group, Mail (read, collect, send, recall, delete, archive), in the grid and the follow
   modes' tiers; off by default, and never for "Everyone else" (as Take out and Owner rights). It is asked at the
   mailbox's linked hatchery (No hatchery while unlinked). Mail alone does not open a hatchery screen. Hiring is the
   owner's, with their own drekki out with them (the colony hire rule); dismissing is a call back: the owner or Take
@@ -3347,7 +3349,7 @@ Decided by Claude where the design was silent (for Shane to confirm):
   the four directions from the mailbox (its front first). The real courier leaves the world while away (its record
   keeps it), and comes back at the mailbox after the run-in.
 - **Marker and flag:** the flag (a blockstate) is up while the owner has unread mail, seen by everyone; the floating
-  envelope marker only by the owner and Mail grantees.
+  envelope marker only by the owner and Mail grantees. Since 0.11.2 both are per viewer ("Every mailbox is everyone's").
 - **Breaking a mailbox** drops the plain mailbox; the mail list is untouched (it belongs to the player); the courier is
   dismissed.
 - **News cap as a job hat:** Create's job hats are drawn on a bare head and never put in the hat slot; the cap does
@@ -3491,6 +3493,51 @@ head around. it should obey its sleep schedule unless its being sent out." Beddi
   in their own batches, a send from a sleeping courier delivers and it sleeps again on return, bedding gone with another
   free one, an old courier's spot, dismissed with its letter in flight still delivered, and a home drekki at night beside
   a courier's bedding that never picks it or steps on it, also while the courier is out, and may after the dismissal).
+
+## Every mailbox is everyone's (Shane, 2026-12-08; 0.11.2)
+
+Shane's decision: "Instead of letting people share mailboxes, we should make ALL mailboxes interactive by ALL players. Non
+owners can't destroy it of course. All mailboxes should access each players mail. All mailboxes should signal to each
+player if they have mail too (icon and flag state). The only difference is, if a mailbox isn't owned by the user, that
+user can't send mail. But they can receive at any." And: remove the mailbox-to-hatchery link entirely; the courier eats
+from its bag first, then from its own home hatchery's troughs (the remote chain Create and MineColonies jobs use).
+
+As built:
+- **Open:** any real player opens any mailbox, any owner's, on any claim (FTB Chunks, MineColonies: `OwnClicks` lets the
+  block's own use through, as the pet gesture; the held item's own use stays refused). The window always shows the
+  viewer's own mail: Inbox, Sent, Quest; they read, take items, archive and delete their own letters there. An unowned
+  mailbox (a copy, a command) is still claimed by the first real player who opens it. Fake players (a Deployer) never
+  open one.
+- **Send:** only at a mailbox the viewer owns (its courier carries the letter). Elsewhere Write is grayed with "Send mail
+  from your own mailbox" and the server refuses a send from another's mailbox, a forged packet included.
+- **Recall** works at any mailbox (Claude's call): the letter is the sender's, it comes back at once, and the courier's
+  trip ends wherever the sender stands (it is home at its own mailbox at once, as before).
+- **Owner only, as before:** Hire, dye, breaking. Dismiss stays the owner's or Take out on the courier (as before).
+  **Breaking** is now refused to everyone but the owner (it was not guarded before): no mining progress on either side,
+  and the server's BreakEvent refuses a creative break; an unowned mailbox anyone may break.
+- **The Mail permission group is gone:** no Mail column in the Permissions window or the tiers; the six columns spread
+  over the same width. Bit 6 stays reserved: old saves load, their Mail ticks in grants and tiers are dropped on load.
+- **Flag and envelope per viewer:** each player sees the flag up and the envelope over every mailbox while they have
+  unread mail, and neither while they have none, whoever owns the box. The server sends each player only their own state
+  (optional packet `MailFlag`, at login and on every change of their mail); the client draws the flag (standalone flag
+  models, turned with the block) and the envelope from it. The placed block's model has no flag. The FLAG block state is
+  kept (block state ids must match 0.11.2, or a game one release apart reads chunks wrong) but stays down on the server
+  (an old save's raised flag is lowered on load). Without a MailFlag (an older server) and in Ponder, the block state
+  decides. The chat line on arrival and the login count stay; they now say "Read it at any mailbox".
+- **Delivery:** unchanged. The visit (the sender's courier running up) goes to the recipient's own loaded mailbox nearest
+  them, else the one they used last; a recipient with no mailbox of their own gets no visit, and the letter waits in
+  their list and shows at any mailbox (the To hover: "No mailbox of their own: they read it at any mailbox").
+- **No mailbox link:** no link on placement and no chat line, no tuning a mailbox in hand at a hatchery, no crafting-grid
+  clear for it. The courier eats from its bag first (Sophisticated feeding upgrade), then from its own base hatchery's
+  troughs (`Feeding.fromHome`, the same chain as every employed drekki), and Dismiss sends it home there, as before. A
+  saved `Link` is ignored and dropped at the next save. A mailbox item tuned before 0.11.2 places a plain mailbox (its
+  glint stays on the item until placed; the tooltip line is gone).
+- **Network:** `MailFlag` is optional. A 0.11.1 game on a 0.11.2 server sees every flag down; a 0.11.2 game on an older
+  server draws the old shared flag.
+- Ponder: the "Placing a mailbox" scene shows two mailboxes (yours and another's) instead of the link and tuning; the
+  courier and receive scenes name the home hatchery and the per-player flag.
+- Tests: `test/MailOpenTests` (normal run), `ColonyModeTests.aStrangerOpensAMailboxInAColony`,
+  `FtbModeTests.aStrangerOpensAMailboxOnAClaimedChunk`.
 
 ## Hidden at the hatchery (Shane, 2026-12-08; 0.11.2)
 
