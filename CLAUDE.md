@@ -79,10 +79,14 @@ hatching, the roster, check in and out, the small carrier, petting, names, the t
   (Create's sync packet fails the GameTest server).
 - Permissions (spec "Permissions, trough links and the Drekki Stable", Parts 1 and 1b, and "Owner decides how far access
   goes"): `ranch/Access` is the one question, "may this player do this group (Care, Handle, Manage, Breed, Take out, Owner
-  rights) on this hatchery, drekki or egg"; a drekki follows its home (`Access.place`). Editing permissions and starting a
-  Lend use `Access.owner`. `ranch/Keep`: where a drekki out with a holder may be filed (`mayFile`), its return home
+  rights) on this hatchery, drekki or egg"; a drekki follows its home (`Access.place`). Editing permissions uses
+  `Access.owner`; a Lend needs its owner or Manage (0.11.2). Bags: `Access.mayBag` (owner, Manage, the borrower,
+  `Access.borrower`); a borrower also takes the barding off and on (`DrekkiMenu.slotLocked`). Troughs: Care adds and
+  takes food (`TroughLinks.mayTake`). `ranch/Keep`: where a drekki out with a holder may be filed (`mayFile`), its return home
   (`goHome`, on logout and when Take out ends: `onLogout`, `recheck` each second and after each edit), Take ownership.
-  `ranch/Lends` + `net/LendAct`: Lend from the drekki screen. `Roster.Entry.holder`/`lent`; `Roster.out(player)` is by
+  `ranch/Lends` + `net/LendAct`: Lend from the drekki screen only (the borrower within `Lends.NEAR` = 5 blocks of the
+  drekki, same world). `Roster.Entry.holder`/`lent`/`lender` (a Manage player's loan; `Keep.mayEndLoan`: its owner or
+  that lender ends it, the borrower sends it back); `Roster.out(player)` is by
   the player it is out with. `ranch/Checkout` (check out and in, release, Return home, recall), `ranch/Follow` (the drekki
   with the player it is out with: bringBack, keepUp, Stay and Follow), `ranch/Jobs`, `ranch/Nest`, `ranch/Carriers`
   (split from `Ranch`). `ranch/Grants` (saved data, per owner: `Grant` scope and group bits), `ranch/GrantEdits` (the
@@ -90,6 +94,10 @@ hatching, the roster, check in and out, the small carrier, petting, names, the t
   `net/GrantEdit`, both optional. The client asks its held copy (`Access.held`) only to gray controls:
   `client/screen/ScreenAccess`, `client/screen/PermissionsWindow` on `client/screen/TickGrid` (the one grid: players,
   tiers, the stable tab's read-only view), `client/screen/DrekkiDeals` (Lend, Take ownership, the lent label).
+  The roster shows a loan as "@<borrower>", "Lent to" on hover (`RosterTab.lentTip`). Player-name fields (Lend, the
+  mail's To) are `client/screen/NameDialog.plain` with a supplier of names: chat-style suggestions (`look/NameMatch`,
+  unit tested); Mail's names come by the optional `net/PlayerNames` when a mailbox window opens. GameTests
+  `test/LendTests`.
   `block/TroughLinks`: a trough's hatchery (a joined line of its owner's first, then a tuned item's, then the nearest;
   auto-link on load and every 5 s), feeding by link, Care on a trough; `item/TroughUntuneRecipe` clears tuning. GameTests
   `test/PermissionTests`, `test/KeepTests`, `test/TierTests`, `test/TroughLinkTests`, `test/TroughLineTests`,
@@ -106,8 +114,10 @@ hatching, the roster, check in and out, the small carrier, petting, names, the t
   `test/FtbModeTests` (namespace `rancher_ftb`: `./gradlew runGameTestServer -PftbTests` with the four jars of
   `run/mods-ftb/` (FTB Chunks, Teams, Library, Architectury, the pack's versions) in `run/mods`; fake players, as FTB's
   packets fail on a mock player's connection). `entity/OwnClicks` lets a click through a claim's cancel by our answer.
-- `ranch/Stables`: the Drekki Stable's hooks into the plain ranch (a shared hatchery, the rancher as mentor, the colony
-  border for the pen, the raid hold), answered by `compat/minecolonies/stable`.
+- `ranch/Stables`: the Drekki Stable's hooks into the plain ranch (a shared hatchery, the rancher as mentor and its name
+  for the mentor panel, `rancherName` and the optional `net/StableMentor`; the colony border for the pen, the raid
+  hold), answered by `compat/minecolonies/stable` (`StableHooks.rancher`). Mentor time is stage days / (stage days + 2)
+  of travel (`Vitals.mentorTime`, 0.11.2), a rancher's too. GameTest `test/StableMentorTests` (colony run).
 - `entity/DrekkiGoals` (follow the owner with the catch-up teleport, stroll and sleep in the pen, pen-bound
   navigation) and `entity/DrekkiInteract` (petting, hats, owner-only name tags and carriers).
 - `block/TombstoneBlock` + `TombstoneBlockEntity` + `TombstoneMenu`, `ranch/Tombs` (placing it at a death, the owner's

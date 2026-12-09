@@ -37,8 +37,8 @@ import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
 /**
- * The Part 1 review's holes, each through the real path: a Care guest cannot take a trough's food out, trough lines of
- * two owners or two links stay apart, a bag's contents are its owner's, a cancelled breeding's tonic goes to the
+ * The Part 1 review's holes, each through the real path: a trough's food comes out with Care only (0.11.2), trough lines
+ * of two owners or two links stay apart, a bag's contents are not Handle's, a cancelled breeding's tonic goes to the
  * hatchery's owner, Add player refuses a name that never joined, a tune to another dimension does not hold, a link to
  * a hatchery that is gone is redone, a lead and a click on claimed land follow our own answer, and a drekki away with
  * no base is owner only.
@@ -80,16 +80,19 @@ public final class AccessReviewTests {
     }
 
     @GameTest(template = "field", timeoutTicks = 200)
-    public static void aCareGuestFillsATroughButNeverEmptiesIt(GameTestHelper t) {
+    public static void careFillsATroughAndTakesFoodOut(GameTestHelper t) {
         BlockPos a = SiteTests.stable(t, A);
         ServerPlayer p = player(t), q = player(t);
         SiteTests.hatch(t, p, a);
         TroughBlockEntity tr = place(t, p, A.offset(3, 0, 0), new ItemStack(DrekkiBlocks.TROUGH.get()));
         tr.put(new ItemStack(Items.CARROT, 8), false);
+        TroughMenu theirs = new TroughMenu(1, q.getInventory(), tr.getBlockPos()), mine = new TroughMenu(2, p.getInventory(), tr.getBlockPos());
+        t.assertFalse(theirs.getSlot(0).mayPickup(q), "without Care: no food out");
         grant(t, p, q, Grant.THIS, at(t, a), CARE.bit);
         t.assertTrue(TroughLinks.mayCare(q, tr), "setup: Care opens it");
-        TroughMenu theirs = new TroughMenu(1, q.getInventory(), tr.getBlockPos()), mine = new TroughMenu(2, p.getInventory(), tr.getBlockPos());
-        t.assertFalse(theirs.getSlot(0).mayPickup(q), "a Care guest cannot take the food out");
+        t.assertTrue(theirs.getSlot(0).mayPickup(q), "a Care guest takes food out (0.11.2)");
+        theirs.quickMoveStack(q, 0);
+        t.assertTrue(q.getInventory().countItem(Items.CARROT) == 8, "the food is in the guest's inventory");
         t.assertTrue(mine.getSlot(0).mayPickup(p), "its owner can");
         t.assertTrue(theirs.stillValid(q), "the guest's window stays while Care is held");
         Grants.get(t.getLevel().getServer()).groups(p.getUUID(), q.getUUID(), 0);

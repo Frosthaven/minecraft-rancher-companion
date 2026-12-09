@@ -62,6 +62,17 @@ public final class Mail {
         if (!mayUse(p, be)) { Ranch.say(p, "mail.not_yours", GrantEdits.name(p.server, be.owner())); return; }
         MailMenu.open(p, be);
         MailSyncs.send(p);
+        sendNames(p);
+    }
+
+    /** the To field's suggestions: every player who joined this world and the players online, but the viewer (0.11.2) */
+    static void sendNames(ServerPlayer p) {
+        if (!Ranch.takes(p, dev.frosthaven.ranchercompanion.net.PlayerNames.TYPE)) return;
+        java.util.Set<String> n = new java.util.TreeSet<>(String.CASE_INSENSITIVE_ORDER);
+        for (String s : MailData.get(p.server).names()) if (s != null && !s.isEmpty() && s.length() <= 16) n.add(s);
+        for (ServerPlayer o : p.server.getPlayerList().getPlayers()) n.add(o.getGameProfile().getName());
+        n.remove(p.getGameProfile().getName());
+        net.neoforged.neoforge.network.PacketDistributor.sendToPlayer(p, new dev.frosthaven.ranchercompanion.net.PlayerNames(new java.util.ArrayList<>(n)));
     }
 
     /** placed by its owner: on their list of mailboxes; the Benefactor's letter when they also own a drekki */

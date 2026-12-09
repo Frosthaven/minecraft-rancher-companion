@@ -28,6 +28,8 @@ public record HatcheryModes(BlockPos pos, int mode, boolean fixed, int offered, 
     public record Extra(UUID id, Component note, boolean mine, int groups, int flags) {
         /** flags: out with someone other than the viewer; lent */
         public static final int AWAY = 1, LENT = 2;
+        /** the viewer lent it (a Manage player's loan) and may end it (0.11.2; an older game ignores the bit) */
+        public static final int LENDER = 4;
         static final StreamCodec<RegistryFriendlyByteBuf, Extra> CODEC = StreamCodec.of((b, x) -> {
             UUIDUtil.STREAM_CODEC.encode(b, x.id); ComponentSerialization.STREAM_CODEC.encode(b, x.note); b.writeBoolean(x.mine); b.writeVarInt(x.groups); b.writeVarInt(x.flags);
         }, b -> new Extra(UUIDUtil.STREAM_CODEC.decode(b), ComponentSerialization.STREAM_CODEC.decode(b), b.readBoolean(), b.readVarInt(), b.readVarInt()));

@@ -53,6 +53,9 @@ public final class MailScreen extends AbstractContainerScreen<MailMenu> implemen
         titleLabelY = 10000;
     }
 
+    /** every player who joined this world: the To field's suggestions (PlayerNames) */
+    public static void names(java.util.List<String> l) { NameDialog.mailNames = java.util.List.copyOf(l); }
+
     /** the server's list: for the open window at that mailbox */
     public static void show(MailSync s) {
         if (Minecraft.getInstance().screen instanceof MailScreen m && m.menu.pos.equals(s.pos())) m.update(s);

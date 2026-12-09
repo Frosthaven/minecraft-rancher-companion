@@ -189,13 +189,14 @@ public final class KeepTests {
         Roster.Entry e = SiteTests.hatch(t, p, a), g = SiteTests.hatch(t, p, a);
         SiteTests.hatch(t, q, b);
         GlobalPos home = at(t, a);
+        LendTests.near(q, e);
         t.assertTrue(dev.frosthaven.ranchercompanion.ranch.Lends.lend(p, e, q), "the owner lends it, no grant needed");
         t.assertTrue(e.where == Where.OUT && e.lent && q.getUUID().equals(e.holder) && r.out(q.getUUID()) == e && e.owner.equals(p.getUUID()), "lent: out with the borrower");
         DrekkiEntity d = Ranch.liveOf(e.id);
         t.assertTrue(d != null && d.lent() && q.getUUID().equals(d.keeper()), "the drekki knows (both screens read it)");
         for (Access.Group gr : Access.Group.values()) t.assertTrue(Access.may(q, e, gr) == (gr == CARE || gr == HANDLE), "a borrower: Care and Handle only, " + gr);
         var row = Sites.view(p, (dev.frosthaven.ranchercompanion.block.HatcheryBlockEntity) t.getLevel().getBlockEntity(a)).rows().stream().filter(x -> x.id().equals(e.id)).findFirst().orElseThrow();
-        t.assertTrue(row.note().getString().contains("Lent to"), "the owner's roster says Lent to: " + row.note().getString());
+        t.assertTrue(row.note().getString().startsWith("@"), "the owner's roster says @borrower: " + row.note().getString());
         t.assertFalse(dev.frosthaven.ranchercompanion.ranch.Lends.lend(q, e, p), "the borrower cannot lend it on");
         Ranch.act(q, b, Ranch.Action.RELEASE, e.id);
         Ranch.act(q, b, Ranch.Action.CHECK_IN, null);
@@ -203,15 +204,25 @@ public final class KeepTests {
         t.assertFalse(Keep.takeOwnership(q, e), "nor takes it over");
         t.assertFalse(dev.frosthaven.ranchercompanion.ranch.Lends.lend(p, g, q), "one drekki out with a player at a time: a second loan to them is refused");
         t.assertTrue(Checkout.returnHome(q, d) && e.livesAt(home) && !e.lent, "the borrower sends it back: home");
-        dev.frosthaven.ranchercompanion.ranch.Lends.lend(p, e, q);
-        t.assertTrue(Checkout.returnHome(p, Ranch.liveOf(e.id)) && e.livesAt(home), "its owner calls it back: home");
-        dev.frosthaven.ranchercompanion.ranch.Lends.lend(p, e, q);
-        logout(p);
-        t.assertTrue(e.lent && q.getUUID().equals(e.holder), "its owner offline: the loan runs on");
-        logout(q);
-        t.assertTrue(e.livesAt(home) && e.holder == null, "the borrower logs off: home");
-        SiteTests.cleanUp(t, p);
-        SiteTests.cleanUp(t, q);
-        t.succeed();
+        /* the hatchery puts it back in the world on its own tick; a loan starts from the drekki there (0.11.2) */
+        t.startSequence()
+            .thenWaitUntil(() -> t.assertTrue(Ranch.liveOf(e.id) != null, "back at its hatchery in the world"))
+            .thenExecute(() -> {
+                LendTests.near(q, e);
+                t.assertTrue(dev.frosthaven.ranchercompanion.ranch.Lends.lend(p, e, q), "lent again");
+                t.assertTrue(Checkout.returnHome(p, Ranch.liveOf(e.id)) && e.livesAt(home), "its owner calls it back: home");
+            })
+            .thenWaitUntil(() -> t.assertTrue(Ranch.liveOf(e.id) != null, "back again"))
+            .thenExecute(() -> {
+                LendTests.near(q, e);
+                t.assertTrue(dev.frosthaven.ranchercompanion.ranch.Lends.lend(p, e, q), "lent a third time");
+                logout(p);
+                t.assertTrue(e.lent && q.getUUID().equals(e.holder), "its owner offline: the loan runs on");
+                logout(q);
+                t.assertTrue(e.livesAt(home) && e.holder == null, "the borrower logs off: home");
+                SiteTests.cleanUp(t, p);
+                SiteTests.cleanUp(t, q);
+                t.succeed();
+            });
     }
 }

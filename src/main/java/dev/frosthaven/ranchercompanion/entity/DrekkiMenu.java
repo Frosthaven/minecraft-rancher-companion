@@ -70,13 +70,14 @@ public final class DrekkiMenu extends AbstractContainerMenu {
         if (gear) {
             addSlot(new Slot(barding, 0, HAT_X, BARDING_Y) {
                 @Override public boolean mayPlace(ItemStack s) { return !locked() && fitsBarding(d, s); }
-                @Override public boolean mayPickup(Player p) { return !gearLocked(p) && !issued(getItem()) && !dev.frosthaven.ranchercompanion.item.BardingEnchants.bound(getItem(), p); }
+                @Override public boolean mayPickup(Player p) { return !slotLocked(p, 1) && !issued(getItem()) && !dev.frosthaven.ranchercompanion.item.BardingEnchants.bound(getItem(), p); }
                 @Override public int getMaxStackSize() { return 1; }
             });
             addSlot(new Slot(accessory, 0, HAT_X, ACCESSORY_Y) {
                 @Override public boolean mayPlace(ItemStack s) { return !locked() && fitsAccessory(d, s); }
-                /* a guest with Handle puts a bag on, and takes one off only while it is empty: what is in it is the owner's */
-                @Override public boolean mayPickup(Player p) { return !gearLocked(p) && !issued(getItem()) && (Access.owner(p, d.owner()) || bagEmpty(d)); }
+                /* a guest with Handle puts a bag on, and takes one off only while it is empty, unless they may open it
+                   (Manage, 0.11.2): what is in it is the owner's */
+                @Override public boolean mayPickup(Player p) { return !gearLocked(p) && !issued(getItem()) && (mayOpenBag(p) || bagEmpty(d)); }
                 @Override public int getMaxStackSize() { return 1; }
             });
         }
@@ -113,6 +114,21 @@ public final class DrekkiMenu extends AbstractContainerMenu {
 
     /** a ghost's screen is read-only (spec, Ghost drekki): no gear on or off, no stance */
     public boolean locked() { return drekki != null && drekki.ghost(); }
+
+    /** this gear slot (its index) stays as it is for this player: gearLocked, but a borrower takes the barding off and
+     *  puts it back (to repair it; Shane, 2026-12-08) */
+    public boolean slotLocked(Player p, int slot) {
+        if (gear && slot == 1 && !locked() && drekki != null && Access.borrower(p, drekki)) return false;
+        return gearLocked(p);
+    }
+
+    /** this viewer may open the bag it wears (Access.mayBag); a client asks the server's answer from the opening */
+    public boolean mayOpenBag(Player p) {
+        if (p == null || drekki == null) return false;
+        if (Access.owner(p, drekki.owner()) || Access.borrower(p, drekki)) return true;
+        if (p.level().isClientSide && viewerGroups >= 0) return (viewerGroups & Access.Group.MANAGE.bit) != 0;
+        return Access.mayBag(p, drekki);
+    }
 
     /**
      * No gear comes off for this player: a ghost; a viewer with Owner rights but not Handle (the screen opens for Take
@@ -158,7 +174,7 @@ public final class DrekkiMenu extends AbstractContainerMenu {
         int inv = invStart();
         if (locked()) return ItemStack.EMPTY;
         if (index < inv && !slot.mayPickup(player)) return ItemStack.EMPTY;
-        if (index >= inv && gearLocked(player)) return ItemStack.EMPTY;
+        if (index >= inv && gearLocked(player) && !(fitsBarding(drekki, s) && !slots.get(1).hasItem() && !slotLocked(player, 1))) return ItemStack.EMPTY;  /* a borrower's barding back on */
         if (index < inv) { if (!moveItemStackTo(s, inv, slots.size(), true)) return ItemStack.EMPTY; }
         else if (DrekkiItems.hatIndex(s) > 0 && !slots.get(0).hasItem()) { if (!moveItemStackTo(s, 0, 1, false)) return ItemStack.EMPTY; }
         else if (gear && fitsBarding(drekki, s) && !slots.get(1).hasItem()) { if (!moveItemStackTo(s, 1, 2, false)) return ItemStack.EMPTY; }
@@ -180,7 +196,7 @@ public final class DrekkiMenu extends AbstractContainerMenu {
         if (dev.frosthaven.ranchercompanion.life.DietPick.button(player, drekki, id)) return true;  /* a pup's diet pick: the server checks who and when */
         if (id == LEARN || id == PASS) return Access.owner(player, drekki.owner()) && dev.frosthaven.ranchercompanion.trait.Traits.answer(drekki, id == LEARN);  /* the offer is its owner's */
         if (id == BAG) {
-            if (!(player instanceof net.minecraft.server.level.ServerPlayer sp) || drekki.bagStorage() == null || !Access.owner(sp, drekki.owner())) return false;  /* the bag's contents: owner only */
+            if (!(player instanceof net.minecraft.server.level.ServerPlayer sp) || drekki.bagStorage() == null || !Access.mayBag(sp, drekki)) return false;  /* the bag's contents: owner, Manage, borrower */
             BagMenu.open(sp, drekki);
             return true;
         }
@@ -226,6 +242,6 @@ public final class DrekkiMenu extends AbstractContainerMenu {
     @Override
     public boolean stillValid(Player player) {
         return drekki != null && drekki.isAlive() && !drekki.isRemoved() && player.distanceToSqr(drekki) <= 144
-            && (Access.may(player, drekki, Access.Group.HANDLE) || Access.may(player, drekki, Access.Group.OWNER));  /* Owner rights alone: Take ownership */
+            && (Access.may(player, drekki, Access.Group.HANDLE) || Access.may(player, drekki, Access.Group.OWNER) || Access.may(player, drekki, Access.Group.MANAGE));  /* Owner rights alone: Take ownership; Manage alone: Lend, the bag */
     }
 }

@@ -15,8 +15,8 @@ import net.minecraft.world.entity.player.Player;
  *
  * <p>The answer comes from the first {@link Source} that knows the place (a later part: a MineColonies colony's ranks
  * at a Drekki Stable, registered by the compat as {@link ColonyRules} hooks are, without class references here), else
- * from the owner's {@link Grants}. Owner-only actions (check out, call back to a hatchery, release, edit permissions)
- * use {@link #owner}: editing permissions and starting a Lend. Taking out and owner rights are groups; where a drekki
+ * from the owner's {@link Grants}. The one owner-only action, editing permissions, uses {@link #owner}; a Lend needs its
+ * owner or Manage (Lends). Taking out and owner rights are groups; where a drekki
  * out with a grantee may go is ranch/Keep.
  *
  * <p>The server is the authority. A client asks the same question from its held grants (sent by GrantSync) only to gray
@@ -28,11 +28,12 @@ public final class Access {
     /** the grantable action groups; bit is the stored bit (spec, Owner decides how far access goes: six groups, a full
      *  partner has all six) */
     public enum Group {
-        /** open a trough and add food, hand feed, pet, heal */
+        /** open a trough, add food and take it out (0.11.2), hand feed, heal */
         CARE,
         /** command (stay, follow, stance), ride, change gear (bag, barding, hat, saddle), rename */
         HANDLE,
-        /** check in (Transfer here), transfer between hatcheries, set or cancel the mentor, hatch an egg, take eggs */
+        /** check in (Transfer here), transfer between hatcheries, set or cancel the mentor, hatch an egg, take eggs; lend
+         *  a drekki and open its bag (0.11.2) */
         MANAGE,
         /** pick and start (or cancel) a breeding pair */
         BREED,
@@ -63,7 +64,7 @@ public final class Access {
     /** the grants the client's player holds from other owners (GrantSync; client only, empty on a server) */
     public static volatile List<Grant> held = List.of();
 
-    /** the owner-only actions: editing the permission list and starting a Lend */
+    /** the owner-only action: editing the permission list (a Lend: its owner or Manage, Lends) */
     public static boolean owner(Player p, UUID owner) { return p != null && owner != null && p.getUUID().equals(owner); }
 
     /** the place whose rules a drekki follows: its hatchery at home, its base when away from it, No hatchery (null) */
@@ -126,8 +127,23 @@ public final class Access {
         return false;
     }
 
-    /** a borrower's rights on a lent drekki: Care and Handle, nothing else (Lends) */
+    /** a borrower's rights on a lent drekki: Care and Handle, plus its bag and barding (borrower), nothing else (Lends) */
     public static boolean lendGives(Group g) { return g == Group.CARE || g == Group.HANDLE; }
+
+    /** this player borrows this drekki now (a Lend): the server's record, the client's synced deal */
+    public static boolean borrower(Player p, DrekkiEntity d) {
+        if (p == null || d == null) return false;
+        if (p.level().isClientSide) return d.lent() && p.getUUID().equals(d.keeper());
+        Roster.Entry e = d.drekkiId() == null || p.getServer() == null ? null : Ranch.roster(p.getServer()).get(d.drekkiId());
+        return e != null && e.lent && p.getUUID().equals(e.holder) && (e.where == Roster.Where.OUT || e.where == Roster.Where.CARRIED);
+    }
+
+    /** opening the bag it wears (view, take, put): its owner, Manage on it, or its borrower (0.11.2; Shane: the lender
+     *  makes sure nothing they want kept is in it) */
+    public static boolean mayBag(Player p, DrekkiEntity d) {
+        if (p == null || d == null || d.owner() == null) return false;
+        return p.getUUID().equals(d.owner()) || borrower(p, d) || may(p, d, Group.MANAGE);
+    }
 
     /** on a drekki record (server) */
     public static boolean may(Player p, Roster.Entry e, Group g) {

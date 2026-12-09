@@ -18,12 +18,8 @@ final class StableHooks {
     private StableHooks() {}
 
     static void register() {
-        Stables.rancherMentors = (s, at) -> {
-            StableBuilding b = StableTick.at(at);
-            if (b == null || b.getBuildingLevel() < 1 || StableCompat.WORK == null) return false;
-            var m = b.getModule(StableCompat.WORK);
-            return m != null && !m.getAssignedCitizen().isEmpty();
-        };
+        Stables.rancherMentors = (s, at) -> rancher(at) != null;
+        Stables.rancherName = (s, at) -> { var c = rancher(at); return c == null ? null : net.minecraft.network.chat.Component.literal(c.getName()); };
         Stables.mayRoam = (hatchery, spot) -> {
             StableBuilding b = StableTick.at(hatchery);
             if (b == null) return true;  /* not known yet (no colony tick since the start): the plain hatchery's pen */
@@ -38,6 +34,14 @@ final class StableHooks {
         NeoForge.EVENT_BUS.addListener(StableHooks::onServerTick);
         NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.event.server.ServerStoppedEvent e) -> StableTick.clear());
         NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.event.TagsUpdatedEvent e) -> RancherGear.forgetMaterials());
+    }
+
+    /** the stable's rancher at work (the first assigned citizen of a built stable), its mentor; null for none */
+    static com.minecolonies.api.colony.ICitizenData rancher(GlobalPos at) {
+        StableBuilding b = StableTick.at(at);
+        if (b == null || b.getBuildingLevel() < 1 || StableCompat.WORK == null) return null;
+        var m = b.getModule(StableCompat.WORK);
+        return m == null || m.getAssignedCitizen().isEmpty() ? null : m.getAssignedCitizen().get(0);
     }
 
     /** the building's corners as MineColonies keeps them (its blueprint's footprint, read from the building: a blueprint

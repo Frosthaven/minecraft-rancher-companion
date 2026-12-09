@@ -122,6 +122,7 @@ public final class DrekkiScreen extends AbstractContainerScreen<DrekkiMenu> {
         var me = net.minecraft.client.Minecraft.getInstance().player;
         if (me == null || menu.locked() || !menu.gearLocked(me)) return;
         for (int i = 0; i < menu.gearSlots(); i++) {
+            if (!menu.slotLocked(me, i)) continue;  /* a borrower's barding slot */
             var sl = menu.slots.get(i);
             g.fill(sl.x, sl.y, sl.x + 16, sl.y + 16, 0x99170e1b);
             spot("gear_slot" + i, sl.x, sl.y, 16, 16);
@@ -359,7 +360,7 @@ public final class DrekkiScreen extends AbstractContainerScreen<DrekkiMenu> {
         if (menu.gear && menu.drekki != null && hoveredSlot != null && hoveredSlot.index == 2 && hoveredSlot.hasItem() && menu.getCarried().isEmpty()
             && dev.frosthaven.ranchercompanion.item.Bags.sophisticated()
             && dev.frosthaven.ranchercompanion.compat.sophisticated.client.SophKeys.isOpenKey(keyCode, scanCode)) {
-            if (!owns(menu.drekki)) { DrekkiDeals.bagRefused(menu.drekki); return true; }
+            if (!menu.mayOpenBag(minecraft.player)) { DrekkiDeals.bagRefused(menu.drekki); return true; }
             if (minecraft != null && minecraft.gameMode != null) minecraft.gameMode.handleInventoryButtonClick(menu.containerId, DrekkiMenu.BAG);
             return true;
         }
@@ -379,7 +380,7 @@ public final class DrekkiScreen extends AbstractContainerScreen<DrekkiMenu> {
         /* right-click the bag it wears to open it, as a placed shulker box opens (spec, Accessory: bags); a left click still takes it */
         if (button == 1 && menu.gear && d != null && menu.getCarried().isEmpty() && menu.slots.get(2).hasItem()
             && Art.in(rx, ry, DrekkiMenu.HAT_X, DrekkiMenu.ACCESSORY_Y, 16, 16)) {
-            if (!owns(d)) { DrekkiDeals.bagRefused(d); return true; }  /* its bag's contents are its owner's (the server refuses too) */
+            if (!menu.mayOpenBag(minecraft.player)) { DrekkiDeals.bagRefused(d); return true; }  /* its owner, Manage, its borrower (the server asks too) */
             if (minecraft != null && minecraft.gameMode != null) minecraft.gameMode.handleInventoryButtonClick(menu.containerId, DrekkiMenu.BAG);
             click();
             return true;

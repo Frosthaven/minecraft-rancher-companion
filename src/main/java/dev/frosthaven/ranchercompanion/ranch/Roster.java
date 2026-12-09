@@ -48,6 +48,8 @@ public final class Roster extends SavedData {
         public UUID holder;
         /** out on a Lend to holder (Lends): Care and Handle for the borrower, nothing else */
         public boolean lent;
+        /** a loan started by a player with Manage, not its owner (Lends): that player may end it too; null otherwise */
+        public UUID lender;
 
         /** the player it is out with: its holder, else its owner */
         public UUID keeper() { return holder != null ? holder : owner; }
@@ -142,6 +144,7 @@ public final class Roster extends SavedData {
     public void hold(Entry e, UUID holder, boolean lent) {
         e.holder = holder != null && !holder.equals(e.owner) ? holder : null;
         e.lent = e.holder != null && lent;
+        e.lender = null;  /* Lends names it after the hold */
         index(e); setDirty();
     }
 
@@ -149,6 +152,7 @@ public final class Roster extends SavedData {
     public void setOwner(Entry e, UUID owner) {
         e.owner = owner;
         if (owner.equals(e.holder)) { e.holder = null; e.lent = false; }
+        if (owner.equals(e.lender)) e.lender = null;
         index(e); coat(e); setDirty();
     }
 
@@ -231,7 +235,7 @@ public final class Roster extends SavedData {
         e.where = where; e.home = home;
         if (home != null) base(e, home);
         if (where != Where.CARRIED) e.carry = null;
-        if (where != Where.OUT && where != Where.CARRIED) { e.holder = null; e.lent = false; }  /* home, employed or no hatchery: no one holds it */
+        if (where != Where.OUT && where != Where.CARRIED) { e.holder = null; e.lent = false; e.lender = null; }  /* home, employed or no hatchery: no one holds it */
         e.stay = null;  /* checked in, carried or checked out again: it follows */
         if (where != Where.WORK) { e.role = 0; e.workplace = null; e.colony = 0; e.post = null; e.hiredAt = 0; }
         index(e); setDirty();
@@ -275,7 +279,7 @@ public final class Roster extends SavedData {
                 e.hiredAt = c.getLong("hired");
                 if (c.contains("post")) e.post = GlobalPos.CODEC.parse(NbtOps.INSTANCE, c.get("post")).result().orElse(null);
             }
-            if ((where == Where.OUT || where == Where.CARRIED) && c.hasUUID("holder")) { e.holder = c.getUUID("holder"); e.lent = c.getBoolean("lent"); }
+            if ((where == Where.OUT || where == Where.CARRIED) && c.hasUUID("holder")) { e.holder = c.getUUID("holder"); e.lent = c.getBoolean("lent"); if (e.lent && c.hasUUID("lender")) e.lender = c.getUUID("lender"); }
             e.restUntil = c.getLong("restUntil");
             e.breedUntil = c.getLong("breedUntil");
             if (c.contains("stay")) e.stay = GlobalPos.CODEC.parse(NbtOps.INSTANCE, c.get("stay")).result().orElse(null);
@@ -333,7 +337,7 @@ public final class Roster extends SavedData {
             if (e.hiredAt != 0) c.putLong("hired", e.hiredAt);
             if (!e.cargo.isEmpty()) c.put("cargo", e.cargo);
             if (e.post != null) GlobalPos.CODEC.encodeStart(NbtOps.INSTANCE, e.post).result().ifPresent(h -> c.put("post", h));
-            if (e.holder != null) { c.putUUID("holder", e.holder); if (e.lent) c.putBoolean("lent", true); }
+            if (e.holder != null) { c.putUUID("holder", e.holder); if (e.lent) c.putBoolean("lent", true); if (e.lent && e.lender != null) c.putUUID("lender", e.lender); }
             if (e.restUntil != 0) c.putLong("restUntil", e.restUntil);
             if (e.breedUntil != 0) c.putLong("breedUntil", e.breedUntil);
             if (e.home != null) GlobalPos.CODEC.encodeStart(NbtOps.INSTANCE, e.home).result().ifPresent(h -> c.put("home", h));

@@ -164,7 +164,8 @@ public final class Checkout {
         Entry e = d.drekkiId() == null ? null : Ranch.roster(p.server).get(d.drekkiId());
         if (e == null) return false;
         boolean keeper = p.getUUID().equals(e.holder);
-        if (!keeper && !Keep.takeOut(p, e)) { Ranch.denied(p, e.owner, Access.Group.TAKE_OUT); return false; }
+        /* a loan ends by its owner, its Manage lender or its borrower (Take out alone does not end one) */
+        if (!keeper && (e.lent ? !Keep.mayEndLoan(p, e) : !Keep.takeOut(p, e))) { Ranch.denied(p, e.owner, e.lent ? Access.Group.MANAGE : Access.Group.TAKE_OUT); return false; }
         if (e.holder != null) { Keep.goHome(p.server, e, keeper ? "sent_back" : "called_back"); return true; }
         return sendHome(p, e);
     }

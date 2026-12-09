@@ -517,8 +517,8 @@ with one log line if a MineColonies update breaks the hook.
 - A mentor shows "Mentoring" in the roster. It cannot be checked out or transferred (the reason says to cancel first).
   On its own screen, Stop mentoring takes Check out's place.
 - While a hatchery has a mentor, every drekki checked in there (the mentor too) has time pass, more slowly than out
-  with its owner: each stage takes one day more (stage days / (stage days + 1) of the time: 6/7 with the 6-day stage;
-  Shane, 2026-11-28: it grows without its owner, but not as fast). It grows and its astral counts (the hatchery's
+  with its owner: each stage takes two days more (stage days / (stage days + 2) of the time: 6/8 with the 6-day stage;
+  Shane, 2026-11-28: it grows without its owner, but not as fast; one day until 0.11.1, two since 0.11.2). It grows and its astral counts (the hatchery's
   ground), while the hatchery is loaded. Its drekki away at a job (a Create seat, a MineColonies job) whose base is this
   hatchery do too (Shane, 2026-11-28). Eggs are unchanged: they hatch only when Hatch is pressed.
 - Settings (Shane, 2026-11-29): a gear at the right of the panel's "Mentor" title opens "Mentor settings", "Automatically
@@ -2275,10 +2275,11 @@ Three parts, built in this order. Nothing here may make MineColonies a requireme
 - Scopes: **All my hatcheries**, **This hatchery**, **No hatchery** (the owner's drekki with no home; example: "my
   partner, No hatchery, Manage" lets them check those drekki in to a hatchery of mine).
 - Action groups, all grantable:
-  - Care: open the trough and add food, hand feed, heal. Petting needs no group: anyone may pet any drekki (Shane,
-    2026-12-07; see "Anyone may pet").
+  - Care: open the trough, add food and take it out (0.11.2), hand feed, heal. Petting needs no group: anyone may pet
+    any drekki (Shane, 2026-12-07; see "Anyone may pet").
   - Handle: command (sit, follow, stay), ride, change gear (bag, barding, hat), rename.
-  - Manage: check in, transfer between hatcheries, set or cancel the mentor, hatch an egg, take eggs.
+  - Manage: check in, transfer between hatcheries, set or cancel the mentor, hatch an egg, take eggs; since 0.11.2
+    also lend a drekki and open its bag.
   - Breed: pick and start a breeding pair.
 - Owner only, never granted, in every mode: check out, call a checked-out drekki back to its hatchery, release, edit
   permissions. (Theft rule: nothing a grant allows may move a drekki out of its owner's hatcheries.)
@@ -2357,7 +2358,7 @@ Where the decision above was silent, the build chose the simplest rule:
 - The rancher does chores only: fills the trough, collects eggs, tends hatchlings, heals. The player picks every
   breeding pair.
 - The rancher fills the mentor role for the stable's hatchery (no drekki is locked as mentor). The mentor settings
-  (who is raised) stay as they are.
+  (who is raised) stay as they are. Since 0.11.2 the hatchery screen's mentor panel names the rancher colonist.
 - Food: the rancher requests food through the colony's request system (warehouse, couriers). It asks first for the
   foods in the trough now (or the last foods the trough held when it is empty). When the colony does not have those it
   takes any other food of the matching diet. A trough that never held food has no filter: any food of each needed
@@ -2913,7 +2914,8 @@ Replaces "check out and call back are owner only, never granted" and "a stable t
 - **Six groups**, all grantable: Care, Handle, Manage, Breed, **Take out** (check out, call back: Check in of an out
   drekki, recall from a job, Return home; carriers), **Owner rights** (release, move or check in at any hatchery, the
   grantee's own too, take ownership). A row's All ticks all six: a full partner has no limit a real owner lacks.
-- Still the owner's only: editing the permission list (the off switch) and starting a Lend.
+- Still the owner's only: editing the permission list (the off switch). Starting a Lend was the owner's only until
+  0.11.2; Manage may since (see "Permissions, lending and the stable mentor, 0.11.2").
 - **The invariant:** nobody keeps, releases, moves away or takes ownership of a drekki without Owner rights or being
   its owner. A player with Take out and no Owner rights checks a drekki in only at a hatchery of its owner, at its own
   base, or at a Drekki Stable its owner uses; it goes home (its base hatchery, else its owner, else No hatchery) when
@@ -3393,3 +3395,45 @@ Decided by Claude where the design was silent (for Shane to confirm):
 - Known limits: the dye recipes give a fresh mailbox (its tuning and name dropped), as the trough's already do: plain
   shapeless recipes carry no components. On a rollback to 0.10.1 a drekki wearing the News Cap item (hat 20) may fail
   there (its hat list stops at 19), and Mail ticks in grants are dropped (0.10.1 masks the group bits).
+
+## Permissions, lending and the stable mentor (Shane, 2026-12-08; 0.11.2)
+
+- **Manage lends** ("Manage permission should allow lending"): a player with Manage on a drekki (by its scope) starts a
+  Lend from the drekki's screen, as its owner does. The drekki must be at home, or out with the lender (its owner's own;
+  a Manage player's by Take out). The loan stays the owner's: the roster shows "@<borrower>" (hover: "Lent to
+  <borrower>"), the owner gets a line "<lender> lent <drekki> to <borrower>". A Manage player cannot lend to themselves
+  or to its owner; the usual rules hold (one borrower, online, no drekki out, not in a carrier, not mentoring, breeding,
+  resting, at work or a ghost).
+- **Who ends a loan** (Claude's choice, the brief's set): its owner (Return home on the roster or its screen), its
+  borrower (Send back, or logging off), and the Manage player who lent it, while they still hold Manage on it (the
+  roster's house icon shows to them; `Roster.Entry.lender`, saved; `Keep.mayEndLoan`). Another Manage player does not,
+  and Take out alone no longer ends a loan through the drekki screen's Return home (the roster already refused it).
+- **The 5-block rule:** Lend exists only on the drekki's screen (the hatchery screen has no Lend), so the borrower must
+  stand within 5 blocks of the drekki, in the same world, when the lend is confirmed; else "<player> must be within 5
+  blocks of <drekki>". The drekki must be in the world (its screen is open on it).
+- **Bags** ("taking out inventory/viewing inventory. Manage needs that too"): Manage opens a drekki's bag (the bag
+  window, Sophisticated's screen, the open-backpack key) to view, take and put items. A player with only Manage opens the
+  drekki's screen (for Lend and the bag; gear stays on without Handle). The bag item comes off for a player with Handle
+  only while empty, unless they may also open it (Manage): then a full bag comes off too (they could empty it anyway).
+- **Borrowers** (Shane: "It's up to the lender to ensure there are no items they don't want taken in the inventory"):
+  the borrower opens the bag (view, take, put) and takes the barding off and puts it back (to repair it); barding taken
+  off is theirs to hold, no return. The hat, the bag itself and the saddle stay on. All of it ends with the loan (an open
+  bag window closes).
+- **Troughs** ("Care should allow taking food out"): Care takes food out of the owner's troughs, as it adds it.
+- **Name suggestions** ("Lend and mail player inputs better have auto complete just like chat messages do"): the Lend
+  popup and the mail's To popup suggest names as chat does: a list under the field (over it when the screen has no room
+  below; rows cut to the room), names that start with the text first, then names that hold it, case ignored
+  (`look/NameMatch`); Up and Down pick, Tab or a click completes, Escape closes the list first; Enter and Done keep the
+  field as typed. Lend: the players online (the client's tab list). Mail: every player who joined this world (the mail's
+  name map plus those online, sent by the optional `net/PlayerNames` when a mailbox window opens).
+- **Mentors take two extra days** ("Mentors should take 2 extra days instead of 1"): under a mentor (a drekki, or a
+  Drekki Stable's rancher) time passes at stage days / (stage days + 2) of travel: 6/8 with the 6-day stage.
+- **The stable's mentor is its rancher:** at a Drekki Stable the mentor panel names the rancher colonist at work (a
+  person mark and its name, the name on hover), never a drekki: no Set mentor and no Cancel there (both refused by the
+  server). No rancher at work: "None", nothing is raised. A new rancher is named with no player action. A drekki mentor
+  saved at a stable before is cleared the first time it is asked. The settings gear works as at any hatchery. The panel
+  comes by the optional `net/StableMentor` with each hatchery view; an older game shows the plain panel.
+- **The mail marker:** the floating envelope lost its red seal pixel (it read as a face with its tongue out).
+- Compatibility: the new packets (`PlayerNames`, `StableMentor`) are optional, the roster's lender flag is a new bit an
+  older game ignores; the lender is a new saved value an older release drops (the loan then ends only by its owner,
+  borrower or a logout).

@@ -96,6 +96,10 @@ public final class GrantEdits {
     public static void modes(ServerPlayer p, HatcheryBlockEntity be, java.util.List<dev.frosthaven.ranchercompanion.net.HatcheryView.Row> shown) {
         dev.frosthaven.ranchercompanion.net.PupDiets.send(p, be.getBlockPos(), shown);  /* the roster's pup diet marks go with every view */
         dev.frosthaven.ranchercompanion.net.RowRanks.send(p, be.getBlockPos(), shown);  /* and its stat ranks */
+        GlobalPos place = Roster.at(p.level(), be.getBlockPos());
+        if (p.containerMenu instanceof dev.frosthaven.ranchercompanion.block.HatcheryMenu hm && hm.pos.equals(be.getBlockPos()))
+            place = hm.viewingNone ? null : hm.viewing != null ? hm.viewing : place;
+        Mentors.sendPanel(p, be.getBlockPos(), place);  /* and the mentor panel at a Drekki Stable (its rancher) */
         if (!Ranch.takes(p, dev.frosthaven.ranchercompanion.net.HatcheryModes.TYPE)) return;
         GlobalPos at = Roster.at(p.level(), be.getBlockPos());
         int mode = AccessModes.mode(p.server, at);
@@ -114,7 +118,8 @@ public final class GrantEdits {
             Roster.Entry e = r.get(row.id());
             if (e == null) continue;
             boolean away = e.holder != null && !p.getUUID().equals(e.holder) && (e.where == Roster.Where.OUT || e.where == Roster.Where.CARRIED);
-            int flags = (away ? dev.frosthaven.ranchercompanion.net.HatcheryModes.Extra.AWAY : 0) | (e.lent ? dev.frosthaven.ranchercompanion.net.HatcheryModes.Extra.LENT : 0);
+            int flags = (away ? dev.frosthaven.ranchercompanion.net.HatcheryModes.Extra.AWAY : 0) | (e.lent ? dev.frosthaven.ranchercompanion.net.HatcheryModes.Extra.LENT : 0)
+                | (e.lent && Keep.mayEndLoan(p, e) ? dev.frosthaven.ranchercompanion.net.HatcheryModes.Extra.LENDER : 0);
             out.add(new dev.frosthaven.ranchercompanion.net.HatcheryModes.Extra(row.id(), row.note(), row.mine(), groupsOn(p, e), flags));
         }
         return out;

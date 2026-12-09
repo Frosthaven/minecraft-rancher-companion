@@ -30,6 +30,9 @@ public final class Stables {
     /** this stable's rancher is at work: it mentors the stable's hatchery (no drekki is locked as mentor) */
     public static BiPredicate<MinecraftServer, GlobalPos> rancherMentors = (s, at) -> false;
 
+    /** this stable's rancher colonist's name, the mentor panel's (0.11.2), or null when no rancher is at work */
+    public static java.util.function.BiFunction<MinecraftServer, GlobalPos, net.minecraft.network.chat.Component> rancherName = (s, at) -> null;
+
     /** a spot a drekki of this stable (its hatchery first) may wander to: inside its colony's border. Asked once per
      *  chunk and only for loaded spots (the colony's claim lookup loads chunks; claims are whole chunks) */
     public static BiPredicate<GlobalPos, GlobalPos> mayRoam = (hatchery, spot) -> true;

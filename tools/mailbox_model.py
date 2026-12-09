@@ -69,9 +69,9 @@ def flag_texture():
 
 
 # the envelope marker in the mood icons' bubble (tools/mood_icons.py): blue, so it never reads as a mood
-MARKER = ['.KKKKKKKKKK.', 'KCCCCCCCCCCK', 'KCKKKKKKKKCK', 'KCKWKWWKWKCK', 'KCKWWKKWWKCK', 'KCKWWWRWWKCK',
+MARKER = ['.KKKKKKKKKK.', 'KCCCCCCCCCCK', 'KCKKKKKKKKCK', 'KCKWKWWKWKCK', 'KCKWWKKWWKCK', 'KCKWWWWWWKCK',
           'KCKWWWWWWKCK', 'KCKKKKKKKKCK', 'KCCCCCCCCCCK', '.KKKKKKKKKK.', '....KKK.....', '....KK......']
-MARKER_PAL = {'K': '#15161a', 'C': '#6ac0ff', 'W': '#ece8e0', 'R': '#b8352b'}
+MARKER_PAL = {'K': '#15161a', 'C': '#6ac0ff', 'W': '#ece8e0'}  # no red seal under the flap: it read as a tongue (Shane, 2026-12-08)
 
 
 def marker():

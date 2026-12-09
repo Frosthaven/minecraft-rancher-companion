@@ -129,6 +129,9 @@ public final class MailData extends SavedData {
 
     public String nameOf(UUID id) { return nameOf.get(id); }
 
+    /** every known player's name (the To field's suggestions, PlayerNames) */
+    public java.util.Collection<String> names() { return java.util.Collections.unmodifiableCollection(nameOf.values()); }
+
     void used(GlobalPos at, long when) { used.put(at, when); }
 
     long usedAt(GlobalPos at) { return used.getOrDefault(at, 0L); }

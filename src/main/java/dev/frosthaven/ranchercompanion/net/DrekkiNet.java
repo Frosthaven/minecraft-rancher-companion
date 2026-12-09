@@ -34,6 +34,10 @@ public final class DrekkiNet {
     /** client: the mail window's list, and a courier's run near a mailbox (spec, Mail; set by the client) */
     public static java.util.function.Consumer<MailSync> onMailSync = m -> {};
     public static java.util.function.Consumer<MailRun> onMailRun = m -> {};
+    /** client: every player name for the mail's To suggestions (set by the client) */
+    public static java.util.function.Consumer<PlayerNames> onPlayerNames = m -> {};
+    /** client: the mentor panel at a Drekki Stable (set by the client) */
+    public static java.util.function.Consumer<StableMentor> onStableMentor = m -> {};
 
     public static void register(RegisterPayloadHandlersEvent e) {
         var r = e.registrar("2");  /* 2: the hatchery action carries a second drekki (pairing), its view the rest and pairing state */
@@ -67,14 +71,16 @@ public final class DrekkiNet {
         opt.playToServer(MailAct.TYPE, MailAct.CODEC, (a, ctx) -> ctx.enqueueWork(() -> { if (ctx.player() instanceof ServerPlayer p) onMail(p, a); }));
         opt.playToClient(MailSync.TYPE, MailSync.CODEC, (m, ctx) -> ctx.enqueueWork(() -> onMailSync.accept(m)));
         opt.playToClient(MailRun.TYPE, MailRun.CODEC, (m, ctx) -> ctx.enqueueWork(() -> onMailRun.accept(m)));
+        opt.playToClient(PlayerNames.TYPE, PlayerNames.CODEC, (m, ctx) -> ctx.enqueueWork(() -> onPlayerNames.accept(m)));
+        opt.playToClient(StableMentor.TYPE, StableMentor.CODEC, (m, ctx) -> ctx.enqueueWork(() -> onStableMentor.accept(m)));
         /* a decorative tombstone's message, typed in its screen */
         r.playToServer(TombMessage.TYPE, TombMessage.CODEC, (m, ctx) -> ctx.enqueueWork(() -> {
             if (ctx.player() instanceof ServerPlayer p) dev.frosthaven.ranchercompanion.block.TombstoneBlockEntity.editMessage(p, m.pos(), m.text());
         }));
-        /* the open-backpack key on a drekki the player may Handle (gear): its bag, if it wears one and is within reach */
+        /* the open-backpack key on a drekki whose bag the player may open (owner, Manage, borrower): its bag, if it wears one and is within reach */
         r.playToServer(OpenBag.TYPE, OpenBag.CODEC, (o, ctx) -> ctx.enqueueWork(() -> {
             if (ctx.player() instanceof ServerPlayer p && p.level().getEntity(o.entityId()) instanceof dev.frosthaven.ranchercompanion.entity.DrekkiEntity d
-                && dev.frosthaven.ranchercompanion.ranch.Access.owner(p, d.owner()) && p.distanceToSqr(d) <= 64 && d.bagStorage() != null) dev.frosthaven.ranchercompanion.entity.BagMenu.open(p, d);
+                && dev.frosthaven.ranchercompanion.ranch.Access.mayBag(p, d) && p.distanceToSqr(d) <= 64 && d.bagStorage() != null) dev.frosthaven.ranchercompanion.entity.BagMenu.open(p, d);
         }));
     }
 

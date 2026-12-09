@@ -46,7 +46,7 @@ final class SelfTestDeals {
     private static int lentRow() {
         if (hs() == null) return -1;
         var rows = hs().view().rows();
-        for (int i = 0; i < rows.size(); i++) if (rows.get(i).note().getString().startsWith("Lent to")) return i;
+        for (int i = 0; i < rows.size(); i++) if (rows.get(i).note().getString().startsWith("@")) return i;
         return -1;
     }
 
@@ -109,7 +109,7 @@ final class SelfTestDeals {
         /* lent to Sam (a stand-in borrower near the player): the owner's roster and its screen */
         quiet("lend_to_sam", 30, () -> server(p -> { Roster.Entry e = out(p); if (e != null) Lends.lend(p, e, fake(p, SAM, "Sam")); }));
         step("lend_roster_owner", 30, () -> useOn(hatch, Direction.NORTH),
-            () -> hs() != null && hs().view().rows().stream().anyMatch(r -> r.note().getString().startsWith("Lent to")));
+            () -> hs() != null && hs().view().rows().stream().anyMatch(r -> r.note().getString().startsWith("@")));
         hold("lend_roster_owner");
         quiet("lend_roster_close", 10, SelfTest::close);
         step("lend_drekki_owner", 30, () -> server(p -> {

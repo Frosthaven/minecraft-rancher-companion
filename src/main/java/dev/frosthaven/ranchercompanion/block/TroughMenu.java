@@ -51,8 +51,8 @@ public final class TroughMenu extends AbstractContainerMenu {
                 @Override
                 public boolean mayPlace(ItemStack s) { return accepts(s); }
 
-                /** taking food out is the trough owner's: Care only opens it and adds food (Part 1 review). The client
-                 *  does not know the owner; the server's refusal puts the slot back */
+                /** taking food out needs Care, as adding it (TroughLinks.mayTake). The client does not know the owner;
+                 *  the server's refusal puts the slot back */
                 @Override
                 public boolean mayPickup(Player p) { return level.isClientSide || level.getBlockEntity(at) instanceof TroughBlockEntity t && TroughLinks.mayTake(p, t); }
 

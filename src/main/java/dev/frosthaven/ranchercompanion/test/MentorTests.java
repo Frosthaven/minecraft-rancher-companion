@@ -42,7 +42,7 @@ public final class MentorTests {
     private static Roster.Entry entry(GameTestHelper t, DrekkiEntity d) { return Ranch.roster(t.getLevel().getServer()).get(d.drekkiId()); }
 
     /** one second of life for it, as Vitals does once a second (its stamp set back by dt) */
-    private static long tick(DrekkiEntity d, long dt) {
+    static long tick(DrekkiEntity d, long dt) {
         long before = d.life.travel;
         d.life.stamp = Vitals.now(d) - dt;
         Vitals.update(d);
@@ -62,12 +62,12 @@ public final class MentorTests {
         t.assertTrue(Mentors.of(server, here) == null, "still no mentor");
         t.assertTrue(Mentors.set(p, here, entry(t, mentor).id), "a Mature at the hatchery can");
         t.assertTrue(Mentors.mentoring(server, entry(t, mentor)) && !Mentors.mentoring(server, entry(t, pup)), "the Mature mentors, the pup does not");
-        /* slower than travel: each stage takes a day more (6 stage days: 6/7 of the time) */
+        /* slower than travel: each stage takes two days more (6 stage days: 6/8 of the time) */
         double days = dev.frosthaven.ranchercompanion.DrekkiConfig.STAGE_DAYS.get();
-        long want = (long) (700 * days / (days + 1));
+        long want = (long) (700 * days / (days + 2));
         long got = 0;
         for (int i = 0; i < 7; i++) got += tick(pup, 100);
-        t.assertTrue(Math.abs(got - want) <= 1, "with a mentor, the checked-in pup grows at " + days + "/" + (days + 1) + " of travel: " + got + " of 700");
+        t.assertTrue(Math.abs(got - want) <= 1, "with a mentor, the checked-in pup grows at " + days + "/" + (days + 2) + " of travel: " + got + " of 700");
         t.assertTrue(tick(mentor, 100) > 0 && mentor.mentoring(), "the mentor too, and its screen knows it mentors");
         /* a mentor stays: no check out, no transfer */
         Ranch.act(p, h, Ranch.Action.CHECK_OUT, entry(t, mentor).id);

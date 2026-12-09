@@ -20,6 +20,10 @@ import net.minecraft.server.level.ServerPlayer;
  * <p>The mentor is kept on the hatchery's record (Hatcheries.Site.mentor, saved). It counts only while it still lives
  * there, at home, Mature and alive: anything else (released, a ghost, moved, the hatchery gone) clears it the next time
  * it is asked, so no path can leave a stale mentor behind.
+ *
+ * <p>At a Drekki Stable the mentor is its rancher colonist (Stables.rancherMentors, rancherName; 0.11.2): no drekki is set
+ * or cancelled there, and a drekki mentor saved at a stable before is cleared the first time it is asked. No rancher at
+ * work: no mentor. The settings (whom it raises) work as at any hatchery.
  */
 public final class Mentors {
     private Mentors() {}
@@ -47,7 +51,7 @@ public final class Mentors {
         Hatcheries.Site site = h.get(hatchery);
         if (site == null || site.mentor == null) return null;
         Entry e = Ranch.roster(server).get(site.mentor);
-        if (e == null || e.where != Where.HOME || !e.livesAt(hatchery) || Pairing.stage(e) < 3 || Pairing.ghost(e)) {
+        if (e == null || e.where != Where.HOME || !e.livesAt(hatchery) || Pairing.stage(e) < 3 || Pairing.ghost(e) || Stables.shared.test(hatchery)) {
             site.mentor = null;
             h.setDirty();
             return null;
@@ -106,15 +110,27 @@ public final class Mentors {
         return true;
     }
 
-    /** the hatchery has no mentor any more (the panel's Cancel, or Return home on the mentor's screen) */
-    public static void clear(ServerPlayer p, GlobalPos hatchery) {
+    /** the hatchery has no mentor any more (the panel's Cancel, or Return home on the mentor's screen); never a stable's
+     *  rancher: false then */
+    public static boolean clear(ServerPlayer p, GlobalPos hatchery) {
+        if (Stables.shared.test(hatchery)) { Ranch.say(p, "mentor.stable"); return false; }
         Hatcheries h = Hatcheries.get(p.server);
         Hatcheries.Site site = h.get(hatchery);
-        if (site == null || site.mentor == null) return;
+        if (site == null || site.mentor == null) return false;
         Entry e = Ranch.roster(p.server).get(site.mentor);
-        if (e != null && !Access.may(p, e, Access.Group.MANAGE)) { Ranch.denied(p, e.owner, Access.Group.MANAGE); return; }
+        if (e != null && !Access.may(p, e, Access.Group.MANAGE)) { Ranch.denied(p, e.owner, Access.Group.MANAGE); return false; }
         site.mentor = null;
         h.setDirty();
         if (e != null) Ranch.say(p, "mentor.cleared", Ranch.label(e.save));
+        return true;
+    }
+
+    /** the mentor panel at the place a hatchery screen shows: a stable's rancher (StableMentor), to a game that takes it */
+    public static void sendPanel(ServerPlayer p, net.minecraft.core.BlockPos pos, GlobalPos shown) {
+        if (!Ranch.takes(p, dev.frosthaven.ranchercompanion.net.StableMentor.TYPE)) return;
+        boolean stable = shown != null && Stables.shared.test(shown);
+        net.minecraft.network.chat.Component name = stable ? Stables.rancherName.apply(p.server, shown) : null;
+        net.neoforged.neoforge.network.PacketDistributor.sendToPlayer(p, new dev.frosthaven.ranchercompanion.net.StableMentor(pos, stable,
+            name == null ? net.minecraft.network.chat.Component.empty() : name));
     }
 }

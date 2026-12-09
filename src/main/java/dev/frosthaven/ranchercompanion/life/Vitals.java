@@ -161,12 +161,12 @@ public final class Vitals {
 
     // ---- growth ----
 
-    /** time under a mentor runs slower than travel: each stage takes one day more (stage days / (stage days + 1);
-     *  Shane, 2026-11-28: it grows without its owner, but not as fast as out with them). The fraction left over is
+    /** time under a mentor runs slower than travel: each stage takes two days more (stage days / (stage days + 2);
+     *  Shane, 2026-11-28: it grows without its owner, but not as fast as out with them; two days since 0.11.2). The fraction left over is
      *  carried to the next second, so nothing is lost to rounding */
     static long mentorTime(DrekkiEntity d, long dt) {
         double days = DrekkiConfig.STAGE_DAYS.get();
-        d.mentorCarry += dt * days / (days + 1);
+        d.mentorCarry += dt * days / (days + 2);
         long whole = (long) d.mentorCarry;
         d.mentorCarry -= whole;
         return whole;

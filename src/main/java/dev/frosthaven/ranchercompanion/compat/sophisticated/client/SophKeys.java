@@ -40,7 +40,7 @@ public final class SophKeys {
     public static void onTick(ClientTickEvent.Pre e) {
         Minecraft mc = Minecraft.getInstance();
         if (mc.player == null || mc.screen != null || !(mc.hitResult instanceof EntityHitResult hit)) return;
-        if (!(hit.getEntity() instanceof DrekkiEntity d) || d.bag() == 0 || !dev.frosthaven.ranchercompanion.ranch.Access.may(mc.player, d, dev.frosthaven.ranchercompanion.ranch.Access.Group.HANDLE)) return;
+        if (!(hit.getEntity() instanceof DrekkiEntity d) || d.bag() == 0 || !dev.frosthaven.ranchercompanion.ranch.Access.mayBag(mc.player, d)) return;  /* the server asks again */
         if (KeybindHandler.BACKPACK_OPEN_KEYBIND.consumeClick()) {
             while (KeybindHandler.BACKPACK_OPEN_KEYBIND.consumeClick()) {}
             PacketDistributor.sendToServer(new OpenBag(d.getId()));

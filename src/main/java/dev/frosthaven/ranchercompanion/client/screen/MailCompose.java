@@ -14,7 +14,8 @@ import net.minecraft.client.gui.components.MultiLineEditBox;
 import net.minecraft.network.chat.Component;
 
 /**
- * The compose view (spec, Mail): To (a name box; a click opens the name popup Lend uses, the server answers whether that
+ * The compose view (spec, Mail): To (a name box; a click opens the name popup Lend uses, with every player who joined
+ * this world as suggestions (PlayerNames), the server answers whether that
  * player exists, has a mailbox, has room), the letter's text (up to 256 characters) and the three compose slots (the
  * menu's real slots), the delivery time by the courier's Speed, and the bar's Back and Send (shut with its reason on hover).
  */
@@ -135,7 +136,7 @@ final class MailCompose {
     boolean click(double mx, double my) {
         int l = s.getGuiLeft(), t = s.getGuiTop();
         if (Art.in(mx, my, l + TO_X, t + TO_Y, TO_W, 12)) {
-            s.naming = NameDialog.plain(l + (MailMenu.W - NameDialog.W) / 2, t + 28, Component.translatable("screen.rancher_companion.mail.to_title"),
+            s.naming = NameDialog.plain(l + (MailMenu.W - NameDialog.W) / 2, t + 28, Component.translatable("screen.rancher_companion.mail.to_title"), () -> NameDialog.mailNames,
                 name -> { s.naming = null; if (name != null) setTo(name); });
             HatcheryScreen.click();
             return true;

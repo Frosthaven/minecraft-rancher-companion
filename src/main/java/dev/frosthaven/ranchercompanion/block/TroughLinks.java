@@ -166,9 +166,9 @@ public final class TroughLinks {
         return false;
     }
 
-    /** taking food out of a trough: its owner only (Care opens it and adds food; Part 1 review). An unowned trough
-     *  from before 0.4.0 is anyone's, as before */
-    public static boolean mayTake(Player p, TroughBlockEntity be) { return be.owner() == null || Access.owner(p, be.owner()); }
+    /** taking food out of a trough: Care, as adding it (0.11.2, Shane; was its owner only). An unowned trough from
+     *  before 0.4.0 is anyone's, as before */
+    public static boolean mayTake(Player p, TroughBlockEntity be) { return be.owner() == null || mayCare(p, be, false); }
 
     /** this drekki may eat here (the owner's check is the caller's): checked out, any; at a hatchery, a trough linked
      *  to it or unlinked */

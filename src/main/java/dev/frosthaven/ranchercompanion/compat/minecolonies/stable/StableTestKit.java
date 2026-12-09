@@ -143,11 +143,18 @@ public final class StableTestKit {
         net.neoforged.neoforge.items.ItemHandlerHelper.insertItemStacked(((IBuilding) building).getItemHandlerCap(), s, false);
     }
 
-    /** a rancher hired at the stable (a citizen of the colony, no entity needed for its record) */
-    public static void rancher(Object b) {
+    /** a rancher hired at the stable (a citizen of the colony, no entity needed for its record); returns its name */
+    public static String rancher(Object b) {
         StableBuilding s = (StableBuilding) b;
         var data = s.getColony().getCitizenManager().createAndRegisterCivilianData();
         s.getModule(StableCompat.WORK).assignCitizen(data);
+        return data.getName();
+    }
+
+    /** every rancher of the stable fired (the hut has no worker) */
+    public static void fireRanchers(Object b) {
+        var m = ((StableBuilding) b).getModule(StableCompat.WORK);
+        for (var c : List.copyOf(m.getAssignedCitizen())) m.removeCitizen(c);
     }
 
     /** the outputs MineColonies loaded for a crafter from data (crafterrecipes) */

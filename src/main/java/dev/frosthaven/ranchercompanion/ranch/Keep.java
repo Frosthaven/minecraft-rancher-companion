@@ -34,6 +34,11 @@ public final class Keep {
     /** check out, call back, carriers: its owner or Take out on it */
     public static boolean takeOut(Player p, Entry e) { return e != null && (Access.owner(p, e.owner) || Access.may(p, e, Access.Group.TAKE_OUT)); }
 
+    /** ends a loan (calls a lent drekki home): its owner, or the player with Manage who lent it while they keep Manage */
+    public static boolean mayEndLoan(Player p, Entry e) {
+        return e != null && (Access.owner(p, e.owner) || p.getUUID().equals(e.lender) && Access.may(p, e, Access.Group.MANAGE));
+    }
+
     /** release, move anywhere, take ownership: its owner or Owner rights on it */
     public static boolean ownerRights(Player p, Entry e) { return e != null && (Access.owner(p, e.owner) || Access.may(p, e, Access.Group.OWNER)); }
 
@@ -152,19 +157,19 @@ public final class Keep {
     /** once a second and after each permission edit: a holder whose Take out ended (and who has no Owner rights) loses it */
     public static void recheck(MinecraftServer s) {
         for (Entry e : List.copyOf(Ranch.roster(s).held())) {
-            if (e.lent) continue;  /* a loan ends by its owner, its borrower or a logout */
+            if (e.lent) continue;  /* a loan ends by its owner, its Manage lender, its borrower or a logout */
             if (!takeOut(s, e.holder, e) && !ownerRights(s, e.holder, e)) goHome(s, e, "grant_gone");
         }
     }
 
     /**
      * The owner calls home a drekki that is out with someone else (a loan or a Take out), from a hatchery's roster; a
-     * grantee with Take out may too when it is not lent. It goes home as at its holder's logout (goHome). False: not a
+     * grantee with Take out may too when it is not lent, and the Manage player who lent it when it is (mayEndLoan). It goes home as at its holder's logout (goHome). False: not a
      * drekki out with someone other than this player.
      */
     public static boolean callBack(ServerPlayer p, Entry e) {
         if (e == null || e.holder == null || p.getUUID().equals(e.holder) || e.where != Where.OUT && e.where != Where.CARRIED) return false;
-        if (!Access.owner(p, e.owner) && (e.lent || !takeOut(p, e))) { Ranch.denied(p, e.owner, Access.Group.TAKE_OUT); return true; }
+        if (e.lent ? !mayEndLoan(p, e) : !takeOut(p, e)) { Ranch.denied(p, e.owner, e.lent ? Access.Group.MANAGE : Access.Group.TAKE_OUT); return true; }
         goHome(p.server, e, "called_back");
         if (!Access.owner(p, e.owner)) Ranch.msg(p, "keep.called", Ranch.label(e.save));
         return true;

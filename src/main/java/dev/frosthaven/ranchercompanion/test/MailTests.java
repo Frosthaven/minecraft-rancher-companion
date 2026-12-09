@@ -239,6 +239,7 @@ public final class MailTests {
         /* never without a drekki of one's own: a borrowed one does not count */
         MailKit.mailbox(t, none, H.offset(7, 0, -3));
         MailKit.mailbox(t, borrower, H.offset(9, 0, -3));
+        LendTests.near(borrower, lent);  /* a loan needs the borrower within 5 blocks of the drekki (0.11.2) */
         dev.frosthaven.ranchercompanion.ranch.Lends.lend(later, lent, borrower);
         Mail.tick(s(t));
         Mail.login(none);

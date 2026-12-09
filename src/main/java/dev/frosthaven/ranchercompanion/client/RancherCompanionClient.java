@@ -60,6 +60,8 @@ public final class RancherCompanionClient {
         dev.frosthaven.ranchercompanion.net.DrekkiNet.onRowRanks = dev.frosthaven.ranchercompanion.client.screen.StatArt::rows;
         /* the mail (spec, Mail): the window's list, the couriers' runs */
         dev.frosthaven.ranchercompanion.net.DrekkiNet.onMailSync = dev.frosthaven.ranchercompanion.client.screen.MailScreen::show;
+        dev.frosthaven.ranchercompanion.net.DrekkiNet.onStableMentor = m -> dev.frosthaven.ranchercompanion.client.screen.HatcheryScreen.stableMentor = m;
+        dev.frosthaven.ranchercompanion.net.DrekkiNet.onPlayerNames = n -> dev.frosthaven.ranchercompanion.client.screen.MailScreen.names(n.names());
         MailPuppets.register();
         NeoForge.EVENT_BUS.addListener(net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent.LoggingOut.class,
             e -> dev.frosthaven.ranchercompanion.client.screen.HatcheryScreen.showGrants(new dev.frosthaven.ranchercompanion.net.GrantSync(java.util.List.of(), java.util.List.of())));

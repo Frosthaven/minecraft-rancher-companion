@@ -90,6 +90,11 @@ public final class HatcheryScreen extends AbstractContainerScreen<HatcheryMenu> 
 
     /** the last permission mode the server sent (HatcheryModes), for the hatchery at its pos */
     static dev.frosthaven.ranchercompanion.net.HatcheryModes modes;
+    /** the mentor panel at a Drekki Stable: its rancher (StableMentor; client) */
+    public static volatile dev.frosthaven.ranchercompanion.net.StableMentor stableMentor;
+
+    /** the place shown is a Drekki Stable: its rancher's name (empty: none), else null */
+    Component stableRancher() { var m = stableMentor; return m != null && m.stable() && m.pos().equals(view.pos()) ? m.name() : null; }
 
     public static void showModes(dev.frosthaven.ranchercompanion.net.HatcheryModes m) {
         modes = m;

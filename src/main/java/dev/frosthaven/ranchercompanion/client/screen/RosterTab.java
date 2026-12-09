@@ -136,6 +136,8 @@ final class RosterTab {
         if (s.remote() && s.sites.shownPlace().none()) return;  /* No hatchery has no mentor */
         Component title = Component.translatable("screen.rancher_companion.mentor");
         g.drawString(font, title, L + (s.remote() ? 40 - font.width(title) / 2 : gearX() - 3 - font.width(title)), T + MENTOR_TITLE_Y, Art.THREAD, false);
+        Component rancher = s.stableRancher();
+        if (rancher != null) { stableMentor(g, font, rancher, L, T, mx, my); return; }
         Row m = mentorRow();
         Component name = m != null ? m.name() : Component.translatable("screen.rancher_companion.mentor.none");
         String shown = font.plainSubstrByWidth(name.getString(), 56);
@@ -151,6 +153,22 @@ final class RosterTab {
         Art.button(g, HatcheryScreen.SPR, font, L + HATCH_X, T + MENTOR_BTN_Y, HATCH_W, why != null ? Art.Btn.DISABLED : hover ? Art.Btn.HOVER : Art.Btn.NORMAL,
             Component.translatable(m != null ? "screen.rancher_companion.mentor.cancel" : "screen.rancher_companion.mentor.set"));
         if (hover) s.tip = List.of(why != null ? why : Component.translatable(m != null ? "screen.rancher_companion.mentor.cancel_tip" : "screen.rancher_companion.mentor.set_tip"));
+    }
+
+    /** a Drekki Stable's panel (0.11.2): its rancher colonist is the mentor (a person mark and the name; None without one),
+     *  no Set mentor or Cancel; the settings gear as at any hatchery */
+    private void stableMentor(GuiGraphics g, Font font, Component rancher, int L, int T, int mx, int my) {
+        boolean none = rancher.getString().isEmpty();
+        Component name = none ? Component.translatable("screen.rancher_companion.mentor.none") : rancher;
+        int w = Math.min(46, font.width(name)), nx = L + 40 - (w + 11) / 2 + 11;
+        Art.people(g, nx - 11, T + MENTOR_NAME_Y + 1, none ? Art.DIM : Art.THREAD);
+        Art.name(g, font, name, nx, T + MENTOR_NAME_Y, 46, none ? Art.DIM : Art.THREAD);
+        if (Art.in(mx, my, nx - 11, T + MENTOR_NAME_Y - 1, w + 11, 10))
+            s.tip = List.of(Component.translatable(none ? "screen.rancher_companion.mentor.rancher_none" : "screen.rancher_companion.mentor.rancher", rancher));
+        if (s.remote()) return;
+        boolean gear = Art.in(mx, my, L + gearX() - 1, T + MENTOR_TITLE_Y - 1, 10, 10);
+        Art.gear(g, L + gearX(), T + MENTOR_TITLE_Y, gear ? Art.THREAD : Art.DIM);
+        if (gear) s.tip = List.of(s.access.need(MANAGE) != null ? s.access.need(MANAGE) : Component.translatable("screen.rancher_companion.mentor.gear"));
     }
 
     // ---- drawing ----
@@ -243,7 +261,10 @@ final class RosterTab {
             int whereW = LIST_W - 22 - (ranks == null ? 2 : StatArt.STRIP_W + 6 + (star != BloodStar.NONE ? BloodStar.width(font) + 2 : 0));
             Component at = where(r);
             boolean cut = Art.nameFit(g, font, at, x + 22, y + 11, whereW, r.breeding() ? HatcheryScreen.BREEDING : r.rest() > 0 ? HatcheryScreen.REST : r.where() == HatcheryView.HERE ? Art.GLOW : Art.DIM);
-            if (cut && Art.in(mx, my, x + 22, y + 10, whereW, 10)) s.tip = List.of(at);
+            if (Art.in(mx, my, x + 22, y + 10, whereW, 10)) {
+                Component lent = lentTip(at);  /* "@Sam" on the row, "Lent to Sam" on hover (Shane, 2026-12-08) */
+                if (lent != null) s.tip = List.of(lent); else if (cut) s.tip = List.of(at);
+            }
             var starTip = BloodStar.draw(g, font, star, x + LIST_W - StatArt.STRIP_W - 5 - BloodStar.width(font), y + 11, mx, my);  /* rare blood: the small star before the letters */
             if (starTip != null) s.tip = starTip;
             if (ranks != null) {
@@ -264,10 +285,12 @@ final class RosterTab {
         s.knob(g, L + 217, T + LIST_Y, rows.size(), scroll);
     }
 
-    /** a row's Return home: one out with someone else, called home by its owner (or Take out when it is not lent) */
+    /** a row's Return home: one out with someone else, called home by its owner (or Take out when it is not lent, or the
+     *  Manage player who lent it) */
     boolean callShown(Row r) {
         int f = s.flagsOn(r.id());
         if ((f & dev.frosthaven.ranchercompanion.net.HatcheryModes.Extra.AWAY) == 0) return false;
+        if ((f & dev.frosthaven.ranchercompanion.net.HatcheryModes.Extra.LENDER) != 0) return true;
         return r.mine() || (f & dev.frosthaven.ranchercompanion.net.HatcheryModes.Extra.LENT) == 0 && (s.groupsOn(r.id()) & TAKE_OUT.bit) != 0;
     }
 
@@ -303,6 +326,13 @@ final class RosterTab {
         boolean hover = Art.in(mx, my, x - 1, y - 1, 10, 10);
         Art.info(g, x, y, hover ? Art.GLOW : Art.DIM);
         if (hover) s.tip = List.of(Component.translatable("screen.rancher_companion.info.tip"));
+    }
+
+    /** the hover of a row's short loan line "@<player>": "Lent to <player>"; null for any other line */
+    static Component lentTip(Component at) {
+        if (!(at.getContents() instanceof net.minecraft.network.chat.contents.TranslatableContents tc)
+            || !"screen.rancher_companion.where.lent_to".equals(tc.getKey())) return null;
+        return Component.translatable("screen.rancher_companion.where.lent_to.tip", tc.getArgs());
     }
 
     /** the roster column: breeding, or how long it rests after a pairing, else where it is */
@@ -349,7 +379,7 @@ final class RosterTab {
             boolean manage = s.access.need(MANAGE) == null;
             if (manage && view().ready() && view().problems().isEmpty() && Art.in(mx, my, L + HATCH_X, T + HATCH_Y, HATCH_W, Art.BTN_H)) { s.send(Ranch.Action.HATCH, null, null); return true; }
             if (manage && Art.in(mx, my, L + gearX() - 1, T + MENTOR_TITLE_Y - 1, 10, 10)) { s.mentorSettings = new MentorSettings(s); HatcheryScreen.click(); return true; }
-            if (Art.in(mx, my, L + HATCH_X, T + MENTOR_BTN_Y, HATCH_W, Art.BTN_H)) {  /* the mentor panel's button */
+            if (s.stableRancher() == null && Art.in(mx, my, L + HATCH_X, T + MENTOR_BTN_Y, HATCH_W, Art.BTN_H)) {  /* the mentor panel's button (none at a stable) */
                 Row m = mentorRow();
                 if (m != null && manage) { s.edit(HatcheryEdit.UNMENTOR, null, m.id(), ""); return true; }
                 if (mentorWhy(sel) == null) { s.edit(HatcheryEdit.MENTOR, null, sel.id(), ""); return true; }

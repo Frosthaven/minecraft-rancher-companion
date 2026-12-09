@@ -87,7 +87,7 @@ public final class DrekkiInteract {
             return InteractionResult.sidedSuccess(d.level().isClientSide);
         }
         /* the drekki screen (its hat slot and your inventory): with an empty hand or any item that does nothing else to a drekki */
-        if ((handle || Access.may(player, d, Access.Group.OWNER)) && hand == InteractionHand.MAIN_HAND && opensScreen(stack)) {  /* Owner rights alone: Take ownership */
+        if ((handle || Access.may(player, d, Access.Group.OWNER) || Access.may(player, d, Access.Group.MANAGE)) && hand == InteractionHand.MAIN_HAND && opensScreen(stack)) {  /* Owner rights alone: Take ownership; Manage alone: Lend, the bag */
             if (player instanceof net.minecraft.server.level.ServerPlayer sp) openScreen(sp, d, false);
             return InteractionResult.sidedSuccess(d.level().isClientSide);
         }
