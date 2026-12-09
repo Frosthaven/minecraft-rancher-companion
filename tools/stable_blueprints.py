@@ -346,16 +346,31 @@ def fence_joins(p):
         p.blocks[pos] = st("rancher_fence", waterlogged=False, **d)
 
 
-def write(p):
+def bounds(p):
+    """a level's own box: its blocks and one layer of air over the roof (min and max corner, inclusive)"""
     xs = [q[0] for q in p.blocks]; ys = [q[1] for q in p.blocks]; zs = [q[2] for q in p.blocks]
-    lo = (min(xs), min(ys), min(zs))
-    size = (max(xs) - lo[0] + 1, max(ys) - lo[1] + 1 + 1, max(zs) - lo[2] + 1)  # one layer of air over the roof
+    return (min(xs), min(ys), min(zs)), (max(xs), max(ys) + 1, max(zs))
+
+
+def footprint(plans):
+    """the box every level is written at: all levels' boxes together (level 5's), so the Build Tool's preview of level 1
+    already shows the space the stable grows into, as MineColonies' own huts do (each of their levels has the size and
+    anchor of the last)"""
+    boxes = [bounds(p) for p in plans]
+    return tuple(min(b[0][i] for b in boxes) for i in range(3)), tuple(max(b[1][i] for b in boxes) for i in range(3))
+
+
+def write(p, box):
+    lo, hi = box
+    size = tuple(hi[i] - lo[i] + 1 for i in range(3))
     palette, index = [AIR], {AIR: 0}
     cells = []
     for y in range(size[1]):
         for z in range(size[2]):
             for x in range(size[0]):
-                s = p.blocks.get((x + lo[0], y + lo[1], z + lo[2]), KEEP if y + lo[1] < 0 else AIR)  # no trench under the eaves
+                # air over the ground (as in MineColonies' padded huts: Structurize draws its placeholder in a preview,
+                # so a footprint of placeholders hid the stable); the ground row keeps the world's blocks (no trench)
+                s = p.blocks.get((x + lo[0], y + lo[1], z + lo[2]), KEEP if y + lo[1] < 0 else AIR)
                 if s not in index:
                     index[s] = len(palette)
                     palette.append(s)
@@ -432,8 +447,9 @@ def main():
         "pack-format": "1",
     }, indent=2) + "\n")
     shutil.copyfile(ROOT / "src/main/resources/assets/rancher_companion/textures/item/intriguing_egg.png", PACK / "icon.png")
+    box = footprint(plans)
     for p in plans:
-        write(p)
+        write(p, box)
 
 
 if __name__ == "__main__":

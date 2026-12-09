@@ -338,7 +338,11 @@ Integrations with other mods are optional and stay that way, as in arachnowhat's
   (`gui/layoutdrekkistable.xml`). The hut block's model (a rancher's work table) comes from `tools/hut_model.py`
   (`python3 -I tools/hut_model.py`; pictures: `./gradlew runSelfTestStable -Prancher_hutonly`, client/SelfTestHut). Blueprints: `uv run --with nbtlib python -I tools/stable_blueprints.py` writes
   `blueprints/rancher_companion/haven_drekki_ranch/stable/drekkistable1..5.blueprint` (pack "Haven Drekki Ranch"; each
-  name one trailing digit, no other digits). The run fails (`tools/stable_checks.py`) on a block that is not vanilla, ours,
+  name one trailing digit, no other digits). Every level is written at the box of all levels (level 5's, one anchor), as
+  MineColonies' own huts are, so the Build Tool's level 1 border shows the space the stable grows into: air over the
+  ground, the keep-placeholder in the ground row (never above it: Structurize draws placeholders in a preview). Build Tool
+  check: `./gradlew runSelfTestBuildTool` (client/SelfTestBuildTool, the MineColonies jars in `run/mods`; a fresh
+  session's first pick, `-Prancher_buildtool="<pack>|<folder>|<key>"` for another pack's blueprint). The run fails (`tools/stable_checks.py`) on a block that is not vanilla, ours,
   the rack or Structurize's placeholder, on air in the ground row, on hay or barrels stacked two high with room on top (a
   builder picks such a top to work from and never climbs it: the level 4 upgrade stuck), when a walk from outside does not reach the hut, a
   rack, a trough or the loft, and on a walkable cell under a roof or in the yard at block light 0 (`dark`: lanterns
