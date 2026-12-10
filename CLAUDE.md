@@ -204,7 +204,11 @@ hatching, the roster, check in and out, the small carrier, petting, names, the t
   text), `Mail` (who may: any real player opens any mailbox on their own list, `mayOpen`; only its owner sends from it,
   `maySend`, or breaks it, `mayBreak` and the BreakEvent; the window's actions from `net/MailAct`, deliveries and returns
   once a second, each player's own flag by the optional `net/MailFlag` (`flagTo`, at login and on every change), chat
-  lines, the Benefactor's welcome), `MailCourier` (hire, dismiss, the trip: the real courier leaves the world and its record is
+  lines, the Benefactor's welcome; `fromBenefactor` writes every Benefactor letter), `Repopulation` (0.11.6, spec "The
+  Benefactor's repopulation letters": the intro at 12 of a player's own living drekki at one hatchery, a thank-you per 5
+  releases counted from it, `Checkout.release` reports each; the reward pool; `Letter.ordinary` marks a Benefactor
+  letter that is ordinary mail, not a quest letter; lifetime release counts for stats and `/drekki releases` (operators,
+  `DrekkiCommands`); GameTests `test/RepopTests`), `MailCourier` (hire, dismiss, the trip: the real courier leaves the world and its record is
   `WORK` role 6; since 0.11.2 it sits on its own Straw Bedding within 2 blocks of the mailbox (Chebyshev), its stay spot:
   no hire without one, dismissed when it is gone and no other is free (`MailCourier.beds`, `keepBed`; reserved from every other
   drekki's sleep and rest picks until dismissed: `MailCourier.reservedBy`, `entity/Beds.reservedOther`), not pushed, facing the mailbox, asleep there at its bedtime (`DrekkiEntity.atMailPost`,

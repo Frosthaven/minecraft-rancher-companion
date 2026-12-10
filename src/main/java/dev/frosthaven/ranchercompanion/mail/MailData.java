@@ -21,13 +21,21 @@ import net.minecraft.world.level.saveddata.SavedData;
 
 /**
  * Every player's mail, one list per player on the server (spec, Mail), in the overworld's saved data
- * ("rancher_companion_mail"): the letters (each kept once, items with it), who has had the Benefactor's welcome, and
+ * ("rancher_companion_mail"): the letters (each kept once, items with it), who has had the Benefactor's welcome (and the
+ * repopulation intro, with their releases counted since), and
  * where each player's mailboxes stand (for their flags and the "No mailbox yet" hint). A game without the mod's mail
  * (0.10.1) never opens this file, so a rollback leaves it as it is.
  */
 public final class MailData extends SavedData {
     private final Map<UUID, Letter> letters = new LinkedHashMap<>();
     private final Set<UUID> welcomed = new HashSet<>();
+    /** the repopulation effort (0.11.6, Repopulation): players who had the Benefactor's intro letter, each with the
+     *  releases of their own drekki counted since */
+    private final Map<UUID, Integer> repop = new HashMap<>();
+    /** lifetime releases (0.11.6, for stats; `/drekki releases`): each player's releases of their own living drekki since
+     *  0.11.6, intro or not, and the server's total; apart from the reward count above */
+    private final Map<UUID, Integer> releasedEver = new HashMap<>();
+    private long releasedTotal;
     private final Map<UUID, Set<GlobalPos>> mailboxes = new HashMap<>();
     /** index: the letters each player sends or receives (every per-player query reads only these) */
     private final Map<UUID, Set<UUID>> byPlayer = new HashMap<>();
@@ -194,6 +202,38 @@ public final class MailData extends SavedData {
 
     public boolean welcomed(UUID p) { return welcomed.contains(p); }
 
+    /** the player had the repopulation intro letter */
+    public boolean repopStarted(UUID p) { return repop.containsKey(p); }
+
+    /** the intro letter's moment: true once, then false */
+    boolean startRepop(UUID p) { if (repop.putIfAbsent(p, 0) != null) return false; setDirty(); return true; }
+
+    /** one more release counted for a player who had the intro: the new count (0: not counted, no intro yet) */
+    int repopRelease(UUID p) {
+        Integer n = repop.get(p);
+        if (n == null) return 0;
+        repop.put(p, n + 1);
+        setDirty();
+        return n + 1;
+    }
+
+    /** one more lifetime release of this owner's drekki, and of the server's total */
+    void countRelease(UUID p) { releasedEver.merge(p, 1, Integer::sum); releasedTotal++; setDirty(); }
+
+    public int releasedEver(UUID p) { return releasedEver.getOrDefault(p, 0); }
+
+    public long releasedTotal() { return releasedTotal; }
+
+    /** the players with the most lifetime releases, most first (ties by id, so the list is stable) */
+    public List<Map.Entry<UUID, Integer>> releasedTop(int n) {
+        return releasedEver.entrySet().stream()
+            .sorted(Map.Entry.<UUID, Integer>comparingByValue().reversed().thenComparing(Map.Entry.comparingByKey()))
+            .limit(n).toList();
+    }
+
+    /** releases counted since the intro letter (0 before it) */
+    public int repopReleases(UUID p) { return repop.getOrDefault(p, 0); }
+
     /** spots whose chunk is loaded and holds no mailbox any more leave the lists (a block entity lifted away) */
     void dropStale(MinecraftServer s) {
         for (var it = mailboxes.entrySet().iterator(); it.hasNext(); ) {
@@ -228,6 +268,13 @@ public final class MailData extends SavedData {
         ListTag w = new ListTag();
         for (UUID u : welcomed) w.add(NbtUtils.createUUID(u));
         tag.put("Welcomed", w);
+        ListTag rp = new ListTag();
+        for (var e : repop.entrySet()) { CompoundTag c = new CompoundTag(); c.putUUID("Id", e.getKey()); c.putInt("Released", e.getValue()); rp.add(c); }
+        tag.put("Repop", rp);
+        ListTag ever = new ListTag();
+        for (var e : releasedEver.entrySet()) { CompoundTag c = new CompoundTag(); c.putUUID("Id", e.getKey()); c.putInt("Released", e.getValue()); ever.add(c); }
+        tag.put("ReleasedEver", ever);
+        tag.putLong("ReleasedTotal", releasedTotal);
         ListTag boxes = new ListTag();
         for (var e : mailboxes.entrySet()) for (GlobalPos p : e.getValue()) {
             CompoundTag c = new CompoundTag();
@@ -247,6 +294,9 @@ public final class MailData extends SavedData {
         for (Tag t : tag.getList("Letters", Tag.TAG_COMPOUND)) { Letter l = Letter.load((CompoundTag) t, reg); d.letters.put(l.id, l); d.index(l); }
         for (Tag t : tag.getList("Names", Tag.TAG_COMPOUND)) { CompoundTag c = (CompoundTag) t; d.known(c.getUUID("Id"), c.getString("Name")); }
         for (Tag t : tag.getList("Welcomed", Tag.TAG_INT_ARRAY)) d.welcomed.add(NbtUtils.loadUUID(t));
+        for (Tag t : tag.getList("Repop", Tag.TAG_COMPOUND)) { CompoundTag c = (CompoundTag) t; d.repop.put(c.getUUID("Id"), c.getInt("Released")); }
+        for (Tag t : tag.getList("ReleasedEver", Tag.TAG_COMPOUND)) { CompoundTag c = (CompoundTag) t; d.releasedEver.put(c.getUUID("Id"), c.getInt("Released")); }
+        d.releasedTotal = tag.getLong("ReleasedTotal");
         for (Tag t : tag.getList("Mailboxes", Tag.TAG_COMPOUND)) {
             CompoundTag c = (CompoundTag) t;
             GlobalPos.CODEC.parse(NbtOps.INSTANCE, c.get("At")).result().ifPresent(p -> d.mailboxes.computeIfAbsent(c.getUUID("Owner"), k -> new HashSet<>()).add(p));

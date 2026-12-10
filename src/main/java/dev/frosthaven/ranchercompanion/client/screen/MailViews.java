@@ -44,9 +44,9 @@ final class MailViews {
 
     static String time(int seconds) { return seconds / 60 + ":" + String.format("%02d", seconds % 60); }
 
-    /** who a letter is from as a row and the letter say it: lore its sender (gold), a returned one "Returned", else the name */
+    /** who a letter is from as a row and the letter say it: a lore sender's name (gold), a returned one "Returned", else the name */
     private Component who(MailSync.Mail m, boolean sentView) {
-        if (m.has(MailSync.Mail.LORE)) return Component.translatable("mail.rancher_companion.lore." + m.lore()).withColor(MailScreen.GOLD);
+        if (!m.lore().isEmpty()) return Component.translatable("mail.rancher_companion.lore." + m.lore()).withColor(MailScreen.GOLD);  /* a quest letter or a lore sender's ordinary one */
         if (sentView) return Component.literal(m.to());
         if (m.has(MailSync.Mail.RETURNED)) return Component.literal(m.to());
         return Component.literal(m.from());
@@ -206,7 +206,7 @@ final class MailViews {
     private boolean takeable(MailSync.Mail m) { return m.in(MailSync.Mail.INBOX) && s.view != MailScreen.View.SENT; }
 
     private Component body(MailSync.Mail m) {
-        return m.has(MailSync.Mail.LORE) ? Component.translatable("mail.rancher_companion.lore." + m.lore() + "." + m.loreLetter()) : Component.literal(m.text());
+        return !m.lore().isEmpty() ? Component.translatable("mail.rancher_companion.lore." + m.lore() + "." + m.loreLetter()) : Component.literal(m.text());
     }
 
     void letter(GuiGraphics g, MailSync.Mail m, int mx, int my) {
@@ -228,7 +228,7 @@ final class MailViews {
         g.pose().pushPose();
         g.pose().translate(l + 14, t + TEXT_Y, 0);
         g.pose().scale(0.75f, 0.75f, 1);
-        for (int i = 0; i < shown && i + textScroll < lines.size(); i++) g.drawString(font, lines.get(i + textScroll), 0, i * 11, m.has(MailSync.Mail.LORE) ? 0xFFE8DCC0 : Art.THREAD, false);
+        for (int i = 0; i < shown && i + textScroll < lines.size(); i++) g.drawString(font, lines.get(i + textScroll), 0, i * 11, !m.lore().isEmpty() ? 0xFFE8DCC0 : Art.THREAD, false);
         g.pose().popPose();
         if (lines.size() > shown + textScroll) Art.caret(g, l + 212, t + TEXT_Y + shown * 8 - 2, false, Art.DIM);
         /* the three attachment cells (slot frames), a click takes one */

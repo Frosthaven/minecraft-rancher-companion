@@ -993,6 +993,12 @@
   "message.rancher_companion.mail.login_one": "You have %s unread letter. Read it at any mailbox.",
   "mail.rancher_companion.lore.benefactor": "The Benefactor",
   "mail.rancher_companion.lore.benefactor.welcome": "Rancher,\n\nA drekki has found its way into your care, and it is well kept. For that you have my thanks. I sent their eggs out into the world, in traders' packs and by other means, so that the drekki might walk these lands again. Few have cared for them as you have. I have enclosed a whistle. Your drekki will heed its call. Keep this box by your door. There will be more for you, in time.\n\nWith gratitude,\nThe Benefactor",
+  "mail.rancher_companion.lore.benefactor.repop_intro": "Rancher,\n\nWord reaches me that a dozen drekki now share one of your hatcheries. A fine herd, and a well kept one. You may know I first sent their eggs out so that the drekki might walk these lands again. Their wild herds are still thin.\n\nShould you ever choose to release some of yours, the wild will welcome them. For every five you set free, I will send you a tonic from my stores. Use it as you see fit: to breed the drekki you have in mind at home, with the traits, eyes and strengths you favor. The first is enclosed.\n\nWith gratitude,\nThe Benefactor",
+  "mail.rancher_companion.lore.benefactor.repop_thanks_1": "Rancher,\n\nFive more drekki run free because of you. I have seen fresh tracks in places that held none a season ago. The enclosed tonic is yours to use at home. May it help you raise the drekki you are hoping for.\n\nWith gratitude,\nThe Benefactor",
+  "mail.rancher_companion.lore.benefactor.repop_thanks_2": "Rancher,\n\nAnother five have returned to the wild, and the herds there are a little stronger for it. I have enclosed a tonic for your hatchery. Steer your next clutch however you like.\n\nWith gratitude,\nThe Benefactor",
+  "mail.rancher_companion.lore.benefactor.repop_thanks_3": "Rancher,\n\nYou keep your word to the drekki, and I keep mine to you. Five more released, one more tonic enclosed. The wild grows a little less empty, and I hope your own herd grows just as you wish.\n\nWith gratitude,\nThe Benefactor",
+  "mail.rancher_companion.lore.benefactor.repop_thanks_4": "Rancher,\n\nA traveler wrote to me of drekki sleeping in the open fields again. Five of them may well be yours. Please take the enclosed tonic, and breed something you will be proud of.\n\nWith gratitude,\nThe Benefactor",
+  "mail.rancher_companion.lore.benefactor.repop_thanks_5": "Rancher,\n\nThe wild herds and your hatchery both have my attention, and both seem to be thriving. Five more set free, so here is another tonic. Whether you are after a certain eye, a sturdy build or a favorite trait, I trust you to make good use of it.\n\nWith gratitude,\nThe Benefactor",
   "screen.rancher_companion.mail.of": "Mail of %s",
   "screen.rancher_companion.mail.new": "%s new",
   "screen.rancher_companion.mail.new.tip": "Unread letters in the Inbox",
@@ -1170,5 +1176,5 @@
   "rancher_companion.ponder.mailbox_receive.text_3": "Chat says who sent it. At login, a line counts your unread letters",
   "rancher_companion.ponder.mailbox_receive.text_4": "Open any mailbox and click a letter to read it. Click an item under the text to take it",
   "rancher_companion.ponder.mailbox_receive.text_5": "Until you open it, the sender may recall it. Unopened for 7 days, it goes back to the sender with its items",
-  "rancher_companion.ponder.mailbox_receive.text_6": "Delete a letter once its items are taken. Letters from The Benefactor stay: archive them, and they wait in the Quest view"
+  "rancher_companion.ponder.mailbox_receive.text_6": "Delete a letter once its items are taken. The Benefactor's quest letters stay: archive them, and they wait in the Quest view"
 }

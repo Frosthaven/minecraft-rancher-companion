@@ -25,6 +25,9 @@ public final class Letter {
     public String text = "";
     /** lore mail: its sender's id and the letter's id (text "mail.rancher_companion.lore.<lore>.<loreLetter>"); "" for player mail */
     public String lore = "", loreLetter = "";
+    /** a lore sender's ordinary letter (the Benefactor's repopulation thanks, 0.11.6): signed by {@link #lore}, text from
+     *  lang, but not a quest letter: not in Quest, no Archive, deleted once its items are taken as player mail is */
+    public boolean ordinary;
     public final NonNullList<ItemStack> items = NonNullList.withSize(MailRules.ATTACH, ItemStack.EMPTY);
     /** server game time it left and arrives (MailRules.deliveryTicks after leaving) */
     public long sentTick, arriveTick;
@@ -40,7 +43,10 @@ public final class Letter {
 
     public Letter(UUID id) { this.id = id; }
 
-    public boolean isLore() { return !lore.isEmpty(); }
+    /** a quest letter (Quest view, archived, never deleted) */
+    public boolean isLore() { return !lore.isEmpty() && !ordinary; }
+    /** signed by a lore sender, quest letter or ordinary: its sender and text come from lang */
+    public boolean signed() { return !lore.isEmpty(); }
     public boolean inFlight() { return !delivered && !returned; }
     public boolean hasItems() { for (ItemStack s : items) if (!s.isEmpty()) return true; return false; }
 
@@ -65,7 +71,7 @@ public final class Letter {
         if (to != null) t.putUUID("To", to);
         t.putString("ToName", toName);
         t.putString("Text", text);
-        if (isLore()) { t.putString("Lore", lore); t.putString("LoreLetter", loreLetter); }
+        if (signed()) { t.putString("Lore", lore); t.putString("LoreLetter", loreLetter); if (ordinary) t.putBoolean("Ordinary", true); }
         ListTag items = new ListTag();
         for (int i = 0; i < this.items.size(); i++) {
             if (this.items.get(i).isEmpty()) continue;
@@ -91,6 +97,7 @@ public final class Letter {
         l.text = t.getString("Text");
         l.lore = t.getString("Lore");
         l.loreLetter = t.getString("LoreLetter");
+        l.ordinary = t.getBoolean("Ordinary");
         for (Tag it : t.getList("Items", Tag.TAG_COMPOUND)) {
             CompoundTag s = (CompoundTag) it;
             int slot = s.getByte("Slot");
