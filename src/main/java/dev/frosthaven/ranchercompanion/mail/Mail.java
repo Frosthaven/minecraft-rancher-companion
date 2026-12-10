@@ -339,16 +339,29 @@ public final class Mail {
 
     /** the Benefactor's welcome (spec, Mail): once per player (maybeWelcome). A Drekki Whistle, no courier */
     static void welcome(MinecraftServer s, UUID p, String name) {
+        fromBenefactor(s, p, name, WELCOME, new ItemStack(dev.frosthaven.ranchercompanion.item.DrekkiItems.WHISTLE.get()), false);  /* Shane: the first letter carries a plain whistle */
+    }
+
+    /** a Benefactor letter straight into the player's Inbox (no courier; past the Inbox cap, as returns: items are never
+     *  lost), with the arrival line. Ordinary (Letter.ordinary): no quest letter, deleted as player mail; its sender and
+     *  text are also written out in the server's language, which is all a game a release behind shows of it */
+    static Letter fromBenefactor(MinecraftServer s, UUID p, String name, String letter, ItemStack item, boolean ordinary) {
         Letter l = new Letter(UUID.randomUUID());
         l.to = p; l.toName = name;
-        l.lore = BENEFACTOR; l.loreLetter = WELCOME;
-        l.items.set(0, new ItemStack(dev.frosthaven.ranchercompanion.item.DrekkiItems.WHISTLE.get()));  /* Shane: the first letter carries a plain whistle */
+        l.lore = BENEFACTOR; l.loreLetter = letter; l.ordinary = ordinary;
+        if (ordinary) {
+            var lang = net.minecraft.locale.Language.getInstance();
+            l.fromName = lang.getOrDefault("mail.rancher_companion.lore." + BENEFACTOR);
+            l.text = lang.getOrDefault("mail.rancher_companion.lore." + BENEFACTOR + "." + letter);
+        }
+        l.items.set(0, item);
         l.sentTick = l.arriveTick = now(s);
         l.sentWall = wall.getAsLong();
         l.delivered = true;
         MailData.get(s).add(l);
         tell(s, p, Component.translatable("message.rancher_companion.mail.arrived", Component.translatable("mail.rancher_companion.lore." + BENEFACTOR)));
         changed(s, p);
+        return l;
     }
 
     /** tests and the self test only: a letter from another player straight into the list (delivered, or in flight with
@@ -374,7 +387,7 @@ public final class Mail {
     /** once a second: arrivals, then unopened mail past 7 days back to its sender */
     public static void tick(MinecraftServer s) {
         MailData d = MailData.get(s);
-        for (ServerPlayer p : s.getPlayerList().getPlayers()) { maybeWelcome(p); d.known(p.getUUID(), p.getGameProfile().getName()); }
+        for (ServerPlayer p : s.getPlayerList().getPlayers()) { maybeWelcome(p); Repopulation.check(p); d.known(p.getUUID(), p.getGameProfile().getName()); }
         flushLines(s);
         if (s.getTickCount() % 100 == 0) sweep(s);
         long now = now(s), wallNow = wall.getAsLong();
@@ -479,6 +492,7 @@ public final class Mail {
     public static void login(ServerPlayer p) {
         MailData.get(p.server).known(p.getUUID(), p.getGameProfile().getName());
         maybeWelcome(p);
+        Repopulation.check(p);
         int n = MailData.get(p.server).unread(p.getUUID());
         flagTo(p);
         if (n > 0) p.sendSystemMessage(Component.translatable(n == 1 ? "message.rancher_companion.mail.login_one" : "message.rancher_companion.mail.login", n));

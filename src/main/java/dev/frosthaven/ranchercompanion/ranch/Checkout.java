@@ -135,6 +135,7 @@ public final class Checkout {
         if (e == null) return;
         if (!Keep.ownerRights(p, e)) { Ranch.denied(p, e.owner, Access.Group.OWNER); return; }
         Component name = Ranch.label(e.save);
+        boolean ghost = Pairing.ghost(e);  /* asked of its live entity, before it is discarded */
         int hat = e.save.getInt("Hat");
         DrekkiEntity d = Ranch.live(id);
         if (d != null) {
@@ -151,6 +152,7 @@ public final class Checkout {
         UUID owner = e.owner;
         r.remove(id);
         Ranch.forgetLive(id);
+        dev.frosthaven.ranchercompanion.mail.Repopulation.released(p.server, owner, ghost);  /* the Benefactor's count (0.11.6) */
         dev.frosthaven.ranchercompanion.trait.Traits.changed();
         Ranch.msg(p, "release.done", name);
         if (!owner.equals(p.getUUID())) Notices.tell(p.server, owner, Component.translatable("message.rancher_companion.release.by", name, p.getGameProfile().getName()));

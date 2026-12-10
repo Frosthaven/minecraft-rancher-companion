@@ -191,7 +191,7 @@ final class MailScenes {
         scene.overlay().showText(90).text("Until you open it, the sender may recall it. Unopened for 7 days, it goes back to the sender with its items")
             .pointAt(util.vector().topOf(RBOX)).placeNearTarget();
         scene.idle(100);
-        scene.overlay().showText(90).text("Delete a letter once its items are taken. Letters from The Benefactor stay: archive them, and they wait in the Quest view")
+        scene.overlay().showText(90).text("Delete a letter once its items are taken. The Benefactor's quest letters stay: archive them, and they wait in the Quest view")
             .pointAt(util.vector().topOf(RBOX)).placeNearTarget();
         scene.idle(100);
         scene.markAsFinished();

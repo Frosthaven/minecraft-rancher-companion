@@ -3365,7 +3365,7 @@ Shane's decisions:
   at the same distance, fades in while running to the mailbox, stays a moment, runs back and fades out.
 - A received letter shows "Delivered by <drekki>" and a View button: the read-only details popup (tombstones' one).
 - Lore: "The Benefactor" (who supplied the traders with eggs) writes once, when the player first places a mailbox. It is
-  the only lore mail for now; the data keeps a sender id and a letter id (text from lang) for more later.
+  the only lore mail for now; the data keeps a sender id and a letter id (text from lang) for more later. Since 0.11.6 the Benefactor also writes the repopulation letters (see "The Benefactor's repopulation letters").
 - Three views: **Inbox**, **Sent**, **Quest** (a filter: lore mail only). Inbox and Sent mail can be deleted once it
   holds no items. Lore mail is never deleted, only archived: out of the Inbox, still in Quest. Player mail cannot be
   archived.
@@ -3636,3 +3636,50 @@ says so; it speaks only of showing or hiding the drekki at its hatchery.
   the bits (no eye), an older server sends none (no eye) and ignores the op. A rollback to an earlier release drops the
   flag: every drekki is visible again.
 - GameTests `test/HiddenTests` (normal run), `test/StableHiddenTests` (colony run).
+
+## The Benefactor's repopulation letters (Shane, 2026-12-09; 0.11.6)
+
+Shane: "I want to set up a repeatable thing that starts with a message whenever the player has at least 12 drekki in a
+single hatchery (only happens once). It should start with a message about reminding them about the repopulation effort,
+and state that they can provide a tonic for every 5 drekki released into the wild to grow numbers. This message should
+include a random tonic. From that point on, every 5 released drekki from the player should trigger a new mail from the
+benefactor thanking them and providing another random tonic." Later the same day: only the intro is a quest letter; the
+thank-you letters are ordinary letters; the Drekki Potion of Horizons joins the reward pool; the letters balance the wild
+herds with breeding the drekki the player wants at home (texts approved by Shane, five thank-you variants).
+
+As built (`mail/Repopulation`):
+- **The intro** comes the first time a player has 12 or more of their own living drekki checked in at one hatchery (any
+  hatchery, theirs or a shared one; hidden ones count). Not counted: eggs, ghosts, drekki out, carried, employed or at No
+  hatchery, and other players' drekki at that hatchery; 12 spread over two hatcheries do not bring it. Checked at login
+  and once a second for each player online (the welcome's check), so a hatch, a check in, a Transfer or a recall brings
+  it within a second. Once per player, ever (saved).
+- **Releases** count from the intro on (releases before it do not), by the drekki's owner: a partner's release through
+  Owner rights counts for the owner, not for the partner (Claude's call: the drekki was the owner's). A ghost released does
+  not count; an egg cannot be released. Every 5th counted release sends one thank-you letter at once. The count is saved
+  per player and goes up and is checked in the same server step, so a letter is never sent twice.
+- **The letters** come straight into the player's Inbox from "The Benefactor" (no courier, no mailbox needed: the letter
+  waits at any mailbox; past the Inbox cap, as returns), with the usual arrival line in chat when online and the login
+  count. The intro is a quest letter (in Quest, never deleted, archived once its item is taken), as the welcome. The
+  thank-you letters are ordinary mail (`Letter.ordinary`): signed by the Benefactor (gold name, text from lang) but not in
+  Quest, no Archive, deleted once the item is taken, as player mail. Texts: `mail.rancher_companion.lore.benefactor.repop_intro`
+  and `repop_thanks_1` to `_5`, in turn (1 to 5, then 1 again), so two thank-you letters in a row never read the same.
+- **The reward:** one item per letter, picked uniformly from 15: the six built breeding tonics (Starlight, Heirloom,
+  Potential, Visions, Mind's Eye, Unstable Knowledge), the eight stat tonics (Greater and Lesser Power, Speed, Toughness,
+  Stamina) and the Drekki Potion of Horizons. Bloodline, Clean Slate, Purity and Rarity have no effect yet and are not in it.
+- **Lifetime releases** (Shane, 2026-12-10, for later stats): apart from the reward count, every release of a player's own
+  living drekki counts toward their lifetime releases, before the intro letter too, and toward the server's total (the
+  same owner and ghost rules). Counted from 0.11.6 on: releases before 0.11.6 are not known (nothing recorded them). No
+  player-facing view; operators read them with `/drekki releases` (the total, then the top 10 players) and
+  `/drekki releases <player>` (any player who joined this world: lifetime releases, and the intro letter and the count
+  toward the next thank-you), permission level 2.
+- **Saved** in the world's mail saved data, `<world>/data/rancher_companion_mail.dat` (written with the world's saves, read
+  at the server's start): `Repop` (each player who had the intro, with the releases counted since), `ReleasedEver` (each
+  player's lifetime releases) and `ReleasedTotal`; a letter's `Ordinary` flag on the letter. Rollback to 0.11.5: the
+  counts are dropped and a thank-you letter shows as a quest letter.
+- **Network:** no new packet. A 0.11.5 game reads a thank-you letter's sender and text as plain player mail; the server
+  writes both out in its own language for it.
+- Tests: `test/RepopTests` (normal run): the intro at 12 at one hatchery (not 6 and 6, not 11 with an egg, not 12 with a
+  ghost), once; releases before the intro not counted, a ghost not counted, one letter with one reward at 5 and 10, the
+  variants in turn, the lifetime count (pre-intro releases in, the ghost out), the state written to the file and read back
+  by a fresh storage (a restart), the intro's and a thank-you's delete and archive rules, a partner's release counted for
+  the owner, `/drekki releases` (total, one player, an unknown name, refused below level 2), the reward pool.
