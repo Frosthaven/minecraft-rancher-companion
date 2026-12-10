@@ -2,6 +2,7 @@ package dev.frosthaven.ranchercompanion.test;
 
 import dev.frosthaven.ranchercompanion.RancherCompanion;
 import dev.frosthaven.ranchercompanion.compat.minecolonies.ColonyTestKit;
+import dev.frosthaven.ranchercompanion.compat.minecolonies.WalkTestKit;
 import dev.frosthaven.ranchercompanion.entity.DrekkiEntity;
 import dev.frosthaven.ranchercompanion.look.Diet;
 import dev.frosthaven.ranchercompanion.life.Life;
@@ -126,7 +127,16 @@ public final class ColonyJobTests {
 
     static Roster.Entry entry(GameTestHelper t, DrekkiEntity d) { return Ranch.roster(t.getLevel().getServer()).get(d.drekkiId()); }
 
-    static void done(GameTestHelper t, Colony k) { ColonyTestKit.delete(k.c()); }
+    static void done(GameTestHelper t, Colony k) {
+        ColonyTestKit.delete(k.c());
+        /* 0.11.6: a working drekki walks with MineColonies' navigation; the JobWalker fallback is not used */
+        String f = WalkTestKit.takeFallback();
+        boolean off = k.d().atColonyWork() && !k.d().ownWalkForTests && !WalkTestKit.minecoloniesNav(k.d());
+        org.slf4j.LoggerFactory.getLogger("colony nav").info("[colony nav] {}: MineColonies' navigation {}, fallback used {}", k.p().getGameProfile().getName(),
+            k.d().atColonyWork() ? (off ? "NO" : "yes") : "(not at work)", f.isEmpty() ? "0 times" : f);
+        t.assertTrue(!off, "at work on MineColonies' navigation: " + k.d().getNavigation().getClass().getSimpleName());
+        if (!k.d().ownWalkForTests) t.assertTrue(f.isEmpty(), "the JobWalker fallback was not used: " + f);
+    }
 
     // ---- rules --------------------------------------------------------------------------------------------------------
 

@@ -54,6 +54,21 @@ public final class CourierWork {
     private CourierWork() {}
 
     static final int REACH = 4, BED_RANGE = 50;
+    /** it hands over, takes or empties from this far (a walk that cannot get nearer than its slack works from there; the
+     *  slack is this same number, ColonyCompat: 2026-12-09, her warehouse let a drekki no nearer than 4.1 blocks) */
+    public static final int WORK = 5;
+    /** MineColonies' own distance for work inside a building (EntityNavigationUtils.WOKR_IN_BUILDING_DIST) */
+    static final int IN_BUILDING = 7;
+
+    /** near enough to work there: within WORK blocks, or inside that building's walls (its corners) within
+     *  MineColonies' work-in-building distance, as its citizens are (2026-12-09: her warehouse's hut block has no
+     *  standing spot within 5) */
+    static boolean at(DrekkiEntity d, BlockPos p, IBuilding b) {
+        double ds = d.blockPosition().distSqr(p);
+        if (ds <= WORK * WORK) return true;
+        try { return b != null && ds <= IN_BUILDING * IN_BUILDING && b.isInBuilding(d.blockPosition()); }
+        catch (RuntimeException ex) { return false; }
+    }
     static final long TASK_LIMIT = 5 * 60 * 20;
     /** a drekki's task: the request, Pickup or Delivery, and which leg it is on (0 to the rack, 1 to the hut) */
     static final class Task { IToken<?> token; boolean pickup; int leg; BlockPos start, target; ItemStack want = ItemStack.EMPTY; long since; }
@@ -287,7 +302,7 @@ public final class CourierWork {
     private static void deliver(DrekkiEntity d, Entry e, IColony c, IBuilding warehouse, Task t, ServerLevel l, IItemHandler bag) {
         if (t.leg == 0) {
             status.accept(e.id, "colony.status.fetching");
-            if (d.blockPosition().distSqr(t.start) > REACH * REACH) { walk.go(d, t.start, REACH - 1, 1.0); return; }
+            if (!at(d, t.start, warehouse)) { walk.go(d, t.start, REACH - 1, 1.0); return; }
             int want = t.want.getCount(), got = 0;
             for (IItemHandler h : new IItemHandler[]{handlerAt(l, t.start), warehouse.getItemHandlerCap()}) {
                 if (h == null) continue;
@@ -302,8 +317,8 @@ public final class CourierWork {
             return;
         }
         status.accept(e.id, "colony.status.delivering");
-        if (d.blockPosition().distSqr(t.target) > REACH * REACH) { walk.go(d, t.target, REACH - 1, 1.0); return; }
         IBuilding hut = c.getServerBuildingManager().getBuilding(t.target);
+        if (!at(d, t.target, hut)) { walk.go(d, t.target, REACH - 1, 1.0); return; }
         IItemHandler h = hut != null ? hut.getItemHandlerCap() : handlerAt(l, t.target);
         if (h != null) outOfBag(bag, h, s -> ItemStack.isSameItemSameComponents(s, t.want), t.want.getCount());
         Ranch.touch(d);
@@ -315,7 +330,7 @@ public final class CourierWork {
         status.accept(e.id, "colony.status.picking_up");
         IBuilding hut = c.getServerBuildingManager().getBuilding(t.target);
         if (hut == null) { finish(c, warehouse, t, RequestState.FAILED); TASKS.remove(e.id); return; }
-        if (d.blockPosition().distSqr(t.target) > REACH * REACH) { walk.go(d, t.target, REACH - 1, 1.0); return; }
+        if (!at(d, t.target, hut)) { walk.go(d, t.target, REACH - 1, 1.0); return; }
         IItemHandler h = hut.getItemHandlerCap();
         List<ItemStorage> kept = new ArrayList<>();
         if (h != null) for (int i = 0; i < h.getSlots(); i++) {
@@ -334,7 +349,7 @@ public final class CourierWork {
     static void emptyAt(DrekkiEntity d, Entry e, IBuilding warehouse, IItemHandler bag) {
         status.accept(e.id, "colony.status.returning");
         BlockPos home = warehouse.getPosition();
-        if (d.blockPosition().distSqr(home) > REACH * REACH) { walk.go(d, home, REACH - 1, 1.0); return; }
+        if (!at(d, home, warehouse)) { walk.go(d, home, REACH - 1, 1.0); return; }
         IItemHandler w = warehouse.getItemHandlerCap();
         if (w != null) outOfBag(bag, w, s -> true, Integer.MAX_VALUE);
         Ranch.touch(d);
@@ -346,7 +361,7 @@ public final class CourierWork {
     static void emptyCargo(DrekkiEntity d, Entry e, IBuilding warehouse) {
         status.accept(e.id, "colony.status.returning");
         BlockPos home = warehouse.getPosition();
-        if (d.blockPosition().distSqr(home) > REACH * REACH) { walk.go(d, home, REACH - 1, 1.0); return; }
+        if (!at(d, home, warehouse)) { walk.go(d, home, REACH - 1, 1.0); return; }
         setCargo(d, e, putInto(warehouse.getItemHandlerCap(), cargo(d, e)));
     }
 

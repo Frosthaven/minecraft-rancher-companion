@@ -103,15 +103,54 @@ public class DrekkiEntity extends PathfinderMob implements net.minecraft.world.e
     boolean eating;
     public boolean eating() { return eating; }
     /** the doors and gates it opened on a colony job's walk, shut now (JobWalker) */
-    public void closeJobDoors() { if (getNavigation() instanceof DrekkiGoals.PenNavigation n) n.closeDoors(); }
+    public void closeJobDoors() { if (getNavigation() instanceof JobWalker.JobNav n) n.closeDoors(); }
     /** in a door or gate cell, or holding one open that its colony job's walk opened: no doze here (review finding 4) */
     public boolean atJobDoor() {
         BlockPos at = blockPosition();
-        return JobWalker.gateCell(level(), at.getX(), at.getY(), at.getZ()) || getNavigation() instanceof DrekkiGoals.PenNavigation n && n.holdsDoors();
+        return JobWalker.gateCell(level(), at.getX(), at.getY(), at.getZ()) || getNavigation() instanceof JobWalker.JobNav n && n.holdsDoors();
     }
 
     /** tests: a door or gate opened as its job walk opens one */
-    public void openJobDoorForTest(net.minecraft.core.BlockPos p) { if (getNavigation() instanceof DrekkiGoals.PenNavigation n) n.openForTest(p); }
+    public void openJobDoorForTest(net.minecraft.core.BlockPos p) { if (getNavigation() instanceof JobWalker.JobNav n) n.openForTest(p); }
+
+    /** set by the MineColonies compat: the navigation a drekki at a colony job walks with (MineColonies' own path finder,
+     *  as its citizens walk); null without MineColonies. Any other drekki walks with its own (PenNavigation) */
+    public static java.util.function.Function<DrekkiEntity, net.minecraft.world.entity.ai.navigation.PathNavigation> colonyNavigation;
+    /** its own navigation and move control, kept while it walks with the colony's */
+    private net.minecraft.world.entity.ai.navigation.PathNavigation ownNavigation;
+    private net.minecraft.world.entity.ai.control.MoveControl ownMove;
+
+    /** at a colony job it walks with MineColonies' navigation, off the job with its own again (a navigation that cannot be
+     *  made keeps its own: JobWalker's walk) */
+    void syncNavigation() {
+        if (level().isClientSide) return;
+        boolean want = colonyNavigation != null && atColonyWork() && !guardian() && !ownWalkForTests;
+        if (want == (ownNavigation != null)) return;
+        if (want) {
+            var move = moveControl;  /* MineColonies' navigation puts its own move control on the mob */
+            net.minecraft.world.entity.ai.navigation.PathNavigation nav;
+            try { nav = colonyNavigation.apply(this); }
+            catch (RuntimeException | LinkageError ex) { moveControl = move; colonyNavigation = null; JobWalker.LOG.warn("[drekki job] MineColonies' path finding is off: {}", ex.toString()); return; }
+            if (nav == null) { moveControl = move; return; }
+            navigation.stop();
+            ownNavigation = navigation; ownMove = move;
+            navigation = nav;
+        } else {
+            closeJobDoors();
+            navigation.stop();
+            navigation = ownNavigation; moveControl = ownMove;
+            ownNavigation = null; ownMove = null;
+        }
+    }
+
+    /** tests of JobWalker's walk (the fallback): this drekki keeps its own navigation at a colony job */
+    public boolean ownWalkForTests;
+
+    /** its own navigation while it walks with the colony's (JobWalker's search, the fallback), else null */
+    public net.minecraft.world.entity.ai.navigation.PathNavigation ownNavigation() { return ownNavigation; }
+
+    /** walks with MineColonies' navigation now */
+    public boolean colonyNavigating() { return ownNavigation != null; }
 
     /** unloaded (its chunk, or with a player): the doors and gates it opened are shut first, the list lives only here
      *  (review 4, finding 3) */
@@ -469,7 +508,7 @@ public class DrekkiEntity extends PathfinderMob implements net.minecraft.world.e
         var speed = level().isClientSide ? null : getAttribute(net.minecraft.world.entity.ai.attributes.Attributes.MOVEMENT_SPEED);
         if (speed != null) dev.frosthaven.ranchercompanion.life.Vitals.speedRank(this, speed);  /* on or off duty: its pace at once */
     }
-    public void setStaying(boolean on) { entityData.set(MOVE, !out ? 0 : on ? 2 : 1); if (on) getNavigation().stop(); }
+    public void setStaying(boolean on) { entityData.set(MOVE, !out ? 0 : on ? 2 : 1); if (on) getNavigation().stop(); syncNavigation(); }
     /** MOVE 3: at a colony job (spec, MineColonies jobs): it neither stays nor follows; its job's goals move it */
     public static final int COLONY_WORK = 3;
     public boolean atColonyWork() { return entityData.get(MOVE) == COLONY_WORK; }
@@ -483,7 +522,7 @@ public class DrekkiEntity extends PathfinderMob implements net.minecraft.world.e
         return super.getName();
     }
 
-    public void setColonyWork() { if (out) { entityData.set(MOVE, COLONY_WORK); getNavigation().stop(); } }
+    public void setColonyWork() { if (out) { entityData.set(MOVE, COLONY_WORK); getNavigation().stop(); syncNavigation(); } }
 
     public net.minecraft.world.entity.player.Player ownerPlayer() { return owner == null ? null : level().getPlayerByUUID(owner); }
 
@@ -1202,6 +1241,7 @@ public class DrekkiEntity extends PathfinderMob implements net.minecraft.world.e
                 if (!birthKnown) settleBirth();
                 if (life.ranks == null) settleRanks();
                 if (stage() >= 3) dev.frosthaven.ranchercompanion.combat.Abilities.tick(this);
+                syncNavigation();
                 if (isStaying()) dev.frosthaven.ranchercompanion.ranch.Jobs.workTick(this);  /* on a seat that moves, or employed */
                 else if (atColonyWork()) dev.frosthaven.ranchercompanion.ranch.Jobs.colonyTick(this);
                 truceTick();

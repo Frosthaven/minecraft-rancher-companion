@@ -20,17 +20,27 @@ import net.minecraft.world.phys.AABB;
 /**
  * How an employed drekki walks (spec, Employed drekki walking, the stuck net and Recall): at a colony job it opens wooden
  * doors and fence gates on its path and closes them behind it, as MineColonies' citizens do, and it climbs ladders its
- * hitbox fits. It never places or breaks a block. Any other drekki (a hatchery's, a follower, a Create job, a wild or
+ * hitbox fits. It never places or breaks a block, and never stands on a fence or wall. Any other drekki (a hatchery's, a follower, a Create job, a wild or
  * hostile one) walks as before: no door, no gate, no ladder.
  */
 public final class JobWalker {
     private JobWalker() {}
+
+    static final org.slf4j.Logger LOG = org.slf4j.LoggerFactory.getLogger("rancher_companion/colonies/");
 
     /** a colony job's walker may open doors and gates here (set by the colony compat: inside its colony's land) */
     public static java.util.function.BiPredicate<DrekkiEntity, BlockPos> mayOpen = (d, p) -> false;
 
     /** the search range of an employed drekki's paths, in blocks (a colony's walks are longer than a pen's) */
     public static final float RANGE = 48;
+
+    /** an employed drekki's search: this many times a pen's nodes (256 for its follow range of 16). 4 until 0.11.6, which
+     *  ran out on 34 to 39 block walks across a colony (2026-12-09, Link on the live server: "No path" in open ground) */
+    public static final float NODES = 16;
+
+    /** the last job search ran out of nodes before it had looked at everything in range (its path, if it does not reach, is
+     *  a first stretch and no proof of a dead end); set by the search, read by the walk right after it */
+    public static boolean exhausted;
 
     public static boolean walker(Mob m) { return m instanceof DrekkiEntity d && d.atColonyWork() && !d.guardian(); }
 
@@ -55,6 +65,9 @@ public final class JobWalker {
     public static boolean trapdoor(BlockState s) { return s.is(net.minecraft.tags.BlockTags.WOODEN_TRAPDOORS) && s.getBlock() instanceof net.minecraft.world.level.block.TrapDoorBlock; }
 
     public static boolean ladder(BlockState s) { return s.getBlock() instanceof LadderBlock; }
+
+    /** its hitbox stands in this cell without touching a block (for the colony walk's step off a perch) */
+    public static boolean fitsAt(Mob m, net.minecraft.world.level.BlockGetter level, BlockPos p) { return fits(m, level, p.getX(), p.getY(), p.getZ()); }
 
     /** its hitbox stands in this cell (feet on the cell's floor) without touching a block */
     static boolean fits(Mob m, net.minecraft.world.level.BlockGetter level, int x, int y, int z) {
@@ -99,6 +112,16 @@ public final class JobWalker {
         return shape.move(x, y, z).toAabbs().stream().anyMatch(mid::intersects);
     }
 
+    /** a cell over a fence, a wall or a closed fence gate: the search calls it ground (vanilla's evaluator), reached flat
+     *  from a hay bale or a rack beside it. A walker that climbed up there stood on the fence for good (2026-12-09: Link on
+     *  her farm pen's fences, 3680 70 -1894 and 3678 70 -1892, freed by a push) */
+    static boolean onFenceTop(net.minecraft.world.level.pathfinder.PathfindingContext ctx, int x, int y, int z, net.minecraft.world.level.pathfinder.PathType t) {
+        if (t != net.minecraft.world.level.pathfinder.PathType.OPEN && t != net.minecraft.world.level.pathfinder.PathType.WALKABLE) return false;
+        BlockState below = ctx.getBlockState(new BlockPos(x, y - 1, z));
+        return below.is(net.minecraft.tags.BlockTags.FENCES) || below.is(net.minecraft.tags.BlockTags.WALLS) || below.getBlock() instanceof FenceGateBlock
+            || below.getBlock() instanceof net.minecraft.world.level.block.FenceBlock || below.getBlock() instanceof net.minecraft.world.level.block.WallBlock;
+    }
+
     /** a door or gate in this cell (its feet or head block) */
     public static boolean gateCell(net.minecraft.world.level.BlockGetter level, int x, int y, int z) {
         return openable(level.getBlockState(new BlockPos(x, y, z))) && !trapdoor(level.getBlockState(new BlockPos(x, y, z)))
@@ -107,11 +130,23 @@ public final class JobWalker {
 
     // ---- doors and gates on its way ----------------------------------------------------------------------------------
 
+    /** a job walk's navigation that opens doors and gates on its way (ours, or MineColonies' for an employed drekki) */
+    public interface JobNav {
+        /** the doors and gates it opened, shut now */
+        void closeDoors();
+        /** it holds a door or gate open that it opened on its walk */
+        boolean holdsDoors();
+        /** tests: this door or gate opened by its walk */
+        void openForTest(BlockPos p);
+    }
+
     /** the doors and gates this walker opened, closed again once it is 2 blocks past them */
-    static final class Doors {
+    public static final class Doors {
         final List<BlockPos> opened = new ArrayList<>();
 
-        void tick(DrekkiEntity d, Path path) {
+        public boolean holds() { return !opened.isEmpty(); }
+
+        public void tick(DrekkiEntity d, Path path) {
             Level l = d.level();
             if (walker(d) && path != null && !path.isDone()) {
                 for (int i = Math.max(0, path.getNextNodeIndex() - 1); i <= Math.min(path.getNodeCount() - 1, path.getNextNodeIndex() + 1); i++) {
@@ -153,7 +188,7 @@ public final class JobWalker {
         }
 
         /** opens this one as its walk does, on its list */
-        void open(DrekkiEntity d, BlockPos p) {
+        public void open(DrekkiEntity d, BlockPos p) {
             BlockPos at = lower(d.level().getBlockState(p), p);
             set(d, at, true);
             if (!opened.contains(at)) opened.add(at);
@@ -161,7 +196,7 @@ public final class JobWalker {
 
         /** every one it opened, shut now (the job ended, it was moved, it unloads); one someone stands in stays open and
          *  on the list, closed by the next tick that finds it empty (review 4, finding 4) */
-        void closeAll(DrekkiEntity d) {
+        public void closeAll(DrekkiEntity d) {
             opened.removeIf(p -> {
                 Level l = d.level();
                 if (!l.isLoaded(p) || !openable(l.getBlockState(p))) return true;

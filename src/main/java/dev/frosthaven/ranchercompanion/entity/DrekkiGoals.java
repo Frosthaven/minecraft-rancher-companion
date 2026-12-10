@@ -191,7 +191,7 @@ public final class DrekkiGoals {
 
     /** ground navigation whose paths never leave a checked-in drekki's pen; at a colony job it opens doors and gates
      *  and climbs ladders (JobWalker) */
-    static final class PenNavigation extends GroundPathNavigation {
+    static final class PenNavigation extends GroundPathNavigation implements JobWalker.JobNav {
         private final JobWalker.Doors doors = new JobWalker.Doors();
 
         PenNavigation(DrekkiEntity d, Level level) { super(d, level); }
@@ -203,8 +203,12 @@ public final class DrekkiGoals {
                 at its old stable still wanders it */
         }
 
+        /** the node budget of one normal search (the mob's follow range times 16) */
+        private int maxNodes;
+
         @Override
         protected PathFinder createPathFinder(int maxVisitedNodes) {
+            maxNodes = maxVisitedNodes;
             nodeEvaluator = new PenNodes();
             nodeEvaluator.setCanPassDoors(true);   /* open doors and gates: every age walks through (the wander area still bounds a checked-in one) */
             nodeEvaluator.setCanOpenDoors(false);  /* none opens a closed door (PenNodes: but a colony job's walker) */
@@ -218,8 +222,14 @@ public final class DrekkiGoals {
             /* a fight's chase keeps the normal search (review 4, finding 10); a job walk's own search and its recomputes
                (a door or gate that opened on the way) take the wide one */
             if (!JobWalker.walker(mob) || !JobWalker.jobSearch() && mob.getTarget() != null) return super.createPath(targets, regionOffset, offsetUpward, accuracy);
-            setMaxVisitedNodesMultiplier(4f);
-            try { return createPath(targets, regionOffset, offsetUpward, accuracy, JobWalker.RANGE); }
+            setMaxVisitedNodesMultiplier(JobWalker.NODES);
+            try {
+                var path = createPath(targets, regionOffset, offsetUpward, accuracy, JobWalker.RANGE);
+                /* it ran out of nodes before it had looked everywhere in range: a path that does not reach is the first
+                   stretch of a longer way, not a dead end (2026-12-09: Link's walks of 34 to 39 blocks across her colony) */
+                JobWalker.exhausted = nodeEvaluator instanceof PenNodes n && n.expanded >= maxNodes * JobWalker.NODES - 1;
+                return path;
+            }
             finally { resetMaxVisitedNodesMultiplier(); }
         }
 
@@ -234,16 +244,25 @@ public final class DrekkiGoals {
         }
 
         /** the doors and gates it opened, shut (moved by the stuck net or Recall, or off the job) */
-        void closeDoors() { if (mob instanceof DrekkiEntity d) doors.closeAll(d); }
+        @Override
+        public void closeDoors() { if (mob instanceof DrekkiEntity d) doors.closeAll(d); }
 
         /** it holds a door or gate open that it opened on its walk */
-        boolean holdsDoors() { return !doors.opened.isEmpty(); }
+        @Override
+        public boolean holdsDoors() { return doors.holds(); }
 
         /** tests: this door or gate opened by its walk */
-        void openForTest(BlockPos p) { if (mob instanceof DrekkiEntity d) doors.open(d, p); }
+        @Override
+        public void openForTest(BlockPos p) { if (mob instanceof DrekkiEntity d) doors.open(d, p); }
     }
 
     static final class PenNodes extends WalkNodeEvaluator {
+        /** nodes this search expanded (a job walk's search: did it run out of its budget?) */
+        int expanded;
+
+        @Override
+        public void prepare(net.minecraft.world.level.PathNavigationRegion region, Mob mob) { super.prepare(region, mob); expanded = 0; }
+
         @Override
         public PathType getPathTypeOfMob(PathfindingContext ctx, int x, int y, int z, Mob mob) {
             if (mob instanceof DrekkiEntity d && !d.isOut() && d.pen() != null && d.inPen(new BlockPos(x, y, z)) == false
@@ -256,7 +275,11 @@ public final class DrekkiGoals {
             /* never on a rail or train track if it can help it (a passing train or cart pushes it about; Shane, 2026-11-28):
                a high cost, so it takes a way under or over the line, or a detour, and crosses only where nothing else goes */
             if (mob instanceof DrekkiEntity && Rails.is(ctx.getBlockState(new BlockPos(x, y, z)))) return PathType.RAIL;
-            return super.getPathTypeOfMob(ctx, x, y, z, mob);
+            PathType t = super.getPathTypeOfMob(ctx, x, y, z, mob);
+            /* a job walker never stands up on a fence, wall or gate from a hay bale or a rack beside it (its feet's cell
+               only: the cell over a gate it walks through is its head's) */
+            if (JobWalker.walker(mob) && JobWalker.onFenceTop(ctx, x, y, z, t)) return PathType.BLOCKED;
+            return t;
         }
 
         /** a colony job's walker: a closed fence gate it may open is a closed wooden door to the search (it opens it on
@@ -283,6 +306,7 @@ public final class DrekkiGoals {
         public int getNeighbors(net.minecraft.world.level.pathfinder.Node[] out, net.minecraft.world.level.pathfinder.Node node) {
             int n = super.getNeighbors(out, node);
             if (!JobWalker.walker(mob)) return n;
+            expanded++;
             var level = currentContext.level();
             n = JobWalker.straightCorners(mob, level, out, n, node);  /* no corner cut past a block, no diagonal through a gate */
             boolean on = JobWalker.ladder(level.getBlockState(new BlockPos(node.x, node.y, node.z)));

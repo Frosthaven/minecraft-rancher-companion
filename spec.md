@@ -3148,6 +3148,68 @@ the low loft and delivers; Recall through the packet's codec and handler: a neut
 manages huts and a second owner without the rank allowed). Not covered by GameTests: a rider, the real window's button
 and hover, the climb and the doors as players see them.
 
+### MineColonies' path finder for colony jobs (0.11.6, 2026-12-09)
+
+Seen on the live server (HiddenSpikeTrap's colony, courier Link, 2026-12-09): 17 stuck-net moves in two hours and three
+requests handed back with "no path" (to her farmer hut, guard tower and cowboy hut, from 34 to 39 blocks away, once
+from open ground with nothing around). The player found that a small push freed it.
+
+**Cause.** The job walk's search (`JobWalker`) had 1024 nodes (four times a follow range of 16). Across her colony a
+walk of 30 to 40 blocks ran out of nodes. A path that did not reach was kept only for a target more than 40 blocks away;
+nearer, the search running out counted as a dead end: "No path", standing still, the net after 30 s. A push changed the
+start and the next search went differently. Second: vanilla's evaluator calls the top of a fence ground, level with a
+hay bale or a rack beside it. In her farm pen (hay and racks against the fence) the walk went up onto the fence and stood
+there (two of the stuck spots).
+
+**As built.** A drekki at a colony job walks with MineColonies' own path finder and movement
+(`compat/minecolonies/ColonyNavigation`, a `MinecoloniesAdvancedPathNavigate`; MineColonies' raiders use the same class,
+so it takes any mob), as its citizens walk. Only while MineColonies is loaded and only at a colony job (couriers, guards):
+a hatchery's drekki, a follower, a Create job, a wild or hostile one keep their own navigation. The swap is
+`DrekkiEntity.syncNavigation` (the drekki's own navigation and move control are kept and come back off the job; a
+navigation that cannot be made leaves its own, with a warning).
+- Plans: MineColonies' path job with the citizens' search range (100). Its plans are made off the server thread.
+  A walked plan that stops short is planned again while each plan brings the drekki nearer (a long way is several
+  plans); else it works from where it is when within its slack (a courier 5, a guard 8); else "No path" (searched again
+  after 5, 10, 20 s), with one log line: `[drekki job] <name> no way to <target> from <spot> (...)`. MineColonies' own
+  "the plan reaches" is not read (it is looser than a drekki's reach). A plan it was moved off (the net, Recall, a push)
+  or one that is not its own is planned again, never read as no way.
+- A courier hands over, takes and empties from 5 blocks (`CourierWork.WORK`, was 4), the same as its walk's slack, or
+  anywhere inside that building's corners within 7 blocks of its hut block (MineColonies' own work-in-building distance,
+  `WOKR_IN_BUILDING_DIST`; its citizens walk to a building with `walkCloseToXNearY`): her warehouse's hut block has no
+  standing spot within 5, and the drekki stood there with "No path" and its load.
+- When MineColonies makes no plan at all (a plan of one node), in this order, once a target: a step off the perch it
+  stands on (free standing ground within 2 blocks across and up to 3 down, never up, nothing solid between, nearest the
+  target; `stepOff`, logged `set down at`), as a player's push frees it (on her pen's fences and on Domum Ornamentum posts
+  by a house wall MineColonies plans nothing); then by way of its own hut (MineColonies' plan, logged `by way of its
+  hut`); last, one JobWalker search for a first stretch that brings it nearer, walked by MineColonies' movement (counted
+  as the fallback). A drekki on a fence or a wall steps off before any plan.
+- The swap happens at once on hire and dismiss (`setColonyWork`, `setStaying`) and on every tick after a load, so a drekki
+  employed in an older save takes MineColonies' navigation when it loads; its job, bag, health and ranks are untouched
+  (`test/ColonyNavTests`). A dismissed drekki gets its own navigation and move control back.
+- Doors, fence gates, trapdoors over a ladder shaft: it opens and shuts them itself (JobWalker's Doors, inside its
+  colony's land only), as before. Ladders: MineColonies' movement climbs them.
+- Its stuck handler never breaks or places a block and never teleports; the drekki's own net (30 s) stays the last step.
+- On a fence, a wall or a fence gate with no plan from there: it is first set down on free ground beside it (a push).
+- Fallback (`JobWalker`, the walk without MineColonies' navigation): 16 times the nodes (4096); a search that ran out of
+  nodes and came nearer is a first stretch at any distance; never onto a fence, wall or gate top.
+
+Changed expectations (JobWalker's walk did otherwise): a Mature too tall for a low loft now delivers from the ladder
+within its reach of 5 (or hands the request back), never under the roof; a guard too tall for a tower top waits below
+within a guard's reach of its post (not exactly at the ladder's foot). Tests of JobWalker's walk itself (gates and
+ladders in its evaluator, a far target, a path's short end) set `ownWalkForTests` and keep testing the fallback.
+
+**Tests.** `test/HavenColonyTests` (namespace `rancher_haven`, `./gradlew runGameTestServer -PhavenTests -Psprint` with
+the colony jars): her colony's blocks (template `haven_colony`, from the server's region file, blocks of mods the test
+server lacks replaced by vanilla ones of the same shape), every hut at its place. A courier does pickups at six huts,
+20 loops each plus every live stuck spot three times, from random starts; a guard patrols six points round her huts,
+20 loops with moved points. 0.11.5: courier 0 of 12 rounds, the three live "no path" spots all again; guard 8 points,
+11 "No path". `test/JobWalkTests`: a courier through a closed gate, up a ladder (Mature, Fledgling), and out of a pen with
+hay against its fence (never on the fence). `test/LayoutSceneTests` (same namespace): the same courier and guard loops
+round MineColonies' Medieval Oak warehouse and on a hilly layout (stairs up a plateau, a house with a closed door, a pen
+with a closed gate, a tower top only a ladder reaches), and a MineColonies citizen and a drekki guard sent to the same
+hill points. Every scene and every colony-suite test fails when a working drekki walks without MineColonies' navigation
+or the JobWalker fallback is used (`WalkTestKit.takeFallback`), except the tests of the fallback itself.
+
 ### Pup diet pick (Shane, 2026-12-07)
 
 Asked: "diet selection should probably be a universal feature and not just for colony stable building ... it should

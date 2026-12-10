@@ -238,12 +238,14 @@ neoForge {
             /* -PcolonyTests: only the MineColonies job tests (with MineColonies and its libraries in run/mods); the rest
                cannot run with MineColonies loaded (it sends the mock test players a login packet they refuse) */
             /* -PftbTests: only the FTB Chunks permission mode tests (FTB Chunks, Teams, Library and Architectury in run/mods) */
+            /* -PhavenTests: only the scenes on a live colony's blocks (test/HavenColonyTests; the colony jars in run/mods) */
             /* -PsophTests: only the Sophisticated Backpacks meal tests (Sophisticated Backpacks and Core in run/mods) */
             /* -PrealBuilder: the colony run also lets a real builder citizen build the Drekki Stable to level 5 (minutes) */
             if (project.hasProperty('realBuilder')) systemProperty 'rancher_companion.test.real_builder', 'true'
             if (project.hasProperty('sprint')) systemProperty 'rancher_companion.test.sprint', 'true'
+            if (project.hasProperty('havenOnly')) systemProperty 'rancher_companion.test.haven_only', project.property('havenOnly')
             if (project.hasProperty('stableLevel')) systemProperty 'rancher_companion.test.stable_level', project.property('stableLevel')
-            systemProperty "neoforge.enabledGameTestNamespaces", project.hasProperty('colonyTests') ? 'rancher_colonies' : project.hasProperty('ftbTests') ? 'rancher_ftb' : project.hasProperty('sophTests') ? 'rancher_soph' : project.mod_id
+            systemProperty "neoforge.enabledGameTestNamespaces", project.hasProperty('havenTests') ? 'rancher_haven' : project.hasProperty('colonyTests') ? 'rancher_colonies' : project.hasProperty('ftbTests') ? 'rancher_ftb' : project.hasProperty('sophTests') ? 'rancher_soph' : project.mod_id
         }
         // The showcase world: straight into the saved world, with the showcase driver on (tools/showcase.py builds it).
         showcase {

@@ -54,7 +54,8 @@ public final class ColonyCompat {
             ColonyRules.guardArea = ColonyGuards::area;
             NeoForge.EVENT_BUS.addListener(ColonyGuards::onCitizenHurt);
             dev.frosthaven.ranchercompanion.compat.minecolonies.couriers.CourierWork.status = ColonyJobs.STATUS::put;
-            dev.frosthaven.ranchercompanion.compat.minecolonies.couriers.CourierWork.walk = (d, to, reach, speed) -> ColonyWalk.go(d, to, reach, speed, reach + 1);  /* its reach is its slack: it hands over within 4 */
+            dev.frosthaven.ranchercompanion.compat.minecolonies.couriers.CourierWork.walk = (d, to, reach, speed) -> ColonyWalk.go(d, to, reach, speed, dev.frosthaven.ranchercompanion.compat.minecolonies.couriers.CourierWork.WORK);  /* its slack is its work range: it works wherever the walk stops it */
+            dev.frosthaven.ranchercompanion.entity.DrekkiEntity.colonyNavigation = ColonyNavigation::new;  /* MineColonies' path finder for colony jobs */
             dev.frosthaven.ranchercompanion.entity.JobWalker.mayOpen = (d, p) -> { IColony c = ColonyGuards.colonyOf(d); return c != null && c.isCoordInColony(d.level(), p); };  /* doors and gates of its colony's land only */
             DrekkiNet.onColonyAct = ColonyJobs::act;
             DrekkiNet.onColonyRosterAsk = ColonyJobs::roster;

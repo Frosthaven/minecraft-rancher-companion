@@ -326,7 +326,11 @@ Integrations with other mods are optional and stay that way, as in arachnowhat's
   `PenNodes` call it), `ColonyWalk` (the job walk: never to a dead end, "No path" on the tab; the stuck net, 30 s of game
   time, `[drekki job] ... moved to its hut`; Recall). Tests `test/JobWalkTests`, `test/JobNetTests` (colony run); a test
   colony that fails must still be deleted (`JobWalkTests.cleanup`), or the next batches fail on its claim.
-- After a MineColonies update: compile, both test runs, and the in-game scene; check the `[colony jobs]` lines.
+- **Colony jobs walk with MineColonies' path finder** (0.11.6): `ColonyNavigation` (a `MinecoloniesAdvancedPathNavigate`,
+  swapped in by `DrekkiEntity.syncNavigation` at a colony job only), `ColonyWalk.goColony` reads its plans. JobWalker is
+  the fallback. Her colony's scenes: `test/HavenColonyTests`, `./gradlew runGameTestServer -PhavenTests -Psprint`
+  (colony jars in run/mods; template `rancher_haven/structure/haven_colony.nbt` from the live region file).
+- After a MineColonies update: compile, both test runs, the haven scenes, and the in-game scene; check the `[colony jobs]` lines.
 - **The Drekki Stable** (`compat/minecolonies/stable/`, spec "Part 2 as built"): `StableCompat` registers the hut block,
   item, building, job and modules at construction (module producers made inside the building entry's supplier, the
   same order on both sides; `[drekki stable] registered (modules ...)` in the log), `StableBuilding` keeps the stable's

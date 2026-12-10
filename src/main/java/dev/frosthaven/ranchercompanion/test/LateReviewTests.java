@@ -39,6 +39,7 @@ public final class LateReviewTests {
         if (ColonyJobTests.skip(t)) return;
         t.getLevel().setDayTime(1000);
         ColonyJobTests.Colony k = ColonyJobTests.colony(t, "Short", Astral.SOLAR, 3, true, 5);
+        k.d().ownWalkForTests = true;  /* JobWalker's walk (the fallback) */
         JobWalkTests.cleanup(t, k, 200);
         JobWalkTests.ground(t);
         ColonyTestKit.hire(k.p(), k.hutPos(), k.d());
@@ -130,6 +131,7 @@ public final class LateReviewTests {
     public static void aFarTargetTheNetGaveUpOnStaysNoPath(GameTestHelper t) {
         if (ColonyJobTests.skip(t)) return;
         ColonyJobTests.Colony k = ColonyJobTests.colony(t, "Far", Astral.LUNAR, 3, false, 5);
+        k.d().ownWalkForTests = true;  /* JobWalker's walk (the fallback) */
         JobWalkTests.cleanup(t, k, 200);
         JobWalkTests.ground(t);
         ColonyTestKit.hire(k.p(), k.hutPos(), k.d());

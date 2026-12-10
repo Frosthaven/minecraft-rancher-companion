@@ -99,6 +99,19 @@ public final class WalkTestKit {
 
     public static int netSeconds() { return ColonyWalk.NET_SECONDS; }
 
+    /** walk steps that went the JobWalker way since the last call, with the navigation they had ("" when none) */
+    public static String takeFallback() {
+        String s = ColonyWalk.FALLBACK == 0 ? "" : ColonyWalk.FALLBACK + " (" + ColonyWalk.fallbackWhy + ")";
+        ColonyWalk.FALLBACK = 0;
+        return s;
+    }
+
+    /** set-downs off a perch since the last call */
+    public static int takeBudges() { int n = ColonyWalk.BUDGES; ColonyWalk.BUDGES = 0; return n; }
+
+    /** it walks with MineColonies' navigation (ColonyNavigation, a MinecoloniesAdvancedPathNavigate) */
+    public static boolean minecoloniesNav(DrekkiEntity d) { return d.getNavigation() instanceof ColonyNavigation; }
+
     /** its request is still with the drekki couriers' services (not handed to the colony's others) */
     public static boolean withDrekki(Object building, Object token) {
         for (var r : ((IBuilding) building).getResolvers())

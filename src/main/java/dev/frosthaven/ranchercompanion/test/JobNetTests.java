@@ -170,19 +170,21 @@ public final class JobNetTests {
         ColonyJobTests.Colony k = ColonyJobTests.colony(t, "Loft", Astral.SOLAR, stage, true, 5);
         JobWalkTests.cleanup(t, k, 1400);
         JobWalkTests.ground(t);
-        BlockPos top = JobWalkTests.tower(t, 4, 1);  /* one block of room over its top */
-        Object home = ColonyTestKit.home(t.getLevel(), k.c(), t.absolutePos(new BlockPos(JobWalkTests.MID, 5, JobWalkTests.MID)), 1);
+        BlockPos top = JobWalkTests.tower(t, 6, 1);  /* one block of room over its top; 6 high: beyond a courier's work range of 5 from the ground */
+        Object home = ColonyTestKit.home(t.getLevel(), k.c(), t.absolutePos(new BlockPos(JobWalkTests.MID, 7, JobWalkTests.MID)), 1);
         ColonyTestKit.hire(k.p(), k.hutPos(), k.d());
         net.neoforged.neoforge.items.ItemHandlerHelper.insertItemStacked(ColonyTestKit.items(k.hut()), new ItemStack(Items.BREAD, 8), false);
         Object token = ColonyTestKit.deliver(k.c(), k.hut(), home, new ItemStack(Items.BREAD, 8));
         WalkTestKit.takeNet();
         if (stage >= 3) {
-            boolean[] said = {false};
-            t.onEachTick(() -> { if ("colony.status.no_path".equals(WalkTestKit.tabStatus(k.d()))) said[0] = true; });
+            /* 0.11.6 (MineColonies' navigation): a Mature too tall for the loft works from the ladder within its work range
+               of 5, or hands the request back; never squeezed under the loft's roof (JobWalker's walk handed it back) */
+            boolean[] inWall = {false};
+            t.onEachTick(() -> { if (k.d().isInWall()) inWall[0] = true; });
             t.succeedWhen(() -> {
-                t.assertTrue(said[0], "the tab said No path: " + WalkTestKit.tabStatus(k.d()) + ", " + WalkTestKit.info(k.d()));
-                t.assertFalse(WalkTestKit.withDrekki(k.hut(), token), "the request went to the colony's other couriers (" + ColonyTestKit.state(k.c(), token) + ")");
-                t.assertTrue(byHut(t, k) && k.d().onGround(), "by its warehouse: " + WalkTestKit.info(k.d()));
+                t.assertTrue(ColonyTestKit.count(home, Items.BREAD) == 8 || !WalkTestKit.withDrekki(k.hut(), token),
+                    "delivered from within its reach or handed back (" + ColonyTestKit.state(k.c(), token) + "): " + WalkTestKit.info(k.d()));
+                t.assertFalse(inWall[0], "never squeezed under the roof");
                 ColonyJobTests.done(t, k);
             });
         } else t.succeedWhen(() -> {

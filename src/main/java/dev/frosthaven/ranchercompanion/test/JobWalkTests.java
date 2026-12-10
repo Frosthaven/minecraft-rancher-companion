@@ -230,6 +230,89 @@ public final class JobWalkTests {
         courierThroughADoor(t, 3, block("domum_ornamentum:vanilla_doors_compat"));
     }
 
+    /** a courier delivers to a home inside a fence ring whose only way in is a closed gate (the home is 5 blocks inside:
+     *  beyond its reach from the fence); the gate is shut behind it */
+    @GameTest(template = "field", timeoutTicks = 1600, batch = "walk_gate_courier")
+    public static void aCourierPassesAClosedGate(GameTestHelper t) {
+        if (ColonyJobTests.skip(t)) return;
+        t.getLevel().setDayTime(1000);
+        ColonyJobTests.Colony k = ColonyJobTests.colony(t, "GateCourier", Astral.SOLAR, 3, true, 5);
+        cleanup(t, k, 1600);
+        ground(t);
+        BlockPos gate = new BlockPos(LO, 1, MID);
+        ring(t, gate, Blocks.OAK_FENCE, Blocks.OAK_FENCE_GATE);
+        Object home = ColonyTestKit.home(t.getLevel(), k.c(), t.absolutePos(INSIDE), 1);
+        ColonyTestKit.hire(k.p(), k.hutPos(), k.d());
+        net.neoforged.neoforge.items.ItemHandlerHelper.insertItemStacked(ColonyTestKit.items(k.hut()), new ItemStack(Items.BREAD, 8), false);
+        Object token = ColonyTestKit.deliver(k.c(), k.hut(), home, new ItemStack(Items.BREAD, 8));
+        t.succeedWhen(() -> {
+            t.assertTrue(ColonyTestKit.count(home, Items.BREAD) == 8, "the home inside the ring has the bread (" + ColonyTestKit.state(k.c(), token) + "): " + WalkTestKit.info(k.d()));
+            t.assertFalse(t.getBlockState(gate).getValue(FenceGateBlock.OPEN), "the gate it opened is closed behind it");
+            ColonyJobTests.done(t, k);
+        });
+    }
+
+    /** her farm pen (2026-12-09): hay bales inside against the fence. The search called the top of the fence ground, level
+     *  with the hay, and the courier stood on the fence; it leaves by the gate and never stands on a fence */
+    @GameTest(template = "field", timeoutTicks = 1600, batch = "walk_fence_top")
+    public static void aCourierNeverClimbsOntoAFenceFromHay(GameTestHelper t) {
+        if (ColonyJobTests.skip(t)) return;
+        t.getLevel().setDayTime(1000);
+        ColonyJobTests.Colony k = ColonyJobTests.colony(t, "FenceTop", Astral.SOLAR, 3, true, 5);
+        cleanup(t, k, 1600);
+        ground(t);
+        BlockPos gate = new BlockPos(LO, 1, MID);
+        ring(t, gate, Blocks.OAK_FENCE, Blocks.OAK_FENCE_GATE);
+        for (int z = LO + 1; z < HI; z++) t.setBlock(new BlockPos(HI - 1, 1, z), Blocks.HAY_BLOCK);
+        Object home = ColonyTestKit.home(t.getLevel(), k.c(), t.absolutePos(new BlockPos(HI + 5, 1, MID)), 1);
+        ColonyTestKit.hire(k.p(), k.hutPos(), k.d());
+        net.neoforged.neoforge.items.ItemHandlerHelper.insertItemStacked(ColonyTestKit.items(k.hut()), new ItemStack(Items.BREAD, 8), false);
+        BlockPos onHay = t.absolutePos(new BlockPos(HI - 1, 2, MID));
+        boolean[] onFence = {false}, placed = {false};
+        Object[] token = {null};
+        t.onEachTick(() -> {
+            /* the bread fetched (its first leg done): onto the hay by the east fence, the home beyond it */
+            if (!placed[0] && token[0] == null) token[0] = ColonyTestKit.deliver(k.c(), k.hut(), home, new ItemStack(Items.BREAD, 8));
+            if (!placed[0] && dev.frosthaven.ranchercompanion.compat.minecolonies.couriers.CourierWork.empty(k.d().bagStorage()) == false) {
+                placed[0] = true;
+                k.d().getNavigation().stop();
+                k.d().moveTo(onHay.getX() + 0.5, onHay.getY(), onHay.getZ() + 0.5);
+            }
+            BlockPos below = k.d().blockPosition().below();
+            if (placed[0] && t.getLevel().getBlockState(below).getBlock() instanceof net.minecraft.world.level.block.FenceBlock) onFence[0] = true;
+        });
+        t.succeedWhen(() -> {
+            t.assertTrue(ColonyTestKit.count(home, Items.BREAD) == 8, "the home past the fence has the bread (" + ColonyTestKit.state(k.c(), token[0]) + "): " + WalkTestKit.info(k.d()));
+            t.assertFalse(onFence[0], "it never stood on the fence");
+            ColonyJobTests.done(t, k);
+        });
+    }
+
+    /** a courier delivers to a home on a tower top that only a ladder reaches (out of its reach from the ground) */
+    static void courierUpALadder(GameTestHelper t, int stage) {
+        if (ColonyJobTests.skip(t)) return;
+        t.getLevel().setDayTime(1000);
+        ColonyJobTests.Colony k = ColonyJobTests.colony(t, "LadderCourier", Astral.SOLAR, stage, true, 5);
+        cleanup(t, k, 1600);
+        ground(t);
+        BlockPos stand = tower(t, 6, 0);
+        Object home = ColonyTestKit.home(t.getLevel(), k.c(), t.absolutePos(new BlockPos(MID, 7, MID)), 1);
+        ColonyTestKit.hire(k.p(), k.hutPos(), k.d());
+        net.neoforged.neoforge.items.ItemHandlerHelper.insertItemStacked(ColonyTestKit.items(k.hut()), new ItemStack(Items.BREAD, 8), false);
+        Object token = ColonyTestKit.deliver(k.c(), k.hut(), home, new ItemStack(Items.BREAD, 8));
+        t.succeedWhen(() -> {
+            t.assertTrue(ColonyTestKit.count(home, Items.BREAD) == 8, "the home on the tower has the bread (" + ColonyTestKit.state(k.c(), token) + "), stand "
+                + t.absolutePos(stand).toShortString() + ": " + WalkTestKit.info(k.d()));
+            ColonyJobTests.done(t, k);
+        });
+    }
+
+    @GameTest(template = "field", timeoutTicks = 1600, batch = "walk_ladder_courier_mature")
+    public static void aMatureCourierClimbsALadder(GameTestHelper t) { courierUpALadder(t, 3); }
+
+    @GameTest(template = "field", timeoutTicks = 1600, batch = "walk_ladder_courier_fledgling")
+    public static void aFledglingCourierClimbsALadder(GameTestHelper t) { courierUpALadder(t, 2); }
+
     /** a courier inside MineColonies' own warehouse (Medieval Oak, level 1): its racks, counters and doors, out to a home
      *  and back with a pickup */
     static void courierInAWarehouse(GameTestHelper t, int stage) {
@@ -312,10 +395,12 @@ public final class JobWalkTests {
         WalkTestKit.guardAt(k.hut(), t.absolutePos(post));
         ColonyTestKit.hire(k.p(), k.hutPos(), k.d());
         WalkTestKit.takeNet();
-        BlockPos foot = t.absolutePos(new BlockPos(MID - 2, 1, MID));
+        BlockPos postAbs = t.absolutePos(post);
         t.runAtTickTime(1300, () -> {
             try {
-                t.assertTrue(k.d().blockPosition().distSqr(foot) <= 4 && k.d().onGround(), "waits on the ground by the ladder's foot: " + WalkTestKit.info(k.d()));
+                /* 0.11.6 (MineColonies' navigation): it waits on the ground below, within a guard's reach of its post (it
+                   sees and fights from there); JobWalker's walk waited exactly at the ladder's foot */
+                t.assertTrue(k.d().blockPosition().distSqr(postAbs) <= 64 && k.d().onGround() && !k.d().onClimbable(), "waits on the ground below its post: " + WalkTestKit.info(k.d()));
                 t.assertTrue(!"colony.status.no_path".equals(WalkTestKit.tabStatus(k.d())), "near enough to guard: no No path (" + WalkTestKit.tabStatus(k.d()) + ")");
                 t.assertTrue(WalkTestKit.takeNet().isEmpty(), "the net left it there");
                 t.succeed();
@@ -329,6 +414,7 @@ public final class JobWalkTests {
     public static void onlyAnEmployedDrekkiPlansThroughGatesAndUpLadders(GameTestHelper t) {
         if (ColonyJobTests.skip(t)) return;
         ColonyJobTests.Colony k = ColonyJobTests.colony(t, "Only", Astral.LUNAR, 3, false, 5);
+        k.d().ownWalkForTests = true;  /* JobWalker's evaluator (the walk without MineColonies' navigation) */
         cleanup(t, k, 200);
         ground(t);
         ring(t, new BlockPos(LO, 1, MID), Blocks.OAK_FENCE, Blocks.OAK_FENCE_GATE);
