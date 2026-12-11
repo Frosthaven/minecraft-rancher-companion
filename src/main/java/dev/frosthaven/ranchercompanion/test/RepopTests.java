@@ -235,4 +235,59 @@ public final class RepopTests {
             t.assertTrue(pool.stream().noneMatch(s -> net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(s.getItem()).getPath().equals(unbuilt)), unbuilt + " (no effect yet) is not in it");
         t.succeed();
     }
+    /** 11 at home and the 12th away from its hatchery doing this (Shane, 2026-12-11: a drekki at a hatchery always counts,
+     *  whatever it does); the intro comes. "other": the 12th belongs to another hatchery; no intro */
+    private static void twelfthAway(GameTestHelper t, String how) {
+        BlockPos a = SiteTests.stable(t, A), b = SiteTests.stable(t, B);
+        ServerPlayer p = MailKit.player(t, A.offset(2, 0, 2));
+        hatch(t, p, a, 11);
+        Mail.tick(s(t));
+        t.assertTrue(signed(t, p, Repopulation.INTRO).isEmpty(), "11 at home: no intro yet");
+        Roster.Entry e;
+        if (how.equals("mail")) {  /* the real hire (MailKit.courier hatches the 12th at the hatchery, checks it out and hires it) */
+            e = MailKit.courier(t, p, a, MailKit.mailbox(t, p, new BlockPos(2, 1, 12)), 2);
+            t.assertTrue(e.where == Roster.Where.WORK && Ranch.roster(s(t)).at(Roster.at(t.getLevel(), a)).size() == 11, "setup: 11 at home and the mail courier at work (" + e.where + ")");
+        } else {
+            e = SiteTests.hatch(t, p, how.equals("other") ? b : a);
+            Ranch.act(p, how.equals("other") ? b : a, Ranch.Action.CHECK_OUT, e.id);
+            if (how.equals("create")) dev.frosthaven.ranchercompanion.ranch.Jobs.employ(Ranch.liveOf(e.id), 1);
+        }
+        t.assertTrue(how.equals("other") ? e.where == Roster.Where.OUT : e.where != Roster.Where.HOME, "setup: the 12th is away (" + e.where + ")");
+        Mail.tick(s(t));
+        boolean got = !signed(t, p, Repopulation.INTRO).isEmpty();
+        if (how.equals("other")) t.assertFalse(got, "11 at one hatchery and the 12th of another hatchery: no intro");
+        else t.assertTrue(got, "11 at home and the 12th " + how + " (" + e.where + "): the intro (" + Repopulation.mostAtOneHatchery(s(t), p.getUUID()) + ")");
+        MailKit.cleanUp(t, p);
+        t.succeed();
+    }
+
+    @GameTest(template = "field", timeoutTicks = 200, batch = "repop_away")
+    public static void aDrekkiOutWithThePlayerCountsForItsHatchery(GameTestHelper t) { twelfthAway(t, "out"); }
+
+    @GameTest(template = "field", timeoutTicks = 200, batch = "repop_away")
+    public static void aDrekkiAtACreateJobCountsForItsHatchery(GameTestHelper t) { twelfthAway(t, "create"); }
+
+    @GameTest(template = "field", timeoutTicks = 200, batch = "repop_away")
+    public static void aMailCourierCountsForItsHatchery(GameTestHelper t) { twelfthAway(t, "mail"); }
+
+    @GameTest(template = "field", timeoutTicks = 200, batch = "repop_away")
+    public static void aDrekkiOfAnotherHatcheryDoesNotCount(GameTestHelper t) { twelfthAway(t, "other"); }
+
+    /** a ghost away from home (out with the player) does not count either */
+    @GameTest(template = "field", timeoutTicks = 200, batch = "repop_away")
+    public static void aGhostAwayDoesNotCount(GameTestHelper t) {
+        BlockPos a = SiteTests.stable(t, A);
+        ServerPlayer p = MailKit.player(t, A.offset(2, 0, 2));
+        hatch(t, p, a, 11);
+        Roster.Entry e = SiteTests.hatch(t, p, a);
+        Ranch.act(p, a, Ranch.Action.CHECK_OUT, e.id);
+        Ranch.liveOf(e.id).life.ghost = true;
+        Mail.tick(s(t));
+        t.assertTrue(e.where == Roster.Where.OUT && signed(t, p, Repopulation.INTRO).isEmpty(), "11 at home and a ghost out: no intro (" + e.where + ")");
+        Ranch.liveOf(e.id).life.ghost = false;
+        Mail.tick(s(t));
+        t.assertTrue(!signed(t, p, Repopulation.INTRO).isEmpty(), "and once it is no ghost: the intro");
+        MailKit.cleanUp(t, p);
+        t.succeed();
+    }
 }

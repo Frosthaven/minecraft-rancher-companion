@@ -579,4 +579,27 @@ public final class ColonyJobTests {
             done(t, k);
         });
     }
+
+    /** the Benefactor's intro counts a drekki at a colony job for the hatchery it belongs to (Shane, 2026-12-11: 11 at home
+     *  and a working twelfth sent no letter in 0.11.6) */
+    @GameTest(template = "floor", timeoutTicks = 200, batch = "colony_repop")
+    public static void aColonyDrekkiCountsForItsHatcheryIntro(GameTestHelper t) {
+        if (skip(t)) return;
+        t.getLevel().setDayTime(1000);
+        Colony k = colony(t, "RepopColony", Astral.LUNAR, 3, false, 5);
+        try {
+            BlockPos h = t.absolutePos(LifeTests.H);
+            for (int i = 0; i < 11; i++) SiteTests.hatch(t, k.p(), h);
+            ColonyTestKit.hire(k.p(), k.hutPos(), k.d());
+            Roster.Entry e = entry(t, k.d());
+            t.assertTrue(e.where == Roster.Where.WORK && Ranch.roster(t.getLevel().getServer()).at(Roster.at(t.getLevel(), h)).size() == 11,
+                "setup: 11 at home and the guard at work (" + e.where + ")");
+            t.assertTrue(dev.frosthaven.ranchercompanion.mail.Repopulation.mostAtOneHatchery(t.getLevel().getServer(), k.p().getUUID()) == 12,
+                "11 at home and 1 at a colony job: 12 for the hatchery (" + dev.frosthaven.ranchercompanion.mail.Repopulation.mostAtOneHatchery(t.getLevel().getServer(), k.p().getUUID()) + ")");
+            dev.frosthaven.ranchercompanion.mail.Repopulation.check(k.p());
+            t.assertTrue(dev.frosthaven.ranchercompanion.mail.MailData.get(t.getLevel().getServer()).repopStarted(k.p().getUUID()), "the intro letter is sent");
+            ColonyTestKit.dismiss(k.p(), k.hutPos(), e.id);
+            t.succeed();
+        } finally { done(t, k); }
+    }
 }

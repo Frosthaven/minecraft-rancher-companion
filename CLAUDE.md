@@ -205,7 +205,8 @@ hatching, the roster, check in and out, the small carrier, petting, names, the t
   `maySend`, or breaks it, `mayBreak` and the BreakEvent; the window's actions from `net/MailAct`, deliveries and returns
   once a second, each player's own flag by the optional `net/MailFlag` (`flagTo`, at login and on every change), chat
   lines, the Benefactor's welcome; `fromBenefactor` writes every Benefactor letter), `Repopulation` (0.11.6, spec "The
-  Benefactor's repopulation letters": the intro at 12 of a player's own living drekki at one hatchery, a thank-you per 5
+  Benefactor's repopulation letters": the intro at 12 of a player's own living drekki that belong to one hatchery (its
+  roster `base`, whatever the drekki does: at home, out, employed; since 0.11.7), a thank-you per 5
   releases counted from it, `Checkout.release` reports each; the reward pool; `Letter.ordinary` marks a Benefactor
   letter that is ordinary mail, not a quest letter; lifetime release counts for stats and `/drekki releases` (operators,
   `DrekkiCommands`); GameTests `test/RepopTests`), `MailCourier` (hire, dismiss, the trip: the real courier leaves the world and its record is

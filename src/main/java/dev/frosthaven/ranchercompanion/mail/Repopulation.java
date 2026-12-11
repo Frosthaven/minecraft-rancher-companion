@@ -73,13 +73,16 @@ public final class Repopulation {
         return p.get(r.nextInt(p.size()));
     }
 
-    /** the most of the player's own living drekki at one hatchery: checked in there (hidden ones too); a ghost, an egg, a
-     *  drekki out, carried, employed or at No hatchery, and another player's drekki there do not count */
+    /** the most of the player's own living drekki that belong to one hatchery (their base), whatever each is doing: at
+     *  home (hidden ones too), out with the player, carried, lent, at a Create job, a mail courier, a MineColonies job,
+     *  mentoring (Shane, 2026-12-11: a drekki at a hatchery always counts, employed or not). A ghost, an egg, a drekki
+     *  in a tombstone or at No hatchery, and another player's drekki do not count */
     public static int mostAtOneHatchery(MinecraftServer s, UUID p) {
         Map<GlobalPos, Integer> at = new HashMap<>();
         int most = 0;
         for (Roster.Entry e : Ranch.roster(s).all())
-            if (p.equals(e.owner) && e.where == Roster.Where.HOME && e.home != null && !Pairing.ghost(e)) most = Math.max(most, at.merge(e.home, 1, Integer::sum));
+            if (p.equals(e.owner) && e.base != null && e.where != Roster.Where.NONE && e.where != Roster.Where.TOMB && !Pairing.ghost(e))
+                most = Math.max(most, at.merge(e.base, 1, Integer::sum));
         return most;
     }
 

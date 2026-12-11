@@ -3648,9 +3648,14 @@ thank-you letters are ordinary letters; the Drekki Potion of Horizons joins the 
 herds with breeding the drekki the player wants at home (texts approved by Shane, five thank-you variants).
 
 As built (`mail/Repopulation`):
-- **The intro** comes the first time a player has 12 or more of their own living drekki checked in at one hatchery (any
-  hatchery, theirs or a shared one; hidden ones count). Not counted: eggs, ghosts, drekki out, carried, employed or at No
-  hatchery, and other players' drekki at that hatchery; 12 spread over two hatcheries do not bring it. Checked at login
+- **The intro** comes the first time a player has 12 or more of their own living drekki that belong to one hatchery
+  (any hatchery, theirs or a shared one). Since 0.11.7 (Shane, 2026-12-11: "Drekki at hatcheries were supposed to always
+  count whether employed by create/mailbox/minecolonies/mentor/whatever"; a player with 11 at home and a working twelfth
+  got no letter) each drekki counts for its base hatchery (the roster's `base`, kept in every state; a drekki at home has
+  `home` = `base`, an employed one no `home`) whatever it does: at home (hidden ones too), out with the player, carried,
+  lent, at a Create job, a mail courier, at a MineColonies job, mentoring. Not counted: eggs, ghosts, a drekki in a
+  tombstone or at No hatchery, and other players' drekki; 12 spread over two hatcheries do not bring it. (0.11.6 counted
+  only drekki checked in at home.) Checked at login
   and once a second for each player online (the welcome's check), so a hatch, a check in, a Transfer or a recall brings
   it within a second. Once per player, ever (saved).
 - **Releases** count from the intro on (releases before it do not), by the drekki's owner: a partner's release through
@@ -3679,7 +3684,9 @@ As built (`mail/Repopulation`):
 - **Network:** no new packet. A 0.11.5 game reads a thank-you letter's sender and text as plain player mail; the server
   writes both out in its own language for it.
 - Tests: `test/RepopTests` (normal run): the intro at 12 at one hatchery (not 6 and 6, not 11 with an egg, not 12 with a
-  ghost), once; releases before the intro not counted, a ghost not counted, one letter with one reward at 5 and 10, the
+  ghost), once; 11 at home and the twelfth out with the player, at a Create job or a mail courier bring it, a twelfth of
+  another hatchery or a ghost out does not (0.11.7; `ColonyJobTests.aColonyDrekkiCountsForItsHatcheryIntro`, colony run:
+  a twelfth at a colony job); releases before the intro not counted, a ghost not counted, one letter with one reward at 5 and 10, the
   variants in turn, the lifetime count (pre-intro releases in, the ghost out), the state written to the file and read back
   by a fresh storage (a restart), the intro's and a thank-you's delete and archive rules, a partner's release counted for
   the owner, `/drekki releases` (total, one player, an unknown name, refused below level 2), the reward pool.
