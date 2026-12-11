@@ -77,9 +77,33 @@ final class ColonyGuards {
         IBuilding b = hutOf(d, c);
         if (b != null) {
             var producer = BuildingEntry.getProducer("guard_entity_list");
-            if (producer != null && b.hasModule(producer) && b.getModule(producer) instanceof IEntityListModule list && list.isEntityInList(key)) return false;
+            if (producer != null && b.hasModule(producer) && b.getModule(producer) instanceof IEntityListModule list) {
+                if (t instanceof net.minecraft.world.entity.monster.EnderMan em && havenCompat()) return endermanRule(provoked(em), !list.isEntityInList(key), list.isEntityInList(ENDERMAN_UNPROVOKED), d.getTarget() == t);
+                if (list.isEntityInList(key)) return false;
+            }
         }
         return true;
+    }
+
+    /** Haven Compat's second enderman switch in the guard mob list (Haven Compat 0.52.0, `guards/GuardEndermen`): this id
+     *  in the list (an ignore list) means guards also attack calm endermen; absent, calm ones are left alone */
+    static final net.minecraft.resources.ResourceLocation ENDERMAN_UNPROVOKED = net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("haven_compat", "enderman_unprovoked");
+    /** tests: Haven Compat counted as loaded (true), not loaded (false), or the real answer (null) */
+    static Boolean havenCompatForTests;
+
+    static boolean havenCompat() { return havenCompatForTests != null ? havenCompatForTests : net.neoforged.fml.ModList.get().isLoaded("haven_compat"); }
+
+    /** Haven Compat's provoked test: it has a target, is angry or creepy (stared at), or was hit recently */
+    static boolean provoked(net.minecraft.world.entity.monster.EnderMan e) {
+        return e.getTarget() != null || e.isCreepy() || e.isAngry() || e.getLastHurtByMob() != null;
+    }
+
+    /** Haven Compat's EndermanRule, the same answer for a drekki guard as for its citizen guards: a provoked enderman when
+     *  "Enderman (Hostile)" is on, a calm one when "Enderman (Unprovoked)" is on; a fight it already started goes on when
+     *  the enderman turns calm or provoked */
+    static boolean endermanRule(boolean provoked, boolean hostile, boolean unprovoked, boolean fighting) {
+        if (provoked) return hostile || (unprovoked && fighting);
+        return unprovoked || (hostile && fighting);
     }
 
     /** a member of the colony: a rank above neutral (hostile and neutral players are listed too, and are not members) */

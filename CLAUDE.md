@@ -374,6 +374,9 @@ Integrations with other mods are optional and stay that way, as in arachnowhat's
   heads and ticks, a rank letter, the hire window's skill line); put Legendary Tooltips, Iceberg and Prism in `run/mods`
   to see the pack's tooltip path. MineColonies reads `<job id>.job.desc` and `<job id>.skills.desc` (hire window),
   `block.minecolonies.<hut>` (Build Tool cost line) and `com.minecolonies.coremod.setting.tooltip.<setting id>`.
+- **Enderman switches** (0.11.7, spec "Haven Compat's enderman switches for drekki guards"): `ColonyGuards.fair` applies
+  Haven Compat's `EndermanRule` (provoked follows `minecraft:enderman`, calm needs `haven_compat:enderman_unprovoked` in
+  the tower's ignore list) only while `haven_compat` is loaded. When Haven Compat changes its rule or id, change both.
 - **Part 3** (spec "Part 3 as built"): `stable/RancherGear` (the gear ladder, leather to netherite since 0.10.1,
   empty-slot equip, repair by the tier's own material from level 1; the chores in `RancherAI`, which does each chore standing within 2.5 blocks of its target),
   `CitizenPets` (idle colonists walk to and pet stable and employed drekki; "Petted a drekki" happiness; since 0.11.7 a

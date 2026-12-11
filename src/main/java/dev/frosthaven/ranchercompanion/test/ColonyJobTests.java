@@ -682,4 +682,56 @@ public final class ColonyJobTests {
             t.succeed();
         });
     }
+    /** Haven Compat's two enderman switches (0.11.7, the rule of Haven Compat 0.52.0's GuardEndermen): with Haven Compat
+     *  loaded a drekki guard leaves a calm enderman alone unless "Enderman (Unprovoked)" (haven_compat:enderman_unprovoked
+     *  in the tower's ignore list) is on, then takes it on; a provoked one follows "Enderman (Hostile)" (minecraft:enderman
+     *  not in the list); without Haven Compat a calm one is fair as before */
+    @GameTest(template = "floor", timeoutTicks = 600, batch = "colony_endermen")
+    public static void aGuardFollowsTheEndermanSwitches(GameTestHelper t) {
+        if (skip(t)) return;
+        t.getLevel().setDayTime(1000);
+        Colony k = colony(t, "Endermen", Astral.LUNAR, 3, false, 5);
+        ColonyTestKit.hire(k.p(), k.hutPos(), k.d());
+        WalkTestKit.alwaysDoze(k.d(), false);
+        var e = net.minecraft.world.entity.EntityType.ENDERMAN.create(t.getLevel());
+        BlockPos at = k.d().blockPosition().offset(0, 0, -3);
+        e.moveTo(at.getX() + 0.5, at.getY(), at.getZ() + 0.5);
+        e.setNoAi(true);
+        t.getLevel().addFreshEntity(e);
+        var hostile = net.minecraft.resources.ResourceLocation.withDefaultNamespace("enderman");
+        var unprovoked = net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("haven_compat", "enderman_unprovoked");
+        try {
+            ColonyTestKit.havenCompat(false);
+            t.assertTrue(ColonyTestKit.guardFair(k.d(), e), "without Haven Compat a calm enderman is fair, as before (" + ColonyTestKit.monsters(e) + ")");
+            ColonyTestKit.havenCompat(true);
+            ColonyTestKit.guardIgnores(k.hut(), unprovoked, false);
+            t.assertFalse(ColonyTestKit.guardFair(k.d(), e), "Unprovoked off: a calm enderman is left alone");
+            e.setLastHurtByMob(k.p());
+            t.assertTrue(ColonyTestKit.guardFair(k.d(), e), "a provoked enderman with Hostile on (minecraft:enderman not ignored): fair");
+            ColonyTestKit.guardIgnores(k.hut(), hostile, true);
+            t.assertFalse(ColonyTestKit.guardFair(k.d(), e), "a provoked enderman with Hostile off: left alone");
+            ColonyTestKit.guardIgnores(k.hut(), hostile, false);
+            e.setLastHurtByMob(null);
+        } catch (RuntimeException ex) { ColonyTestKit.havenCompat(null); throw ex; }
+        int[] n = {0};
+        t.onEachTick(() -> {
+            if (n[0] < 0) return;
+            n[0]++;
+            if (n[0] <= 100) {  /* Unprovoked off: 5 s beside a calm one, no fight */
+                t.assertTrue(k.d().getTarget() != e, "a calm enderman is not attacked with Unprovoked off");
+                if (n[0] == 100) ColonyTestKit.guardIgnores(k.hut(), unprovoked, true);
+                return;
+            }
+            if (k.d().getTarget() == e || !e.isAlive()) {
+                n[0] = -1;
+                e.discard();
+                ColonyTestKit.havenCompat(null);
+                done(t, k);
+                t.succeed();
+            } else if (n[0] > 500) {
+                ColonyTestKit.havenCompat(null);
+                t.fail("Unprovoked on: the guard did not take the calm enderman on (target " + k.d().getTarget() + ", fair " + ColonyTestKit.guardFair(k.d(), e) + ")");
+            }
+        });
+    }
 }

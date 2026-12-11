@@ -3293,6 +3293,18 @@ the fix 7 block changes, 2.4 blocks), `herIdleCourierWaitsByTheWarehouse` (no re
 passes on 0.11.6 too: 1 block change). `ColonyJobTests.aFightingGuardDoesNotWaitForAPet` (colony run): a citizen on its way
 stops when the guard starts a fight, no pause, no pet.
 
+### Haven Compat's enderman switches for drekki guards (0.11.7, 2026-12-11)
+
+Haven Compat 0.52.0 (`guards/GuardEndermen`, `guards/EndermanRule`) splits MineColonies' Enderman row in the guard mob list
+in two. The list is an ignore list: `minecraft:enderman` in it = "Enderman (Hostile)" off; the id
+`haven_compat:enderman_unprovoked` in the same list = "Enderman (Unprovoked)" on (absent by default). A drekki guard
+(`ColonyGuards.fair`) follows the same rule when the mod `haven_compat` is loaded (a ModList check and a plain id, no
+dependency): a provoked enderman (a target, angry, creepy, or hit recently: `getLastHurtByMob`) is fair when Hostile is
+on; a calm one only when Unprovoked is on; a fight it already has goes on when the enderman turns calm or provoked
+(Haven Compat's `EndermanRule.attack`, copied). Without Haven Compat nothing changes (a calm enderman is fair when
+`minecraft:enderman` is not ignored): nobody could turn the switch on. Its own attacker it fights as before. Test:
+`ColonyJobTests.aGuardFollowsTheEndermanSwitches` (a test seam counts Haven Compat as loaded).
+
 ### Pup diet pick (Shane, 2026-12-07)
 
 Asked: "diet selection should probably be a universal feature and not just for colony stable building ... it should

@@ -312,6 +312,17 @@ public final class ColonyTestKit {
 
     public static boolean guardFair(DrekkiEntity d, net.minecraft.world.entity.LivingEntity t) { return ColonyGuards.fair(d, t); }
 
+    /** Haven Compat counted as loaded or not (null: the real answer) */
+    public static void havenCompat(Boolean on) { ColonyGuards.havenCompatForTests = on; }
+
+    /** the guard tower's mob list (an ignore list): this entity id in it, or not */
+    public static void guardIgnores(Object tower, net.minecraft.resources.ResourceLocation id, boolean in) {
+        var producer = com.minecolonies.api.colony.buildings.registry.BuildingEntry.getProducer("guard_entity_list");
+        if (((IBuilding) tower).getModule(producer) instanceof com.minecolonies.api.colony.buildings.modules.IEntityListModule list) {
+            if (in) list.addEntity(id); else list.removeEntity(id);
+        }
+    }
+
     /** the Stable tab's Permissions button as its packet arrives: the hatchery whose screen it opens (a mock player
      *  takes no screen packets, so the open itself is the self test's) */
     public static BlockPos stablePerms(net.minecraft.server.level.ServerPlayer p, BlockPos hut) { return ColonyJobs.perms(p, hut); }
