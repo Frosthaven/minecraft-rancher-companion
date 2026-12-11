@@ -146,7 +146,7 @@ final class ColonyGuards {
         if (s.retreating && d.getHealth() >= d.getMaxHealth() * 0.5f) s.retreating = false;
         if (s.retreating) {
             d.setTarget(null);
-            walk(d, hut, 2, 1.2);
+            ColonyWalk.goUrgent(d, hut, 2, 1.2, SLACK);  /* no pause for a pet on a retreat */
             ColonyJobs.STATUS.put(e.id, "colony.status.retreating");
             return;
         }
@@ -169,7 +169,7 @@ final class ColonyGuards {
         /* where its task sends it: a rally banner first */
         var rally = g == null ? null : g.getRallyLocation();
         if (rally != null && rally.getDimension().equals(l.dimension())) {
-            walk(d, clamp(hut, g, rally.getInDimensionLocation()), 3, 1.1);
+            ColonyWalk.goUrgent(d, clamp(hut, g, rally.getInDimensionLocation()), 3, 1.1, SLACK);  /* nor on a rally */
             ColonyJobs.STATUS.put(e.id, "colony.status.rallying");
             return;
         }

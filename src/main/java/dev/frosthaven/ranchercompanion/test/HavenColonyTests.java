@@ -391,4 +391,132 @@ public final class HavenColonyTests {
             if (bad.length() == 0) t.succeed(); else t.fail("the citizen got out but the drekki did not:" + bad);
         });
     }
+    // ---- pets --------------------------------------------------------------------------------------------------------
+
+    /** idle citizens along her courier's and guard's ways (her lanes by the farm, the tower, the town hall, the cowboy
+     *  ring and the warehouse) */
+    static final BlockPos[] PETTERS = {rel(3740, 72, -1880), rel(3725, 72, -1885), rel(3705, 71, -1890), rel(3690, 70, -1900),
+        rel(3710, 71, -1868), rel(3700, 71, -1905)};
+    static final int PET_WALKS = 8;
+
+    /**
+     * Citizens pet her guard on its patrol (0.11.7): 24 idle citizens along her patrol, the guard on its manual patrol, at
+     * 20 ticks a second (the citizens' and the drekki's plans are made off the server thread, in real time). The
+     * citizens' rest after a pet is cut to 10 s; each finds, walks and pets on its own. 8 pets, at most one walk given up.
+     * Measured on this scene (the probe, 10 minutes, 24 citizens): 0.11.6 (the guard never stopped) 10 pets in 16 walks, 6
+     * given up, the citizen 2.4 to 3.9 blocks behind a guard that kept walking; with the fix 15 of 15; 0.11.5 23 of 23.
+     */
+    @GameTest(template = "haven_colony", timeoutTicks = 20_000, batch = "haven_pets")
+    public static void citizensPetHerGuardOnPatrol(GameTestHelper t) {
+        if (skipped(t, "citizensPetHerGuardOnPatrol") || ColonyJobTests.skip(t)) return;
+        Scene s = scene(t, "HavenPets", false);
+        WalkTestKit.alwaysDoze(s.d(), false);
+        BlockPos[] pts = new BlockPos[PATROL.length];
+        for (int i = 0; i < pts.length; i++) pts[i] = WalkTestKit.free(s.d(), t.absolutePos(PATROL[i]));
+        WalkTestKit.patrol(s.warehouse(), pts);
+        pets(t, s, null);
+    }
+
+    /** the same for her courier on pickup rounds to her six huts (0.11.7: every colony job's walk waits for a pet). In the
+     *  measurement the courier was petted on 0.11.6 too (5 of 5): this guards the wait on a courier, not a 0.11.6 failure */
+    @GameTest(template = "haven_colony", timeoutTicks = 20_000, batch = "haven_pets_courier")
+    public static void citizensPetHerCourierOnRounds(GameTestHelper t) {
+        if (skipped(t, "citizensPetHerCourierOnRounds") || ColonyJobTests.skip(t)) return;
+        Scene s = scene(t, "HavenPetsC", true);
+        int[] round = {0};
+        pets(t, s, () -> {
+            if (t.getTick() % 20 != 0 || ColonyTestKit.queued((com.minecolonies.api.colony.buildings.IBuilding) s.warehouse()) != 0) return;
+            var wh = ColonyTestKit.items(s.warehouse());
+            for (int i = 0; i < wh.getSlots(); i++) if (wh.getStackInSlot(i).is(Items.COBBLESTONE)) wh.extractItem(i, 64, false);
+            Object home = s.homes()[round[0]++ % s.homes().length];
+            net.neoforged.neoforge.items.ItemHandlerHelper.insertItemStacked(ColonyTestKit.items(home), new ItemStack(Items.COBBLESTONE, 16), false);
+            ColonyTestKit.pickup(home);
+        });
+    }
+
+    /** 24 idle citizens along her lanes, 20 ticks a second, until 8 pets with at most one walk given up (a citizen whose
+     *  own way is blocked: 2026-12-11, one stuck 4.9 blocks off a waiting courier). Ends the test */
+    static void pets(GameTestHelper t, Scene s, Runnable each) {
+        t.getLevel().getServer().tickRateManager().stopSprinting();
+        Object[] cs = new Object[PETTERS.length * 4];
+        for (int i = 0; i < cs.length; i++)
+            cs[i] = ColonyTestKit.citizen((com.minecolonies.api.colony.IColony) s.c(), t.getLevel(), WalkTestKit.free(s.d(), t.absolutePos(PETTERS[i % PETTERS.length].offset(i / PETTERS.length, 0, 0))));
+        int pets0 = ColonyTestKit.pets(), giveUps0 = ColonyTestKit.giveUps();
+        ColonyTestKit.petRest(200);
+        long[] last = {System.nanoTime()};
+        boolean[] ended = {false};
+        t.onEachTick(() -> {
+            if (ended[0]) return;
+            long now = System.nanoTime(), wait = 50_000_000L - (now - last[0]);  /* 20 ticks a second */
+            if (wait > 0) java.util.concurrent.locks.LockSupport.parkNanos(wait);
+            last[0] = System.nanoTime();
+            t.getLevel().setDayTime(1000);
+            for (Object c : cs) ColonyTestKit.fed(c);
+            if (each != null) each.run();
+            int pets = ColonyTestKit.pets() - pets0, giveUps = ColonyTestKit.giveUps() - giveUps0;
+            if (giveUps > 1 || pets >= PET_WALKS || t.getTick() > 18_000) {
+                ended[0] = true;
+                ColonyTestKit.petRest(-1);
+                LOG.info("[haven scene] pets ({}): {} pets, {} given up{}", s.p().getGameProfile().getName(), pets, giveUps, giveUps > 0 ? " (" + ColonyTestKit.lastGiveUp() + ")" : "");
+                delete(s.c());
+                if (giveUps > 1) t.fail(giveUps + " citizens gave up their walk to pet the drekki after " + pets + " pets, the last: " + ColonyTestKit.lastGiveUp());
+                else if (pets < PET_WALKS) t.fail("only " + pets + " pets in 15 minutes");
+                else t.succeed();
+            }
+        });
+    }
+    // ---- standing where the job wants it -----------------------------------------------------------------------------
+
+    static final int STAND_TICKS = 6000;
+
+    /**
+     * A guard at task GUARD by her tower, its guard position the spot hers stands on (3702 70 -1904), 24 idle citizens
+     * about: it stays within 5 blocks of it (its reach of 3 and a nudge) for 5 minutes. 0.11.6: MineColonies' stuck handler sent it off on 20-40 block walks (222 block changes in
+     * 5 minutes; 0.11.5: 12).
+     */
+    @GameTest(template = "haven_colony", timeoutTicks = STAND_TICKS + 1000, batch = "haven_stand_guard")
+    public static void herGuardStaysAtItsGuardPosition(GameTestHelper t) {
+        if (skipped(t, "herGuardStaysAtItsGuardPosition") || ColonyJobTests.skip(t)) return;
+        Scene s = scene(t, "HavenStandG", false);
+        WalkTestKit.alwaysDoze(s.d(), false);
+        BlockPos post = t.absolutePos(rel(3702, 70, -1904));
+        WalkTestKit.guardAt(s.warehouse(), post);
+        stands(t, s, "guard", post, 5);  /* its reach of 3, and a citizen's nudge before it walks back */
+    }
+
+    /** a courier with no request waits by her warehouse (within its waiting reach of 6) for 5 minutes, her citizens about */
+    @GameTest(template = "haven_colony", timeoutTicks = STAND_TICKS + 1000, batch = "haven_stand_courier")
+    public static void herIdleCourierWaitsByTheWarehouse(GameTestHelper t) {
+        if (skipped(t, "herIdleCourierWaitsByTheWarehouse") || ColonyJobTests.skip(t)) return;
+        Scene s = scene(t, "HavenStandC", true);
+        stands(t, s, "courier", s.warehousePos(), 7);
+    }
+
+    /** after 30 s to settle, 5 minutes within {@code within} blocks of the spot; the block changes are logged. Ends the test */
+    static void stands(GameTestHelper t, Scene s, String label, BlockPos spot, int within) {
+        /* her citizens about: 24 idle ones along her lanes (they pass, push and pet it, as in her colony) */
+        Object[] cs = new Object[PETTERS.length * 4];
+        for (int i = 0; i < cs.length; i++)
+            cs[i] = ColonyTestKit.citizen((com.minecolonies.api.colony.IColony) s.c(), t.getLevel(), WalkTestKit.free(s.d(), t.absolutePos(PETTERS[i % PETTERS.length].offset(i / PETTERS.length, 0, 0))));
+        int[] n = {0}, changes = {0};
+        double[] far = {0};
+        BlockPos[] last = {null};
+        t.onEachTick(() -> {
+            if (n[0] < 0) return;
+            n[0]++;
+            t.getLevel().setDayTime(1000);
+            for (Object c : cs) ColonyTestKit.fed(c);
+            if (n[0] < 600) return;
+            DrekkiEntity d = s.d();
+            if (!d.blockPosition().equals(last[0])) { if (last[0] != null) changes[0]++; last[0] = d.blockPosition(); }
+            far[0] = Math.max(far[0], Math.sqrt(d.blockPosition().distSqr(spot)));
+            if (n[0] >= 600 + STAND_TICKS) {
+                n[0] = -1;
+                LOG.info("[haven scene] {} standing: {} block changes in 5 minutes, farthest {} blocks from its spot", label, changes[0], String.format("%.1f", far[0]));
+                delete(s.c());
+                if (far[0] > within) t.fail("the " + label + " left its spot: " + String.format("%.1f", far[0]) + " blocks away (" + changes[0] + " block changes)");
+                else t.succeed();
+            }
+        });
+    }
 }

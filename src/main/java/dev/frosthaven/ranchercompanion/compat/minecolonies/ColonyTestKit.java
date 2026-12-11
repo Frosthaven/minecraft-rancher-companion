@@ -193,6 +193,19 @@ public final class ColonyTestKit {
 
     public static String petWhy(DrekkiEntity d) { return CitizenPets.why(d); }
 
+    /** pets done and walks given up so far, the last give-up's distances, the tests' short rest after a pet (-1: off) */
+    public static int pets() { return CitizenPets.pets; }
+    public static int giveUps() { return CitizenPets.giveUps; }
+    public static String lastGiveUp() { return CitizenPets.lastGiveUp; }
+    public static void petRest(int ticks) { CitizenPets.restForTests = ticks; }
+    /** a citizen is on its way to pet it; its walk waits for that citizen now */
+    public static boolean petComing(DrekkiEntity d) { return CitizenPets.comingFor(d); }
+    public static boolean petAwaited(DrekkiEntity d) { return CitizenPets.awaited(d); }
+    /** this citizen looks for a drekki to pet now (its look, not a walk) */
+    public static boolean petLook(Object citizen) { var e = citizenEntity(citizen); return e != null && CitizenPets.lookForTests(e); }
+    /** the [drekki pets] log lines from now on (a new list), or off */
+    public static java.util.List<String> petLines(boolean on) { CitizenPets.linesForTests = on ? new java.util.concurrent.CopyOnWriteArrayList<>() : null; return CitizenPets.linesForTests; }
+
     /** a citizen fed (a hungry one looks for food, not for drekki) */
     public static void fed(Object citizen) { ((com.minecolonies.api.colony.ICitizenData) citizen).setSaturation(20); }
 

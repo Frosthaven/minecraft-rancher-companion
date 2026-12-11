@@ -86,15 +86,39 @@ public final class ColonyWalk {
 
     /** walks toward {@code to} until within {@code reach}; a spot it cannot reach is good enough within {@code slack}
      *  blocks (a guard sees and fights from there; a courier's slack is its reach) */
-    static Go go(DrekkiEntity d, BlockPos to, int reach, double speed, int slack) {
+    static Go go(DrekkiEntity d, BlockPos to, int reach, double speed, int slack) { return go(d, to, reach, speed, slack, false); }
+
+    /** a walk that never waits for a pet: a guard retreating at low health or answering a rally banner */
+    static Go goUrgent(DrekkiEntity d, BlockPos to, int reach, double speed, int slack) { return go(d, to, reach, speed, slack, true); }
+
+    static Go go(DrekkiEntity d, BlockPos to, int reach, double speed, int slack, boolean urgent) {
         Track t = track(d);
-        if (to == null || d.blockPosition().distSqr(to) <= (double) reach * reach) { clearNoPath(d, t); t.to = null; return Go.THERE; }
+        if (to == null || d.blockPosition().distSqr(to) <= (double) reach * reach) {
+            clearNoPath(d, t); t.to = null;
+            /* there: MineColonies' finished plan is dropped, so nothing of MineColonies' moves a drekki that stands where its
+               job wants it (0.11.7) */
+            if (d.getNavigation() instanceof ColonyNavigation m) {
+                m.settled = true;
+                if (m.getPathResult() != null && !m.getPathResult().isInProgress() && !m.getPathResult().isComputing() && m.isDone()) m.stop();
+            }
+            return Go.THERE;
+        }
         ServerLevel l = (ServerLevel) d.level();
-        if (!l.isPositionEntityTicking(to)) return Go.THERE;  /* nothing to do there now */
+        if (!l.isPositionEntityTicking(to)) {  /* nothing to do there now; not settled at its place (MineColonies' stuck steps as on 0.11.6) */
+            if (d.getNavigation() instanceof ColonyNavigation m) m.settled = false;
+            return Go.THERE;
+        }
+        /* every colony job's walk (courier and guard): a citizen coming to pet it is near, so it waits (at most 10 s; not
+           asked to walk, so the net does not count it). Never on an urgent walk, nor with a target (CitizenPets.awaited) */
+        if (!urgent && CitizenPets.awaited(d)) { if (d.getNavigation() instanceof ColonyNavigation m) m.settled = true; d.getNavigation().stop(); return Go.WALKING; }
         t.asked = true;
         t.to = to;
         var nav = d.getNavigation();
-        if (nav instanceof ColonyNavigation m) return goColony(d, t, m, to, speed, slack);
+        if (nav instanceof ColonyNavigation m) {
+            Go g = goColony(d, t, m, to, speed, slack);
+            m.settled = g == Go.NEAREST;  /* where its job wants it, as near as it gets; walking or No path: not settled */
+            return g;
+        }
         FALLBACK++;  /* JobWalker's walk: MineColonies' navigation could not be made for it */
         fallbackWhy = nav.getClass().getSimpleName();
         double sp = speed;  /* a steady pace, a colonist's (Vitals.speedRank on duty); no run when far (Shane, 2026-12-08) */
@@ -315,7 +339,12 @@ public final class ColonyWalk {
     // ---- the net ------------------------------------------------------------------------------------------------------
 
     /** before its job's second: nothing asked yet */
-    static void begin(DrekkiEntity d) { track(d).asked = false; }
+    static void begin(DrekkiEntity d) {
+        track(d).asked = false;
+        /* settled unless its job walks this second (go: a plan or No path); a courier handing over at a hut, a guard at its
+           post: no MineColonies stuck step on them (DrekkiStuckHandler) */
+        if (d.getNavigation() instanceof ColonyNavigation m) m.settled = true;
+    }
 
     /** after its job's second: asked to walk and still on its spot for NET_SECONDS: moved. Never while it rests, eats,
      *  fights, carries a rider or rides, or was not ticking (an unloaded spell does not count) */

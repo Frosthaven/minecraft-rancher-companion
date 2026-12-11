@@ -376,7 +376,12 @@ Integrations with other mods are optional and stay that way, as in arachnowhat's
   `block.minecolonies.<hut>` (Build Tool cost line) and `com.minecolonies.coremod.setting.tooltip.<setting id>`.
 - **Part 3** (spec "Part 3 as built"): `stable/RancherGear` (the gear ladder, leather to netherite since 0.10.1,
   empty-slot equip, repair by the tier's own material from level 1; the chores in `RancherAI`, which does each chore standing within 2.5 blocks of its target),
-  `CitizenPets` (idle colonists walk to and pet stable and employed drekki; "Petted a drekki" happiness) and
+  `CitizenPets` (idle colonists walk to and pet stable and employed drekki; "Petted a drekki" happiness; since 0.11.7 a
+  working drekki's walk waits while a citizen comes to pet it (from its set-out, within 18 blocks), at most 10 s: `awaited`, checked in
+  `ColonyWalk.go`; spec "Colonists pet patrolling guards again", tests `HavenColonyTests.citizensPet*`; MineColonies' stuck handler
+  runs only while the drekki is not settled, `ColonyNavigation.DrekkiStuckHandler` and `settled` set by `ColonyWalk`: its
+  move-away sent a guard at its post on 20-40 block walks, and without the handler her courier's rounds failed; every walk and a
+  not-pettable reason are logged as `[drekki pets]` lines for the live server) and
   `mixin/CitizenHappinessReadMixin` (pseudo, its own optional config `rancher_companion.minecolonies.mixins.json`: our
   happiness ids survive MineColonies' read, so they persist and show in the citizen window; after a MineColonies update
   check the read still has the `newhappinesshandler` list and the mixin applies; `StableReviewTests.drekkiHappinessSurvivesACitizenReload`

@@ -3189,6 +3189,7 @@ navigation that cannot be made leaves its own, with a warning).
 - Doors, fence gates, trapdoors over a ladder shaft: it opens and shuts them itself (JobWalker's Doors, inside its
   colony's land only), as before. Ladders: MineColonies' movement climbs them.
 - Its stuck handler never breaks or places a block and never teleports; the drekki's own net (30 s) stays the last step.
+  (0.11.7: not while it is settled where its job wants it; see "Colonists pet patrolling guards again".)
 - On a fence, a wall or a fence gate with no plan from there: it is first set down on free ground beside it (a push).
 - Fallback (`JobWalker`, the walk without MineColonies' navigation): 16 times the nodes (4096); a search that ran out of
   nodes and came nearer is a first stretch at any distance; never onto a fence, wall or gate top.
@@ -3209,6 +3210,88 @@ round MineColonies' Medieval Oak warehouse and on a hilly layout (stairs up a pl
 with a closed gate, a tower top only a ladder reaches), and a MineColonies citizen and a drekki guard sent to the same
 hill points. Every scene and every colony-suite test fails when a working drekki walks without MineColonies' navigation
 or the JobWalker fallback is used (`WalkTestKit.takeFallback`), except the tests of the fallback itself.
+
+### Colonists pet patrolling guards again (0.11.7, 2026-12-11)
+
+Shane: colonists petted working drekki before; since 0.11.6 they seemed not to. The affected player: her courier is still
+petted, her guards are not.
+
+**Measured** (GameTest scenes, the same probe on 0.11.5 and 0.11.6, 20 ticks a second, idle citizens, the citizens' rest
+after a pet cut to 10 s; each citizen finds, walks and pets on its own):
+- her colony's blocks (`haven_colony`), a guard on her six manual patrol points, 24 citizens, 10 minutes: 0.11.5 23 walks,
+  23 pets, 0 given up; 0.11.6 16 walks, 10 pets, 6 given up. Each give-up: the guard still walking, the citizen never
+  nearer than 2.4 to 3.9 blocks in its 30 s (a pet needs 2.2). The guard stood still 33 % of the time on 0.11.5 (at
+  patrol points about 5.5 s at a time, between points 5 or 10 s) and 2 % on 0.11.6 (longest 2 s).
+- open flat ground (a guard with far patrol points, a courier on rounds, a stable's drekki at home): no difference
+  (guard 19 of 19 against 22 of 22, courier 22 of 22 against 19 of 19, stable all petted); MineColonies' path thread
+  was idle in every scene (not a cause).
+
+**Cause.** A guard's patrol (`ColonyGuards`, unchanged) never waits at a point: within 3 blocks it takes the next one.
+On 0.11.5 it stood still anyway, because its walk paused: a path was planned again only every 5 s, and a dead end
+waited 5 or 10 s ("No path" back-off), which were also the stuck spells 0.11.6 removed. On MineColonies' navigation
+(0.11.6) it walks without a pause, and a citizen walking to it (MineColonies' `walkToPos`, planned again each time the
+guard moves to another block; 524 plans in 10 minutes) did not close the last blocks in her lanes. A courier stops at
+every hut and at the warehouse, so it is still petted.
+
+**As built.** A working drekki (courier or guard) waits for a citizen coming to pet it: from the moment that citizen sets
+out (it looks within 16 blocks; the wait holds while it is within 18), its job walk stands (it looks at the citizen) for at most 10 s per pet; then it goes on whether or not the
+pet happened (`CitizenPets.awaited`, checked in `ColonyWalk.go` before the walk counts as asked, so the stuck net does
+not count the wait). It is the one walk every colony job uses, so it covers both colony roles (`ColonyRules.colonyRole`:
+courier and guard; there are no others). Courier: its walks to a hut, back to the warehouse with its load, to the
+warehouse when idle and to its bedding at night wait; the load stays in its bag and the hand-over follows. Guard: its
+patrol, guard-position, follow and mine-patrol walks wait; never a retreat at low health or a rally
+(`ColonyWalk.goUrgent`), never with an attack target, asleep or dozing (`CitizenPets.willing`); a citizen already on its
+way to a drekki that starts a fight ends its walk without a pet. MineColonies' navigation stays.
+
+**A guard at its post left it** (the player, 2026-12-11: her guard Rosey guards one spot, by her tower at 3702 70 -1904,
+and is not petted either). Measured on her blocks (guard task GUARD, its guard position her spot, 24 idle citizens, 20
+ticks a second, 5 minutes): 0.11.5 moved 1 % of the time, 12 block changes, always within 2 blocks of the spot; 0.11.6
+moved 23 % (222 block changes; with the hut block as its guard position 55 %, 636), on straight walks of 20 to 40 blocks
+north, east, south or west and back. Cause: MineColonies' stuck handler (`PathingStuckHandler`, on our navigation since
+0.11.6) checks every 10 ticks while the navigation holds a plan; our plans set no safe destination, so its "near the
+goal" reset never applied, and a drekki standing where its job wants it (with the finished plan, or nudged off its spot
+by passing citizens and walked back) counted as stuck: after a few checks its "move away" step sent it 20 to 40 blocks
+in a direction that turns each time. Pets in that 5-minute scene (citizens' rest cut to 10 s) were not lost (18 of 18),
+so the lost pets at her post are inferred, not measured: a guard that is away or walking when a citizen looks (each
+citizen looks 0.25 to 0.75 of a day apart) loses that chance. As built: MineColonies' stuck handler runs on a drekki as on
+0.11.6 except while it is settled (`ColonyNavigation.DrekkiStuckHandler`): settled is where its job wants it (ColonyWalk
+says THERE or NEAREST), a second in which its job does not ask it to walk (a courier handing over at a hut, a guard at
+its post), or a wait for a pet; a settled drekki gets a fresh handler, so its stuck level starts over and the move-away
+never starts from standing at its place. A walk that is THERE also drops MineColonies' finished plan. Walking, or standing
+with No path, it is 0.11.6's handler: her courier's rounds need it (147 rounds: 0 stuck-net moves with it; 12 from round
+45 on without it, or with only its first steps, or with it only while a plan is walked: from those starts MineColonies'
+plans came back empty, and the handler's steps on a drekki with no plan are what moved it on). Then ColonyWalk's own
+steps (step off a perch, by way of its hut, the fallback stretch) and the 30 s net, as before.
+
+Standing cases, each with its pet pause and the stuck change: a guard at its guard position (GUARD), at its follow
+distance (FOLLOW), at a patrol point (it takes the next one at once), a courier waiting by the warehouse (no request) or
+working at a hut or the warehouse (within its reach), a courier at its bedding at night, a drekki dozing or eating (it
+does not walk, no pause needed; a dozing one is not pettable). None of them has a MineColonies stuck step any more.
+
+**A drekki a citizen cannot stand beside** (found by `citizensPetHerCourierOnRounds` on the final build): her courier
+stood inside her warehouse, and the citizen's walk stopped 2.5 blocks from it for the whole 30 s (its path still
+"following", the drekki standing): a pet needed 2.2. Since 0.11.7 a citizen also pets from where its walk stalled (no
+nearer for 2 s) when that is within 3.5 blocks and it sees the drekki. A guard at its post by a wall or a courier in a
+hut's corner is such a spot; this may be what her guard at its post met, but it is not measured there.
+
+**The live measure** (0.11.7; her guard at a post was not reproduced as lost pets): INFO lines prefixed `[drekki pets]`
+in the server log (logger `rancher_companion/colonies`). When a citizen sets out to pet a drekki of a stable or at a
+colony job: the citizen (name, id, colony), the drekki (name, the first 8 characters of its DrekkiId, its role: courier,
+guard or stable) and the distance. When the walk ends: petted (after how many seconds), given up (after 30 s: the
+distance, the nearest it came, whether the drekki was walking, the citizen's AI state, its path result), stopped (the
+drekki is gone, asleep or in a fight), or MineColonies took the citizen (its new AI state). And when a citizen looks and
+finds such a drekki within 16 blocks that it may not pet: the reason (in a fight and its target, asleep or dozing, a
+ghost, resting or another citizen on its way), once per drekki per 5 minutes. A citizen walks at most every 0.25 to 0.75
+of a day, so a colony writes a few lines per citizen per day. Test: `ColonyJobTests.petWalksAreLogged`.
+
+**Tests.** `HavenColonyTests` (rancher_haven): `citizensPetHerGuardOnPatrol` and `citizensPetHerCourierOnRounds` (24 idle
+citizens along her lanes, 20 ticks a second, until 8 pets with at most one walk given up (a citizen whose own way is
+blocked: one stood 4.9 blocks off a waiting courier); with the pause off the first give-ups came at once: the guard 4.5
+blocks, the courier 2.2 blocks nearest, while the drekki walked on), `herGuardStaysAtItsGuardPosition` (task GUARD at
+her spot, 24 citizens about, 5 minutes within 5 blocks (its reach of 3 and a nudge); 0.11.6's handler: 52 block changes, 21.3 blocks away, fails; with
+the fix 7 block changes, 2.4 blocks), `herIdleCourierWaitsByTheWarehouse` (no request, within 7 of the warehouse hut;
+passes on 0.11.6 too: 1 block change). `ColonyJobTests.aFightingGuardDoesNotWaitForAPet` (colony run): a citizen on its way
+stops when the guard starts a fight, no pause, no pet.
 
 ### Pup diet pick (Shane, 2026-12-07)
 

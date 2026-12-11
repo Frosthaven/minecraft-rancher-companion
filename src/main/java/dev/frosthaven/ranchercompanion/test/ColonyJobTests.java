@@ -579,7 +579,6 @@ public final class ColonyJobTests {
             done(t, k);
         });
     }
-
     /** the Benefactor's intro counts a drekki at a colony job for the hatchery it belongs to (Shane, 2026-12-11: 11 at home
      *  and a working twelfth sent no letter in 0.11.6) */
     @GameTest(template = "floor", timeoutTicks = 200, batch = "colony_repop")
@@ -601,5 +600,86 @@ public final class ColonyJobTests {
             ColonyTestKit.dismiss(k.p(), k.hutPos(), e.id);
             t.succeed();
         } finally { done(t, k); }
+    }
+    /** a guard with an attack target never waits for a pet (0.11.7): a citizen on its way to pet it stops when the
+     *  guard starts a fight, the guard keeps its target, no pet */
+    @GameTest(template = "floor", timeoutTicks = 900, batch = "colony_pet_fight")
+    public static void aFightingGuardDoesNotWaitForAPet(GameTestHelper t) {
+        if (skip(t)) return;
+        t.getLevel().setDayTime(1000);
+        Colony k = colony(t, "PetFight", Astral.LUNAR, 3, false, 5);
+        ColonyTestKit.hire(k.p(), k.hutPos(), k.d());
+        WalkTestKit.alwaysDoze(k.d(), false);
+        Object citizen = ColonyTestKit.citizen(k.c(), t.getLevel(), t.absolutePos(new BlockPos(11, 1, 1)));
+        int pets0 = ColonyTestKit.pets();
+        net.minecraft.world.entity.monster.Zombie[] z = {null};
+        int[] n = {0}, after = {0};
+        t.onEachTick(() -> {
+            n[0]++;
+            ColonyTestKit.fed(citizen);
+            if (z[0] == null) {
+                if (n[0] % 20 == 0) ColonyTestKit.petDue(k.d());
+                if (!ColonyTestKit.petComing(k.d())) return;
+                /* a citizen sets out: a monster the guard fights, held in place */
+                z[0] = net.minecraft.world.entity.EntityType.ZOMBIE.create(t.getLevel());
+                BlockPos at = k.d().blockPosition().offset(2, 0, 0);
+                z[0].moveTo(at.getX() + 0.5, at.getY(), at.getZ() + 0.5);
+                z[0].setNoAi(true); z[0].setInvulnerable(true); z[0].setPersistenceRequired();
+                t.getLevel().addFreshEntity(z[0]);
+                k.d().setTarget(z[0]);
+                return;
+            }
+            after[0]++;
+            if (k.d().getTarget() == null) k.d().setTarget(z[0]);  /* it stays in the fight */
+            t.assertFalse(ColonyTestKit.petAwaited(k.d()), "a guard in a fight does not wait for a pet");
+            if (after[0] == 60) {
+                t.assertFalse(ColonyTestKit.petComing(k.d()), "the citizen's walk ended when the fight began");
+                t.assertTrue(ColonyTestKit.pets() == pets0, "no pet in a fight");
+                z[0].discard();
+                done(t, k);
+                t.succeed();
+            }
+        });
+    }
+    /** the live measure (0.11.7): "[drekki pets]" lines when a citizen sets out to pet a working drekki and pets it, and
+     *  one "not pettable" line with the reason when the drekki is in a fight, once per drekki per 5 minutes */
+    @GameTest(template = "floor", timeoutTicks = 900, batch = "colony_pet_lines")
+    public static void petWalksAreLogged(GameTestHelper t) {
+        if (skip(t)) return;
+        t.getLevel().setDayTime(1000);
+        Colony k = colony(t, "PetLines", Astral.LUNAR, 3, false, 5);
+        ColonyTestKit.hire(k.p(), k.hutPos(), k.d());
+        WalkTestKit.alwaysDoze(k.d(), false);
+        Object citizen = ColonyTestKit.citizen(k.c(), t.getLevel(), k.d().blockPosition().offset(3, 0, 0));
+        var lines = ColonyTestKit.petLines(true);
+        int pets0 = ColonyTestKit.pets();
+        net.minecraft.world.entity.monster.Zombie[] z = {null};
+        int[] n = {0};
+        t.onEachTick(() -> {
+            n[0]++;
+            ColonyTestKit.fed(citizen);
+            if (ColonyTestKit.pets() == pets0) { if (n[0] % 20 == 0) ColonyTestKit.petDue(k.d()); return; }
+            if (z[0] == null) {  /* petted: now a fight, and the citizen looks again */
+                z[0] = net.minecraft.world.entity.EntityType.ZOMBIE.create(t.getLevel());
+                BlockPos at = k.d().blockPosition().offset(2, 0, 0);
+                z[0].moveTo(at.getX() + 0.5, at.getY(), at.getZ() + 0.5);
+                z[0].setNoAi(true); z[0].setInvulnerable(true);
+                t.getLevel().addFreshEntity(z[0]);
+                n[0] = 0;
+            }
+            k.d().setTarget(z[0]);
+            ColonyTestKit.petDue(k.d());
+            ColonyTestKit.petLook(citizen);  /* it looks now (a citizen in a leisure state looks only when IDLE again) */
+            boolean out = lines.stream().anyMatch(l -> l.startsWith("[drekki pets] citizen ") && l.contains(" sets out to pet ") && l.contains(", guard]"));
+            boolean petted = lines.stream().anyMatch(l -> l.contains(" petted ") && l.contains(", guard]"));
+            long fight = lines.stream().filter(l -> l.contains("but not pettable: in a fight")).count();
+            if (n[0] < 200 && fight == 0) return;
+            ColonyTestKit.petLines(false);
+            z[0].discard();
+            t.assertTrue(out && petted, "a set-out and a petted line: " + lines);
+            t.assertTrue(fight == 1, "one not-pettable line for the fight, not one per look: " + lines);
+            done(t, k);
+            t.succeed();
+        });
     }
 }
