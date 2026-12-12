@@ -17,6 +17,7 @@ final class MailSpots {
             case "views" -> s.views.buttonSpot(l, t);
             case "write", "back" -> new int[]{l + 35, bar};
             case "action" -> new int[]{l + 94, bar};
+            case "reply" -> new int[]{l + MailViews.REPLY_X + MailViews.REPLY_W / 2, bar};
             case "hire", "dismiss", "view", "send" -> new int[]{l + 192, bar};
             case "courier" -> new int[]{l + 74, bar};
             case "to" -> new int[]{l + MailCompose.TO_X + 20, t + MailCompose.TO_Y + 6};

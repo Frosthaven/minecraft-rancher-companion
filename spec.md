@@ -591,8 +591,8 @@ Sneak and use the Drekki Whistle while looking at a block (up to 64 blocks away)
   order ends when the mob dies, gets more than 32 blocks away, or the drekki is disengaged: Passive, Stay, or a new Go
   here somewhere else (each drops all aggro).
 - **Schedules** (decided 2026-11-23). A click on the drekki itself on a train seat reaches it: a train schedule makes it
-  the conductor, an empty hand takes the schedule back (Create's own handling). At work a plain click never opens its
-  screen (the sneak click does). Recalled from the job, from its screen or its hatchery, the schedule of the train it
+  the conductor, an empty hand takes the schedule back (Create's own handling). At a Create job a plain click never
+  opens its screen (a sneak click with an item in hand does). Recalled from the job, from its screen or its hatchery, the schedule of the train it
   drove goes back to its owner, into the inventory or at their feet when it is full, unless another conductor still
   drives that train; the roster keeps the train's id while it works, so this works with the drekki unloaded.
 - **Clicks.** A click on the drekki itself on a train seat reaches the drekki.
@@ -619,10 +619,11 @@ Sneak and use the Drekki Whistle while looking at a block (up to 64 blocks away)
   place of Stay and Follow, right aligned where they stand; its tooltip names the job. It takes the drekki off its seat
   and it follows its owner again, checked out. With another drekki out it still works: the drekki goes home to its
   hatchery ("... left its job and went home to its hatchery"), or to No hatchery without one.
-- **Opening its screen at work** (decided 2026-11-22; petting revised 2026-12-07, "Anyone may pet"): the sneak click of
-  its owner or a player with Handle on it opens it, and does nothing else; anyone else's empty-hand sneak click pets it,
-  and does nothing else. Both are handled before Create's handler and any claim's cancel. On a seat beside a Stock
-  Ticker, Create takes every other click on the sitter for its order screen, for everyone.
+- **Opening its screen at work** (decided 2026-11-22; revised 2026-12-11, "Clicks at work match clicks off duty"):
+  anyone's empty-hand sneak click pets it, its owner's too, and does nothing else. Its owner or a player with Handle on it
+  opens its screen with a plain click (a mail courier, a colony guard or courier) or a sneak click with an item in hand
+  (every job). At a Create job the plain click stays Create's: on a seat beside a Stock Ticker Create takes it for its
+  order screen, for everyone. All are handled before Create's handler and any claim's cancel.
 - **Facing** (decided 2026-11-22): on a seat block it looks around as it likes. On a moving contraption Create turns its
   riders toward where it goes; an employed drekki there does not look around, so the two do not fight.
 - **A seat a drekki sits on is taken** (decided 2026-11-22): a player's click on it does nothing, on a seat block and
@@ -3372,9 +3373,10 @@ built (`ranch/ColonyRules.courierBag`, asked by the hire, `ColonyJobs.whyNot`, a
 "Also anyone can pet a drekki without permissions." As built: the pet gesture (a sneak click with an empty main hand
 on a live drekki that is not a ghost; `DrekkiInteract.petGesture`) asks no permission, for any drekki anywhere (home,
 out, lent, at a plain hatchery or a Drekki Stable, in every permission mode). An employed drekki is petted by the same
-sneak click, except by a player with Handle on it, whose sneak click opens its screen at work as before and does not pet
-it (final pass review, finding 1: `OwnClicks` let that click on to the drekki's interaction, a screen and a pet in one,
-and undid Create's cancel on a seated worker). At work the pet is done in the first click event, before Create's handler
+sneak click, by every player (since 0.11.8; before, a player with Handle got its screen and could not pet it: Shane,
+2026-12-11, "i cant pet a mail courrier drekki that is employed"). Screen or pet, never both (final pass review,
+finding 1: `OwnClicks` let that click on to the drekki's interaction, a screen and a pet in one, and undid Create's
+cancel on a seated worker). At work the pet is done in the first click event, before Create's handler
 and any claim (`DrekkiInteract.onEntityInteractSpecific`); `OwnClicks` lets through only a click on a drekki with no job. Everything
 else in Care still needs Care: hand feeding (which heals), opening and filling a trough. On claimed land (FTB Chunks,
 MineColonies) `OwnClicks` lets that exact click through the claim's cancel for anyone, and nothing else: a click with
@@ -3427,7 +3429,7 @@ a stranger pets only, with and without a stand-in Create seat cancel), `test/Pet
 Each is described in its own section above; the GameTests go through the real path (the server's interaction packet
 handler, the block's removal, the dismount event, the colony's guard tick, the roster's save and load):
 
-1. An employed drekki's sneak click: screen or pet, never both (`PetTests.atWorkHandleOpensTheScreenAndAnyoneElsePets`).
+1. An employed drekki's sneak click: screen or pet, never both (`PetTests.atWorkEveryJobPetsOnSneakAndOpensTheScreen`).
 2. A broken or replaced breeding hatchery drops its tonic; a carried one keeps it until put down
    (`HatcheryGoneTests.a{Broken,Replaced}BreedingDropsItsTonic`, `aCarriedBreedingKeepsItsTonicUntilPutDown`; the carry
    tests now keep the carried save and put it down again, with a mentor in the setup).
@@ -3711,8 +3713,13 @@ says so; it speaks only of showing or hiding the drekki at its hatchery.
   the eye is dim and its hover names the group to ask for.
 - **Only at home:** the toggle hides a drekki only while it lives at its hatchery. Out with a player, lent, carried,
   employed (Create, MineColonies, a mail courier): always in the world, whatever the eye says. Its flag stays as set while
-  it is away (the eye shows dim, "Always visible while away", no click) and applies again when it comes home (checked in,
-  called back, off its job, its loan over): it leaves the world on its hatchery's next second, with a poof.
+  it is away and applies again when it comes home (checked in, called back, off its job, its loan over): it leaves the
+  world on its hatchery's next second, with a poof.
+- **The eye always toggles** (0.11.8; Shane, 2026-12-11: "the eye icon shouldnt ever NOT work to toggle"): for every
+  drekki that belongs to the hatchery (its roster base, as "N drekki in a hatchery" counts them), whatever its job or
+  place: out, lent, carried, employed, in another dimension or an unloaded chunk. The click changes the record's flag at
+  once (no entity needed); away, the hover adds "Always visible while away" and the chat line says it applies when it is
+  home. Before, the eye was dim and took no click while away. Test `HiddenTests.theEyeTogglesAwayAndAppliesAtHome`.
 - **Hidden:** no entity (no collision, no sound, nothing to target), still checked in: it counts toward the 20, shows in
   the roster with its name, ranks and info, may be checked out (it appears with the player), transferred, released,
   paired and set as mentor (both run on the roster's records). Show puts it back at the hatchery as a missing drekki is
@@ -3785,3 +3792,39 @@ As built (`mail/Repopulation`):
   variants in turn, the lifetime count (pre-intro releases in, the ghost out), the state written to the file and read back
   by a fresh storage (a restart), the intro's and a thank-you's delete and archive rules, a partner's release counted for
   the owner, `/drekki releases` (total, one player, an unknown name, refused below level 2), the reward pool.
+
+## 0.11.8 fixes (Shane, 2026-12-11)
+
+- **Clicks at work** ("i cant pet a mail courrier drekki that is employed"): see "Opening its screen at work". Anyone's
+  empty-hand sneak click pets an employed drekki; a plain click opens its screen (Handle) at a mail, colony guard or
+  colony courier job; a Create job keeps the plain click for Create, and a sneak click with an item opens the screen
+  there. A mentor (no job) always had the clicks of a drekki at home. Tests `PetTests.atWorkEveryJobPetsOnSneakAndOpensTheScreen`,
+  `MailCourierBagTests`.
+- **Reply** ("mail from players should get a reply button"): an Inbox letter from a player (no lore sender, not
+  returned) shows Reply in its bar; it opens the compose view with To set to the sender (letters have no subject). The
+  bar: Back 10..60, the action 64..114, Reply 118..158, View 162..222 (4 px apart); without Reply the action keeps 64..124.
+  Grayed with Write's reason at a mailbox that is not the viewer's. Benefactor letters (signed) have none.
+- **The list's items** ("the icon for items overlaps other ui elements"): a row is laid out right to left: the state word
+  (and Recall in Sent), the attachments ending 4 px before it, the name cut to the room left of them. Before, the items
+  sat at a fixed x and ran under "Delivered" beside Recall.
+- **The courier's bag** ("i shouldnt be able to remove their storage item until they are no longer hired"): while its job
+  is the mail courier's, the accessory slot neither gives up nor swaps its bag (`DrekkiMenu.courierBag`; click,
+  shift-click, number keys, the offhand key, the drop keys, double-click); the slot is dimmed with "Mail courier's bag /
+  Stays on until it is dismissed from mail" on hover. What is in the bag stays usable.
+- **The trough's label** ("should also just say Cooked, Seed, Raw, or Root"): the window's top right shows the diet word
+  alone (`screen.rancher_companion.trough.holds` is "%s"; the action bar's "This trough holds X food" is unchanged).
+- **Add player** ("permissions add player doesnt use the autocomplete"): the permissions window's Add player opens the
+  mail's To popup (`NameDialog.plain`) with every known player as suggestions; the hatchery window now also gets
+  `PlayerNames` when it opens. Lend keeps its online-only list (the borrower must stand within 5 blocks).
+- **The eye**: see "Hidden at the hatchery", "The eye always toggles".
+- **Release returns the gear** ("make sure that we get their hat/storage/barding if we release them"): every piece it
+  wears (hat, barding, bag with what is in it, saddle; `Checkout.gear`) goes to the player who released it, inventory
+  first, at their feet when it is full; from the live entity or, without one (hidden, carried, unloaded), from its record.
+  A partner with Owner rights who releases it gets the gear; the release still counts for the owner (Repopulation). A
+  Drekki Stable's issued gear goes back to its hut by the job's end, as before. Before, only the hat came back (dropped
+  where the drekki stood when it was in the world) and the rest was deleted, the bag's contents with it. The hatchery
+  screen's Release is the only release path. Tests `ReleaseGearTests`.
+- **Popups after a resize**: a GUI scale or window size change closed nothing and left the name popup (Lend, To, Add
+  player, names) and the permissions window where they opened, off the moved screen; now the name popups close (as a
+  cancel) and the permissions window is placed again.
+- In-game check: `./gradlew runSelfTestFixes` (`client/SelfTestFixes`; `-Prancher_sections=mail+trough+perms+eye+courier`).

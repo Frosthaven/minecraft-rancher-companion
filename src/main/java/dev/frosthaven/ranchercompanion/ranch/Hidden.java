@@ -30,7 +30,9 @@ import net.minecraft.world.item.ItemStack;
  * <p>Only at home: a drekki out with a player, lent, carried, employed (Create, MineColonies, a mail courier) or at No
  * hatchery is always in the world. Its flag stays as set while it is away and applies again when it comes home (checked
  * in, called back, its job or loan over): the arrival's entity leaves on the hatchery's next second ({@link #live}).
- * The eye is toggled only while it is at home; away, the roster shows it dim ("Always visible while away").
+ * The eye toggles for every drekki that belongs to the hatchery (its roster base), whatever it does and wherever it is
+ * (Shane, 2026-12-11: "the eye icon shouldnt ever NOT work to toggle"; before 0.11.8 it took clicks only at home): the
+ * record's flag changes at once, with no entity needed, and away its hover says it is always visible while away.
  *
  * <p>Who: the owner, or Handle on the drekki (Handle is "command it": stay, follow, stance). Not a ghost. A mentor or a
  * breeding drekki may hide: both run on the roster's records, not on the entity. Show puts it back at the hatchery as a
@@ -42,16 +44,19 @@ public final class Hidden {
     /** the mentor fraction carried between seconds (DrekkiEntity.mentorCarry on a visible drekki; not saved there either) */
     private static final Map<UUID, Double> CARRY = new HashMap<>();
 
-    /** the eye may be toggled now: at home at a hatchery, not a ghost */
-    public static boolean hideable(Entry e) { return e != null && e.where == Where.HOME && e.home != null && !Pairing.ghost(e); }
+    /** the eye may be toggled: a drekki that belongs to a hatchery (at home there, or away with it as its base: out, lent,
+     *  carried, employed, as Repopulation counts them), not a ghost. Nothing here needs its entity */
+    public static boolean hideable(Entry e) {
+        if (e == null || Pairing.ghost(e)) return false;
+        return e.where == Where.HOME ? e.home != null : e.base != null && e.where != Where.NONE && e.where != Where.TOMB;
+    }
 
-    /** the roster row's eye bits (HatcheryModes.Extra): at home, the toggle; away with a hatchery to come back to (out,
-     *  carried, employed), shown dim; none at No hatchery or for a ghost */
+    /** the roster row's eye bits (HatcheryModes.Extra): EYE for every hideable drekki, HIDDEN its flag, AWAY_EYE while it is
+     *  away now (in the world whatever the flag); none at No hatchery or for a ghost */
     public static int flags(Entry e) {
-        int hid = e.hidden ? dev.frosthaven.ranchercompanion.net.HatcheryModes.Extra.HIDDEN : 0;
-        if (hideable(e)) return dev.frosthaven.ranchercompanion.net.HatcheryModes.Extra.EYE | hid;
-        boolean away = e.where == Where.OUT || e.where == Where.CARRIED || e.where == Where.WORK;
-        return away && !Pairing.ghost(e) ? dev.frosthaven.ranchercompanion.net.HatcheryModes.Extra.EYE | dev.frosthaven.ranchercompanion.net.HatcheryModes.Extra.AWAY_EYE | hid : 0;
+        if (!hideable(e)) return 0;
+        return dev.frosthaven.ranchercompanion.net.HatcheryModes.Extra.EYE | (e.hidden ? dev.frosthaven.ranchercompanion.net.HatcheryModes.Extra.HIDDEN : 0)
+            | (e.where != Where.HOME ? dev.frosthaven.ranchercompanion.net.HatcheryModes.Extra.AWAY_EYE : 0);
     }
 
     /** the eye's click: hide (true) or show; the server's check of Handle */
@@ -60,8 +65,14 @@ public final class Hidden {
         Entry e = id == null ? null : r.get(id);
         if (e == null) return false;
         if (!Access.may(p, e, Access.Group.HANDLE)) { Ranch.denied(p, e.owner, Access.Group.HANDLE); return false; }
-        if (!hideable(e)) { Ranch.say(p, "hidden.not_home", Ranch.label(e.save)); return false; }
+        if (!hideable(e)) return false;  /* no hatchery, or a ghost: the row has no eye */
         if (e.hidden == hide) return true;
+        if (e.where != Where.HOME) {  /* away: only the record's flag; it applies when it is home (live) */
+            e.hidden = hide;
+            r.setDirty();
+            Ranch.say(p, hide ? "hidden.hid_away" : "hidden.shown_away", Ranch.label(e.save));
+            return true;
+        }
         ServerLevel level = p.server.getLevel(e.home.dimension());
         if (hide) {
             dev.frosthaven.ranchercompanion.trail.TrailWalks.get(p.server).end(e.id);  /* off a trail: it is home */

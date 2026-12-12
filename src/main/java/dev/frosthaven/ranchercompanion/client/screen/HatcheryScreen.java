@@ -173,6 +173,9 @@ public final class HatcheryScreen extends AbstractContainerScreen<HatcheryMenu> 
     protected void init() {
         super.init();
         if (selected == null) pickFirst();
+        /* a resize (GUI scale, window size) moves the screen: popups placed at open follow it, or close as a cancel would */
+        naming = null;
+        if (permissions != null) permissions = new PermissionsWindow(this);
     }
 
     @Override
@@ -193,6 +196,14 @@ public final class HatcheryScreen extends AbstractContainerScreen<HatcheryMenu> 
     /** opens the name popup; done gets the typed name, or null when it is dropped */
     void name(Object target, Component title, Component now, boolean named, java.util.function.Consumer<String> done) {
         naming = new NameDialog(this, target, title, named ? dev.frosthaven.ranchercompanion.ranch.Names.legacy(now) : "", t -> { naming = null; if (t != null) done.accept(t); });
+        click();
+    }
+
+    /** the plain name popup for a player's name (the permissions' Add player), with every known player as suggestions,
+     *  the mail's To field's own (NameDialog.plain) */
+    void namePlayer(Component title, java.util.function.Consumer<String> done) {
+        naming = NameDialog.plain(leftPos + (dev.frosthaven.ranchercompanion.block.HatcheryMenu.W - NameDialog.W) / 2, topPos + 28, title, () -> NameDialog.mailNames,
+            t -> { naming = null; if (t != null) done.accept(t); });
         click();
     }
 

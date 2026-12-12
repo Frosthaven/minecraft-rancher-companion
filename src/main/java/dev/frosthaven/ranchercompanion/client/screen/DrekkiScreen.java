@@ -86,6 +86,12 @@ public final class DrekkiScreen extends AbstractContainerScreen<DrekkiMenu> {
         inventoryLabelY = 10000;  /* the steel panel needs no label */
     }
 
+    @Override
+    protected void init() {
+        super.init();
+        deals.lending = null;  /* a resize moves the screen: the Lend popup placed at open closes, as a cancel would */
+    }
+
     private ResourceLocation tex() { return menu.saddled ? TEX_SADDLE : menu.gear ? TEX_GEAR : TEX; }
 
     @Override
@@ -122,7 +128,14 @@ public final class DrekkiScreen extends AbstractContainerScreen<DrekkiMenu> {
     /** gear slots no gear comes off for this viewer (a borrower; Owner rights without Handle): dimmed, the reason on hover */
     private void lockedGear(GuiGraphics g, int rx, int ry) {
         var me = net.minecraft.client.Minecraft.getInstance().player;
-        if (me == null || menu.locked() || !menu.gearLocked(me)) return;
+        if (me == null || menu.locked()) return;
+        if (menu.gear && menu.courierBag() && menu.slots.get(2).hasItem() && !menu.gearLocked(me)) {  /* a mail courier's bag: held while hired */
+            var sl = menu.slots.get(2);
+            g.fill(sl.x, sl.y, sl.x + 16, sl.y + 16, 0x99170e1b);
+            spot("gear_slot2", sl.x, sl.y, 16, 16);
+            if (Art.in(rx, ry, sl.x, sl.y, 16, 16)) tip = DrekkiTips.courierBag();
+        }
+        if (!menu.gearLocked(me)) return;
         for (int i = 0; i < menu.gearSlots(); i++) {
             if (!menu.slotLocked(me, i)) continue;  /* a borrower's barding slot */
             var sl = menu.slots.get(i);

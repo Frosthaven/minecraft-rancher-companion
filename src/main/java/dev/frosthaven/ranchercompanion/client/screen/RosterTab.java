@@ -306,7 +306,7 @@ final class RosterTab {
 
     boolean hidden(Row r) { return (s.flagsOn(r.id()) & dev.frosthaven.ranchercompanion.net.HatcheryModes.Extra.HIDDEN) != 0; }
 
-    /** away (out, lent, carried, employed): always in the world; the eye is dim and takes no click */
+    /** away (out, lent, carried, employed): in the world whatever the eye says; the eye still toggles (it applies at home) */
     boolean eyeAway(Row r) { return (s.flagsOn(r.id()) & dev.frosthaven.ranchercompanion.net.HatcheryModes.Extra.AWAY_EYE) != 0; }
 
     /** why the viewer may not toggle this row's eye, or null: Handle on the drekki (its owner has every group) */
@@ -320,17 +320,14 @@ final class RosterTab {
     /** the eye: open while it is in the world, shut while hidden; dim when the viewer may not toggle it */
     private void eye(GuiGraphics g, Row r, int x, int y, int mx, int my) {
         boolean hover = Art.in(mx, my, x - 1, y - 1, 11, 10), shut = hidden(r);
-        if (eyeAway(r)) {
-            Art.seen(g, x, y + 1, !shut, Art.DIM);
-            if (hover) s.tip = List.of(Component.translatable("screen.rancher_companion.row.away"),
-                Component.translatable("screen.rancher_companion.row.away.tip").withStyle(net.minecraft.ChatFormatting.GRAY));
-            return;
-        }
         Component why = eyeWhy(r);
         Art.seen(g, x, y + 1, !shut, why != null ? Art.DIM : hover ? Art.GLOW : shut ? Art.DIM : Art.THREAD);
-        if (hover) s.tip = why != null ? List.of(Component.translatable(shut ? "screen.rancher_companion.row.hidden" : "screen.rancher_companion.row.visible"), why.copy().withStyle(net.minecraft.ChatFormatting.GRAY))
-            : List.of(Component.translatable(shut ? "screen.rancher_companion.row.hidden" : "screen.rancher_companion.row.visible"),
-                Component.translatable(shut ? "screen.rancher_companion.row.show.tip" : "screen.rancher_companion.row.hide.tip").withStyle(net.minecraft.ChatFormatting.GRAY));
+        if (!hover) return;
+        List<Component> tip = new java.util.ArrayList<>();
+        tip.add(Component.translatable(shut ? "screen.rancher_companion.row.hidden" : "screen.rancher_companion.row.visible"));
+        tip.add((why != null ? why : Component.translatable(shut ? "screen.rancher_companion.row.show.tip" : "screen.rancher_companion.row.hide.tip")).copy().withStyle(net.minecraft.ChatFormatting.GRAY));
+        if (eyeAway(r)) tip.add(Component.translatable("screen.rancher_companion.row.away").withStyle(net.minecraft.ChatFormatting.GRAY));
+        s.tip = tip;
     }
 
     /** the row's extra icons, right to left before the pencil: the eye, Return home, Take ownership, a pup's diet pick */
@@ -399,7 +396,7 @@ final class RosterTab {
             if (s.sites != null && s.access.need(HANDLE) == null && Art.in(mx, my, x + LIST_W - 25, y, 12, 12)) { name(r, x, y); return true; }
             int ix = x + LIST_W - 37;
             if (eyeShown(r)) {
-                if (Art.in(mx, my, ix, y, 12, 12)) { s.selected = r.id(); if (!eyeAway(r) && eyeWhy(r) == null) s.edit(HatcheryEdit.VISIBILITY, null, r.id(), hidden(r) ? "show" : "hide"); return true; }
+                if (Art.in(mx, my, ix, y, 12, 12)) { s.selected = r.id(); if (eyeWhy(r) == null) s.edit(HatcheryEdit.VISIBILITY, null, r.id(), hidden(r) ? "show" : "hide"); return true; }
                 ix -= 12;
             }
             if (callShown(r)) { if (Art.in(mx, my, ix, y, 12, 12)) { s.selected = r.id(); s.edit(HatcheryEdit.CALL_BACK, null, r.id(), ""); return true; } ix -= 12; }

@@ -44,6 +44,12 @@ final class DrekkiTips {
     }
 
     /** gear slots no gear comes off for this viewer */
+    /** a mail courier's bag slot: why the bag stays on */
+    static List<Component> courierBag() {
+        return List.of(Component.translatable("screen.rancher_companion.drekki.courier_bag"),
+            Component.translatable("screen.rancher_companion.drekki.courier_bag.why").withStyle(ChatFormatting.GRAY));
+    }
+
     static List<Component> gearLocked(boolean lent) {
         return List.of(Component.translatable("screen.rancher_companion.drekki.gear_locked"),
             Component.translatable(lent ? "screen.rancher_companion.drekki.gear_locked.lent" : "screen.rancher_companion.drekki.gear_locked.owner").withStyle(ChatFormatting.GRAY));

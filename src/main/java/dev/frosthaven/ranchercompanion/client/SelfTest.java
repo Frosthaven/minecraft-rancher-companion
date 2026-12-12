@@ -273,6 +273,7 @@ public final class SelfTest {
         if (TOUR) { SelfTestTour.steps(o, hatch); return; }
         if (SITES) { SelfTestSites.steps(o, hatch); return; }
         if (PERMS) { SelfTestPerms.steps(o, hatch); return; }
+        if (Boolean.getBoolean("rancher_companion.selftest.fixes")) { SelfTestFixes.steps(o, hatch); return; }
         if (DIET) { SelfTestDiet.steps(hatch); return; }
         if (COMBAT) { SelfTestCombat.steps(o); return; }
         if (STATS) { SelfTestStats.steps(hatch); return; }

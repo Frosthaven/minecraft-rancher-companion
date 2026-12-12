@@ -35,8 +35,8 @@ public final class DrekkiInteract {
             return InteractionResult.sidedSuccess(d.level().isClientSide);
         }
         if (!d.live()) return null;  /* live() is synched, so the client agrees and swings the arm on a click that does something */
-        /* at work a plain click is its job's (Create: a schedule handed over or taken back, a stock keeper's order screen);
-           its screen opens on the sneak click (onEntityInteractSpecific) */
+        /* at work every click of ours is handled first (onEntityInteractSpecific); a plain click it left is its job's
+           (Create: a schedule handed over or taken back, a stock keeper's order screen) */
         if (d.job() > 0 && !player.isSecondaryUseActive()) return null;
         ItemStack stack = player.getItemInHand(hand);
         boolean mine = Access.owner(player, d.owner());
@@ -87,7 +87,7 @@ public final class DrekkiInteract {
             return InteractionResult.sidedSuccess(d.level().isClientSide);
         }
         /* the drekki screen (its hat slot and your inventory): with an empty hand or any item that does nothing else to a drekki */
-        if ((handle || Access.may(player, d, Access.Group.OWNER) || Access.may(player, d, Access.Group.MANAGE)) && hand == InteractionHand.MAIN_HAND && opensScreen(stack)) {  /* Owner rights alone: Take ownership; Manage alone: Lend, the bag */
+        if (d.job() == 0 && (handle || Access.may(player, d, Access.Group.OWNER) || Access.may(player, d, Access.Group.MANAGE)) && hand == InteractionHand.MAIN_HAND && opensScreen(stack)) {  /* Owner rights alone: Take ownership; Manage alone: Lend, the bag */
             if (player instanceof net.minecraft.server.level.ServerPlayer sp) openScreen(sp, d, false);
             return InteractionResult.sidedSuccess(d.level().isClientSide);
         }
@@ -132,34 +132,41 @@ public final class DrekkiInteract {
     private static final net.minecraft.resources.ResourceLocation SCHEDULE = net.minecraft.resources.ResourceLocation.parse("create:schedule");
 
     /**
-     * Employed, a sneak click by a player with Handle (or Owner rights) opens its screen (Recall from job), anyone else's
-     * empty-hand sneak click pets it, and a plain click with its food feeds it (Care). Before Create's own
-     * handler (this one runs at HIGH): on a seat beside a Stock Ticker Create takes every click on the sitter for its
-     * order screen, sneaking or not, and that plain click stays Create's for everyone.
+     * Employed, the clicks match a drekki off duty (Shane, 2026-12-11: an owner could not pet a mail courier): anyone's
+     * empty-hand sneak click pets it; a plain click with its food feeds it (Care); a player with Handle (or Owner rights)
+     * gets its screen (Recall from job) by a plain click, or by a sneak click with an item in hand. A Create job keeps the
+     * plain click for Create (a schedule handed over or taken back, a stock keeper's order screen), so there only the
+     * sneak click with an item opens the screen. Before Create's own handler (this one runs at HIGH) and before a claim's
+     * cancel: each click handled here is done, and nothing lets it through to the entity's own interaction (review finding 1).
      */
     public static void onEntityInteractSpecific(net.neoforged.neoforge.event.entity.player.PlayerInteractEvent.EntityInteractSpecific ev) {
         Player p = ev.getEntity();
         if (!(ev.getTarget() instanceof DrekkiEntity d) || d.job() == 0) return;
-        /* at work it is still fed by hand (Care; Shane, 2026-12-04: guards starved, and food in hand did nothing): a
-           plain click with food it eats now; any other plain click stays its job's */
-        if (!p.isSecondaryUseActive()) {
-            if (ev.getHand() != InteractionHand.MAIN_HAND || d.ghost() || !handFeeds(d, ev.getItemStack()) || !Access.may(p, d, Access.Group.CARE)) return;
-            ev.setCancellationResult(feed(d, p, ev.getItemStack()));
-            ev.setCanceled(true);
+        boolean client = ev.getLevel().isClientSide, main = ev.getHand() == InteractionHand.MAIN_HAND;
+        if (petGesture(p, d, ev.getHand())) {  /* anyone, the owner too */
+            if (!client) pet(d);
+            done(ev, InteractionResult.sidedSuccess(client));
             return;
         }
-        if (!Access.may(p, d, Access.Group.HANDLE) && !Access.may(p, d, Access.Group.OWNER)) {  /* its screen at work: Handle (Owner rights: Take ownership) */
-            /* anyone else pets it here, with the event cancelled: the click is done before Create's handler or a claim's
-               cancel, and nothing lets it through to the entity's own interaction (review finding 1) */
-            if (!petGesture(p, d, ev.getHand())) return;
-            if (!ev.getLevel().isClientSide) pet(d);
-            ev.setCancellationResult(InteractionResult.sidedSuccess(ev.getLevel().isClientSide));
-            ev.setCanceled(true);
-            return;
+        boolean sneak = p.isSecondaryUseActive();
+        if (!sneak) {
+            /* at work it is still fed by hand (Care; Shane, 2026-12-04: guards starved, and food in hand did nothing) */
+            if (main && !d.ghost() && handFeeds(d, ev.getItemStack()) && Access.may(p, d, Access.Group.CARE)) { done(ev, feed(d, p, ev.getItemStack())); return; }
+            if (createJob(d.job()) || !opensScreen(ev.getItemStack())) return;  /* Create's click; a name tag's or lead's own use */
         }
-        if (ev.getHand() == InteractionHand.MAIN_HAND && p instanceof net.minecraft.server.level.ServerPlayer sp) openScreen(sp, d, false);
-        ev.setCancellationResult(ev.getHand() == InteractionHand.MAIN_HAND ? InteractionResult.sidedSuccess(ev.getLevel().isClientSide) : InteractionResult.PASS);
+        if (!Access.may(p, d, Access.Group.HANDLE) && !Access.may(p, d, Access.Group.OWNER)) return;  /* its screen at work: Handle (Owner rights: Take ownership) */
+        if (main && p instanceof net.minecraft.server.level.ServerPlayer sp) openScreen(sp, d, false);
+        done(ev, main ? InteractionResult.sidedSuccess(client) : InteractionResult.PASS);
+    }
+
+    private static void done(net.neoforged.neoforge.event.entity.player.PlayerInteractEvent.EntityInteractSpecific ev, InteractionResult r) {
+        ev.setCancellationResult(r);
         ev.setCanceled(true);
+    }
+
+    /** a Create job (a seat's role): Create owns the plain click on the sitter */
+    public static boolean createJob(int job) {
+        return job >= dev.frosthaven.ranchercompanion.ranch.Seats.EMPLOYED && job <= dev.frosthaven.ranchercompanion.ranch.Seats.STOCK_KEEPER;
     }
 
     /** the pet gesture: a sneak click with an empty main hand on a live drekki that is not a ghost (Recently pet only

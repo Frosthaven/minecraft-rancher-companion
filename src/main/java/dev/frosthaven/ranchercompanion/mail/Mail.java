@@ -78,8 +78,9 @@ public final class Mail {
         sendNames(p);
     }
 
-    /** the To field's suggestions: every player who joined this world and the players online, but the viewer (0.11.2) */
-    static void sendNames(ServerPlayer p) {
+    /** the player-name fields' suggestions (the mail's To; the hatchery's Add player since 0.11.8): every player who joined
+     *  this world and the players online, but the viewer (0.11.2) */
+    public static void sendNames(ServerPlayer p) {
         if (!Ranch.takes(p, dev.frosthaven.ranchercompanion.net.PlayerNames.TYPE)) return;
         java.util.Set<String> n = new java.util.TreeSet<>(String.CASE_INSENSITIVE_ORDER);
         for (String s : MailData.get(p.server).names()) if (s != null && !s.isEmpty() && s.length() <= 16) n.add(s);

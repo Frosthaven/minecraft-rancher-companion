@@ -95,8 +95,9 @@ hatching, the roster, check in and out, the small carrier, petting, names, the t
   `client/screen/ScreenAccess`, `client/screen/PermissionsWindow` on `client/screen/TickGrid` (the one grid: players,
   tiers, the stable tab's read-only view), `client/screen/DrekkiDeals` (Lend, Take ownership, the lent label: drawn small on the name row, spot `deal_label`, so every stage has room).
   The roster shows a loan as "@<borrower>", "Lent to" on hover (`RosterTab.lentTip`). Player-name fields (Lend, the
-  mail's To) are `client/screen/NameDialog.plain` with a supplier of names: chat-style suggestions (`look/NameMatch`,
-  unit tested); Mail's names come by the optional `net/PlayerNames` when a mailbox window opens. GameTests
+  mail's To, the permissions' Add player since 0.11.8) are `client/screen/NameDialog.plain` with a supplier of names:
+  chat-style suggestions (`look/NameMatch`, unit tested); the known names come by the optional `net/PlayerNames` when a
+  mailbox or hatchery window opens (`Mail.sendNames`). A new player-name field uses the same. GameTests
   `test/LendTests`.
   `block/TroughLinks`: a trough's hatchery (a joined line of its owner's first, then a tuned item's, then the nearest;
   auto-link on load and every 5 s), feeding by link, Care on a trough; `item/TroughUntuneRecipe` clears tuning. GameTests
@@ -503,4 +504,5 @@ a readout (fuel, charge, level), update the hints in minecraft-create-ui-remix i
 data row, and a test scene. A rename of a class or method that a hint names by string fails silently (the hint just
 disappears), so search minecraft-create-ui-remix for the old name before a rename.
 
+Employed drekki (0.11.8): `DrekkiInteract.createJob(job)` says whether Create keeps the plain click; the hint rule asks it.
 This repo: the hints call DrekkiInteract, GoHere, CreateSeats, Ranch and WhistleItem by name (ride, feed, pet, Drekki inventory, the whistle's Attack / Hire / Sit / Go here, hatchery eggs, traits while riding).

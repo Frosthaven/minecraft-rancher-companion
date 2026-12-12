@@ -94,6 +94,14 @@ neoForge {
             jvmArgument "-Drancher_companion.selftest.hold=${project.findProperty('rancher_hold') ?: '40'}"
         }
         // hatchery permissions and trough links (client/SelfTestPerms); -Prancher_hold=<ticks> for a watched run
+        // the 0.11.8 fixes (client/SelfTestFixes): mail Reply and list layout, trough label, Add player, roster eye, courier
+        selfTestFixes {
+            client()
+            programArguments.addAll '--quickPlaySingleplayer', 'selftest'
+            jvmArgument '-Drancher_companion.selftest=true'
+            jvmArgument '-Drancher_companion.selftest.fixes=true'
+            if (project.hasProperty('rancher_sections')) jvmArgument "-Drancher_companion.selftest.fixes.sections=${project.findProperty('rancher_sections')}"
+        }
         selfTestPerms {
             client()
             programArguments.addAll '--quickPlaySingleplayer', 'selftest'

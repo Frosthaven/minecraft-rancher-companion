@@ -227,6 +227,7 @@ public final class Ranch {
         dev.frosthaven.ranchercompanion.block.HatcheryMenu.open(p, pos, v);
         Sites.sendList(p, be);
         GrantEdits.modes(p, be, v.rows());
+        dev.frosthaven.ranchercompanion.mail.Mail.sendNames(p);  /* Add player's suggestions (PermissionsWindow) */
     }
 
     /** a change made without the player's click (a breeding laid its egg): refresh their screen when it shows this hatchery */

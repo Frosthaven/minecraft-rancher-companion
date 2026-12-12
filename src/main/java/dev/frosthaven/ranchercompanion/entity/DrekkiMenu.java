@@ -74,10 +74,11 @@ public final class DrekkiMenu extends AbstractContainerMenu {
                 @Override public int getMaxStackSize() { return 1; }
             });
             addSlot(new Slot(accessory, 0, HAT_X, ACCESSORY_Y) {
-                @Override public boolean mayPlace(ItemStack s) { return !locked() && fitsAccessory(d, s); }
+                /* a mail courier's bag is neither taken nor swapped (courierBag) */
+                @Override public boolean mayPlace(ItemStack s) { return !locked() && fitsAccessory(d, s) && !(courierBag() && hasItem()); }
                 /* a guest with Handle puts a bag on, and takes one off only while it is empty, unless they may open it
                    (Manage, 0.11.2): what is in it is the owner's */
-                @Override public boolean mayPickup(Player p) { return !gearLocked(p) && !issued(getItem()) && (mayOpenBag(p) || bagEmpty(d)); }
+                @Override public boolean mayPickup(Player p) { return !gearLocked(p) && !issued(getItem()) && !courierBag() && (mayOpenBag(p) || bagEmpty(d)); }
                 @Override public int getMaxStackSize() { return 1; }
             });
         }
@@ -111,6 +112,11 @@ public final class DrekkiMenu extends AbstractContainerMenu {
 
     /** how many gear slots come before the inventory (hat, barding, accessory, saddle) */
     public int gearSlots() { return invStart(); }
+
+    /** hired for mail, its bag stays on until it is dismissed (Shane, 2026-12-11): the hire needs it. Every way off goes
+     *  through the slot's mayPickup and mayPlace (click, shift-click, number keys, the drop key, double-click) or clicked's
+     *  issued path; what is in the bag is not held. The job is synced, so the client agrees */
+    public boolean courierBag() { return drekki != null && drekki.job() == dev.frosthaven.ranchercompanion.mail.MailCourier.ROLE; }
 
     /** a ghost's screen is read-only (spec, Ghost drekki): no gear on or off, no stance */
     public boolean locked() { return drekki != null && drekki.ghost(); }
@@ -156,7 +162,7 @@ public final class DrekkiMenu extends AbstractContainerMenu {
 
     @Override
     public void clicked(int slotId, int button, net.minecraft.world.inventory.ClickType type, Player player) {
-        if (gear && (slotId == 1 || slotId == 2) && type == net.minecraft.world.inventory.ClickType.QUICK_MOVE && issued(slots.get(slotId).getItem())
+        if (gear && (slotId == 1 || slotId == 2 && !courierBag()) && type == net.minecraft.world.inventory.ClickType.QUICK_MOVE && issued(slots.get(slotId).getItem())
             && !gearLocked(player) && player instanceof net.minecraft.server.level.ServerPlayer sp) {
             ItemStack g = slots.get(slotId).getItem().copy();
             slots.get(slotId).set(ItemStack.EMPTY);  /* off the drekki first: the hut's opt-out sees it no longer worn */

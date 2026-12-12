@@ -73,23 +73,27 @@ public final class PetTests {
         p.connection.handleInteract(net.minecraft.network.protocol.game.ServerboundInteractPacket.createInteractionPacket(d, sneak, InteractionHand.MAIN_HAND));
     }
 
-    /** an empty-hand sneak click by packets: [screen opened, petted] */
-    static boolean[] sneakClick(ServerPlayer p, DrekkiEntity d) {
+    /** a click by packets with this in the main hand: [screen opened, petted] */
+    static boolean[] packetClick(ServerPlayer p, DrekkiEntity d, boolean sneak, ItemStack held) {
         p.closeContainer();
-        p.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
+        p.setItemInHand(InteractionHand.MAIN_HAND, held);
+        p.setShiftKeyDown(sneak);
         d.life.petUntil = 0;
-        packetClick(p, d, true);
+        packetClick(p, d, sneak);
         p.setShiftKeyDown(false);
         boolean screen = p.containerMenu instanceof dev.frosthaven.ranchercompanion.entity.DrekkiMenu m && m.drekki == d;
         p.closeContainer();
         return new boolean[] {screen, d.life.petUntil > System.currentTimeMillis()};
     }
 
-    /** review finding 1: an employed drekki, clicked through the server's packet handler. Its owner (Handle) and a grantee
-     *  with Handle get its screen and no pet; a stranger pets it and gets no screen; the same with a Create seat's cancel
-     *  in the way. Without the fix OwnClicks let the Handle click through and the drekki's interaction petted it too */
-    @GameTest(template = "field", timeoutTicks = 100)
-    public static void atWorkHandleOpensTheScreenAndAnyoneElsePets(GameTestHelper t) {
+    /** Shane, 2026-12-11 (his mail courier could not be petted) and review finding 1: an employed drekki in every job,
+     *  clicked through the server's packet handler, takes the clicks of one off duty. Anyone's empty-hand sneak click pets
+     *  it (its owner's and a grantee's with Handle too) and opens nothing; a plain click opens its screen for Handle,
+     *  except at a Create job, whose plain click stays Create's (here the stand-in seat's cancel); a sneak click with an
+     *  item opens it in every job; a stranger gets no screen. Before the fix Handle's sneak click opened the screen and
+     *  never petted, and a plain click on a mail courier did nothing */
+    @GameTest(template = "field", timeoutTicks = 200)
+    public static void atWorkEveryJobPetsOnSneakAndOpensTheScreen(GameTestHelper t) {
         BlockPos h = SiteTests.stable(t, A);
         ServerPlayer p = PartnerReviewTests.named(t, "WorkPetOwner", h), g = PartnerReviewTests.named(t, "WorkPetHandle", h),
             s = PartnerReviewTests.named(t, "WorkPetStranger", h);
@@ -97,22 +101,33 @@ public final class PetTests {
         PartnerReviewTests.act(p, h, Ranch.Action.CHECK_OUT, e.id);
         DrekkiEntity d = Ranch.liveOf(e.id);
         Ranch.roster(t.getLevel().getServer()).move(e, Roster.Where.WORK, null);
-        d.setStaying(true); d.setJob(1);  /* employed, as Jobs.employ leaves it */
+        d.setStaying(true);
         var grants = dev.frosthaven.ranchercompanion.ranch.Grants.get(t.getLevel().getServer());
         grants.add(p.getUUID(), g.getUUID(), "WorkPetHandle", null);
         grants.groups(p.getUUID(), g.getUUID(), dev.frosthaven.ranchercompanion.ranch.Access.Group.HANDLE.bit);
-        t.assertTrue(dev.frosthaven.ranchercompanion.ranch.Access.may(g, d, dev.frosthaven.ranchercompanion.ranch.Access.Group.HANDLE)
-            && !dev.frosthaven.ranchercompanion.ranch.Access.may(s, d, dev.frosthaven.ranchercompanion.ranch.Access.Group.HANDLE), "setup: the grantee has Handle, the stranger not");
+        int[] jobs = {dev.frosthaven.ranchercompanion.ranch.Seats.EMPLOYED, dev.frosthaven.ranchercompanion.ranch.Seats.STOCK_KEEPER,
+            dev.frosthaven.ranchercompanion.ranch.ColonyRules.COURIER, dev.frosthaven.ranchercompanion.ranch.ColonyRules.GUARD,
+            dev.frosthaven.ranchercompanion.mail.MailCourier.ROLE};
         try {
-            for (boolean createSeat : new boolean[] {false, true}) {
-                seat(createSeat);
-                String where = createSeat ? " (a Create seat's cancel)" : "";
+            for (int job : jobs) {
+                d.setJob(job);
+                boolean create = dev.frosthaven.ranchercompanion.entity.DrekkiInteract.createJob(job);
+                seat(create);  /* Create's handler takes every click it gets on a seated worker */
+                t.assertTrue(dev.frosthaven.ranchercompanion.ranch.Access.may(g, d, dev.frosthaven.ranchercompanion.ranch.Access.Group.HANDLE)
+                    && !dev.frosthaven.ranchercompanion.ranch.Access.may(s, d, dev.frosthaven.ranchercompanion.ranch.Access.Group.HANDLE), "setup: the grantee has Handle, the stranger not");
                 for (ServerPlayer handle : new ServerPlayer[] {p, g}) {
-                    boolean[] r = sneakClick(handle, d);
-                    t.assertTrue(r[0] && !r[1], handle.getGameProfile().getName() + ": its screen and no pet" + where + ": screen " + r[0] + ", pet " + r[1]);
+                    String who = handle.getGameProfile().getName() + ", job " + job + ": ";
+                    boolean[] r = packetClick(handle, d, true, ItemStack.EMPTY);
+                    t.assertTrue(!r[0] && r[1], who + "a sneak click with an empty hand pets and opens nothing: screen " + r[0] + ", pet " + r[1]);
+                    r = packetClick(handle, d, false, ItemStack.EMPTY);
+                    t.assertTrue(r[0] != create && !r[1], who + "a plain click opens its screen" + (create ? " only off a Create job" : "") + ": screen " + r[0] + ", pet " + r[1]);
+                    r = packetClick(handle, d, true, new ItemStack(Items.STICK));
+                    t.assertTrue(r[0] && !r[1], who + "a sneak click with an item opens its screen: screen " + r[0] + ", pet " + r[1]);
                 }
-                boolean[] r = sneakClick(s, d);
-                t.assertTrue(!r[0] && r[1], "the stranger pets it and gets no screen" + where + ": screen " + r[0] + ", pet " + r[1]);
+                boolean[] r = packetClick(s, d, true, ItemStack.EMPTY);
+                t.assertTrue(!r[0] && r[1], "the stranger pets it, job " + job + ": screen " + r[0] + ", pet " + r[1]);
+                r = packetClick(s, d, false, ItemStack.EMPTY);
+                t.assertTrue(!r[0] && !r[1], "the stranger's plain click opens nothing, job " + job + ": screen " + r[0] + ", pet " + r[1]);
             }
         } finally { seat(false); d.setJob(0); Ranch.roster(t.getLevel().getServer()).remove(e.id); }
         PartnerReviewTests.done(t, p, g, s);

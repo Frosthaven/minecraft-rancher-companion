@@ -20,7 +20,7 @@ import net.minecraft.util.FormattedCharSequence;
  * buttons sit at the top right, as on the anvil and signs; a "§" typed or pasted goes in with or without it. Enter or Done
  * keeps the name (empty clears it), Escape or Cancel drops it; clicks elsewhere do nothing while it is open.
  *
- * <p>A player's name (plain: Lend, the mail's To; 0.11.2) gets suggestions as chat's commands do: a list under the field
+ * <p>A player's name (plain: Lend, the mail's To, 0.11.2; the permissions' Add player, 0.11.8) gets suggestions as chat's commands do: a list under the field
  * (over it when the screen has no room below) of the names that match (look/NameMatch), Up and Down to pick, Tab or a
  * click to put the name in the field. Escape closes the list first. Enter and Done keep the field as typed.
  */
@@ -47,7 +47,8 @@ final class NameDialog {
     private int listTop, listRows;
     private static final int ROW = 11, MAX_ROWS = 6, MAX_NAMES = 50;
 
-    /** every player who joined this world (PlayerNames, sent when a mailbox window opens; client) */
+    /** every player who joined this world (PlayerNames, sent when a mailbox or hatchery window opens; client): the
+     *  suggestions of the mail's To and the permissions' Add player */
     static volatile List<String> mailNames = List.of();
 
     /** the players online now (the client's tab list), but the viewer */

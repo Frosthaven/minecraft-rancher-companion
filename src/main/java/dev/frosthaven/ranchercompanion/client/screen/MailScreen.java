@@ -73,6 +73,7 @@ public final class MailScreen extends AbstractContainerScreen<MailMenu> implemen
     protected void init() {
         super.init();
         compose.init();
+        naming = null;  /* a resize moves the screen: the name popup placed at open closes, as a cancel would */
     }
 
     @Override
@@ -293,4 +294,6 @@ public final class MailScreen extends AbstractContainerScreen<MailMenu> implemen
     public void type(String text) { if (naming != null) naming.set(text); else compose.setText(text); }
     public void enter() { if (naming != null) naming.keep(); }
     public void writeTo(String name, String text) { compose.setTo(name); compose.setText(text); }
+    /** the compose view's To */
+    public String composeTo() { return compose.to; }
 }

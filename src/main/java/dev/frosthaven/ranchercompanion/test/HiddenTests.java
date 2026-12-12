@@ -29,7 +29,7 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 /**
  * The roster's eye (spec, Hidden at the hatchery; Shane, 2026-12-08): a hidden drekki has no entity but stays checked in;
  * it lives as a visible one at home does, only while its hatchery ticks (hunger, trough meals, mentor growth); away from
- * home it is always in the world, its flag kept for its return; Handle is checked on the server; the flag is saved.
+ * home it is always in the world, its flag toggled and kept for its return; Handle is checked on the server; the flag is saved.
  */
 @GameTestHolder(RancherCompanion.ID)
 @PrefixGameTestTemplate(false)
@@ -142,23 +142,58 @@ public final class HiddenTests {
         t.succeed();
     }
 
+    /** the eye's click through the server's packet handler, the hatchery screen open */
+    private static void eyeClick(ServerPlayer p, BlockPos h, Roster.Entry e, boolean hide) {
+        Ranch.TEST_SCREENS.add(p.getUUID());
+        Ranch.openHatchery(p, h);
+        dev.frosthaven.ranchercompanion.net.DrekkiNet.onEdit(p, new HatcheryEdit(h, HatcheryEdit.VISIBILITY, null, e.id, hide ? "hide" : "show"));
+        Ranch.TEST_SCREENS.remove(p.getUUID());
+    }
+
+    private static final int EYE = dev.frosthaven.ranchercompanion.net.HatcheryModes.Extra.EYE, HIDDEN = dev.frosthaven.ranchercompanion.net.HatcheryModes.Extra.HIDDEN,
+        AWAY = dev.frosthaven.ranchercompanion.net.HatcheryModes.Extra.AWAY_EYE;
+
+    /** Shane, 2026-12-11 ("the eye icon shouldnt ever NOT work to toggle"): the eye toggles for a drekki of this hatchery
+     *  wherever it is. Out with its owner: the flag flips both ways and it stays in the world; home again, it is hidden.
+     *  Employed with its chunk unloaded (no entity anywhere): the flag flips both ways from the record alone. Before
+     *  0.11.8 the server refused every click on a drekki away from home */
     @GameTest(template = "floor", timeoutTicks = 100)
-    public static void awayItIsAlwaysVisibleAndHomeItHidesAgain(GameTestHelper t) {
+    public static void theEyeTogglesAwayAndAppliesAtHome(GameTestHelper t) {
         BlockPos h = LifeTests.stable(t);
         ServerPlayer p = LifeTests.player(t);
         LifeTests.hatchOne(t, p, h);
         Roster.Entry e = roster(t).of(p.getUUID()).get(0);
-        Hidden.set(p, e.id, true);
         Ranch.act(p, h, Ranch.Action.CHECK_OUT, e.id);
-        t.assertTrue(e.where == Roster.Where.OUT && Ranch.liveOf(e.id) != null && inWorld(t, p, h).size() == 1, "checked out: in the world with the player");
-        t.assertTrue(e.hidden, "the flag is kept while away");
-        t.assertFalse(Hidden.set(p, e.id, false), "the eye is not toggled while away");
+        t.assertTrue(e.where == Roster.Where.OUT && Ranch.liveOf(e.id) != null, "checked out: in the world with the player");
+        t.assertTrue(Hidden.flags(e) == (EYE | AWAY), "out: the row has a working eye (flags " + Hidden.flags(e) + ")");
+        eyeClick(p, h, e, true);
+        t.assertTrue(e.hidden && Hidden.flags(e) == (EYE | AWAY | HIDDEN), "out: hidden by the eye");
         Hidden.tick(t.getLevel(), h);
-        t.assertTrue(Ranch.liveOf(e.id) != null, "away, the hatchery's tick leaves it in the world");
+        t.assertTrue(Ranch.liveOf(e.id) != null && inWorld(t, p, h).size() == 1, "away, it stays in the world");
+        eyeClick(p, h, e, false);
+        t.assertFalse(e.hidden, "out: shown again by the eye");
+        eyeClick(p, h, e, true);
         Ranch.act(p, h, Ranch.Action.CHECK_IN, null);
         t.assertTrue(e.where == Roster.Where.HOME, "checked back in");
         Hidden.tick(t.getLevel(), h);
-        t.assertTrue(Ranch.liveOf(e.id) == null && inWorld(t, p, h).isEmpty() && e.hidden, "home again: hidden again");
+        t.assertTrue(Ranch.liveOf(e.id) == null && inWorld(t, p, h).isEmpty() && e.hidden, "home again: the flag set away hides it");
+
+        /* employed, its chunk unloaded: no entity to ask */
+        eyeClick(p, h, e, false);
+        t.assertTrue(!e.hidden, "shown at home");
+        Ranch.syncHatchery(t.getLevel(), h);
+        Ranch.act(p, h, Ranch.Action.CHECK_OUT, e.id);
+        DrekkiEntity d = Ranch.liveOf(e.id);
+        t.assertTrue(d != null && e.where == Roster.Where.OUT, "out again");
+        roster(t).move(e, Roster.Where.WORK, null);
+        d.setStaying(true); d.setJob(dev.frosthaven.ranchercompanion.mail.MailCourier.ROLE);
+        d.remove(net.minecraft.world.entity.Entity.RemovalReason.UNLOADED_TO_CHUNK);
+        t.assertTrue(Ranch.liveOf(e.id) == null && e.where == Roster.Where.WORK, "employed, unloaded: no live entity");
+        t.assertTrue(Hidden.flags(e) == (EYE | AWAY), "employed: the row has a working eye (flags " + Hidden.flags(e) + ")");
+        eyeClick(p, h, e, true);
+        t.assertTrue(e.hidden && Hidden.flags(e) == (EYE | AWAY | HIDDEN), "employed and unloaded: hidden by the eye");
+        eyeClick(p, h, e, false);
+        t.assertFalse(e.hidden, "employed and unloaded: shown by the eye");
         cleanUp(t, p);
         t.succeed();
     }

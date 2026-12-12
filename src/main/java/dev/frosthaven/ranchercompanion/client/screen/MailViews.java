@@ -75,7 +75,9 @@ final class MailViews {
         return k == null ? null : List.of(Component.translatable("screen.rancher_companion.mail." + k + ".tip").withStyle(ChatFormatting.GRAY));
     }
 
-    /** a letter's attachments drawn small (8 px each) from x, at y */
+    static int itemCount(MailSync.Mail m) { int n = 0; for (ItemStack it : m.items()) if (!it.isEmpty()) n++; return n; }
+
+    /** a letter's attachments drawn small (8 px each, 9 apart) from x, at y */
     private void smallItems(GuiGraphics g, MailSync.Mail m, int x, int y) {
         int i = 0;
         for (ItemStack it : m.items()) {
@@ -109,11 +111,14 @@ final class MailViews {
             boolean hover = Art.in(mx, my, x0, y, ROW_W, ROW);
             if (hover) g.fill(x0, y, x0 + ROW_W, y + ROW, Art.HOVER);
             stateGlyph(g, m, x0 + 3, y + 3);
-            Art.nameCut(g, font, who(m, sentView), x0 + 16, y + 3, 100, Art.THREAD);
-            smallItems(g, m, x0 + 122, y + 2);
             boolean recall = sentView && !m.has(MailSync.Mail.OPENED);
             Component st = status(m, sentView);
             int right = recall ? recallX() - 4 : x0 + ROW_W - 2;
+            /* right to left, so nothing overlaps (Shane, 2026-12-11: the item icons ran under "Delivered" beside Recall):
+               the state word, then the items ending 4 px before it, then the name cut to the room left of them */
+            int items = itemCount(m), itemsX = right - font.width(st) - 4 - items * 9;
+            smallItems(g, m, itemsX, y + 2);
+            Art.nameCut(g, font, who(m, sentView), x0 + 16, y + 3, Math.min(100, itemsX - 4 - (x0 + 16)), Art.THREAD);
             g.drawString(font, st, right - font.width(st), y + 3, -1, false);
             if (Art.in(mx, my, right - font.width(st), y, font.width(st), ROW)) { var t = statusTip(m, sentView); if (t != null) s.tip = t; }
             if (recall) {
@@ -267,12 +272,26 @@ final class MailViews {
         return null;
     }
 
+    /** the letter bar: Back 10..60, the action 64..124 (64..114 beside Reply), Reply 118..158, View 162..222: 4 px apart */
+    static final int ACTION_X = 64, REPLY_X = 118, REPLY_W = 40;
+
+    /** a letter from a player in this viewer's Inbox: Reply. Lore and Benefactor letters (signed), returned ones, Sent: none */
+    static boolean replies(MailSync.Mail m, MailScreen.View view) {
+        return view != MailScreen.View.SENT && m.in(MailSync.Mail.INBOX) && m.lore().isEmpty() && !m.has(MailSync.Mail.RETURNED) && !m.from().isBlank();
+    }
+
+    private int actionW(MailSync.Mail m) { return replies(m, s.view) ? REPLY_X - 4 - ACTION_X : 60; }
+
     private void letterBar(GuiGraphics g, MailSync.Mail m, int mx, int my) {
         s.bar(g, mx, my, 10, 50, Component.translatable("screen.rancher_companion.mail.back"), null, false);
         String a = action(m);
         if (a != null) {
-            boolean hover = s.bar(g, mx, my, 64, 60, Component.translatable("screen.rancher_companion.mail." + a), actionWhy(m, a), a.equals("delete"));
+            boolean hover = s.bar(g, mx, my, ACTION_X, actionW(m), Component.translatable("screen.rancher_companion.mail." + a), actionWhy(m, a), a.equals("delete"));
             if (hover && actionWhy(m, a) == null) s.tip = List.of(Component.translatable("screen.rancher_companion.mail." + a + ".tip").withStyle(ChatFormatting.GRAY));
+        }
+        if (replies(m, s.view)) {  /* grayed at a mailbox that is not the viewer's, as Write */
+            boolean hover = s.bar(g, mx, my, REPLY_X, REPLY_W, Component.translatable("screen.rancher_companion.mail.reply"), writeWhy(), false);
+            if (hover && writeWhy() == null) s.tip = List.of(Component.translatable("screen.rancher_companion.mail.reply.tip", m.from()).withStyle(ChatFormatting.GRAY));
         }
         if (!m.courier().isEmpty()) {
             boolean hover = s.bar(g, mx, my, 162, 60, Component.translatable("screen.rancher_companion.mail.view"), null, false);
@@ -284,8 +303,12 @@ final class MailViews {
         MailSync.Mail m = s.letter(s.open);
         if (m == null) { s.open = null; return true; }
         if (s.inBar(mx, my, 10, 50)) { s.open = null; HatcheryScreen.click(); return true; }
+        if (replies(m, s.view) && s.inBar(mx, my, REPLY_X, REPLY_W)) {
+            if (writeWhy() == null) { s.setComposing(true); s.compose.setTo(m.from()); HatcheryScreen.click(); }
+            return true;
+        }
         String a = action(m);
-        if (a != null && s.inBar(mx, my, 64, 60)) {
+        if (a != null && s.inBar(mx, my, ACTION_X, actionW(m))) {
             if (actionWhy(m, a) != null) return true;
             switch (a) {
                 case "archive" -> s.act(MailAct.ARCHIVE, m.id(), 0);

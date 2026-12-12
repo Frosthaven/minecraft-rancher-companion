@@ -364,10 +364,10 @@ public final class ColonyJobTests {
         dev.frosthaven.ranchercompanion.entity.DrekkiInteract.onEntityInteractSpecific(ev);
         t.assertTrue(ev.isCanceled() && k.p().getMainHandItem().getCount() == 3 && k.d().life.food > 0, "a plain click with beef fed it: hand "
             + k.p().getMainHandItem().getCount() + ", food " + k.d().life.food);
-        k.p().setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.STICK));
+        k.p().setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.NAME_TAG));
         var plain = new net.neoforged.neoforge.event.entity.player.PlayerInteractEvent.EntityInteractSpecific(k.p(), net.minecraft.world.InteractionHand.MAIN_HAND, k.d(), net.minecraft.world.phys.Vec3.ZERO);
         dev.frosthaven.ranchercompanion.entity.DrekkiInteract.onEntityInteractSpecific(plain);
-        t.assertFalse(plain.isCanceled(), "a plain click with no food stays its job's");
+        t.assertFalse(plain.isCanceled(), "a plain click with a name tag keeps the tag's own use");
         k.d().life.food = 0;
         k.d().syncLife();
         BlockPos tr = LifeTests.trough(t, k.p(), beef.copy());

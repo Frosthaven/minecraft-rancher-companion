@@ -128,7 +128,8 @@ public final class Checkout {
         Ranch.msg(p, "checkin.done", Ranch.label(out.save));
     }
 
-    /** released to the wild: its owner or Owner rights. It poofs on the spot and drops its hat; its record is gone */
+    /** released to the wild: its owner or Owner rights. It poofs on the spot; every piece of gear it wears goes to the
+     *  player who released it (Shane, 2026-12-11; before 0.11.8 only the hat came back, the rest was lost); its record is gone */
     static void release(ServerPlayer p, UUID id) {
         Roster r = Ranch.roster(p.server);
         Entry e = r.get(id);
@@ -136,19 +137,18 @@ public final class Checkout {
         if (!Keep.ownerRights(p, e)) { Ranch.denied(p, e.owner, Access.Group.OWNER); return; }
         Component name = Ranch.label(e.save);
         boolean ghost = Pairing.ghost(e);  /* asked of its live entity, before it is discarded */
-        int hat = e.save.getInt("Hat");
         DrekkiEntity d = Ranch.live(id);
+        List<ItemStack> gear = gear(d != null ? Ranch.save(d) : e.save, p.registryAccess());
         if (d != null) {
-            hat = d.hat();
-            ServerLevel l = (ServerLevel) d.level();
-            Ranch.poof(l, d.getX(), d.getY(), d.getZ());
-            if (hat > 0) d.spawnAtLocation(DrekkiItems.hatStack(hat));
+            Ranch.poof((ServerLevel) d.level(), d.getX(), d.getY(), d.getZ());
             d.discard();
         } else {
             ServerPlayer keeper = p.server.getPlayerList().getPlayer(e.keeper());
             if (e.where == Where.CARRIED && keeper != null) { ItemStack c = Carriers.carrierOf(keeper, e); if (c != null) Carriers.clearCarrier(c); }
-            if (hat > 0) p.getInventory().placeItemBackInInventory(DrekkiItems.hatStack(hat));
         }
+        /* into the releaser's inventory, at their feet when it is full (the hat's way before). A Drekki Stable's issued
+           gear is not handed over: the job's end below (Roster.remove, leaveColony) sends it back to its hut (IssuedGear) */
+        for (ItemStack g : gear) if (!dev.frosthaven.ranchercompanion.entity.DrekkiMenu.issued(g)) p.getInventory().placeItemBackInInventory(g);
         UUID owner = e.owner;
         r.remove(id);
         Ranch.forgetLive(id);
@@ -156,6 +156,16 @@ public final class Checkout {
         dev.frosthaven.ranchercompanion.trait.Traits.changed();
         Ranch.msg(p, "release.done", name);
         if (!owner.equals(p.getUUID())) Notices.tell(p.server, owner, Component.translatable("message.rancher_companion.release.by", name, p.getGameProfile().getName()));
+    }
+
+    /** everything a drekki wears, from its save: the hat, the barding, the bag (what is in it lives on the bag item:
+     *  its own storage, or Sophisticated Backpacks' by the item's id) and the saddle */
+    static List<ItemStack> gear(net.minecraft.nbt.CompoundTag save, net.minecraft.core.HolderLookup.Provider reg) {
+        List<ItemStack> out = new java.util.ArrayList<>();
+        if (save.getInt("Hat") > 0) out.add(DrekkiItems.hatStack(save.getInt("Hat")));
+        for (String k : new String[] {"BardingItem", "Accessory", "Saddle"})
+            if (save.contains(k)) { ItemStack s = ItemStack.parseOptional(reg, save.getCompound(k)); if (!s.isEmpty()) out.add(s); }
+        return out;
     }
 
     /** the drekki screen's Return home (Shane, 2026-11-28): any drekki that is not at home (out, in a carrier, employed)

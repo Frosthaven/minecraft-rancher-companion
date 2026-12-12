@@ -181,7 +181,7 @@ final class PermissionsWindow {
         TickGrid.Hit hit = grid().click(x, y + GRID_Y, rows, scroll, ROWS, mx, my);
         if (hit != null) { gridClick(hit, rows); return false; }
         if (!tiers() && Art.in(mx, my, addX(), btnY(), ADD_W, Art.BTN_H)) {
-            s.name("add_player", Component.translatable("screen.rancher_companion.perms.add_title"), Component.empty(), false, t -> send(GrantEdit.ADD, null, t, 0));
+            s.namePlayer(Component.translatable("screen.rancher_companion.perms.add_title"), t -> send(GrantEdit.ADD, null, t, 0));
             return false;
         }
         return Art.in(mx, my, doneX(), btnY(), BW, Art.BTN_H) || !Art.in(mx, my, x, y, W, h);

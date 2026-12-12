@@ -127,11 +127,10 @@ public final class IssuedGearTests {
            shift-click takes it off straight back into the hut, never through the player's hands */
         dev.frosthaven.ranchercompanion.ranch.Ranch.TEST_SCREENS.add(p.getUUID());
         p.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, ItemStack.EMPTY);
-        p.setShiftKeyDown(true);  /* employed: its screen opens on the sneak click */
+        /* employed at a colony job: its screen opens on the plain click (a sneak click pets it) */
         net.neoforged.neoforge.common.NeoForge.EVENT_BUS.post(new net.neoforged.neoforge.event.entity.player.PlayerInteractEvent.EntityInteractSpecific(p, net.minecraft.world.InteractionHand.MAIN_HAND, d, net.minecraft.world.phys.Vec3.ZERO));
-        p.setShiftKeyDown(false);
         dev.frosthaven.ranchercompanion.ranch.Ranch.TEST_SCREENS.remove(p.getUUID());
-        t.assertTrue(p.containerMenu instanceof DrekkiMenu dm && dm.drekki == d, "the owner's sneak click opens the drekki screen");
+        t.assertTrue(p.containerMenu instanceof DrekkiMenu dm && dm.drekki == d, "the owner's plain click opens the drekki screen");
         DrekkiMenu menu = (DrekkiMenu) p.containerMenu;
         t.assertFalse(menu.getSlot(1).mayPickup(p), "colony barding is never picked up from the slot");
         menu.clicked(1, 0, ClickType.PICKUP, p);
