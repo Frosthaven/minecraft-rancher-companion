@@ -222,12 +222,58 @@ final class SelfTestFixes {
         }, () -> SelfTest.ds() != null && SelfTest.ds().getMenu().getCarried().isEmpty() && SelfTest.ds().getMenu().slots.get(2).hasItem()
             && onServer(s -> courierWearsBag(s)));
         quiet("fix_courier_close", 10, () -> { dev.frosthaven.ranchercompanion.client.screen.DrekkiScreen.testMouse = null; close(); });
+        if (net.neoforged.fml.ModList.get().isLoaded("haven_create_ui_ux")) hints();
         step("fix_courier_sneak_pet", 15, () -> {
             DrekkiEntity d = SelfTest.pup();
             if (d == null) return;
             dev.frosthaven.ranchercompanion.RancherCompanion.LOG.info("[selftest] courier before the sneak click: client job {}", d.job());
             click(d, true);
         }, () -> SelfTest.ds() == null && SelfTest.pup() != null && SelfTest.pup().petTicks() > 0 && onServer(s -> courierWearsBag(s)));
+    }
+
+    /** the hotbar mod's key hints on the hired courier (haven-create-ui-ux 1.7.8): an empty hand shows its screen on use
+     *  and Pet on sneak + use; an item shows the screen on both; at a Create job (the courier's job switched for the
+     *  check) the plain use is Create's, so only Pet */
+    private static void hints() {
+        String inv = "Drekki inventory[key.use]", invSneak = "Drekki inventory[key.sneak+key.use]", pet = "Pet[key.sneak+key.use]";
+        quiet("fix_hint_aim", 10, () -> { close(); SelfTestMail.gui(true); select(8); aim(); });
+        SelfTest.stepUntil("fix_hint_courier_empty_hand", 10, 6, SelfTestFixes::aim, () -> { var r = hintRows(); return r.contains(inv) && r.contains(pet) && !r.contains(invSneak); });
+        quiet("fix_hint_stick", 10, () -> { hotbar(7, "minecraft:stick"); select(7); });
+        SelfTest.stepUntil("fix_hint_courier_item", 10, 6, SelfTestFixes::aim, () -> { var r = hintRows(); return r.contains(inv) && r.contains(invSneak) && !r.contains(pet); });
+        quiet("fix_hint_create_job", 10, () -> { select(8); setJob(dev.frosthaven.ranchercompanion.ranch.Seats.EMPLOYED); });
+        SelfTest.stepUntil("fix_hint_create_job_empty_hand", 10, 6, SelfTestFixes::aim, () -> { var r = hintRows(); return r.contains(pet) && !r.contains(inv) && !r.contains(invSneak); });
+        quiet("fix_hint_mail_job_back", 10, () -> setJob(dev.frosthaven.ranchercompanion.mail.MailCourier.ROLE));
+    }
+
+    private static void aim() {
+        DrekkiEntity d = SelfTest.pup();
+        if (d != null) mc().player.lookAt(net.minecraft.commands.arguments.EntityAnchorArgument.Anchor.EYES, d.getBoundingBox().getCenter());
+    }
+
+    private static void setJob(int job) {
+        var s = mc().getSingleplayerServer();
+        DrekkiEntity c = SelfTest.pup();
+        if (s == null || c == null) return;
+        UUID id = c.getUUID();
+        s.execute(() -> { for (var l : s.getAllLevels()) if (l.getEntity(id) instanceof DrekkiEntity d) d.setJob(job); });
+    }
+
+    /** the hotbar mod's contextual hints now as "label[key+key]" (KeyRules.prompts, by reflection: package-private) */
+    private static List<String> hintRows() {
+        try {
+            var m = Class.forName("dev.frosthaven.havencreateuiux.hud.KeyRules").getDeclaredMethod("prompts", net.minecraft.client.Minecraft.class, net.minecraft.client.player.LocalPlayer.class);
+            m.setAccessible(true);
+            List<String> out = new java.util.ArrayList<>();
+            for (Object r : (List<?>) m.invoke(null, mc(), mc().player)) {
+                var label = r.getClass().getDeclaredMethod("label"); label.setAccessible(true);
+                var keys = r.getClass().getDeclaredMethod("keys"); keys.setAccessible(true);
+                StringBuilder k = new StringBuilder();
+                for (Object km : (List<?>) keys.invoke(r)) k.append(k.isEmpty() ? "" : "+").append(((net.minecraft.client.KeyMapping) km).getName());
+                out.add(label.invoke(r) + "[" + k + "]");
+            }
+            dev.frosthaven.ranchercompanion.RancherCompanion.LOG.info("[selftest] hint rows: {}", out);
+            return out;
+        } catch (ReflectiveOperationException e) { dev.frosthaven.ranchercompanion.RancherCompanion.LOG.warn("[selftest] hint rows: {}", e.toString()); return List.of(); }
     }
 
     /** the player's mail courier, as the server sees it, still at its job and wearing its bag */
