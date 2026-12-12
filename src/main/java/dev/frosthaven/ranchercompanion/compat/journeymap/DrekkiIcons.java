@@ -55,7 +55,10 @@ public final class DrekkiIcons {
     /** the client tick: makes the shots asked for, a few a tick */
     static void tick() {
         Minecraft mc = Minecraft.getInstance();
-        if (mc.level == null) return;
+        if (mc.level == null || WAITING.isEmpty()) {
+            model = null;   // an idle model kept its client level in memory after a dimension change (heap dump 2026-12-12)
+            return;
+        }
         for (int i = 0; i < 4 && !WAITING.isEmpty(); i++) {
             Look k = WAITING.poll();
             if (MADE.containsKey(k)) continue;
