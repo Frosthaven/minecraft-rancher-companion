@@ -25,7 +25,8 @@ import org.slf4j.LoggerFactory;
 
 /**
  * The barding's bite bonus (Barding.bite; Shane, 2026-12-07): a melee bite (and the Pounce) deals 4 + the worn tier's
- * bonus, through BardingEnchants.strike as CombatGoals' bite does; the Elemental ball deals 3 + Barding.ball; a broken
+ * bonus, through BardingEnchants.strike as CombatGoals' bite does; the Elemental ball deals 3 + Barding.ball, and the
+ * Breath's hits grow in step (Abilities.breathTick); a broken
  * barding gives nothing. Measured on a pig with 100 health and no armor, so the damage dealt is the bite itself.
  */
 @GameTestHolder(RancherCompanion.ID)
@@ -118,11 +119,15 @@ public final class BiteBonusTests {
         DrekkiEntity d = CombatTests.out(t, p, 3, Diet.COOKED, Life.Stance.PASSIVE);
         float bare = ball(t, d, -4);
         t.assertTrue(Math.abs(bare - ElementalBall.DAMAGE) < 0.01f, "no barding: a ball of 3, got " + bare);
+        /* the Breath grows with the same bonus (its tooltip line says "Ball and Breath"): each hit is in step with the ball */
+        float bareBreath = Abilities.breathTick(d);
         int dx = -3;
         for (Barding tier : new Barding[]{Barding.LEATHER, Barding.IRON, Barding.NETHERITE}) {
             d.setBardingItem(GearTests.barding(tier));
             float dealt = ball(t, d, dx++);
             t.assertTrue(Math.abs(dealt - (ElementalBall.DAMAGE + tier.ball)) < 0.01f, tier + " barding: a ball of " + (ElementalBall.DAMAGE + tier.ball) + ", got " + dealt);
+            float breath = Abilities.breathTick(d), want = bareBreath * (ElementalBall.DAMAGE + tier.ball) / ElementalBall.DAMAGE;
+            t.assertTrue(Math.abs(breath - want) < 0.01f, tier + " barding: a Breath hit of " + want + ", got " + breath);
         }
         d.invulnerableTime = 0;
         d.hurt(d.damageSources().generic(), 1000);

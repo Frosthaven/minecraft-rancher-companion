@@ -36,8 +36,9 @@ public final class ItemSubtext {
                 e.getItemStack().getOrDefault(dev.frosthaven.ranchercompanion.item.DrekkiData.CARRIED_OWNER_NAME.get(), "?")).withStyle(ChatFormatting.RED));
     }
 
-    /** a barding's share of each hit (Barding.absorbs), then its damage bonuses (Barding.bite, Barding.ball) as blue stat lines at the bottom, as the knockback line and
-     *  the game's attribute lines; above the advanced lines (durability, id) when those show. Wood has neither. */
+    /** a barding's share of each hit (Barding.absorbs), then its damage bonuses (Barding.bite: bite and Pounce; Barding.ball:
+     *  ball and Breath) as blue stat lines at the bottom, as the knockback line and the game's attribute lines; above the
+     *  advanced lines (durability, id) when those show. Wood has neither. In a drekki's own barding slot only its family's line. */
     private static void bardingStats(ItemTooltipEvent e) {
         if (!(e.getItemStack().getItem() instanceof dev.frosthaven.ranchercompanion.item.BardingItem bi) || e.getToolTip().isEmpty()) return;
         var lines = e.getToolTip();
@@ -49,14 +50,26 @@ public final class ItemSubtext {
                 if (c instanceof net.minecraft.network.chat.contents.TranslatableContents tc && tc.getKey().equals("item.durability") || lines.get(i).getString().equals(id)) { at = i; break; }
             }
         }
-        if (bi.tier.ball > 0) lines.add(at, Component.translatable("tooltip.rancher_companion.barding.ball", number(bi.tier.ball)).withStyle(ChatFormatting.BLUE));
-        if (bi.tier.bite > 0) lines.add(at, Component.translatable("tooltip.rancher_companion.barding.bite", number(bi.tier.bite)).withStyle(ChatFormatting.BLUE));
+        /* worn by a grown drekki: only its own family's line (bite and Pounce, or ball and Breath); anywhere else both */
+        var wearer = wornBarding(e);
+        boolean ranged = wearer != null && dev.frosthaven.ranchercompanion.combat.RangedMoves.ranged(wearer);
+        if (bi.tier.ball > 0 && (wearer == null || ranged)) lines.add(at, Component.translatable("tooltip.rancher_companion.barding.ball", number(bi.tier.ball)).withStyle(ChatFormatting.BLUE));
+        if (bi.tier.bite > 0 && (wearer == null || !ranged)) lines.add(at, Component.translatable("tooltip.rancher_companion.barding.bite", number(bi.tier.bite)).withStyle(ChatFormatting.BLUE));
         /* the share of each hit it takes (barding as armor, 0.11.0): the one percentage a player reads */
         lines.add(at, Component.translatable("tooltip.rancher_companion.barding.absorbs", Math.round(bi.tier.absorbs * 100)).withStyle(ChatFormatting.BLUE));
     }
 
     /** 1.5 as "1.5", 2 as "2" */
     static String number(float v) { return v == Math.rint(v) ? Integer.toString((int) v) : Float.toString(v); }
+
+    /** the drekki wearing this barding, in its screen's barding slot (only a grown drekki has the gear slots, so its diet
+     *  is fixed); null anywhere else */
+    private static dev.frosthaven.ranchercompanion.entity.DrekkiEntity wornBarding(ItemTooltipEvent e) {
+        var mc = net.minecraft.client.Minecraft.getInstance();
+        if (!(mc.screen instanceof dev.frosthaven.ranchercompanion.client.screen.DrekkiScreen ds) || ds.getSlotUnderMouse() == null) return null;
+        var m = ds.getMenu();
+        return m.gear && m.drekki != null && m.drekki.stage() >= 2 && ds.getSlotUnderMouse().index == 1 && ds.getSlotUnderMouse().getItem() == e.getItemStack() ? m.drekki : null;
+    }
 
     /** on the bag a drekki wears, in its screen's accessory slot: how to open it */
     private static boolean wornBag(net.neoforged.neoforge.event.entity.player.ItemTooltipEvent e) {

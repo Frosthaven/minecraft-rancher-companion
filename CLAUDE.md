@@ -193,7 +193,8 @@ hatching, the roster, check in and out, the small carrier, petting, names, the t
   Combat balance (spec "Combat balance as built"): `item/Barding` holds each tier's bite and ball bonus and the wear
   rate (`Barding.wear`); `combat/RangedMoves` a ranged drekki's spacing, safe back-off and breath dash. GameTests
   `test/BiteBonusTests`, `test/RangedMoveTests`; real game `./gradlew runSelfTestCombat` (`client/SelfTestCombat`: the
-  barding tooltips, a fight on open ground and in a pen).
+  barding tooltips, a fight on open ground and in a pen). The tooltip's bonus lines (`client/ItemSubtext.bardingStats`):
+  "Bite and Pounce", "Ball and Breath"; in a drekki's own barding slot only its family's line (`RangedMoves.ranged`).
   `client/RiderSeat` draws the rider as the page does (on the animated saddle, hands at the reins; `mixin/PlayerModelMixin`).
   `entity/OwnClicks` lets an owner's click on their own drekki through on claimed land. `Ranch.keepUp` is the
   once-a-second net that brings a lost follower back (off on the GameTest server, whose mock owners stay online).

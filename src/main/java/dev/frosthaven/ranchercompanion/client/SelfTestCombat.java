@@ -21,7 +21,7 @@ import net.minecraft.world.item.TooltipFlag;
 
 /**
  * 0.10.1's combat balance in the real game (`./gradlew runSelfTestCombat`): the barding tooltip's bite and ball lines
- * (iron, netherite) in the player's inventory, then a Cooked Mature in iron barding against a husk on open ground (the
+ * (iron, netherite, wood) in the player's inventory and, worn, only the line of the drekki's family (Raw, Cooked), then a Cooked Mature in iron barding against a husk on open ground (the
  * breath dash, then keeping its distance) and inside a small fenced pen (no spot to back off to: it holds). Each step
  * logs the drekki's and the husk's places and distance.
  */
@@ -44,6 +44,39 @@ final class SelfTestCombat {
         String all = lines.stream().map(net.minecraft.network.chat.Component::getString).reduce("", (a, b) -> a + " | " + b);
         RancherCompanion.LOG.info("[selftest] tooltip of {}: {}", s.getItem(), all);
         return all.contains(net.minecraft.network.chat.Component.translatable(key, "").getString().replace("+", "").trim());
+    }
+
+    /** the worn barding slot's tooltip lines, as the hovered slot draws them */
+    private static String wornLines() {
+        var ds = SelfTest.ds();
+        if (ds == null || ds.getSlotUnderMouse() == null || ds.getSlotUnderMouse().index != 1) return null;
+        var lines = ds.getSlotUnderMouse().getItem().getTooltipLines(net.minecraft.world.item.Item.TooltipContext.of(mc().level), mc().player, TooltipFlag.NORMAL);
+        String all = lines.stream().map(net.minecraft.network.chat.Component::getString).reduce("", (a, b) -> a + " | " + b);
+        RancherCompanion.LOG.info("[selftest] worn barding tooltip: {}", all);
+        return all;
+    }
+
+    private static String word(String key) { return net.minecraft.network.chat.Component.translatable(key, "").getString().replace("+", "").trim(); }
+
+    /** a Mature of this diet in diamond barding; its screen's barding slot hovered: `has` shows, `not` does not */
+    private static void wornTooltip(String name, Diet diet, String has, String not) {
+        quiet("worn_" + name + "_setup", 30, () -> {
+            SelfTest.close();
+            cmd("clear @s");  /* an empty hand opens its screen */
+            SelfTest.life(d -> {
+                d.setLook(3, d.line(), diet.ordinal(), Astral.SOLAR, d.horn());
+                d.applyStageHealth(true);
+                d.setBardingItem(new ItemStack(DrekkiItems.BARDING.get(Barding.DIAMOND).get()));
+            });
+        });
+        quiet("worn_" + name + "_open", 20, () -> { SelfTest.near(SelfTest.pup()); SelfTest.interact("open its screen"); });
+        step("barding_tooltip_worn_" + name, 30, () -> {
+                var ds = SelfTest.ds();
+                if (ds != null) dev.frosthaven.ranchercompanion.client.screen.DrekkiScreen.testMouse = new int[]{ds.getGuiLeft() + dev.frosthaven.ranchercompanion.entity.DrekkiMenu.HAT_X + 8, ds.getGuiTop() + dev.frosthaven.ranchercompanion.entity.DrekkiMenu.BARDING_Y + 8};
+            },
+            () -> { String all = wornLines(); return all != null && all.contains(word(has)) && !all.contains(word(not)); });
+        quiet("barding_tooltip_worn_" + name + "_hold", HOLD, () -> {});
+        quiet("worn_" + name + "_close", 5, () -> { dev.frosthaven.ranchercompanion.client.screen.DrekkiScreen.testMouse = null; SelfTest.close(); });
     }
 
     private static void server(java.util.function.Consumer<ServerLevel> act) {
@@ -109,7 +142,11 @@ final class SelfTestCombat {
         quiet("barding_tooltip_bite_bonus_hold", HOLD, () -> SelfTest.hover(hotbarSlot(0)));
         step("barding_tooltip_netherite", 20, () -> SelfTest.hover(hotbarSlot(1)), () -> tooltipHas(1, "tooltip.rancher_companion.barding.bite"));
         quiet("barding_tooltip_netherite_hold", HOLD, () -> SelfTest.hover(hotbarSlot(1)));
-        step("barding_tooltip_wood", 20, () -> SelfTest.hover(hotbarSlot(2)), () -> !tooltipHas(2, "tooltip.rancher_companion.barding.bite"));
+        step("barding_tooltip_wood", 20, () -> SelfTest.hover(hotbarSlot(2)), () -> !tooltipHas(2, "tooltip.rancher_companion.barding.bite") && !tooltipHas(2, "tooltip.rancher_companion.barding.ball"));
+        quiet("barding_tooltip_wood_hold", HOLD, () -> SelfTest.hover(hotbarSlot(2)));
+        /* worn: the drekki screen's barding slot shows only the line of the drekki's own family (0.11.11) */
+        wornTooltip("bite", Diet.RAW, "tooltip.rancher_companion.barding.bite", "tooltip.rancher_companion.barding.ball");
+        wornTooltip("ball", Diet.COOKED, "tooltip.rancher_companion.barding.ball", "tooltip.rancher_companion.barding.bite");
         /* the fight: a Cooked Mature in iron barding; its owner watches from the north, a little up, near enough that the
            back-off spots to the west stay within its 14 blocks */
         BlockPos f = o.offset(0, 0, 30);

@@ -2420,7 +2420,9 @@ Details decided by Claude while Shane was away (for Shane to confirm):
 From the investigation (`stable-shots/reports/combat-balance.md`); everywhere, no colony-only modifier.
 
 - **Bonus by barding** (`item/Barding`, one table; none bare or after the barding breaks; blue tooltip lines at the
-  bottom, "+N Bite damage", "+N Ball damage"; wood shows neither):
+  bottom, "+N Bite and Pounce damage", "+N Ball and Breath damage"; wood shows neither. Since 0.11.11 the barding in a
+  drekki's own barding slot shows only its family's line: Raw and Seed the bite line, Cooked and Root the ball line;
+  an inventory, chest, tombstone, JEI or the creative tab shows both):
 
   | Barding | none | wood | leather | stone | iron | gold | diamond | netherite |
   |---|---|---|---|---|---|---|---|---|
@@ -2429,7 +2431,7 @@ From the investigation (`stable-shots/reports/combat-balance.md`); everywhere, n
   | Bites to kill a zombie (20 health, 2 armor) | 6 | 6 | 5 | 4 | 3 | 3 | 3 (2 with Sharpness I) | 2 |
 
   The bite bonus is added in `BardingEnchants.strike` (every bite; the Pounce, twice the base bite, gets it once); the
-  ball's in `ElementalBall`. The breath (4) has its own number and no bonus. A Mature bites 20/18 a second: diamond
+  ball's in `ElementalBall`. The breath is sized from the ball (`Abilities.breathTick`), so it grows with the ball bonus. A Mature bites 20/18 a second: diamond
   11.1 and netherite 12.2 damage a second, under a player's diamond (11.2) and netherite (12.8) sword.
 - **Wear:** 5 durability per 8 damage absorbed in 0.10.1 (1 per 1 before); since 0.11.0 1 per 4 of the absorbed share
   ("Barding as armor"), times the Fledgling's wearScale; the fraction rounds at random; Thorns' 2 on top; never more
