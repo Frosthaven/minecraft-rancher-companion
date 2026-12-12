@@ -126,6 +126,12 @@ hatching, the roster, check in and out, the small carrier, petting, names, the t
 - `block/HatcheryBlockEntity` (owner, anvil name, the egg and its incubation, the pens; puts back missing drekki),
   `block/TroughMenu` + `DrekkiMenus`. `net/` the hatchery screen's packets. `client/screen/` the hatchery and trough
   screens, drawn from `tools/screen_textures.py` (`uv run --with pillow python -I tools/screen_textures.py`).
+- `client/BlockClient.TroughRenderer` (0.11.10): the food heap (up to 4 item models of the one stack) is not drawn
+  beyond `FOOD_VIEW_BLOCKS` (24) from the camera (`getViewDistance`, vanilla's own check) nor in a shader pack's shadow
+  pass (`ShadowPass`). The food lies 6 to 8 px below the rim, so beyond a few blocks it shows only from above. Two full
+  troughs were 2.2 % of the render thread at Shane's shop (frame study 2026-12-12, 25 blocks away). Check: screenshots of
+  troughs with 1, 32 and 64 items at 2 blocks, and at 23 and 25 blocks from above and level, on both builds (2026-12-12:
+  same look at 2 and 23 blocks; at 25 blocks from above 0.11.9 showed a few red pixels of food, 0.11.10 an empty bed).
 - `client/screen/ScreenSpots`: the hatchery screen's controls by name for the self tests (`press`, `spot`).
 - `client/SelfTest`: with `-Drancher_companion.selftest=true` the client plays the pup release's whole flow in the
   world it joins (single player, or a server where the player is an operator), through the game's own client

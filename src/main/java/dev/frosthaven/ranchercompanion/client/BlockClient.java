@@ -92,16 +92,26 @@ public final class BlockClient {
     /**
      * The trough's food, lying flat on the straw (the straw's top is 7 px up): its one stack as a heap, an item in the
      * middle and one more in a quarter of the bed for each 16 it holds, turned a little each.
+     * <p>
+     * Cost (frame study 2026-12-12): each item is a full item model drawn in every frame, 2 % of the render thread for
+     * two full troughs. The food lies 6 to 8 px below the rim, so beyond a few blocks it shows only from above; past
+     * {@link #FOOD_VIEW_BLOCKS} it is not drawn (vanilla's own camera distance check, {@link #getViewDistance}), and
+     * never in a shader pack's shadow pass (a few flat items inside the trough cast no shadow worth drawing).
      */
     static final class TroughRenderer implements BlockEntityRenderer<TroughBlockEntity> {
         private static final float[][] SPOTS = {{0, 0, 20}, {3.2f, 3f, -35}, {3.4f, -3.1f, 65}, {-3f, 3.3f, -10}};
+        /** Beyond this many blocks from the camera the trough's food is not drawn. */
+        static final int FOOD_VIEW_BLOCKS = 24;
 
         TroughRenderer(BlockEntityRendererProvider.Context ctx) {}
 
         @Override
+        public int getViewDistance() { return FOOD_VIEW_BLOCKS; }
+
+        @Override
         public void render(TroughBlockEntity be, float partial, PoseStack pose, MultiBufferSource buffers, int light, int overlay) {
             ItemStack s = be.items().get(0);
-            if (s.isEmpty()) return;
+            if (s.isEmpty() || ShadowPass.now()) return;
             var renderer = Minecraft.getInstance().getItemRenderer();
             int heap = Math.min(SPOTS.length, 1 + s.getCount() / 16);
             for (int i = 0; i < heap; i++) {
