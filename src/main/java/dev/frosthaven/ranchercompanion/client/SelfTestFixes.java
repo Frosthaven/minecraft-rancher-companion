@@ -233,18 +233,47 @@ final class SelfTestFixes {
         }, () -> SelfTest.ds() == null && SelfTest.pup() != null && SelfTest.pup().petTicks() > 0 && onServer(s -> courierWearsBag(s)));
     }
 
-    /** the hotbar mod's key hints on the hired courier (haven-create-ui-ux 1.7.8): an empty hand shows its screen on use
-     *  and Pet on sneak + use; an item shows the screen on both; at a Create job (the courier's job switched for the
-     *  check) the plain use is Create's, so only Pet */
+    /** the hotbar mod's key hints on the hired courier (haven-create-ui-ux 1.7.9): the screen is named once. An empty
+     *  hand shows it on use and Pet on sneak + use; an item shows it on use only; food it takes now (the courier hurt for
+     *  the check) shows Feed on use and no screen row. At a Create job (the courier's job switched for the check) the
+     *  plain use is Create's: an empty hand shows only Pet, an item the screen on sneak + use */
     private static void hints() {
-        String inv = "Drekki inventory[key.use]", invSneak = "Drekki inventory[key.sneak+key.use]", pet = "Pet[key.sneak+key.use]";
+        String inv = "Drekki inventory[key.use]", invSneak = "Drekki inventory[key.sneak+key.use]", pet = "Pet[key.sneak+key.use]", feed = "Feed[key.use]";
         quiet("fix_hint_aim", 10, () -> { close(); SelfTestMail.gui(true); select(8); aim(); });
-        SelfTest.stepUntil("fix_hint_courier_empty_hand", 10, 6, SelfTestFixes::aim, () -> { var r = hintRows(); return r.contains(inv) && r.contains(pet) && !r.contains(invSneak); });
+        SelfTest.stepUntil("fix_hint_courier_empty_hand", 10, 6, SelfTestFixes::aim, () -> { var r = hintRows(); return r.contains(inv) && r.contains(pet) && screenRows(r) == 1; });
         quiet("fix_hint_stick", 10, () -> { hotbar(7, "minecraft:stick"); select(7); });
-        SelfTest.stepUntil("fix_hint_courier_item", 10, 6, SelfTestFixes::aim, () -> { var r = hintRows(); return r.contains(inv) && r.contains(invSneak) && !r.contains(pet); });
-        quiet("fix_hint_create_job", 10, () -> { select(8); setJob(dev.frosthaven.ranchercompanion.ranch.Seats.EMPLOYED); });
-        SelfTest.stepUntil("fix_hint_create_job_empty_hand", 10, 6, SelfTestFixes::aim, () -> { var r = hintRows(); return r.contains(pet) && !r.contains(inv) && !r.contains(invSneak); });
-        quiet("fix_hint_mail_job_back", 10, () -> setJob(dev.frosthaven.ranchercompanion.mail.MailCourier.ROLE));
+        SelfTest.stepUntil("fix_hint_courier_item", 10, 6, SelfTestFixes::aim, () -> { var r = hintRows(); return r.contains(inv) && screenRows(r) == 1 && !r.contains(pet); });
+        quiet("fix_hint_hurt", 20, () -> { courierHealth(-4); hotbar(6, courierFood()); select(6); });
+        SelfTest.stepUntil("fix_hint_courier_food", 10, 6, SelfTestFixes::aim, () -> { var r = hintRows(); return r.contains(feed) && screenRows(r) == 0; });
+        quiet("fix_hint_create_job", 10, () -> { courierHealth(0); select(8); setJob(dev.frosthaven.ranchercompanion.ranch.Seats.EMPLOYED); });
+        SelfTest.stepUntil("fix_hint_create_job_empty_hand", 10, 6, SelfTestFixes::aim, () -> { var r = hintRows(); return r.contains(pet) && screenRows(r) == 0; });
+        quiet("fix_hint_create_stick", 10, () -> select(7));
+        SelfTest.stepUntil("fix_hint_create_job_item", 10, 6, SelfTestFixes::aim, () -> { var r = hintRows(); return r.contains(invSneak) && screenRows(r) == 1; });
+        quiet("fix_hint_mail_job_back", 10, () -> { select(8); setJob(dev.frosthaven.ranchercompanion.mail.MailCourier.ROLE); });
+    }
+
+    /** how many hint rows name the drekki screen, whatever the keys */
+    private static long screenRows(List<String> rows) { return rows.stream().filter(r -> r.startsWith("Drekki inventory[")).count(); }
+
+    /** a food of the courier's own diet (the client's default lists, as the hint asks them) */
+    private static String courierFood() {
+        DrekkiEntity d = SelfTest.pup();
+        int want = d == null ? -1 : dev.frosthaven.ranchercompanion.life.DietPick.wants(d);
+        String[] foods = {"minecraft:beef", "minecraft:cooked_beef", "minecraft:wheat", "minecraft:potato"};
+        for (String f : foods) {
+            var diet = dev.frosthaven.ranchercompanion.FoodDiets.byDefault(new ItemStack(net.minecraft.core.registries.BuiltInRegistries.ITEM.get(net.minecraft.resources.ResourceLocation.parse(f))));
+            if (diet != null && (want < 0 || diet.ordinal() == want)) return f;
+        }
+        return foods[0];
+    }
+
+    /** the courier's health on the server: its max plus delta (a hurt drekki takes food from the hand) */
+    private static void courierHealth(float delta) {
+        var s = mc().getSingleplayerServer();
+        DrekkiEntity c = SelfTest.pup();
+        if (s == null || c == null) return;
+        UUID id = c.getUUID();
+        s.execute(() -> { for (var l : s.getAllLevels()) if (l.getEntity(id) instanceof DrekkiEntity d) d.setHealth(d.getMaxHealth() + delta); });
     }
 
     private static void aim() {
