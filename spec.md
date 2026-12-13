@@ -1721,7 +1721,10 @@ The same rules as the rare lines, but the egg takes only one time in sixteen (th
   ghost rises then; a player who mines it in survival claims it too (lit or not; Shane, 2026-11-28), and the item keeps
   them as its owner. The rest of the way back is as for a death's tombstone.
 - A tombstone's message (a stone without a drekki) takes formatting codes as names do: the same field, Unlocked Typing's
-  "§" and "?" buttons beside it, shown styled in the item's tooltip and the Jade hover (Shane, 2026-11-28).
+  "§" and "?" buttons beside it, shown styled in the item's tooltip and the Jade hover (Shane, 2026-11-28). The screen
+  shows it styled too, with a pencil ("Edit message" on hover); a click on the message or the pencil opens the field with
+  its codes, and Enter or a click elsewhere sends it and shows it styled again (0.11.12, Shane, 2026-12-12: a viewer saw
+  the codes). Anyone may edit it, as before (a decorative stone has no owner).
 - A tombstone that holds a drekki (found or a death's) opens its drekki's info from its dates: they light up on hover with
   "Click to view details", and a click opens the roster's info popup (Shane, 2026-11-28; was an "i" in the title bar), but the
   drekki as it was in life (never its ghost's look; the ritual's ghost is unchanged), its eyes as everywhere (two-eyed

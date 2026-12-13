@@ -36,7 +36,8 @@ import net.minecraft.world.item.Items;
  * Reply on a player's letter (filled To) and none on the Benefactor's; the trough's one-word diet label for all four
  * diets; the hatchery's Add player popup with name suggestions; the roster eye toggled on a drekki that is out; the mail
  * courier's plain click (its screen), sneak click (a pet) and its bag slot's hover. Each step logs PASS or FAIL and takes a
- * screenshot. -Drancher_companion.selftest.fixes.sections=a+b runs only those sections (mail, trough, perms, eye, courier).
+ * screenshot. -Drancher_companion.selftest.fixes.sections=a+b runs only those sections (mail, trough, perms, eye, courier,
+ * tomb: 0.11.12, a decorative tombstone's message styled for a viewer, its codes only while it is edited).
  */
 final class SelfTestFixes {
     private SelfTestFixes() {}
@@ -101,6 +102,7 @@ final class SelfTestFixes {
         if (on("perms")) perms(hatch);
         if (on("eye")) eye(hatch);
         if (on("courier")) courier(mb);
+        if (on("tomb")) tomb(o);
         quiet("fix_end", 10, () -> { close(); scale(0); SelfTestMail.gui(true); });
     }
 
@@ -274,6 +276,40 @@ final class SelfTestFixes {
             dev.frosthaven.ranchercompanion.RancherCompanion.LOG.info("[selftest] hint rows: {}", out);
             return out;
         } catch (ReflectiveOperationException e) { dev.frosthaven.ranchercompanion.RancherCompanion.LOG.warn("[selftest] hint rows: {}", e.toString()); return List.of(); }
+    }
+
+    static final String FRIEND_TEXT = "\u00a7cRest \u00a76well, \u00a7lold friend", MY_TEXT = "\u00a7bSleep \u00a7e\u00a7otight\u00a7r, Wisp";
+
+    private static dev.frosthaven.ranchercompanion.client.screen.TombstoneScreen ts() { return mc().screen instanceof dev.frosthaven.ranchercompanion.client.screen.TombstoneScreen t ? t : null; }
+
+    private static String tombMessage(BlockPos t) { return mc().level.getBlockEntity(t) instanceof dev.frosthaven.ranchercompanion.block.TombstoneBlockEntity b ? b.message() : null; }
+
+    /** 0.11.12: a decorative tombstone whose message someone else wrote (two colors and bold), opened: styled, no codes; the
+     *  pencil's tip; a click on it opens the field with the codes; a new message sent with Enter shows styled again. A
+     *  decorative stone has no owner (anyone may edit it), so a viewer and the writer see the same screen */
+    private static void tomb(BlockPos o) {
+        BlockPos t = o.offset(3, 0, -4);
+        quiet("fix_tomb_setup", 20, () -> { close(); scale(0); cmd("gamemode creative"); server(p -> {
+            var l = p.serverLevel();
+            l.setBlock(t.below(), net.minecraft.world.level.block.Blocks.STONE.defaultBlockState(), 3);
+            l.setBlock(t, DrekkiBlocks.TOMBSTONE.get().defaultBlockState(), 3);
+            if (l.getBlockEntity(t) instanceof dev.frosthaven.ranchercompanion.block.TombstoneBlockEntity b) b.setMessage(FRIEND_TEXT);  /* a friend's words */
+        }); SelfTestMail.calm(); SelfTestMail.cam(t.getX() + 0.5, t.getY(), t.getZ() + 2.5, 180, 80); });
+        step("fix_tomb_friend_view", 30, () -> { dev.frosthaven.ranchercompanion.client.screen.TombstoneScreen.testMouse = new int[]{2, 2};
+                server(p -> p.serverLevel().getBlockState(t).useWithoutItem(p.serverLevel(), p,
+                    new net.minecraft.world.phys.BlockHitResult(net.minecraft.world.phys.Vec3.atCenterOf(t), Direction.SOUTH, t, false))); },
+            () -> ts() != null && ts().takesMessage() && !ts().editing() && ts().messageSpot() != null
+                && tombMessage(t) != null && tombMessage(t).startsWith("\u00a7c"));
+        step("fix_tomb_pencil_tip", 10, () -> { if (ts() != null) dev.frosthaven.ranchercompanion.client.screen.TombstoneScreen.testMouse = ts().messageSpot(); },
+            () -> ts() != null && ts().shownTip() != null && ts().shownTip().get(ts().shownTip().size() - 1).getString().equals("Edit message"));
+        step("fix_tomb_editing", 10, () -> { var s = ts(); if (s != null) { int[] c = s.messageSpot(); s.mouseClicked(c[0], c[1], 0);
+                dev.frosthaven.ranchercompanion.client.screen.TombstoneScreen.testMouse = new int[]{2, 2}; } },
+            () -> ts() != null && ts().editing() && ts().messageSpot() == null);
+        step("fix_tomb_sent", 20, () -> { var s = ts(); if (s != null) { s.typeMessage(MY_TEXT); s.keyPressed(org.lwjgl.glfw.GLFW.GLFW_KEY_ENTER, 0, 0); } },
+            () -> ts() != null && !ts().editing() && ts().messageSpot() != null && tombMessage(t) != null
+                && tombMessage(t).startsWith("\u00a7b") && "Sleep tight, Wisp".equals(dev.frosthaven.ranchercompanion.ranch.Names.parse(tombMessage(t)).getString()));
+        quiet("fix_tomb_done", 10, () -> { dev.frosthaven.ranchercompanion.client.screen.TombstoneScreen.testMouse = null; close(); SelfTestMail.gui(true);
+            server(p -> p.serverLevel().removeBlock(t, false)); });
     }
 
     /** the player's mail courier, as the server sees it, still at its job and wearing its bag */

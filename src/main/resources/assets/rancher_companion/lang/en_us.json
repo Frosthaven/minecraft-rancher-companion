@@ -551,6 +551,7 @@
   "screen.rancher_companion.tombstone.soul_soil": "It must stand on soul soil.",
   "message.rancher_companion.tomb.soul_soil": "The tombstone must stand on soul soil.",
   "screen.rancher_companion.tombstone.message": "Write a message...",
+  "screen.rancher_companion.tombstone.edit": "Edit message",
   "fluid_type.rancher_companion.starlight_tonic": "Drekki Tonic of Starlight",
   "fluid_type.rancher_companion.heirloom_tonic": "Drekki Tonic of Heirloom",
   "block.rancher_companion.starlight_tonic": "Drekki Tonic of Starlight",

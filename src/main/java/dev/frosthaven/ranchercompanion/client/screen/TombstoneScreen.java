@@ -46,6 +46,10 @@ public final class TombstoneScreen extends AbstractContainerScreen<TombstoneMenu
     /** it offers the message field (the self test): a stone with no drekki and no dates */
     public boolean takesMessage() { return message != null; }
     private String sent;
+    /** the field shows (codes and all) only while the message is being edited; otherwise the message shows styled, as its
+     *  hover shows it, with a pencil to edit it (Shane, 2026-12-12: a viewer saw the codes) */
+    private boolean editing;
+    public boolean editing() { return editing; }
 
     @Override
     protected void init() {
@@ -61,6 +65,37 @@ public final class TombstoneScreen extends AbstractContainerScreen<TombstoneMenu
         sent = b.message();
         addRenderableWidget(message);
         formatButtons = dev.frosthaven.ranchercompanion.compat.unlockedtyping.FormatButtons.add(this, leftPos + 138, leftPos + 154, topPos + FIELD_Y, 14);
+        setEditing(editing);  /* a resize keeps the state */
+    }
+
+    /** shows or hides the field and its code buttons; editing focuses the field with the cursor at the end */
+    private void setEditing(boolean on) {
+        editing = on;
+        message.visible = on;
+        formatButtons.forEach(w -> w.visible = on);
+        if (on) { setFocused(message); message.setFocused(true); message.moveCursorToEnd(false); }
+        else { message.setFocused(false); if (getFocused() == message) setFocused(null); }
+    }
+
+    /** the message as it shows (codes as style; ranch/Names, as the hover and the item show it), or null with none */
+    private Component shown() { return dev.frosthaven.ranchercompanion.ranch.Names.parse(message.getValue()); }
+
+    /** the styled message's box and the pencil after it, centered on the field's row (screen-relative) */
+    private static final int VIEW_W = 128, PEN = 8;
+    private int viewTextW() {
+        Component c = shown();
+        return Math.min(VIEW_W - PEN - 3, font.width(c != null ? c : Component.translatable("screen.rancher_companion.tombstone.message")));
+    }
+    private int viewX() { return (imageWidth - (viewTextW() + 3 + PEN)) / 2; }
+    private int viewW() { return viewTextW() + 3 + PEN; }
+    private boolean overView(double mx, double my) { return Art.in(mx, my, leftPos + viewX() - 2, topPos + FIELD_Y, viewW() + 4, FIELD_H); }
+
+    /** not editing: the message as the tombstone has it now (another player's edit, or ours as the server kept it) */
+    @Override
+    protected void containerTick() {
+        super.containerTick();
+        TombstoneBlockEntity b = message == null || editing ? null : be();
+        if (b != null && !b.message().equals(sent)) { sent = b.message(); message.setValue(sent); }
     }
 
     /** sends the message when it changed (Enter, or the screen closing) */
@@ -74,7 +109,7 @@ public final class TombstoneScreen extends AbstractContainerScreen<TombstoneMenu
     public boolean keyPressed(int key, int scan, int mods) {
         if (info != null && key == org.lwjgl.glfw.GLFW.GLFW_KEY_ESCAPE) { if (!info.closeList()) info = null; return true; }
         if (message != null && message.isFocused()) {
-            if (key == org.lwjgl.glfw.GLFW.GLFW_KEY_ENTER || key == org.lwjgl.glfw.GLFW.GLFW_KEY_KP_ENTER) { sendMessage(); message.setFocused(false); return true; }
+            if (key == org.lwjgl.glfw.GLFW.GLFW_KEY_ENTER || key == org.lwjgl.glfw.GLFW.GLFW_KEY_KP_ENTER) { sendMessage(); setEditing(false); return true; }
             if (key != org.lwjgl.glfw.GLFW.GLFW_KEY_ESCAPE) return message.keyPressed(key, scan, mods) || true;  /* typing: no inventory key */
         }
         return super.keyPressed(key, scan, mods);
@@ -88,6 +123,8 @@ public final class TombstoneScreen extends AbstractContainerScreen<TombstoneMenu
 
     /** for the self test: types into the field */
     public void typeMessage(String text) { if (message != null) message.setValue(text); }
+    /** for the self test: the middle of the styled message and its pencil (a click there starts editing), or null */
+    public int[] messageSpot() { return message == null || editing ? null : new int[]{leftPos + viewX() + viewW() - PEN / 2, topPos + FIELD_Y + FIELD_H / 2}; }
 
     private TombstoneBlockEntity be() { return menu.level.getBlockEntity(menu.pos) instanceof TombstoneBlockEntity b ? b : null; }
 
@@ -144,6 +181,14 @@ public final class TombstoneScreen extends AbstractContainerScreen<TombstoneMenu
             Component c = Component.translatable(b.onSoulSoil() ? "screen.rancher_companion.tombstone.unlit" : "screen.rancher_companion.tombstone.soul_soil");
             g.drawString(font, c, (imageWidth - font.width(c)) / 2, STATUS_Y + 2, Art.THREAD, false);
         }
+        if (message != null && !editing) {  /* the message as it shows, no codes; the pencil lights on hover */
+            Component c = shown();
+            int x = viewX(), y = FIELD_Y + 3;
+            boolean hover = overView(mx, my);
+            if (c == null) Art.name(g, font, Component.translatable("screen.rancher_companion.tombstone.message"), x, y, viewTextW(), Art.DIM);
+            else Art.nameFit(g, font, c, x, y, viewTextW(), Art.THREAD);
+            Art.pencil(g, x + viewTextW() + 3, y, hover ? Art.GLOW : Art.DIM);
+        }
     }
 
     @Override
@@ -159,6 +204,12 @@ public final class TombstoneScreen extends AbstractContainerScreen<TombstoneMenu
             Art.button(g, SPR, font, x, y, BTN_W, why != null ? Art.Btn.DISABLED : hover ? Art.Btn.HOVER : Art.Btn.NORMAL,
                 Component.translatable("screen.rancher_companion.tombstone.reclaim"));
             if (hover && why != null) tip = List.of(why);
+        }
+        if (message != null && !editing && info == null && overView(mx, my)) {  /* the pencil's tip; a cut message in full above it */
+            Component c = shown();
+            tip = c != null && font.width(c) > viewTextW()
+                ? List.of(c, Component.translatable("screen.rancher_companion.tombstone.edit"))
+                : List.of(Component.translatable("screen.rancher_companion.tombstone.edit"));
         }
         TombstoneBlockEntity b = be();
         if (info == null && b != null && hasInfo(b) && Art.in(mx, my, leftPos + datesX(b), topPos + datesY(b), datesW(b), datesH(b)))
@@ -222,6 +273,15 @@ public final class TombstoneScreen extends AbstractContainerScreen<TombstoneMenu
             info = openInfo(b);
             HatcheryScreen.click();
             return true;
+        }
+        if (message != null && !editing && button == 0 && overView(mx, my)) {
+            setEditing(true);
+            HatcheryScreen.click();
+            return true;
+        }
+        if (message != null && editing && !message.isMouseOver(mx, my) && formatButtons.stream().noneMatch(w -> w.isMouseOver(mx, my))) {
+            sendMessage();  /* a click elsewhere ends editing, as Enter does */
+            setEditing(false);
         }
         if (button == 0 && ready() && Art.in(mx, my, leftPos + BTN_X, topPos + BTN_Y, BTN_W, Art.BTN_H)) {
             if (buttonWhy() == null && minecraft != null && minecraft.gameMode != null) {
