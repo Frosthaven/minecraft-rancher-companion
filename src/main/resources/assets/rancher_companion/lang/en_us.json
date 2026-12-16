@@ -814,7 +814,7 @@
   "com.rancher_companion.building.drekkistable": "Drekki Stable",
   "com.rancher_companion.building.drekkistable.desc": "A colony stable for drekki: a hatchery and four troughs, run by a rancher. Its drekki can be hired as guards and couriers.",
   "com.rancher_companion.job.rancher": "Rancher",
-  "rancher_companion:rancher.job.desc": "Keeps the Drekki Stable's troughs filled, hands out eggs, feeds and pets hatchlings, and gears up and repairs the barding of its drekki.",
+  "rancher_companion:rancher.job.desc": "Keeps the Drekki Stable's troughs filled, hands out eggs, feeds and pets hatchlings, gears up and repairs the barding of its drekki, and pets them when it has nothing else to do.",
   "rancher_companion:rancher.skills.desc": "Uses Dexterity and Adaptability. No skill-based bonuses yet.",
   "block.minecolonies.blockhutdrekkistable": "Drekki Stable",
   "com.minecolonies.coremod.setting.rancher_companion:color": "Color:",

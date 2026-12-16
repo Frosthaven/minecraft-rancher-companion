@@ -206,6 +206,19 @@ public final class ColonyTestKit {
     /** the [drekki pets] log lines from now on (a new list), or off */
     public static java.util.List<String> petLines(boolean on) { CitizenPets.linesForTests = on ? new java.util.concurrent.CopyOnWriteArrayList<>() : null; return CitizenPets.linesForTests; }
 
+    /** the stable's rancher is on its way to pet this drekki */
+    public static boolean rancherComing(DrekkiEntity d) { return CitizenPets.rancherComingFor(d); }
+    /** one step of this citizen's walk to pet this drekki (WALKING, PETTED, GAVE_UP, ENDED), as its PET state steps */
+    public static String petStep(Object citizen, DrekkiEntity d) { var e = citizenEntity(citizen); return e == null ? "no entity" : CitizenPets.stepForTests(e, d); }
+    /** the rancher's walk would hold this working drekki now */
+    public static boolean rancherHolds(DrekkiEntity d) { return CitizenPets.rancherHolds(d); }
+    /** the rancher pets (true, the game's rule) or never does (the same scene without petting) */
+    public static void rancherPets(boolean on) { CitizenPets.rancherPetsForTests = on; }
+    /** the rancher may set out to pet this drekki now */
+    public static boolean rancherMayPet(DrekkiEntity d) { return CitizenPets.rancherPettable(d, d.level().getGameTime()); }
+    /** a courier with a request in hand or a load to bring back */
+    public static boolean onRound(DrekkiEntity d) { return dev.frosthaven.ranchercompanion.compat.minecolonies.couriers.CourierWork.onRound(d); }
+
     /** a citizen fed (a hungry one looks for food, not for drekki) */
     public static void fed(Object citizen) { ((com.minecolonies.api.colony.ICitizenData) citizen).setSaturation(20); }
 

@@ -151,6 +151,21 @@ public final class StableTestKit {
         return data.getName();
     }
 
+    /** the stable's rancher's citizen record (for its happiness), or null */
+    public static Object rancherCitizen(Object b) {
+        var m = ((StableBuilding) b).getModule(StableCompat.WORK);
+        return m == null || m.getAssignedCitizen().isEmpty() ? null : m.getAssignedCitizen().get(0);
+    }
+
+    /** the rancher's job AI state (FILL, TEND, PET, START_WORKING, ...), or "none" */
+    public static String rancherState(Object b) {
+        var c = (com.minecolonies.api.colony.ICitizenData) rancherCitizen(b);
+        return c == null || c.getJob() == null || c.getJob().getWorkerAI() == null ? "none" : String.valueOf(c.getJob().getWorkerAI().getState());
+    }
+
+    /** the Drekki Stable whose hatchery is here, or null */
+    public static Object stableAt(ServerLevel l, BlockPos hatchery) { return StableTick.at(GlobalPos.of(l.dimension(), hatchery)); }
+
     /** every rancher of the stable fired (the hut has no worker) */
     public static void fireRanchers(Object b) {
         var m = ((StableBuilding) b).getModule(StableCompat.WORK);

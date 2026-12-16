@@ -30,6 +30,10 @@ import net.minecraft.world.InteractionHand;
  * mixin/CitizenHappinessReadMixin. Rate: a citizen looks for a drekki every 0.25 to 0.75 of a day after a pet (30 s
  * after finding none); a drekki takes one citizen's pet per 2 minutes. MineColonies' own decision (work, food, sleep)
  * takes the citizen off a pet at once: the pet never keeps anyone from work.
+ *
+ * <p>The Drekki Stable's rancher (0.11.13) pets through the same walk (rancher, setOut, step, stop): its lowest chore in
+ * stable/RancherAI, with its own rate there; the drekki's 2 minute rest, the reach, the hold, the happiness and the
+ * log lines are these.
  */
 public final class CitizenPets {
     private CitizenPets() {}
@@ -43,8 +47,14 @@ public final class CitizenPets {
     enum Pet implements IState { PET }
 
     /** a citizen's pet in hand: its target and when it set out */
-    static final class Task {
+    public static final class Task {
         final EntityCitizen citizen;
+        /** the Drekki Stable's rancher's walk (stable/RancherAI), not an idle citizen's */
+        boolean rancher;
+        /** still on its way: an idle citizen's AI in our PET state; the rancher's job AI in its pet chore */
+        java.util.function.BooleanSupplier onWay = () -> false;
+        /** the drekki may be held for and petted by this walk */
+        java.util.function.Predicate<DrekkiEntity> may = CitizenPets::willing;
         DrekkiEntity target;
         long started, due;
         /** the nearest it came to its drekki on this walk (a give-up's line), and when it last came nearer */
@@ -53,11 +63,18 @@ public final class CitizenPets {
         /** when the drekki began to wait for this citizen (game time), or -1 */
         long holdFrom = -1;
         Task(EntityCitizen c) { citizen = c; }
+        /** the drekki it walks to, or null */
+        public DrekkiEntity target() { return target; }
     }
 
     /** by the entity itself (EntityCitizen's equals is colony and citizen id: a respawned citizen, or another colony's
      *  citizen of the same ids, would pass for one already seen) */
     private static final Map<EntityCitizen, Task> TASKS = new java.util.IdentityHashMap<>();
+    /** the ranchers' walks, by entity as TASKS */
+    private static final Map<EntityCitizen, Task> RANCHERS = new java.util.IdentityHashMap<>();
+
+    /** every walk: the idle citizens' and the ranchers' */
+    private static Iterable<Task> tasks() { return () -> java.util.stream.Stream.concat(TASKS.values().stream(), RANCHERS.values().stream()).iterator(); }
     /** the last pet: the drekki's entity id (the self test's camera) */
     public static volatile int lastPetDrekki = -1;
     /** when each drekki may be pet by a citizen again (game time) */
@@ -66,11 +83,13 @@ public final class CitizenPets {
     /** once a second: our two transitions on each citizen entity not yet seen (its AI is built on its first tick) */
     static void attach(MinecraftServer s) {
         TASKS.keySet().removeIf(e -> e.isRemoved());  /* an entity gone (died, unloaded): its transitions went with it */
+        RANCHERS.keySet().removeIf(e -> e.isRemoved());
         for (IColony c : IColonyManager.getInstance().getAllColonies())
             for (var data : c.getCitizenManager().getCitizens())
                 data.getEntity().ifPresent(e -> {
                     if (!(e instanceof EntityCitizen ec) || TASKS.containsKey(ec) || ec.getCitizenAI() == null) return;
                     Task t = new Task(ec);
+                    t.onWay = () -> ec.getCitizenAI() != null && ec.getCitizenAI().getState() == Pet.PET;
                     t.due = ec.level().getGameTime() + 200 + ec.getRandom().nextInt(1200);
                     TASKS.put(ec, t);
                     ec.getCitizenAI().addTransition(new TickingTransition<>(CitizenAIState.IDLE, () -> wants(t), () -> Pet.PET, 40));
@@ -102,12 +121,53 @@ public final class CitizenPets {
         if (now < t.due || t.citizen.isSleeping()) return false;
         var near = t.citizen.level().getEntitiesOfClass(DrekkiEntity.class, t.citizen.getBoundingBox().inflate(RANGE), d -> pettable(d, now));
         if (near.isEmpty()) { t.due = now + 600; notPettable(t, now); return false; }
-        t.target = near.get(t.citizen.getRandom().nextInt(near.size()));
-        t.started = now; t.holdFrom = -1; t.nearest = Double.MAX_VALUE; t.nearerAt = now;
-        DREKKI_NEXT.put(t.target.drekkiId(), now + GIVE_UP);  /* one citizen on its way at a time */
-        say("[drekki pets] {} sets out to pet {} ({} blocks)", citizen(t), drekki(t.target), String.format("%.1f", t.citizen.distanceTo(t.target)));
+        setOut(t, near.get(t.citizen.getRandom().nextInt(near.size())));
         return true;
     }
+
+    /** a walk to pet this drekki begins: it is held for this walker (one on its way at a time) */
+    public static void setOut(Task t, DrekkiEntity d) {
+        long now = t.citizen.level().getGameTime();
+        t.target = d;
+        t.started = now; t.holdFrom = -1; t.nearest = Double.MAX_VALUE; t.nearerAt = now;
+        DREKKI_NEXT.put(d.drekkiId(), now + GIVE_UP);  /* one citizen on its way at a time */
+        say("[drekki pets] {} sets out to pet {} ({} blocks)", citizen(t), drekki(d), String.format("%.1f", t.citizen.distanceTo(d)));
+    }
+
+    // ---- the rancher's walk (stable/RancherAI) ------------------------------------------------------------------------
+
+    /** the rancher's walk; on its way while onWay says so (its job AI in the pet chore) */
+    public static Task rancher(EntityCitizen c, java.util.function.BooleanSupplier onWay) {
+        Task t = RANCHERS.computeIfAbsent(c, Task::new);
+        t.rancher = true;
+        t.onWay = onWay;
+        t.may = CitizenPets::rancherMay;
+        return t;
+    }
+
+    /** a drekki the rancher may walk to, wait for and pet: as for a citizen (awake, not fighting), and never a courier on a
+     *  delivery round (a citizen's walk may hold one for 10 s; the rancher's never does) */
+    public static boolean rancherMay(DrekkiEntity d) {
+        return willing(d) && !dev.frosthaven.ranchercompanion.compat.minecolonies.couriers.CourierWork.onRound(d);
+    }
+
+    /** a drekki the rancher may set out to pet now: a citizen's rules (pettable, rested) and rancherMay */
+    public static boolean rancherPettable(DrekkiEntity d, long now) { return pettable(d, now) && rancherMay(d); }
+
+    /** on its way to a drekki */
+    public static boolean walking(Task t) { return t.target != null; }
+
+    /** the walk ends without a pet (a chore came up, MineColonies took the rancher): the drekki may be petted at once */
+    public static void stop(Task t, String why) {
+        if (t.target == null) return;
+        long now = t.citizen.level().getGameTime();
+        say("[drekki pets] {} stopped walking to {}: {}, {} s in", citizen(t), drekki(t.target), why, (now - t.started) / 20);
+        release(t, now, false);
+    }
+
+    /** one step of a walk: on its way, petted, given up after 30 s, or ended (the drekki gone, asleep, in a fight or, for
+     *  the rancher, on a delivery round) */
+    public enum Step { WALKING, PETTED, GAVE_UP, ENDED }
 
     // ---- the live measure (0.11.7): one line when a citizen sets out, one when it ends, and why a near one is not pettable
 
@@ -125,7 +185,7 @@ public final class CitizenPets {
 
     static String citizen(Task t) {
         var data = t.citizen.getCitizenData();
-        return "citizen " + (data == null ? "?" : data.getName() + " #" + data.getId()) + " (colony " + (data == null ? "?" : data.getColony().getID()) + ")";
+        return (t.rancher ? "rancher " : "citizen ") + (data == null ? "?" : data.getName() + " #" + data.getId()) + " (colony " + (data == null ? "?" : data.getColony().getID()) + ")";
     }
 
     static String drekki(DrekkiEntity d) {
@@ -162,11 +222,26 @@ public final class CitizenPets {
     }
 
     private static IState pet(Task t) {
+        if (step(t) == Step.WALKING) return Pet.PET;
+        rest(t);
+        return CitizenAIState.IDLE;
+    }
+
+    /** a citizen looks again 0.25 to 0.75 of a day after a walk */
+    private static void rest(Task t) {
+        long now = t.citizen.level().getGameTime();
+        t.due = restForTests >= 0 ? now + restForTests : now + 6000 + t.citizen.getRandom().nextInt(12000);
+    }
+
+    /** one step of the walk (a citizen's PET state every 10 ticks, the rancher's pet chore at its chores' rate): walks on,
+     *  pets when close enough, or ends; the drekki's rest is set when it ends */
+    public static Step step(Task t) {
         long now = t.citizen.level().getGameTime();
         DrekkiEntity d = t.target;
-        if (d == null || !willing(d)) {  /* gone, asleep, or in a fight now: not petted */
-            say("[drekki pets] {} stopped walking to {}: {}", citizen(t), d == null ? "?" : drekki(d), d == null || !d.isAlive() || d.isRemoved() ? "it is gone" : reason(d, now));
-            return done(t, now, false);
+        if (d == null || !t.may.test(d)) {  /* gone, asleep, in a fight now (or a courier on a round, for the rancher): not petted */
+            say("[drekki pets] {} stopped walking to {}: {}", citizen(t), d == null ? "?" : drekki(d), d == null || !d.isAlive() || d.isRemoved() ? "it is gone" : refusal(d));
+            release(t, now, false);
+            return Step.ENDED;
         }
         double dist = t.citizen.distanceTo(d);
         if (dist < t.nearest - 0.1) { t.nearest = dist; t.nearerAt = now; }
@@ -174,13 +249,14 @@ public final class CitizenPets {
             giveUps++;
             lastGiveUp = String.format("%.1f blocks away (nearest %.1f), the drekki %s", t.citizen.distanceTo(d), t.nearest, d.getDeltaMovement().horizontalDistanceSqr() > 1e-4 ? "walking" : "standing");
             say("[drekki pets] {} gave up on {} after {} s: {}, citizen {}, its path {}", citizen(t), drekki(d), GIVE_UP / 20, lastGiveUp, t.citizen.getCitizenAI().getState(), path(t.citizen));
-            return done(t, now, false);
+            release(t, now, false);
+            return Step.GAVE_UP;
         }
         /* close enough: within 2.2, or as near as its walk gets it (no nearer for 2 s) within 3.5 and in sight. A drekki
            standing where a citizen cannot stand beside it (in a hut's corner, on a step; 2026-12-11: her courier inside
            its warehouse, the citizen stuck at 2.5 for the whole 30 s) is petted from there */
         boolean close = dist <= 2.2 || dist <= REACH_STALLED && now - t.nearerAt >= 40 && t.citizen.hasLineOfSight(d);
-        if (!close) { EntityNavigationUtils.walkToPos(t.citizen, d.blockPosition(), 1, false); return Pet.PET; }
+        if (!close) { EntityNavigationUtils.walkToPos(t.citizen, d.blockPosition(), 1, false); return Step.WALKING; }
         pets++;
         say("[drekki pets] {} petted {} after {} s", citizen(t), drekki(d), (now - t.started) / 20);
         t.citizen.getNavigation().stop();
@@ -193,14 +269,23 @@ public final class CitizenPets {
             data.getCitizenHappinessHandler().addModifier(new ExpirationBasedHappinessModifier(HAPPINESS, 1.0, new StaticHappinessSupplier(VALUE), DAYS));
             data.markDirty(20);
         }
-        return done(t, now, true);
+        release(t, now, true);
+        return Step.PETTED;
     }
 
-    private static IState done(Task t, long now, boolean petted) {
-        t.due = restForTests >= 0 ? now + restForTests : now + 6000 + t.citizen.getRandom().nextInt(12000);
+    /** the walk is over: a petted drekki rests 2 minutes from every citizen and the rancher, another is free at once */
+    private static void release(Task t, long now, boolean petted) {
         if (t.target != null && t.target.drekkiId() != null) DREKKI_NEXT.put(t.target.drekkiId(), petted ? now + (restForTests >= 0 ? restForTests : DREKKI_REST) : now);
         t.target = null;
-        return CitizenAIState.IDLE;
+    }
+
+    /** why a willing walk ends: the drekki's state now */
+    static String refusal(DrekkiEntity d) {
+        if (d.ghost()) return "a ghost";
+        if (d.getTarget() != null) return "in a fight (target " + d.getTarget().getName().getString() + ")";
+        if (d.isSleepingLoop()) return "asleep or dozing";
+        if (dev.frosthaven.ranchercompanion.compat.minecolonies.couriers.CourierWork.onRound(d)) return "on a delivery round";
+        return "not pettable";
     }
 
     /** the GameTests: every citizen near this drekki looks for a drekki now, and the drekki takes a pet now */
@@ -208,6 +293,7 @@ public final class CitizenPets {
         DREKKI_NEXT.remove(d.drekkiId());
         long now = d.level().getGameTime();
         for (Task t : TASKS.values()) if (t.citizen.distanceTo(d) <= RANGE) t.due = now;
+        rancherDue = true;
     }
 
     /** why a citizen does not pet this drekki now, for a failure message */
@@ -238,10 +324,10 @@ public final class CitizenPets {
      * times in 16 in her colony (0.11.5: 0 in 23).
      */
     public static boolean awaited(DrekkiEntity d) {
-        if (TASKS.isEmpty() || !willing(d)) return false;
+        if (TASKS.isEmpty() && RANCHERS.isEmpty() || !willing(d)) return false;
         long now = d.level().getGameTime();
-        for (Task t : TASKS.values()) {
-            if (t.target != d || t.citizen.isRemoved() || t.citizen.getCitizenAI() == null || t.citizen.getCitizenAI().getState() != Pet.PET) continue;
+        for (Task t : tasks()) {
+            if (t.target != d || t.citizen.isRemoved() || !t.onWay.getAsBoolean() || !t.may.test(d)) continue;
             if (now - t.started > GIVE_UP || t.citizen.distanceTo(d) > HOLD_NEAR) continue;
             if (t.holdFrom < 0) t.holdFrom = now;
             if (now - t.holdFrom > HOLD) continue;
@@ -258,15 +344,42 @@ public final class CitizenPets {
         if (t == null || t.target != null) return false;
         t.due = citizen.level().getGameTime();
         boolean out = wants(t);
-        if (out) done(t, citizen.level().getGameTime(), false);  /* only a look: no walk without the AI's own transition */
+        if (out) release(t, citizen.level().getGameTime(), false);  /* only a look: no walk without the AI's own transition */
         return out;
     }
 
     /** tests: a citizen is on its way to pet this drekki */
     static boolean comingFor(DrekkiEntity d) {
-        for (Task t : TASKS.values()) if (t.target == d && t.citizen.getCitizenAI() != null && t.citizen.getCitizenAI().getState() == Pet.PET) return true;
+        for (Task t : tasks()) if (t.target == d && t.onWay.getAsBoolean()) return true;
         return false;
     }
 
-    static void clear() { TASKS.clear(); DREKKI_NEXT.clear(); WHY_NEXT.clear(); }
+    /** tests: the rancher on its way to pet this drekki */
+    static boolean rancherComingFor(DrekkiEntity d) {
+        for (Task t : RANCHERS.values()) if (t.target == d && t.onWay.getAsBoolean()) return true;
+        return false;
+    }
+
+    /** tests: one step of this citizen's walk to this drekki (it sets out on the first), the step its PET state takes */
+    static String stepForTests(net.minecraft.world.entity.Entity citizen, DrekkiEntity d) {
+        Task t = citizen instanceof EntityCitizen ec ? TASKS.get(ec) : null;
+        if (t == null) return "no walk yet";
+        if (t.target == null) setOut(t, d);
+        Step s = step(t);
+        if (s != Step.WALKING) rest(t);
+        return s.name();
+    }
+
+    /** tests: the rancher's walk would hold this drekki now (awaited's rule for the rancher) */
+    static boolean rancherHolds(DrekkiEntity d) {
+        for (Task t : RANCHERS.values()) if (t.target == d && t.onWay.getAsBoolean() && t.may.test(d)) return true;
+        return false;
+    }
+
+    /** tests (dueNow): the rancher looks for a drekki to pet at its next free moment, without its rest */
+    public static volatile boolean rancherDue;
+    /** tests: the rancher never pets while false (the same scene without petting) */
+    public static volatile boolean rancherPetsForTests = true;
+
+    static void clear() { TASKS.clear(); RANCHERS.clear(); DREKKI_NEXT.clear(); WHY_NEXT.clear(); }
 }

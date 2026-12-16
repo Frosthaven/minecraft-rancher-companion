@@ -387,7 +387,9 @@ Integrations with other mods are optional and stay that way, as in arachnowhat's
   the tower's ignore list) only while `haven_compat` is loaded. When Haven Compat changes its rule or id, change both.
 - **Part 3** (spec "Part 3 as built"): `stable/RancherGear` (the gear ladder, leather to netherite since 0.10.1,
   empty-slot equip, repair by the tier's own material from level 1; the chores in `RancherAI`, which does each chore standing within 2.5 blocks of its target),
-  `CitizenPets` (idle colonists walk to and pet stable and employed drekki; "Petted a drekki" happiness; since 0.11.7 a
+  `CitizenPets` (idle colonists walk to and pet stable and employed drekki; since 0.11.13 the rancher too, as its lowest
+  chore in `RancherAI` through the same walk (`setOut`, `step`, `stop`; spec "The rancher pets drekki"; never a courier on a
+  round, `CourierWork.onRound`; tests `test/RancherPetTests`, colony run); "Petted a drekki" happiness; since 0.11.7 a
   working drekki's walk waits while a citizen comes to pet it (from its set-out, within 18 blocks), at most 10 s: `awaited`, checked in
   `ColonyWalk.go`; spec "Colonists pet patrolling guards again", tests `HavenColonyTests.citizensPet*`; MineColonies' stuck handler
   runs only while the drekki is not settled, `ColonyNavigation.DrekkiStuckHandler` and `settled` set by `ColonyWalk`: its

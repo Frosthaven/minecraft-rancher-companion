@@ -422,6 +422,18 @@ public final class CourierWork {
     /** a drekki courier has this request in hand */
     public static boolean holds(Object token) { return TASKS.values().stream().anyMatch(t -> t.token.equals(token)); }
 
+    /** on a delivery round: a request in hand, or a load in its bag or on its record still to go into the warehouse
+     *  (the rancher never walks to pet such a courier, CitizenPets.rancherMay) */
+    public static boolean onRound(DrekkiEntity d) {
+        UUID id = d.drekkiId();
+        if (id == null || d.getServer() == null) return false;
+        if (TASKS.containsKey(id)) return true;
+        Entry e = Ranch.roster(d.getServer()).get(id);
+        if (e == null || e.where != Roster.Where.WORK || e.role != ColonyRules.COURIER) return false;
+        IItemHandler bag = d.bagStorage();
+        return !e.cargo.isEmpty() || bag != null && !empty(bag);
+    }
+
     /** the stuck net or Recall: its task dropped. Moved for being stuck, it stays in the queue for another try; with no
      *  way to its target it goes to the colony's other couriers (not back to a drekki that cannot walk there) */
     public static boolean giveUp(Entry e, IColony c, IBuilding warehouse, boolean handBack) {

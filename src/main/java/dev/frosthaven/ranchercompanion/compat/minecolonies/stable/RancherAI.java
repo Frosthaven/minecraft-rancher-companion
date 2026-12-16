@@ -11,6 +11,7 @@ import com.minecolonies.core.entity.ai.workers.AbstractEntityAIInteract;
 import com.minecolonies.core.entity.pathfinding.navigation.EntityNavigationUtils;
 import dev.frosthaven.ranchercompanion.block.HatcheryBlockEntity;
 import dev.frosthaven.ranchercompanion.block.TroughBlock;
+import dev.frosthaven.ranchercompanion.compat.minecolonies.CitizenPets;
 import dev.frosthaven.ranchercompanion.entity.DrekkiEntity;
 import dev.frosthaven.ranchercompanion.entity.DrekkiInteract;
 import dev.frosthaven.ranchercompanion.life.Life;
@@ -34,10 +35,19 @@ import net.minecraft.world.item.ItemStack;
  * hungry hatchlings and hurt drekki by hand (a meal heals), pets the hatchlings, puts gear on the stable's employed drekki
  * and, at every level, repairs worn barding (RancherGear). It never picks a breeding pair. Every chore is done standing by
  * its target (a trough, a drekki): a target it cannot reach in 30 s is left for a minute.
+ *
+ * <p>With none of those to do it pets a drekki (0.11.13, Shane: "as long as it doesn't break their jobs"), its lowest
+ * chore: the stable's own drekki at home first, else one of its employed drekki within 16 blocks of the hatchery. The walk
+ * and the pet are a citizen's (CitizenPets: the reach, the drekki's 2 minute rest shared with every citizen, the 10 s hold
+ * of a working drekki, "Petted a drekki", the [drekki pets] lines), never to a sleeping drekki, one in a fight or a
+ * courier on a delivery round. Every other chore is checked again at each step of the walk (10 ticks) and takes over at
+ * once. Rate: it lives with them, so it looks again 1 to 2 minutes after a pet (a citizen 0.25 to 0.75 of a day), 30 s
+ * after finding none: with a few drekki about one pet a minute or two, each drekki at most every 2 minutes. Mentoring
+ * needs only a rancher assigned (StableHooks.rancher), not where it stands, so a pet takes nothing from it.
  */
 public class RancherAI extends AbstractEntityAIInteract<RancherJob, StableBuilding> {
     enum Chore implements IAIState {
-        FILL, TEND, EGGS, EQUIP, REPAIR;
+        FILL, TEND, EGGS, EQUIP, REPAIR, PET;
         @Override public boolean isOkayToEat() { return true; }
     }
 
@@ -50,6 +60,11 @@ public class RancherAI extends AbstractEntityAIInteract<RancherJob, StableBuildi
     private BlockPos trough;
     private DrekkiEntity patient;
     private int tries;
+    /** when it may look for a drekki to pet again (game time) */
+    private long nextPet;
+    /** after a pet (or a walk given up): 1 to 2 minutes; after finding none: 30 s; after a drekki fell asleep, started a
+     *  fight or took a delivery on the way: 10 s */
+    static final int PET_REST = 1200, PET_REST_SPREAD = 1200, PET_NONE = 600, PET_ENDED = 200;
     /** targets it could not reach, by position key or drekki id hash, until this game time */
     private final Map<Object, Long> unreachable = new HashMap<>();
 
@@ -62,7 +77,8 @@ public class RancherAI extends AbstractEntityAIInteract<RancherJob, StableBuildi
             new AITarget<IAIState>(Chore.TEND, this::tend, 10),
             new AITarget<IAIState>(Chore.EGGS, this::eggs, 10),
             new AITarget<IAIState>(Chore.EQUIP, this::equip, 10),
-            new AITarget<IAIState>(Chore.REPAIR, this::repair, 10));
+            new AITarget<IAIState>(Chore.REPAIR, this::repair, 10),
+            new AITarget<IAIState>(Chore.PET, this::pet, 10));
     }
 
     @Override
@@ -84,9 +100,27 @@ public class RancherAI extends AbstractEntityAIInteract<RancherJob, StableBuildi
 
     private boolean blocked(Object key) { Long until = unreachable.get(key); return until != null && until > world.getGameTime(); }
 
-    /** the next chore: the nest's egg when a breeding waits for it, a trough that runs low, a hatchling or a hurt drekki,
-     *  gear for an employed drekki, worn barding */
+    /** the next chore, else a pet now and then, else to the hut */
     private IAIState decide() {
+        CitizenPets.Task walk = petWalk();
+        if (CitizenPets.walking(walk)) CitizenPets.stop(walk, "MineColonies took it off the walk");  /* off its pet chore by food, sleep or a restart */
+        IAIState c = chore();
+        if (c != null) return c;
+        long now = world.getGameTime();
+        if (CitizenPets.rancherDue) { CitizenPets.rancherDue = false; nextPet = now; }
+        if (now >= nextPet && CitizenPets.rancherPetsForTests) {
+            DrekkiEntity d = petTarget(now);
+            if (d != null) { CitizenPets.setOut(walk, d); return chose(Chore.PET, "pet " + d.getName().getString()); }
+            nextPet = now + PET_NONE;
+        }
+        if (!walkToBuilding()) return chose(START_WORKING, "to the hut");
+        setDelay(40);
+        return chose(START_WORKING, "nothing to do");
+    }
+
+    /** a chore to do now: the nest's egg when a breeding waits for it, a trough that runs low, a hatchling or a hurt drekki,
+     *  gear for an employed drekki, worn barding; START_WORKING while the stable is not built; null for none */
+    private IAIState chore() {
         if (building.hatchery() == null || building.getBuildingLevel() < 1) return chose(START_WORKING, "not built");
         if (StableTick.at(building.hatcheryAt()) != building) return chose(START_WORKING, "the hatchery on its spot is not the stable's");
         if (nestBlocksBreeding()) return chose(Chore.EGGS, "the nest's egg");
@@ -102,10 +136,52 @@ public class RancherAI extends AbstractEntityAIInteract<RancherJob, StableBuildi
         if (patient != null) return chose(Chore.EQUIP, "gear for " + patient.getName().getString());
         patient = needsRepair();
         if (patient != null) return chose(Chore.REPAIR, "repair " + patient.getName().getString());
-        if (!walkToBuilding()) return chose(START_WORKING, "to the hut");
-        setDelay(40);
-        return chose(START_WORKING, "nothing to do");
+        return null;
     }
+
+    // ---- petting (0.11.13): the lowest chore ----
+
+    /** its walk to pet (CitizenPets), on its way while this AI is in the pet chore and the citizen at work */
+    private CitizenPets.Task petWalk() {
+        var c = (com.minecolonies.core.entity.citizen.EntityCitizen) worker;
+        return CitizenPets.rancher(c, () -> getState() == Chore.PET && !c.isRemoved() && c.getCitizenAI() != null
+            && (c.getCitizenAI().getState() == com.minecolonies.api.entity.ai.statemachine.states.CitizenAIState.WORK
+                || c.getCitizenAI().getState() == com.minecolonies.api.entity.ai.statemachine.states.CitizenAIState.WORKING));
+    }
+
+    /** a drekki to pet: the stable's own at home first, then its employed drekki within 16 blocks of the hatchery; each
+     *  awake, not fighting, rested and not a courier on a round (CitizenPets.rancherPettable) */
+    private DrekkiEntity petTarget(long now) {
+        Predicate<DrekkiEntity> ok = d -> CitizenPets.rancherPettable(d, now) && !blocked(d.getUUID());
+        List<DrekkiEntity> home = StableTick.live(level(), building.hatcheryAt()).stream().filter(ok).toList();
+        if (!home.isEmpty()) return home.get(worker.getRandom().nextInt(home.size()));
+        BlockPos h = building.hatchery();
+        List<DrekkiEntity> work = employed().stream().filter(d -> d.blockPosition().closerThan(h, 16) && ok.test(d)).toList();
+        return work.isEmpty() ? null : work.get(worker.getRandom().nextInt(work.size()));
+    }
+
+    /** a step of the walk; any other chore takes over at once (checked at the chores' 10-tick rate) */
+    private IAIState pet() {
+        CitizenPets.Task walk = petWalk();
+        long now = world.getGameTime();
+        IAIState c = chore();
+        if (c != null) { CitizenPets.stop(walk, "a chore came up (" + said + ")"); return c; }
+        if (!CitizenPets.walking(walk)) return START_WORKING;
+        DrekkiEntity d = walk.target();
+        switch (CitizenPets.step(walk)) {
+            case WALKING: return getState();
+            case PETTED: nextPet = now + rest(PET_REST + worker.getRandom().nextInt(PET_REST_SPREAD)); break;
+            case GAVE_UP:
+                if (d != null) unreachable.put(d.getUUID(), now + 1200);
+                nextPet = now + rest(PET_REST + worker.getRandom().nextInt(PET_REST_SPREAD));
+                break;
+            default: nextPet = now + rest(PET_ENDED);
+        }
+        return chose(START_WORKING, "petted or done with the walk");
+    }
+
+    /** the real rest, or the GameTests' (CitizenPets.restForTests) */
+    private static int rest(int real) { return CitizenPets.restForTests >= 0 ? CitizenPets.restForTests : real; }
 
     /** a food this trough takes now: its diet's, and its filter's first while it holds any */
     private Predicate<ItemStack> food(BlockPos at, Diet d) {

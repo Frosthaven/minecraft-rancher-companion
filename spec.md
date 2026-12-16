@@ -3833,3 +3833,39 @@ As built (`mail/Repopulation`):
   player, names) and the permissions window where they opened, off the moved screen; now the name popups close (as a
   cancel) and the permissions window is placed again.
 - In-game check: `./gradlew runSelfTestFixes` (`client/SelfTestFixes`; `-Prancher_sections=mail+trough+perms+eye+courier`).
+
+## The rancher pets drekki (Shane, 2026-12-16; 0.11.13)
+
+Shane: "the drekki rancher that acts as the mentor in colonies should be able to pet the drekki too as long as it doesn't
+break their jobs from working."
+
+**As built.** Petting is the rancher's lowest chore (`stable/RancherAI`, chore PET): it sets out only when no egg, trough,
+care, gear or repair chore waits. It picks the stable's own drekki at home first, else one of the stable's employed
+drekki within 16 blocks of the hatchery. The walk and the pet are a citizen's (`CitizenPets.setOut`, `step`, `stop`):
+the same reach (2.2 blocks, or 3.5 from where its walk stalled, in sight), the 30 s give-up, the drekki's 2 minute rest
+from every citizen and the rancher alike, "Petted a drekki" in its happiness, and the `[drekki pets]` lines, which name
+it "rancher" in place of "citizen". At each step of the walk (10 ticks, the chores' rate) it checks the other chores
+again; one that came up takes over at once ("stopped walking to ...: a chore came up (...)"), and the pet can come
+later.
+
+- **Rate.** It lives with them: after a pet it looks again in 1 to 2 minutes (a citizen 0.25 to 0.75 of a day), 30 s after
+  finding none, 10 s after a drekki fell asleep, started a fight or took a delivery on the way. A drekki takes at most
+  one pet per 2 minutes from anyone.
+- **Jobs.** Never a sleeping or dozing drekki, one with an attack target, a ghost, or a courier on a delivery round (a
+  request in hand, or a load in its bag to bring back: `CourierWork.onRound`); a courier that takes a request while the
+  rancher walks to it ends the walk ("on a delivery round") and is never held. That is stricter than a citizen's pet,
+  whose walk may hold a courier for 10 s. A guard on patrol waits for it as for a citizen: at most 10 s per pet, never
+  on a retreat or a rally (`ColonyWalk.goUrgent`), never with a target.
+- **Mentoring** needs only a rancher assigned to the stable (`StableHooks.rancher`), not where it stands or what it does,
+  so a pet takes nothing from it. Measured: 600 ticks with the rancher petting as often as it can (19 pets) and 600
+  without gave the same mentor time (450 and 450 ticks of travel, the mentor rate).
+- **Player text.** The rancher's job description (the hut window) adds "and pets them when it has nothing else to do".
+  No key hint: no player use changed.
+
+**Tests** (`test/RancherPetTests`, colony run): an idle rancher pets an adult at home; a trough emptied while it walks
+stops the walk, it fills the trough, and pets after; a hurt drekki is fed by hand before any walk to pet; mentor time
+the same with and without petting; a courier's round with the rancher walking to it takes as long as one without
+(the rancher never holds it, checked every tick; in 7 runs the round without petting took 100 to 140 ticks, with the
+rancher walking to the courier 105 to 165, differences -35 to +55 ticks against a 200-tick hold); a sleeping
+drekki is left alone and petted once awake; a citizen's pet rests the drekki from the rancher and the rancher's from
+citizens.
