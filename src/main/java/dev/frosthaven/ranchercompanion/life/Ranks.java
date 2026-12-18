@@ -137,12 +137,16 @@ public final class Ranks {
     public record Favor(Stat stat, boolean greater) {}
 
     /**
-     * A hatch from two parents (Shane, 2026-12-08, final): (1) each stat the parents share is the pup's, a stat they
-     * differ in is one parent's at even odds, cut to the pup's coat (its top rank; S past its allowance: the S both parents
-     * share is kept, else a random one, the others lowered to A); (2) the budget fit ({@link #fit}); (3) the variance: each
-     * stat has DRIFT to move one rank up or down (up only where the coat allows), then the fit again; (4) a stat tonic
-     * rearranges the result ({@link #rearrange}; Shane, 2026-12-08, 0.11.1). Every budget is reachable: muted -2 and clear
-     * -1 with ranks D..A (+4 at best), vivid +1 and pure +3 with one S (S A A A is +5), awake rare blood +5 with two (S S A B).
+     * A hatch from two parents (Shane, 2026-12-08; the cut order and the kept variance 2026-12-18): (1) each stat the
+     * parents share is the pup's, a stat they differ in is one parent's at even odds, cut to the pup's coat (its top rank;
+     * S past its allowance: the S both parents share is kept, else a random one, the others lowered to A); (2) the budget
+     * fit ({@link #fit}); (3) the variance: each stat has DRIFT to move one rank up or down (up only where the coat
+     * allows), then the fit again, which leaves the stats that just moved alone while another stat can pay or take the
+     * point (before, the fit gave a shared top stat its lost rank straight back); (4) a stat tonic rearranges the result
+     * ({@link #rearrange}; Shane, 2026-12-08, 0.11.1). So a stat the parents share changes by its own variance, by the
+     * coat's top and S allowance, or, for a shared stat that is not one of the two highest shared, when the unshared stats cannot pay for the budget.
+     * Every budget is reachable: muted -2 and clear -1 with ranks D..A (+4 at best), vivid +1 and pure +3 with one S
+     * (S A A A is +5), awake rare blood +5 with two (S S A B).
      */
     public static int[] inherit(int[] a, int[] b, int budget, Favor f, Breeding.Rng rng) { return inherit(a, b, coatFor(budget), f, rng); }
 
@@ -155,14 +159,15 @@ public final class Ranks {
             r = new int[COUNT];
             for (int i = 0; i < COUNT; i++) r[i] = Math.min(c.top(), a[i] == b[i] ? a[i] : rng.below(2) == 0 ? a[i] : b[i]);
             trimS(r, a, b, c, rng);
-            fit(r, a, b, c, rng);
+            fit(r, a, b, c, null, rng);
+            int[] moved = new int[COUNT];  /* the variance: +1 up, -1 down */
             for (int i = 0; i < COUNT; i++)
                 if (rng.unit() < DRIFT) {
                     boolean up = rng.below(2) == 1;
-                    if (!up) r[i] = Math.max(D, r[i] - 1);
-                    else if (canRaise(r, i, c)) r[i]++;  /* past the top or a new S past the allowance: nothing */
+                    if (!up) { if (r[i] > D) { r[i]--; moved[i] = -1; } }
+                    else if (canRaise(r, i, c)) { r[i]++; moved[i] = 1; }  /* past the top or a new S past the allowance: nothing */
                 }
-            fit(r, a, b, c, rng);
+            fit(r, a, b, c, moved, rng);
         }
         int[] out = rearrange(r, f);
         if (sum(out) != c.budget() || sCount(out) > c.maxS()) throw new IllegalStateException("a tonic broke the coat's rules: " + java.util.Arrays.toString(out));
@@ -198,25 +203,69 @@ public final class Ranks {
     /**
      * The budget fit of a hatch (in place). Spare points, one at a time, to a stat the coat lets rise (under its top, no S
      * past its allowance): the stat both parents share at their highest shared rank (ties at random); with no shared rank
-     * left to raise, a random one. Over budget, one point at a time from the pup's highest stat (ties at random).
+     * left to raise, a random one. Over budget, one point at a time (Shane, 2026-12-18: the two highest stats the
+     * parents share are locked): first from the highest stat the parents do not share (ties at random), down to D; then
+     * from the other shared stats, the lowest first; the two locked stats pay only when nothing else is above D. `held`
+     * (null: none) names stats the variance just moved (+1 up, -1 down): they take no point while another stat can; one
+     * moved up pays only after each unlocked shared stat paid one (its move is given back; a locked stat never pays for
+     * a move), one moved down pays last of all; spare points go one to a stat before any takes two.
      */
-    static int[] fit(int[] r, int[] a, int[] b, Coat c, Breeding.Rng rng) {
+    static int[] fit(int[] r, int[] a, int[] b, Coat c, int[] held, Breeding.Rng rng) {
+        boolean[] got = new boolean[COUNT];  /* after the variance: each stat takes one point before any takes two */
         while (sum(r) < c.budget()) {
             boolean[] ok = new boolean[COUNT];
-            int open = 0;
-            for (int i = 0; i < COUNT; i++) if (canRaise(r, i, c)) { ok[i] = true; open++; }
-            int top = -1, n = 0;
-            for (int i = 0; i < COUNT; i++) if (ok[i] && a[i] == b[i]) { if (a[i] > top) { top = a[i]; n = 1; } else if (a[i] == top) n++; }
+            boolean left = false;
+            for (int i = 0; i < COUNT; i++) if (canRaise(r, i, c) && !got[i]) left = true;
+            if (!left || held == null) java.util.Arrays.fill(got, false);  /* the first fit keeps its order: all to the highest shared */
+            for (int i = 0; i < COUNT; i++) ok[i] = canRaise(r, i, c) && !got[i];
+            free(ok, held);
+            int top = -1, n = 0, open = 0;
+            for (int i = 0; i < COUNT; i++) if (ok[i]) { open++; if (a[i] == b[i]) { if (a[i] > top) { top = a[i]; n = 1; } else if (a[i] == top) n++; } }
             int k = rng.below(n > 0 ? n : open);
-            for (int i = 0; i < COUNT; i++) if (ok[i] && (n == 0 || a[i] == b[i] && a[i] == top) && k-- == 0) { r[i]++; break; }
+            for (int i = 0; i < COUNT; i++) if (ok[i] && (n == 0 || a[i] == b[i] && a[i] == top) && k-- == 0) { r[i]++; got[i] = true; break; }
         }
+        /* who pays, by class: 0 unshared, 1 shared and not locked, 2 the two highest shared (locked), 3 moved up by the
+           variance, 4 moved down by it (pays last of all).
+           The unshared pay down to D first; then the other shared stats and the ones moved up take turns, a shared stat first
+           (so a move the others cannot pay for is given back); a locked stat pays only when nothing else is above D */
+        int[] cls = new int[COUNT];
+        int l1 = -1, l2 = -1;
+        for (int i = 0; i < COUNT; i++) {
+            if (a[i] != b[i]) continue;
+            cls[i] = 1;
+            if (l1 < 0 || a[i] > a[l1] || a[i] == a[l1] && rng.below(2) == 0) { l2 = l1; l1 = i; }
+            else if (l2 < 0 || a[i] > a[l2] || a[i] == a[l2] && rng.below(2) == 0) l2 = i;
+        }
+        if (l1 >= 0) cls[l1] = 2;
+        if (l2 >= 0) cls[l2] = 2;
+        if (held != null) for (int i = 0; i < COUNT; i++) if (held[i] != 0) cls[i] = held[i] > 0 ? 3 : 4;
+        int[] tier = new int[COUNT];  /* 0 unshared, 1 shared or moved up, 2 locked, 3 moved down */
+        for (int i = 0; i < COUNT; i++) tier[i] = cls[i] == 3 ? 1 : cls[i] == 4 ? 3 : cls[i];
+        boolean[] paid = new boolean[COUNT];  /* in tiers 1 and 2 each stat pays once before any pays twice */
         while (sum(r) > c.budget()) {
-            int top = -1, n = 0;
-            for (int i = 0; i < COUNT; i++) if (r[i] > D) { if (r[i] > top) { top = r[i]; n = 1; } else if (r[i] == top) n++; }
+            int t = 9;
+            for (int i = 0; i < COUNT; i++) if (r[i] > D) t = Math.min(t, tier[i]);
+            boolean left = false;
+            for (int i = 0; i < COUNT; i++) if (r[i] > D && tier[i] == t && !paid[i]) left = true;
+            if (!left) java.util.Arrays.fill(paid, false);
+            int pick = -1, n = 0;  /* unshared: the highest; else a shared stat before a moved one, the lowest first */
+            for (int i = 0; i < COUNT; i++) {
+                if (r[i] <= D || tier[i] != t || t > 0 && paid[i]) continue;
+                int d = pick < 0 ? 1 : cls[i] != cls[pick] ? cls[pick] - cls[i] : t == 0 ? r[i] - r[pick] : r[pick] - r[i];
+                if (d > 0) { pick = i; n = 1; } else if (d == 0) n++;
+            }
             int k = rng.below(n);
-            for (int i = 0; i < COUNT; i++) if (r[i] == top && k-- == 0) { r[i]--; break; }
+            for (int i = 0; i < COUNT; i++) if (r[i] > D && cls[i] == cls[pick] && r[i] == r[pick] && !(t > 0 && paid[i]) && k-- == 0) { r[i]--; paid[i] = true; break; }
         }
         return r;
+    }
+
+    /** the held stats leave the candidates while another candidate is left */
+    private static void free(boolean[] ok, int[] held) {
+        if (held == null) return;
+        boolean other = false;
+        for (int i = 0; i < COUNT; i++) if (ok[i] && held[i] == 0) other = true;
+        if (other) for (int i = 0; i < COUNT; i++) if (held[i] != 0) ok[i] = false;
     }
 
     /** no known parents (a trader or found egg, an egg laid before 0.11.0, a drekki from before 0.11.0): all B, two

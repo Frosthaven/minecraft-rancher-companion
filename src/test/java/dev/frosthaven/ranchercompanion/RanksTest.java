@@ -182,9 +182,58 @@ class RanksTest {
             int[] c = Ranks.inherit(a, b, 1, never);
             assertEquals(Ranks.S, c[1], "the spare point went to Speed, the highest shared: " + Arrays.toString(c));
         }
-        int[] hi = {Ranks.S, Ranks.A, Ranks.B, Ranks.B};  /* over a muted budget: the highest stat pays first */
+    }
+
+    /** over budget (Shane, 2026-12-18): the stats the parents do not share pay first, so a shared stat stays the pup's
+     *  (no variance here); with every stat shared, the lowest shared pays and the highest stay */
+    @Test
+    void sharedStatsPayLastWhenOverBudget() {
+        Breeding.Rng never = new Breeding.Rng() { final Random x = new Random(2); public int below(int n) { return x.nextInt(n); } public double unit() { return 0.99; } };
+        Ranks.Coat pure = Ranks.coatFor(3);
+        int[] a = {Ranks.A, Ranks.B, Ranks.B, Ranks.S}, b = {Ranks.B, Ranks.A, Ranks.B, Ranks.S};  /* shared: Toughness B, Stamina S */
+        for (int i = 0; i < 2_000; i++) {
+            int[] c = Ranks.inherit(a, b, pure, null, never);
+            assertEquals(Ranks.S, c[3], "the shared S stays: " + Arrays.toString(c));
+        }
+        int[] rare = {Ranks.S, Ranks.A, Ranks.B, Ranks.S};  /* +5 parents, a +3 pup with one S: 2 over */
+        for (int i = 0; i < 2_000; i++) {
+            int[] c = Ranks.inherit(rare, rare, pure, null, never);
+            assertEquals(1, Ranks.sCount(c), "one S is the coat's allowance: " + Arrays.toString(c));
+            assertEquals(Ranks.A, c[1], "Speed (A) is above the lowest shared stat and stays: " + Arrays.toString(c));
+            assertEquals(Ranks.C, c[2], "Toughness, the lowest shared stat, paid: " + Arrays.toString(c));
+        }
+        int[] all = {Ranks.A, Ranks.A, Ranks.B, Ranks.B};  /* every stat shared, 2 over a muted -2... 4 over: the two A stay, the two B pay */
+        for (int i = 0; i < 2_000; i++) {
+            int[] c = Ranks.inherit(all, all, Ranks.coatFor(-2), null, never);
+            assertEquals(Ranks.A, c[0], "locked: " + Arrays.toString(c));
+            assertEquals(Ranks.A, c[1], "locked: " + Arrays.toString(c));
+            assertEquals(Ranks.D, c[2], Arrays.toString(c));
+            assertEquals(Ranks.D, c[3], Arrays.toString(c));
+        }
+        int[] hi = {Ranks.S, Ranks.A, Ranks.B, Ranks.B};  /* every stat shared, 3 over 2: a B pays, the S stays */
         int[] c = Ranks.inherit(hi, hi, 2, never);
-        assertEquals(Ranks.A, c[0], "3 over 2: Power (S) paid once: " + Arrays.toString(c));
+        assertEquals(Ranks.S, c[0], Arrays.toString(c));
+        assertEquals(Ranks.A, c[1], Arrays.toString(c));
+    }
+
+    /** the variance is the one thing that moves a shared top stat: identical pure parents with S Stamina lose it only by
+     *  its own 5% move down, and that move is kept (the fit does not hand the rank back) */
+    @Test
+    void aSharedTopStatMovesOnlyByItsOwnVariance() {
+        Breeding.Rng r = rng(21);
+        Ranks.Coat pure = Ranks.coatFor(3);
+        int[] p = {Ranks.A, Ranks.B, Ranks.B, Ranks.S}, q = {Ranks.B, Ranks.A, Ranks.B, Ranks.S};
+        int n = 40_000;
+        for (int[][] pair : new int[][][] {{p, p}, {p, q}}) {
+            int kept = 0;
+            for (int i = 0; i < n; i++) {
+                int s = Ranks.inherit(pair[0], pair[1], pure, null, r)[3];
+                assertTrue(s >= Ranks.A, "one rank at most");
+                if (s == Ranks.S) kept++;
+            }
+            System.out.println("shared S kept: " + kept + " of " + n);
+            assertTrue(kept > n * 0.93 && kept < n * 0.97, kept + " of " + n + " kept the shared S (5% variance down)");
+        }
     }
 
     /** a stat tonic only rearranges the spread the same seed gives without it (Shane, 2026-12-08, 0.11.1): Greater X puts
