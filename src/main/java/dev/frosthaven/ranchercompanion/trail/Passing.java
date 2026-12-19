@@ -13,15 +13,19 @@ import net.minecraft.world.phys.Vec3;
  * {@link #CHECK} ticks, and another walker is within {@link #NEAR}; only then do those two stop pushing each other, for
  * {@link #FOR} ticks, so they slip past. Never otherwise: drekki do not walk through each other just because they can
  * (Shane). Server side; DrekkiEntity's push and doPush ask {@link #through}.
+ *
+ * A pass that did not free the walker shows that no walker blocks it: it stands within {@link #FREED} of where the pass
+ * began. For {@link #RETRY} ticks it then gets no new pass there, so the walk sees that it stands still and turns back
+ * (live, 2026-12-18: walkers that stood together renewed their pass every 1.5 s for minutes, 1,641 log lines).
  */
 public final class Passing {
-    static final int CHECK = 30, FOR = 60;
-    static final double MOVED = 0.3, NEAR = 1.3;
+    static final int CHECK = 30, FOR = 60, RETRY = 600;
+    static final double MOVED = 0.3, NEAR = 1.3, FREED = 1.0;
 
     private Passing() {}
 
-    /** a pass under way: the other walker, and the game time it ends */
-    private record Pass(Entity with, long until) {}
+    /** a pass: the other walker, the game time it ends, and where this walker stood when it began */
+    private record Pass(Entity with, long until, Vec3 from) {}
     private static final Map<Entity, Pass> PASSES = new WeakHashMap<>();
     private static final Map<Entity, Vec3> SAMPLE = new WeakHashMap<>();
 
@@ -49,11 +53,17 @@ public final class Passing {
 
     /** another walker within reach blocks this one: they pass through each other now. False when none is near */
     static boolean blockedBy(DrekkiEntity d) {
+        long now = d.level().getGameTime();
+        Pass last = PASSES.get(d);
+        if (last != null && last.from().distanceTo(d.position()) < FREED) {
+            if (now < last.until()) return true;            /* that pass is under way */
+            if (now < last.until() + RETRY) return false;   /* it passed through and still stands here */
+        }
         for (DrekkiEntity o : d.level().getEntitiesOfClass(DrekkiEntity.class, new AABB(d.blockPosition()).inflate(NEAR),
                 o -> o != d && o.isAlive() && o.distanceTo(d) <= NEAR && TrailWalks.walking(o))) {
-            long until = d.level().getGameTime() + FOR;
-            PASSES.put(d, new Pass(o, until));
-            PASSES.put(o, new Pass(d, until));
+            long until = now + FOR;
+            PASSES.put(d, new Pass(o, until, d.position()));
+            PASSES.put(o, new Pass(d, until, o.position()));
             dev.frosthaven.ranchercompanion.RancherCompanion.LOG.info("[trails] {} and {} blocked each other on a trail: they pass through each other for {} s",
                 d.getName().getString(), o.getName().getString(), FOR / 20);
             return true;

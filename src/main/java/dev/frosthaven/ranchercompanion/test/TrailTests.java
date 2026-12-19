@@ -363,6 +363,45 @@ public final class TrailTests {
         });
     }
 
+    /** two walkers that stand together but do not block each other (here: they cannot move at all): the pass does not
+     *  free them, so they get no new pass and both walks end. Before, they renewed the pass every 1.5 s for good
+     *  (live, 2026-12-18: Clive and Clayton, 586 times) */
+    @GameTest(template = "field", timeoutTicks = 1200, batch = "trails_by_day_stuck_pair")
+    public static void walkersStuckTogetherDoNotPassForGood(GameTestHelper t) {
+        ground(t);
+        day(t);
+        BlockPos h = LifeTests.stable(t);
+        ServerPlayer p = LifeTests.player(t);
+        DrekkiEntity a = LifeTests.hatchOne(t, p, h);
+        dev.frosthaven.ranchercompanion.ranch.Nest.putEgg(p, h, dev.frosthaven.ranchercompanion.item.CreativeEggItem.egg(4));
+        dev.frosthaven.ranchercompanion.ranch.Nest.hatch(p, h);
+        DrekkiEntity b = t.getLevel().getEntitiesOfClass(DrekkiEntity.class, new AABB(h).inflate(20), x -> p.getUUID().equals(x.owner()) && x != a).get(0);
+        for (int x = 8; x <= 30; x++) print(t, x, 6, Direction.EAST);
+        TrailWalks walks = TrailWalks.get(t.getLevel().getServer());
+        int[] passes = {0};
+        boolean[] was = {false}, started = {false};
+        t.runAfterDelay(3, () -> {
+            for (DrekkiEntity d : new DrekkiEntity[]{a, b}) {
+                d.setLook(2, d.line(), d.diet(), d.astral(), d.horn());
+                d.getAttribute(net.minecraft.world.entity.ai.attributes.Attributes.MOVEMENT_SPEED).setBaseValue(0);
+            }
+            walks.start(a, t.absolutePos(new BlockPos(13, 1, 6)));
+            a.moveTo(t.absoluteVec(new BlockPos(13, 1, 6).getCenter().subtract(0, 0.5, 0)));
+            walks.start(b, t.absolutePos(new BlockPos(14, 1, 6)));
+            b.moveTo(t.absoluteVec(new BlockPos(14, 1, 6).getCenter().subtract(0, 0.5, 0)));
+            started[0] = true;
+        });
+        t.onEachTick(() -> {
+            boolean now = dev.frosthaven.ranchercompanion.trail.Passing.through(a, b);
+            if (now && !was[0]) passes[0]++;
+            was[0] = now;
+        });
+        t.succeedWhen(() -> {
+            t.assertTrue(started[0] && walks.of(a.drekkiId()) == null && walks.of(b.drekkiId()) == null, "both walks ended (passes so far: " + passes[0] + ")");
+            t.assertTrue(passes[0] <= 2, "no pass after the one that did not free them: " + passes[0]);
+        });
+    }
+
     /** a walker inside its fenced pen whose walk is at a print behind the fence (no way round): the walk ends within
      *  moments instead of pacing the fence for good (Tulip, 2026-11-28) */
     @GameTest(template = "field", timeoutTicks = 800, batch = "trails_by_day_fenced")

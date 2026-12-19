@@ -251,6 +251,10 @@ hatching, the roster, check in and out, the small carrier, petting, names, the t
   `CourierWork`. Since 0.11.15 it ends at a check out (`bind` with no home), when `Follow` starts, and by the net in
   `tick()`: asleep and walking a path for half a second logs `[drekki sleep]` and wakes it (a line there names a path that
   forgot to end a sleep). `test/TrailTests` `aTrailSleeperCheckedOutWakes`, `aSleeperThatWalksAPathWakes`.
+- Trail walkers that block each other pass through each other for 3 s (`trail/Passing`). A pass that did not free
+  the walker (it still stands within 1 block of where the pass began) is not renewed there for 30 s (0.11.16), so
+  `TrailWalk.standing` sees it and the walk turns back. Before, walkers that stood together renewed the pass every
+  1.5 s and never recovered (live 2026-12-18, 1,641 `[trails] ... blocked each other` lines in 33 minutes).
 - `test/RanchTests`: GameTests (`./gradlew runGameTestServer`) for hatch, check out and in, carrier, release,
   placement behind a fence and a refused stale copy.
 - `client/DrekkiModels` caches one baked model per look; `DrekkiRenderer` picks it and draws locked eyes full bright.
