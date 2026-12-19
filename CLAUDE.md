@@ -247,6 +247,10 @@ hatching, the roster, check in and out, the small carrier, petting, names, the t
   texts and fails when a scene's content (blocks, entities, paths, pointers) sits more than one block off its square
   plate's center): optional, compile only against JEI's and
   Ponder's maven artifacts, registered only when the mod is loaded.
+- Sleep (`DrekkiEntity.SLEEPING`, not saved): set only by the pen's `DrekkiGoals.Sleep`, `trail/TrailWalk`, `ColonyGuards` (doze) and
+  `CourierWork`. Since 0.11.15 it ends at a check out (`bind` with no home), when `Follow` starts, and by the net in
+  `tick()`: asleep and walking a path for half a second logs `[drekki sleep]` and wakes it (a line there names a path that
+  forgot to end a sleep). `test/TrailTests` `aTrailSleeperCheckedOutWakes`, `aSleeperThatWalksAPathWakes`.
 - `test/RanchTests`: GameTests (`./gradlew runGameTestServer`) for hatch, check out and in, carrier, release,
   placement behind a fence and a refused stale copy.
 - `client/DrekkiModels` caches one baked model per look; `DrekkiRenderer` picks it and draws locked eyes full bright.

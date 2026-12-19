@@ -488,6 +488,10 @@ public class DrekkiEntity extends PathfinderMob implements net.minecraft.world.e
     /** makes it a live drekki of this owner: checked in at a hatchery (home) or checked out (home null) */
     public void bind(java.util.UUID owner, java.util.UUID id, BlockPos home) {
         this.owner = owner; this.drekkiId = id; this.home = home; this.out = home == null; this.tombPen = null;
+        /* out with a player it is awake: only the pen's, the trail's and the colony jobs' goals put it to sleep, and none
+           of them runs for it now. One asleep by a trail at night, checked out, kept the sleep pose and followed in it
+           (TrailWalk.stop leaves a night sleeper asleep for the pen's Sleep goal; 2026-12-18) */
+        if (out && !level().isClientSide && isSleepingLoop()) setSleepingLoop(false);
         entityData.set(MOVE, out ? 1 : 0);
         if (!out && !level().isClientSide) ejectPassengers();  /* checked in, it carries no rider */
         entityData.set(OWNED, true); entityData.set(OWNER, java.util.Optional.of(owner)); setPersistenceRequired();
@@ -1223,10 +1227,24 @@ public class DrekkiEntity extends PathfinderMob implements net.minecraft.world.e
         seenX = getX(); seenZ = getZ(); seenAt = now; seenLevel = level().dimension();
     }
 
+    /** server: ticks in a row it walked a path while asleep */
+    private int walkedAsleep;
+
     @Override
     public void tick() {
         super.tick();
         airSeen = onGround() ? 0 : airSeen + 1;
+        /* the net under every sleep (Shane, 2026-12-18): a sleeper never walks a path of its own; every goal that sleeps
+           stops the walk first and wakes it before the next one. Half a second of that is a sleep some path forgot to
+           end, so it wakes and the log names it. Pushed, falling or carried on a seat it walks no path and sleeps on */
+        if (!level().isClientSide) {
+            walkedAsleep = isSleepingLoop() && getNavigation().isInProgress() ? walkedAsleep + 1 : 0;
+            if (walkedAsleep > 10) {
+                walkedAsleep = 0;
+                setSleepingLoop(false);
+                dev.frosthaven.ranchercompanion.RancherCompanion.LOG.info("[drekki sleep] {} walked a path asleep and was woken (out {}, home {}, at {})", getName().getString(), out, home, blockPosition());
+            }
+        }
         airTick();
         if (level().isClientSide) trackSpeed();
         else {

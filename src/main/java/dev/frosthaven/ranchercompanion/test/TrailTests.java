@@ -219,6 +219,50 @@ public final class TrailTests {
         });
     }
 
+    /** asleep by the trail at night, checked out there: awake at once and still awake after its goals ran (Clive followed
+     *  his owner in the sleep pose, 2026-12-18: the trail's goal left a night sleeper asleep for the pen's Sleep goal,
+     *  which never runs for a drekki that is out) */
+    @GameTest(template = "field", timeoutTicks = 1200, batch = "trails_by_night_out")
+    public static void aTrailSleeperCheckedOutWakes(GameTestHelper t) {
+        ground(t);
+        BlockPos h = LifeTests.stable(t);
+        ServerPlayer p = LifeTests.player(t);
+        t.setBlock(new BlockPos(16, 1, 8), DrekkiBlocks.STRAW_BEDDING.get());
+        DrekkiEntity d = outAtNight(t, p, h);
+        TrailWalks walks = TrailWalks.get(t.getLevel().getServer());
+        boolean[] done = {false};
+        t.onEachTick(() -> {
+            var w = walks.of(d.drekkiId());
+            if (done[0] || w == null || !w.asleep || !d.isSleepingLoop()) return;
+            done[0] = true;
+            dev.frosthaven.ranchercompanion.ranch.Checkout.checkOutHere(p, d);
+            t.assertTrue(d.isOut() && d.restTime(), "checked out at night: out " + d.isOut() + " night " + d.restTime());
+            t.assertTrue(!d.isSleepingLoop(), "awake at the check out");
+            t.runAfterDelay(20, () -> {
+                t.assertTrue(d.isOut() && !d.isSleepingLoop(), "still awake a second later: out " + d.isOut() + " asleep " + d.isSleepingLoop());
+                t.succeed();
+            });
+        });
+    }
+
+    /** the net under every sleep: a drekki left asleep that walks a path wakes within a second (its goals removed and its
+     *  sleep flag set by hand here, as a path that forgot to end the sleep would leave it); standing still it sleeps on */
+    @GameTest(template = "field", timeoutTicks = 200)
+    public static void aSleeperThatWalksAPathWakes(GameTestHelper t) {
+        ground(t);
+        BlockPos h = LifeTests.stable(t);
+        ServerPlayer p = LifeTests.player(t);
+        DrekkiEntity d = LifeTests.hatchOne(t, p, h);
+        d.goalSelector.removeAllGoals(g -> true);
+        d.getNavigation().stop();
+        d.setSleepingLoop(true);
+        t.runAfterDelay(30, () -> {
+            t.assertTrue(d.isSleepingLoop(), "standing still it sleeps on");
+            t.assertTrue(d.getNavigation().moveTo(d.getX() + 3, d.getY(), d.getZ(), 0.3), "a path to walk");
+        });
+        t.runAfterDelay(55, () -> { t.assertTrue(!d.isSleepingLoop(), "walking a path it woke"); t.succeed(); });
+    }
+
     /** with no bedding it can reach by the trail, it walks home: the walk ends near the pen */
     @GameTest(template = "field", timeoutTicks = 1100, batch = "trails_by_night_home")
     public static void aWalkerWithNoReachableBeddingGoesHome(GameTestHelper t) {

@@ -46,7 +46,7 @@ public final class DrekkiGoals {
         }
 
         @Override
-        public void start() { recalc = 0; }
+        public void start() { recalc = 0; d.setSleepingLoop(false); }  /* on its way to its owner, by a walk or a jump, it is awake */
 
         @Override
         public void stop() { owner = null; d.getNavigation().stop(); }
