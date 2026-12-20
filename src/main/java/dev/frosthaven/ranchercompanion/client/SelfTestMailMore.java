@@ -180,7 +180,7 @@ final class SelfTestMailMore {
                 SelfTest.hover(new int[]{inv.getGuiLeft() + 8 + 8, inv.getGuiTop() + 142 + 8});
             }, () -> mc().screen instanceof net.minecraft.client.gui.screens.inventory.InventoryScreen);
             quiet("ponder_tooltip_close", 10, () -> { SelfTest.close(); cmd("gamemode creative"); });
-            step("ponder_index", 40, () -> net.createmod.catnip.gui.ScreenOpener.open(new net.createmod.ponder.foundation.ui.PonderIndexScreen()), () -> mc().screen != null);
+            step("ponder_index", 40, dev.frosthaven.ranchercompanion.compat.ponder.DrekkiPonder::openIndex, () -> mc().screen != null);
             quiet("ponder_mail_open", 40, () -> dev.frosthaven.ranchercompanion.compat.ponder.DrekkiPonder.open(net.minecraft.resources.ResourceLocation.parse("rancher_companion:mailbox")));
             int[][] at = {{60, 100, 100, 110, 100, 110}, {70, 130, 110, 90, 100, 60, 100, 100}, {40, 50, 40, 50, 100, 100, 100, 100}};
             String[] names = {"link", "courier", "receive"};

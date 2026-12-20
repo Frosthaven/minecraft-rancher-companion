@@ -30,6 +30,11 @@ import net.minecraft.world.phys.AABB;
 public final class DrekkiPonder implements PonderPlugin {
     public static void register() { PonderIndex.addPlugin(new DrekkiPonder()); }
 
+    /** for the self test: the Ponder index; here so the test class loads without Ponder */
+    public static void openIndex() {
+        net.createmod.catnip.gui.ScreenOpener.open(new net.createmod.ponder.foundation.ui.PonderIndexScreen());
+    }
+
     /** for the self test: opens a block's Ponder scenes */
     public static void open(ResourceLocation block) {
         net.createmod.catnip.gui.ScreenOpener.open(net.createmod.ponder.foundation.ui.PonderUI.of(block));
