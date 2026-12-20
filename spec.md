@@ -3907,3 +3907,37 @@ ridden in water alike. No air part for the holder: a drekki never runs out of ai
 water (0.9 of a block or more) puts its rider off, so a ridden swim is a wade through shallow water. The trait text
 ("The drekki, its owner and friendly units near it swim 25% faster and hold their breath 25% longer") stays: it is now
 true for the drekki's swim, and its breath never runs out anyway.
+
+## Drekki swim as fast as players (Shane, 2026-12-20)
+
+"We also want base drekki to swim in water as fast as players. No need to slow them down." Measured with the game's own
+player physics (`SwimTests`): a player paddles at the surface at 2.235 blocks a second, swims under water at 1.959 and
+sprint-swims at 3.823. A drekki swam 0.490 (the game moves a mob in water by its swim input alone, linear in its speed
+value, where on land it is the square). As built (`entity/Swim.stroke`, `DrekkiEntity.moveRelative`): in water a drekki
+the game moves (not ridden) strokes with the square of its speed value, as it walks, scaled by 2.235 / 0.490. So "as
+fast as players" is: at a walk's factor (1.0) and Speed B it swims 2.235, a paddling player's pace, at the surface and
+under water alike (a player is slower under water: the drekki is not). Every walking share holds in water too (Speed
+rank, Miserable, a colony job's pace, Open Road, a goal's factor): following near (1.1) it swims 1.21 of that (2.70),
+from far (1.6) 2.56 (5.71), more than a sprint-swimming owner, so it keeps up as on land. Downstream (1.25), Open Road
+(1.10) and both (1.375) hold on the new base (measured). The Open Road's swim modifier is now only for a ridden holder;
+the aura gives a drekki ally only the speed root (its stroke squares it), other mobs both roots.
+
+Ridden through shallow water the rider's keys stay the input, unchanged: 1.99 blocks a second, now about a tenth slower
+than the same drekki swimming on its own at a walk's factor (2.235). Kept as asked; a change is the maintainer's call.
+
+## Downstream lets it dive (Shane, 2026-12-20)
+
+"It should also allow drekki to dive with you (though they can't run out of breath) instead of floating on the
+surface." Rules as built (`entity/Swim.Dive`, `Swim.diveTo`):
+- It dives only to follow its owner: a Downstream holder (not a ghost), out with its owner and following (not told to
+  Stay), not at work (guards, couriers, mail couriers never dive on their job walks), not ridden, in the water, while
+  its owner's eyes are under water. The surface float yields while it dives.
+- It swims straight to its owner in three dimensions (no path: open water), across by its move control and up or down
+  by its swim input's height, at its follow factors (1.1 near, 1.6 beyond 8 blocks), and holds level with them within
+  2.5 blocks. 16 blocks or more apart it tries Follow's catch-up jump (which finds no spot in open water, so it swims on).
+- It comes up when its owner's eyes leave the water, when it is told to Stay, takes a job or a rider: the float takes
+  over. Ridden nothing changes (deep water puts its rider off).
+- Not covered: a fight under water (Attack and the dive share a priority: a fight that started first stays at the
+  surface, a dive that started first does not fight), Go here to a spot under water (Go here outranks the dive and
+  walks on the surface), lava. Ocean Walker and Lava Walker act only when ridden and do not meet the dive.
+- The trait text gains "It dives with its owner."

@@ -176,7 +176,11 @@ hatching, the roster, check in and out, the small carrier, petting, names, the t
   time (`MailRules.deliveryTicks(rank, pace)`), a trail record's step. A new mover with a fixed speed or a timed trip takes
   `OpenRoad.pace`. The owner's bonus and the mob aura stay in `RoamTraits` (the aura passes holders by; on a mob it puts
   the root on both speed and swim speed). `trait/Downstream` the same way: the holder's own quarter on its swim speed
-  (linear, ridden or not; times 1.1 with the Open Road), no air part (a drekki never runs out of air). GameTests
+  (linear, ridden or not; times 1.1 with the Open Road), no air part (a drekki never runs out of air). `entity/Swim`
+  (spec "Drekki swim as fast as players", "Downstream lets it dive"): in water an unridden drekki strokes with the square
+  of its speed value, scaled to a paddling player's 2.235 blocks a second at factor 1.0 (`DrekkiEntity.moveRelative`), so
+  every walking share holds in water; `Swim.Dive` takes a Downstream holder under water to its owner. GameTests
+  `test/SwimTests`,
   `test/OpenRoadTests`, `test/DownstreamTests`, `test/OpenRoadColonyTests` (colony run).
 - `trait/RoamTraits` (the fifteen former biome traits: learning, and the effects that need no rider), `entity/Riding`
   (a ridden Mature: the rider's game steers it, `look/RideMath` its numbers; the server's rules for a rider),

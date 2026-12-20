@@ -216,6 +216,7 @@ public final class RoamTraits {
 
     /** the auras on a mob ally. Open Road: the root of 1.1 on its speed (its walk) and on its swim speed (its stroke is
      *  linear in each, so both roots make 1.1 in water too; before 2026-12-20 its swim was the root alone, about +4.9%).
+     *  A drekki ally takes only the speed root: its stroke grows with the square of that value (entity/Swim).
      *  Downstream: a quarter on its swim speed (linear) and its air */
     private static final dev.frosthaven.ranchercompanion.combat.AllyEffects.Effect
         ROAD_WALK = dev.frosthaven.ranchercompanion.combat.AllyEffects.timed(SPEED, Attributes.MOVEMENT_SPEED, 0.10, ROAD_MOB, AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL, 30),
@@ -223,7 +224,7 @@ public final class RoamTraits {
         STREAM_STROKE = dev.frosthaven.ranchercompanion.combat.AllyEffects.timed(SWIM, NeoForgeMod.SWIM_SPEED, Downstream.STROKE - 1, Downstream.STROKE - 1, AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL, 30),
         STREAM_AIR = dev.frosthaven.ranchercompanion.combat.AllyEffects.timed(AIR, Attributes.OXYGEN_BONUS, Downstream.AIR, Downstream.AIR, AttributeModifier.Operation.ADD_VALUE, 30);
     /** a holder has its own bonus (OpenRoad, Downstream): another holder's aura passes it by, so it is never given twice */
-    private static final dev.frosthaven.ranchercompanion.combat.AllyEffects.Effect ROAD = mobOnly((by, a) -> { if (!(a instanceof DrekkiEntity o && OpenRoad.holds(o))) { ROAD_WALK.apply(by, a); ROAD_STROKE.apply(by, a); } }),
+    private static final dev.frosthaven.ranchercompanion.combat.AllyEffects.Effect ROAD = mobOnly((by, a) -> { if (!(a instanceof DrekkiEntity o && OpenRoad.holds(o))) { ROAD_WALK.apply(by, a); if (!(a instanceof DrekkiEntity)) ROAD_STROKE.apply(by, a); } }),
         STREAM = mobOnly((by, a) -> { if (!(a instanceof DrekkiEntity o && Downstream.holds(o))) { STREAM_STROKE.apply(by, a); STREAM_AIR.apply(by, a); } });
 
     /** Downstream given to a mob ally by a holder (the test measures it) */

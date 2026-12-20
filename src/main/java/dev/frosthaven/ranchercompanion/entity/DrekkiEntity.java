@@ -804,7 +804,8 @@ public class DrekkiEntity extends PathfinderMob implements net.minecraft.world.e
 
     @Override
     protected void registerGoals() {
-        goalSelector.addGoal(0, new net.minecraft.world.entity.ai.goal.FloatGoal(this));  /* knocked into lava it floats, to get out */
+        goalSelector.addGoal(0, new Swim.Float(this));  /* knocked into lava it floats, to get out; in water too, unless it dives */
+        goalSelector.addGoal(1, new Swim.Dive(this));  /* Downstream: under water with its owner, before following */
         goalSelector.addGoal(0, new GoHere.Walk(this));  /* the whistle's Go here: before following, eating and fights */
         goalSelector.addGoal(1, new dev.frosthaven.ranchercompanion.combat.CombatGoals.Attack(this));
         goalSelector.addGoal(2, new DrekkiGoals.Follow(this));
@@ -1201,6 +1202,10 @@ public class DrekkiEntity extends PathfinderMob implements net.minecraft.world.e
 
     @Override
     public boolean canStandOnFluid(net.minecraft.world.level.material.FluidState fluid) { return Riding.walksOn(this, fluid); }
+
+    /** in water its stroke grows with the square of its speed value, as its walk does (entity/Swim) */
+    @Override
+    public void moveRelative(float amount, Vec3 input) { super.moveRelative(Swim.stroke(this, amount), input); }
 
     @Override
     protected int decreaseAirSupply(int air) { return air; }  /* it never runs out of air (Shane, 2026-11-23) */

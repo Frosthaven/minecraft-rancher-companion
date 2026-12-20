@@ -20,8 +20,8 @@ import net.neoforged.neoforge.common.NeoForgeMod;
  *   <li>a walk by navigation (follow, pen, Go here, fights, eating, beds, trails, colony jobs, MineColonies' navigation):
  *   the speed attribute. A mob's pace grows with the square of that value, so the attribute takes the root
  *   ({@link #ROOT}), set with the Speed rank ({@link Vitals#speedRank});</li>
- *   <li>a swim: the stroke is linear in the speed value, so the swim speed takes the other root (one 1.1 in all);
- *   ridden, the rider's keys are the input, so the swim speed takes all of it;</li>
+ *   <li>a swim: its stroke grows with the square of the speed value as its walk does (entity/Swim), so the root
+ *   covers it; ridden, the rider's keys are the input, so the swim speed takes the whole tenth;</li>
  *   <li>ridden on land and in a glide: {@link #PACE} in getRiddenSpeed (the attribute is not read there);</li>
  *   <li>a timed or counted move with no entity (a mail trip, a trail walk's record): {@link #PACE} on its time or step.</li>
  * </ul>
@@ -69,6 +69,6 @@ public final class OpenRoad {
             if (on) speed.removeModifier(AURA);  /* another holder's aura from before it learned: one bonus, not two */
             if (on && swim != null) swim.removeModifier(AURA_SWIM);
         }
-        if (swim != null) Vitals.set(swim, SWIM, on ? (ridden ? PACE - 1 : ROOT) : 0, AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL);
+        if (swim != null) Vitals.set(swim, SWIM, on && ridden ? PACE - 1 : 0, AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL);
     }
 }

@@ -212,7 +212,10 @@ public final class OpenRoadTests {
 
     /** a fresh wild Fledgling swims the channel at this lane (its move control asked each tick); its pace in blocks a
      *  second is the median of eight 10-tick windows from tick 60 */
-    static void swim(GameTestHelper t, int z, java.util.function.Consumer<DrekkiEntity> setup, java.util.function.DoubleConsumer out) {
+    static void swim(GameTestHelper t, int z, java.util.function.Consumer<DrekkiEntity> setup, java.util.function.DoubleConsumer out) { swim(t, z, 1.0, setup, out); }
+
+    /** the same at a goal's factor */
+    static void swim(GameTestHelper t, int z, double factor, java.util.function.Consumer<DrekkiEntity> setup, java.util.function.DoubleConsumer out) {
         BlockPos start = t.absolutePos(new BlockPos(2, 2, z));
         DrekkiEntity d = RancherCompanion.DREKKI.get().create(t.getLevel());
         d.setLook(2, 7, 0, 1, 0);
@@ -229,7 +232,7 @@ public final class OpenRoadTests {
             if (tick[0] > 140) return;
             tick[0]++;
             setup.accept(d);  /* a timed aura renewed as its source does */
-            d.getMoveControl().setWantedPosition(gx, d.getY(), start.getZ() + 0.5, 1.0);
+            d.getMoveControl().setWantedPosition(gx, d.getY(), start.getZ() + 0.5, factor);
             if (tick[0] >= 40 && tick[0] % 10 == 0) {
                 if (tick[0] > 60) w[tick[0] / 10 - 7] = (d.getX() - last[0]) * 2;
                 last[0] = d.getX();
