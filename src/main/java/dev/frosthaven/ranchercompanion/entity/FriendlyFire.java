@@ -72,8 +72,30 @@ public final class FriendlyFire {
                 return g.getParameterCount() == 0 && Entity.class.isAssignableFrom(g.getReturnType()) ? g : NONE;
             } catch (NoSuchMethodException ex) { return NONE; }
         });
-        if (m == NONE) return false;
-        try { return m.invoke(e) instanceof Player; } catch (ReflectiveOperationException | RuntimeException ex) { return false; }
+        if (m != NONE) {
+            try { if (m.invoke(e) instanceof Player) return true; } catch (ReflectiveOperationException | RuntimeException ex) { /* no owner known that way */ }
+        }
+        return shooter(e) instanceof Player;
+    }
+
+    /** an entity's "shooter" field, per class: Ars Nouveau's spell blocks (an ice shard) name their caster there and
+     *  have no owner, so a shard's hit came with no player at all (measured with Ars Nouveau 5.13.3, 2026-12-20) */
+    private static final Map<Class<?>, Field> SHOOTER = new ConcurrentHashMap<>();
+    private static final Field NO_FIELD;
+    static { try { NO_FIELD = FriendlyFire.class.getDeclaredField("SHOOTER"); } catch (NoSuchFieldException e) { throw new IllegalStateException(e); } }
+
+    private static Object shooter(Entity e) {
+        Field f = SHOOTER.computeIfAbsent(e.getClass(), c -> {
+            for (Class<?> k = c; k != null && k != Entity.class; k = k.getSuperclass()) {
+                try {
+                    Field g = k.getDeclaredField("shooter");
+                    if (Entity.class.isAssignableFrom(g.getType())) { g.setAccessible(true); return g; }
+                } catch (NoSuchFieldException | RuntimeException ex) { /* the next class up */ }
+            }
+            return NO_FIELD;
+        });
+        if (f == NO_FIELD) return null;
+        try { return f.get(e); } catch (IllegalAccessException | RuntimeException ex) { return null; }
     }
 
     /** Ars Nouveau's spells resolve their effects on an entity with no source: a player's spell on a drekki is marked */

@@ -30,7 +30,7 @@ import net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent;
  * patrol the mine). It fights what the colony's guards fight (MineColonies' monster list less the hut's ignore list),
  * answers a citizen under attack nearby, retreats to the hut at low health when the hut says so (and the colony has the
  * research), and dozes on duty now and then as MineColonies' guards do (SLEEP_LESS lowers the chance), woken by a hit, a
- * hostile nearby or a raid.
+ * hostile nearby or a raid. Its fight is its attack order (order): a citizen guard's target first.
  */
 final class ColonyGuards {
     private ColonyGuards() {}
@@ -147,6 +147,62 @@ final class ColonyGuards {
         if (CALLS.size() < 64) CALLS.add(new Call(colony, by, citizen.blockPosition(), now));
     }
 
+    /** its attack order at work, so the traits of an order work on duty and steer the guards (Shane, 2026-12-20). In
+     *  order: the mob its Provoke holds; the mob a citizen guard of its hut fights; with Provoke ready, a mob that is
+     *  after a citizen or another drekki (it pulls that mob onto itself); the mob a guard drekki with Marked fights (the
+     *  marked mob: the guards go for it together); else the mob it fights itself. No fight: no order */
+    static void order(DrekkiEntity d, Entry e, IColony c, IBuilding b) {
+        LivingEntity t = dev.frosthaven.ranchercompanion.trait.FightTraits.held(d);
+        if (t != null && !(t.isAlive() && fair(d, t))) t = null;
+        if (t == null) t = guardsTarget(d, b);
+        if (t == null && dev.frosthaven.ranchercompanion.trait.FightTraits.provokeReady(d)) t = afterOthers(d);
+        if (t == null) t = marked(d, e, c);
+        if (t != null) { d.ordered = t; if (d.getTarget() != t) d.setTarget(t); }
+        else d.ordered = d.getTarget() != null && fair(d, d.getTarget()) ? d.getTarget() : null;
+    }
+
+    /** the nearest mob it may fight and can see that is after a citizen or another owned drekki */
+    static LivingEntity afterOthers(DrekkiEntity d) {
+        LivingEntity best = null;
+        for (net.minecraft.world.entity.Mob m : d.level().getEntitiesOfClass(net.minecraft.world.entity.Mob.class, d.getBoundingBox().inflate(SIGHT),
+                m -> (m.getTarget() instanceof AbstractEntityCitizen || m.getTarget() instanceof DrekkiEntity o && o != d && o.owned()) && fair(d, m)))
+            if (d.hasLineOfSight(m) && (best == null || m.distanceToSqr(d) < best.distanceToSqr(d))) best = m;
+        return best;
+    }
+
+    /** the marked mob: what a guard drekki of this colony with Marked fights, within HELP. Of several markers, the one
+     *  with the lowest id leads; a marker follows only a marker below it (else two would swap targets for good) */
+    static LivingEntity marked(DrekkiEntity d, Entry e, IColony c) {
+        boolean marker = dev.frosthaven.ranchercompanion.trait.FightTraits.marks(d);
+        DrekkiEntity lead = null;
+        for (Entry o : Ranch.roster(d.getServer()).inColony(c.getID(), d.level().dimension())) {
+            if (o.id.equals(e.id) || o.role != dev.frosthaven.ranchercompanion.ranch.ColonyRules.GUARD) continue;
+            DrekkiEntity m = Ranch.liveOf(o.id);
+            if (m == null || !m.isAlive() || m.level() != d.level() || !dev.frosthaven.ranchercompanion.trait.FightTraits.marks(m)) continue;
+            if (marker && o.id.compareTo(e.id) > 0) continue;
+            LivingEntity t = m.ordered;
+            if (t == null || !t.isAlive() || t.distanceToSqr(d) > HELP * HELP || !fair(d, t)) continue;
+            if (lead == null || m.drekkiId().compareTo(lead.drekkiId()) < 0) lead = m;
+        }
+        return lead == null ? null : lead.ordered;
+    }
+
+    /** the mob a citizen guard of this hut fights now (MineColonies' threat table), fair for the drekki and within HELP */
+    static LivingEntity guardsTarget(DrekkiEntity d, IBuilding b) {
+        for (var citizen : b.getAllAssignedCitizen()) {
+            LivingEntity t = targetOf(d, citizen.getEntity().orElse(null));
+            if (t != null) return t;
+        }
+        return null;
+    }
+
+    /** the mob this citizen fights now, when the drekki may fight it too */
+    static LivingEntity targetOf(DrekkiEntity d, net.minecraft.world.entity.Entity citizen) {
+        if (!(citizen instanceof com.minecolonies.api.entity.ai.combat.threat.IThreatTableEntity guard) || !citizen.isAlive() || citizen.level() != d.level()) return null;
+        LivingEntity t = guard.getThreatTable().getTargetMob();
+        return t != null && t.isAlive() && t.level() == d.level() && t.distanceToSqr(d) <= HELP * HELP && fair(d, t) ? t : null;
+    }
+
     // ---- once a second at work --------------------------------------------------------------------------------------
 
     static void work(DrekkiEntity d, Entry e, IColony c, IBuilding b) {
@@ -174,6 +230,7 @@ final class ColonyGuards {
             ColonyJobs.STATUS.put(e.id, "colony.status.retreating");
             return;
         }
+        order(d, e, c, b);
         if (d.getTarget() != null) { ColonyJobs.STATUS.put(e.id, "colony.status.fighting"); return; }
         /* dozing on duty: every 10 s with nothing to fight, 1 in 20, less with SLEEP_LESS. Never in a door or gate, nor
            while it holds one open (review finding 4: a doze stops its walk where it is, and a gate stayed open for the

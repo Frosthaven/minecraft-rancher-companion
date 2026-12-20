@@ -178,6 +178,65 @@ public final class NewTraitTests {
         t.succeed();
     }
 
+    /** a spell arrow (Ars Nouveau's Enchanter's Bow) resolves its spell before the arrow's own hit, so the arrow's damage
+     *  meets the hurt cooldown and never lands: the long shot still counts, by the arrow's landing, once an arrow; and
+     *  the drekki may be 30 blocks from its owner (it runs at the mob). Allison, 2026-12-20: no count in 10 and more shots */
+    @GameTest(template = "floor", timeoutTicks = 200)
+    public static void markedCountsALongShotWhoseArrowDamageNeverLands(GameTestHelper t) {
+        ServerPlayer p = LifeTests.player(t);
+        DrekkiEntity d = fledgling(t, p, Astral.SOLAR);
+        d.setNoAi(true);
+        Husk far = husk(t, -3, 3);
+        far.setNoAi(true);
+        var home = p.position();
+        p.moveTo(far.position().add(0, 32, 0));
+        d.moveTo(far.position().add(2, 8, 0));   /* no AI: it stays there */
+        t.assertTrue(d.distanceTo(p) > 10 && d.distanceTo(p) <= 30, "setup: the drekki is further than 10 blocks from its owner, within 30: " + d.distanceTo(p));
+        /* the spell's hit: a big one first, so each arrow's smaller damage meets the hurt cooldown */
+        far.getAttribute(net.minecraft.world.entity.ai.attributes.Attributes.MAX_HEALTH).setBaseValue(1024);
+        far.setHealth(1024);
+        far.invulnerableTime = 0;
+        far.hurt(far.damageSources().magic(), 500);
+        float health = far.getHealth();
+        java.util.List<net.minecraft.world.entity.projectile.Arrow> arrows = new java.util.ArrayList<>();
+        t.onEachTick(() -> far.invulnerableTime = 20);
+        for (int i = 0; i < 14; i++) t.runAfterDelay(2 + i * 4, () -> {   /* one at a time; a few more than 10, an arrow can glance off */
+            var a = new net.minecraft.world.entity.projectile.Arrow(t.getLevel(), far.getX(), far.getY() + 4, far.getZ(), new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.ARROW), null);
+            a.setOwner(p); a.setDeltaMovement(0, -1, 0);
+            t.getLevel().addFreshEntity(a); arrows.add(a);
+        });
+        t.runAfterDelay(90, () -> {
+            p.moveTo(home);
+            t.assertTrue(far.getHealth() == health, "setup: no arrow damage landed (" + far.getHealth() + " of " + health + ")");
+            t.assertTrue(has(d, Trait.MARKED), "Marked at 10 long shots that landed without damage: count " + d.life.progress.get(Trait.MARKED.id));
+            t.succeed();
+        });
+    }
+
+    /** a player's spell block hits a drekki as Ars Nouveau's ice shard does: thrown damage by the block alone, which has
+     *  no owner and names its caster in a field "shooter"; then a harmful effect with no source. No damage, no effect.
+     *  A block with no player behind it still hurts. Allison, 2026-12-20 */
+    @GameTest(template = "floor", timeoutTicks = 100)
+    public static void aPlayersSpellBlockDoesNotHurtADrekki(GameTestHelper t) {
+        ServerPlayer p = LifeTests.player(t);
+        DrekkiEntity d = fledgling(t, p, Astral.SOLAR);
+        d.setNoAi(true);
+        float health = d.getHealth();
+        var shard = new net.minecraft.world.entity.projectile.Snowball(EntityType.SNOWBALL, t.getLevel()) { @SuppressWarnings("unused") net.minecraft.world.entity.LivingEntity shooter = p; };
+        d.invulnerableTime = 0;
+        d.hurt(d.damageSources().thrown(shard, null), 3);
+        d.addEffect(new net.minecraft.world.effect.MobEffectInstance(net.minecraft.world.effect.MobEffects.MOVEMENT_SLOWDOWN, 60, 1));
+        t.assertTrue(d.getHealth() == health, "the spell block's damage: " + d.getHealth() + " of " + health);
+        t.assertTrue(!d.hasEffect(net.minecraft.world.effect.MobEffects.MOVEMENT_SLOWDOWN), "the harmful effect that came with it is refused");
+        var wild = new net.minecraft.world.entity.projectile.Snowball(EntityType.SNOWBALL, t.getLevel());
+        t.runAfterDelay(30, () -> {
+            d.invulnerableTime = 0;
+            d.hurt(d.damageSources().thrown(wild, null), 3);
+            t.assertTrue(d.getHealth() < health, "a block no player cast still hurts it: " + d.getHealth());
+            t.succeed();
+        });
+    }
+
     @GameTest(template = "floor", timeoutTicks = 100)
     public static void markedIsLearnedFromLongShotsAndMarksTheOrderedMob(GameTestHelper t) {
         ServerPlayer p = LifeTests.player(t);

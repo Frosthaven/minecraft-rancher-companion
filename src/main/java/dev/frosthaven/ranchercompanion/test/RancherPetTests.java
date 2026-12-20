@@ -285,6 +285,8 @@ public final class RancherPetTests {
         StableSelfKit.rancher(t.getLevel(), b, new BlockPos(0, 0, 3));
         long start = t.getTick();
         boolean[] woke = {false};
+        /* asleep by the test's hand at day: its pen goals would walk it, and a sleeper that walks wakes (0.11.15) */
+        t.onEachTick(() -> { if (!woke[0]) { d.getNavigation().stop(); d.setSleepingLoop(true); } });
         t.succeedWhen(() -> {
             if (!woke[0]) {
                 t.assertTrue(d.isSleepingLoop(), "setup: it sleeps on");

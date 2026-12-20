@@ -251,6 +251,20 @@ hatching, the roster, check in and out, the small carrier, petting, names, the t
   `CourierWork`. Since 0.11.15 it ends at a check out (`bind` with no home), when `Follow` starts, and by the net in
   `tick()`: asleep and walking a path for half a second logs `[drekki sleep]` and wakes it (a line there names a path that
   forgot to end a sleep). `test/TrailTests` `aTrailSleeperCheckedOutWakes`, `aSleeperThatWalksAPathWakes`.
+- 0.11.17 (Allison's reports, 2026-12-20). Marked counts an owner's arrow that LANDS on a living thing from 20 blocks or more
+  (`FightTraits.landed`, `ProjectileImpactEvent`; was arrow damage from 30): Ars Nouveau's spell arrow resolves its spell before
+  the arrow's own hit, so with a strong spell the arrow's damage met the hurt cooldown and never landed (measured: Harm + 2
+  Amplify counted 4 of 12 before, 12 of 12 now). Its learner range is 30 (the drekki runs at the mob). A player's Ars ice shard
+  hurt a drekki: it hits as `thrown` damage by the shard alone, which has no owner and names its caster in a field `shooter`;
+  `FriendlyFire.byPlayer` reads that field and `DrekkiEntity.byPlayer(DamageSource)` uses it (measured with Ars 5.13.3: 3 and 1
+  damage before, 0 now; a shard a mob cast still hurts). Nothing in Ars freezes a drekki (measured). The real-Ars GameTests are
+  not in the repo (they need Ars, Curios and GeckoLib in `run/mods` and a FakePlayer: Curios' sync payload fails the mock player).
+- Guard drekki and orders (0.11.17, `ColonyGuards.order`, once a second, and `CombatGoals.PickTarget`): a guard's fight is its
+  attack order, so Provoke and Marked work on duty. In order: the mob its Provoke holds; the mob a citizen guard of its hut
+  fights (MineColonies' threat table); with Provoke ready, a mob that is after a citizen or another owned drekki; the mob a
+  guard drekki with Marked fights (colony-wide, within 32; of several markers the lowest id leads); else its own pick.
+  `test/GuardTraitTests` (colony run). A level 1 guard tower takes one drekki, and a guard needs a night eye: test scenes with
+  two guards use two towers and two owners (a second check out by one owner takes the first off duty).
 - Trail walkers that block each other pass through each other for 3 s (`trail/Passing`). A pass that did not free
   the walker (it still stands within 1 block of where the pass began) is not renewed there for 30 s (0.11.16), so
   `TrailWalk.standing` sees it and the walk turns back. Before, walkers that stood together renewed the pass every

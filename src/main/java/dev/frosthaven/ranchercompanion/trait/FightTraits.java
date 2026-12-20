@@ -37,7 +37,7 @@ import net.neoforged.neoforge.event.tick.ServerTickEvent;
 /**
  * The combat traits of 0.5.0 (spec, Traits; the sheet's Activity Traits tab): Provoke, Fade, Barbed Coat, Point Break and
  * Marked. How each is learned and what it does, side by side. Provoke, Fade and Point Break are a drekki's own doing; the
- * drekki still learns only within 10 blocks of its owner, as with every trait.
+ * drekki still learns only within 10 blocks of its owner, as with every trait (Marked: 30, it runs at the mob that was shot).
  */
 public final class FightTraits {
     private FightTraits() {}
@@ -56,6 +56,7 @@ public final class FightTraits {
 
     public static void register(IEventBus bus) {
         bus.addListener(LivingDamageEvent.Post.class, FightTraits::hit);
+        bus.addListener(EventPriority.LOWEST, net.neoforged.neoforge.event.entity.ProjectileImpactEvent.class, e -> { if (!e.isCanceled()) landed(e); });
         bus.addListener(EventPriority.LOWEST, LivingIncomingDamageEvent.class, FightTraits::incoming);
         bus.addListener(LivingChangeTargetEvent.class, FightTraits::retarget);
         bus.addListener(ServerTickEvent.Post.class, e -> { if (e.getServer().getTickCount() % 10 == 0) tick(); });
@@ -85,11 +86,31 @@ public final class FightTraits {
             else if (d.ownerPlayer() != null && PROVOKED.computeIfAbsent(d.getUUID(), k -> new HashSet<>()).add(mob.getUUID()))
                 Traits.activity(d.ownerPlayer(), Trait.PROVOKE);  /* a different mob each time */
         }
-        /* Marked: the owner's arrow from 30 blocks or more */
-        if (s.getDirectEntity() instanceof AbstractArrow && s.getEntity() instanceof ServerPlayer p && p.distanceToSqr(victim) >= 30 * 30)
-            Traits.activity(p, Trait.MARKED);
+        /* Marked: the owner's arrow from 20 blocks or more (an arrow whose hit was counted when it landed is not counted again) */
+        if (s.getDirectEntity() instanceof AbstractArrow a && !LANDED.containsKey(a) && s.getEntity() instanceof ServerPlayer p) longShot(p, victim);
         /* Barbed Coat: the owner hurt by spikes */
         if (victim instanceof ServerPlayer p && spikes(s)) Traits.activity(p, Trait.BARBED_COAT);
+    }
+
+    /** Marked: a long shot is from this far or more (20 since 0.11.17, was 30: Shane, 2026-12-20) */
+    public static final double LONG_SHOT = 20;
+    /** Marked counts where the drekki is within this of its owner: it runs at the mob the owner shot */
+    static final double MARKED_RANGE = 30;
+    /** arrows whose hit on a living thing was seen as it landed */
+    private static final Map<Entity, Boolean> LANDED = new java.util.WeakHashMap<>();
+
+    private static void longShot(ServerPlayer p, LivingEntity victim) {
+        if (p.distanceToSqr(victim) >= LONG_SHOT * LONG_SHOT) Traits.activity(p, Trait.MARKED, MARKED_RANGE);
+    }
+
+    /** Marked: the owner's arrow lands on a living thing. Counted here, not by its damage: an arrow that carries a spell
+     *  (Ars Nouveau's Enchanter's Bow) resolves the spell first, and the spell's damage leaves the arrow's own with nothing
+     *  to do (the hurt cooldown), so no arrow damage ever landed (Allison, 2026-12-20: 10 and more long shots, no count) */
+    private static void landed(net.neoforged.neoforge.event.entity.ProjectileImpactEvent e) {
+        if (!(e.getProjectile() instanceof AbstractArrow a) || a.level().isClientSide || !(a.getOwner() instanceof ServerPlayer p)) return;
+        if (!(e.getRayTraceResult() instanceof net.minecraft.world.phys.EntityHitResult r) || !(r.getEntity() instanceof LivingEntity victim)) return;
+        if (!victim.isAlive() || victim == p || victim instanceof net.minecraft.world.entity.decoration.ArmorStand || victim instanceof DrekkiEntity d && d.owned()) return;
+        if (LANDED.put(a, true) == null) longShot(p, victim);
     }
 
     /** damage by spikes: the damage type tag rancher_companion:spikes (the game's cactus, berry bush, thorns and
@@ -118,6 +139,16 @@ public final class FightTraits {
         /* Barbed Coat: a quarter of the hit goes back, at least half a heart, also when its barding takes the hit */
         if (has(d, Trait.BARBED_COAT)) attacker.hurt(d.damageSources().thorns(d), Math.max(1, e.getAmount() * BARBED));
     }
+
+    // ---- at guard duty (ColonyGuards.order) ----
+
+    /** a guard with Provoke that can use it now: not on cooldown, no mob held */
+    public static boolean provokeReady(DrekkiEntity d) { return has(d, Trait.PROVOKE) && ready(d, Trait.PROVOKE) && !TAUNTS.containsKey(d.getUUID()); }
+
+    /** the mob its Provoke holds now, or null */
+    public static Mob held(DrekkiEntity d) { Taunt t = TAUNTS.get(d.getUUID()); return t == null ? null : t.mob; }
+
+    public static boolean marks(DrekkiEntity d) { return has(d, Trait.MARKED); }
 
     // ---- Provoke ----
 

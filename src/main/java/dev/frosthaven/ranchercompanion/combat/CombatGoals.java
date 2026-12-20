@@ -82,6 +82,7 @@ public final class CombatGoals {
             LivingEntity t = choose();
             if (t == null || t == d.getTarget()) return false;
             d.setTarget(t);
+            if (dev.frosthaven.ranchercompanion.ranch.ColonyRules.guarding(d)) d.ordered = t;  /* a guard's fight is its order (ColonyGuards.order steers it once a second) */
             return false;  /* setting the target is the whole job */
         }
 

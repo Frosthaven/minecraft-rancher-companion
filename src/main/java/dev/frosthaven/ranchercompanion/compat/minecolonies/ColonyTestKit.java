@@ -5,6 +5,8 @@ import com.minecolonies.api.colony.IColonyManager;
 import com.minecolonies.api.colony.buildings.IBuilding;
 import com.minecolonies.api.blocks.ModBlocks;
 import dev.frosthaven.ranchercompanion.entity.DrekkiEntity;
+import dev.frosthaven.ranchercompanion.ranch.Ranch;
+import dev.frosthaven.ranchercompanion.ranch.Roster.Entry;
 import dev.frosthaven.ranchercompanion.net.ColonyAct;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
@@ -175,6 +177,34 @@ public final class ColonyTestKit {
     }
 
     /** a spawned citizen's entity, or null */
+    /** tests: this player is an officer of the colony (may hire) */
+    public static void officer(IColony c, ServerPlayer p) {
+        var perms = c.getPermissions();
+        perms.addPlayer(p.getUUID(), p.getGameProfile().getName(), perms.getRankOfficer());
+    }
+
+    /** tests: what the steering rules give this guard now, and why */
+    public static String orderInfo(DrekkiEntity d) {
+        Entry e = Ranch.roster(d.getServer()).get(d.drekkiId());
+        IColony c = ColonyGuards.colonyOf(d);
+        if (e == null || c == null) return "no entry or colony";
+        StringBuilder sb = new StringBuilder("where " + e.where + " role " + e.role + " colony " + e.colony + " post " + e.post + " asleep " + d.isSleepingLoop() + " target " + d.getTarget() + " ordered " + d.ordered);
+        sb.append(" | marked() ").append(ColonyGuards.marked(d, e, c)).append(" | guards:");
+        for (Entry o : Ranch.roster(d.getServer()).inColony(c.getID(), d.level().dimension())) {
+            DrekkiEntity m = Ranch.liveOf(o.id);
+            sb.append(" [role ").append(o.role).append(" live ").append(m != null).append(" marks ").append(m != null && dev.frosthaven.ranchercompanion.trait.FightTraits.marks(m)).append(" ordered ").append(m == null ? null : m.ordered)
+              .append(" fair ").append(m != null && m.ordered != null && ColonyGuards.fair(d, m.ordered)).append("]");
+        }
+        return sb.toString();
+    }
+
+    /** tests: this citizen fights the mob (its threat table), and what a guard drekki reads as that citizen's target */
+    public static net.minecraft.world.entity.LivingEntity threatenAndRead(DrekkiEntity d, Object citizen, net.minecraft.world.entity.LivingEntity mob) {
+        var e = citizenEntity(citizen);
+        if (e instanceof com.minecolonies.api.entity.ai.combat.threat.IThreatTableEntity g) g.getThreatTable().addThreat(mob, 50);
+        return ColonyGuards.targetOf(d, e);
+    }
+
     public static net.minecraft.world.entity.LivingEntity citizenEntity(Object citizen) {
         return ((com.minecolonies.api.colony.ICitizenData) citizen).getEntity().map(e -> (net.minecraft.world.entity.LivingEntity) e).orElse(null);
     }

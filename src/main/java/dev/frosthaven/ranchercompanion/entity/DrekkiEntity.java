@@ -925,7 +925,9 @@ public class DrekkiEntity extends PathfinderMob implements net.minecraft.world.e
     public static boolean machine(String namespace) { return namespace.startsWith("create") || MACHINE_MODS.contains(namespace); }
 
     private static boolean byPlayer(net.minecraft.world.damagesource.DamageSource s) {
-        return s.getEntity() instanceof net.minecraft.world.entity.player.Player || s.getDirectEntity() instanceof net.minecraft.world.entity.player.Player;
+        /* a player, or what a player owns, fired or cast: Ars Nouveau's ice shard hits as thrown damage by the shard
+           alone, which names its caster only in its own field (Allison, 2026-12-20) */
+        return FriendlyFire.byPlayer(s.getEntity()) || FriendlyFire.byPlayer(s.getDirectEntity());
     }
 
     /** no player hurts a drekki, its owner or another, by hand, tool, arrow or spell, whatever the server's PvP or a
