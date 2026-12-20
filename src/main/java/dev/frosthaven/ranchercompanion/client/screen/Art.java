@@ -212,6 +212,19 @@ public final class Art {
         }
     }
 
+    /** the scroll bar of every list and long text (the roster's): the 6 x 15 knob over a 2 px track in the well's dark
+     *  tone (the roster's track is in its texture). x is the knob's left edge */
+    static final int KNOB_W = 6, KNOB_H = 15, TRACK = 0xFF170E1B;
+
+    /** the track under a knob at x, from top to bottom */
+    static void scrollTrack(GuiGraphics g, int x, int top, int bottom) { g.fill(x + 2, top, x + 4, bottom, TRACK); }
+
+    /** the knob of a list of size rows that shows rows of them from at, moving over h px from y; nothing when all show */
+    static void scrollKnob(GuiGraphics g, int x, int y, int h, int size, int rows, int at) {
+        if (size <= rows) return;
+        g.blit(HatcheryScreen.SPR, x, y + (h - KNOB_H) * at / (size - rows), 144, 220, KNOB_W, KNOB_H);
+    }
+
     /** a rarity color at about half strength toward the info well: a trait that is recharging */
     static int dim(int argb) {
         int r = (argb >> 16 & 255), gr = (argb >> 8 & 255), b = (argb & 255);

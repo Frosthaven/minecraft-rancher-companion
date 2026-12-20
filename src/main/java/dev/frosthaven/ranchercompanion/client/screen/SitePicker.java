@@ -90,10 +90,7 @@ final class SitePicker {
                 if (ph) s.tip = List.of(Component.translatable(p.named() ? "screen.rancher_companion.picker.rename" : "screen.rancher_companion.picker.name"));
             }
         }
-        if (ps.size() > ROWS) {
-            int track = ROWS * ROW - 15;
-            g.blit(HatcheryScreen.SPR, b[0] + b[2] - 1, b[1] + 2 + track * scroll / (ps.size() - ROWS), 144, 220, 6, 15);
-        }
+        Art.scrollKnob(g, b[0] + b[2] - 1, b[1] + 2, ROWS * ROW, ps.size(), ROWS, scroll);
         g.pose().popPose();
     }
 

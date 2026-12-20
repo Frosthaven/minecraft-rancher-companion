@@ -295,4 +295,13 @@ public final class MailScreen extends AbstractContainerScreen<MailMenu> implemen
     public void writeTo(String name, String text) { compose.setTo(name); compose.setText(text); }
     /** the compose view's To */
     public String composeTo() { return compose.to; }
+    /** the open letter's text: scroll, lines, lines shown, the widest line's right edge and the knob's left (window x), or null */
+    public int[] letterText() {
+        MailSync.Mail m = open == null ? null : letter(open);
+        if (m == null) return null;
+        var ls = list.lines(m);
+        int w = 0;
+        for (var l : ls) w = Math.max(w, font.width(l));
+        return new int[]{list.textScroll, ls.size(), MailViews.textLines(m), MailViews.TEXT_X + (int) Math.ceil(w * MailViews.TEXT_K), MailViews.KNOB_X};
+    }
 }

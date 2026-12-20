@@ -202,7 +202,7 @@ final class BreedTab {
             g.drawString(font, font.plainSubstrByWidth(Lineage.of(r.line()).name(), PICK_W - 24), x + 22, y + 11, Art.DIM, false);
         }
         if (rows.size() > HatcheryScreen.ROWS) {
-            g.fill(L + 219, T + 24, L + 221, T + 118, 0xFF170E1B);
+            Art.scrollTrack(g, L + 217, T + 24, T + 118);
             s.knob(g, L + 217, T + HatcheryScreen.LIST_Y, rows.size(), scroll);
         }
     }
@@ -367,9 +367,8 @@ final class BreedTab {
             g.drawString(font, font.plainSubstrByWidth(n, PICK_W - 4), L + PICK_X + 2, y, 0xFF000000 | Trait.color(id), false);
         }
         if (ts.size() > TRAIT_ROWS) {  /* the scroll track and knob, as the roster's */
-            g.fill(L + 219, T + 24, L + 221, T + 118, 0xFF170E1B);
-            int track = TRAIT_ROWS * TRAIT_H - 15;
-            g.blit(HatcheryScreen.SPR, L + 217, T + TRAIT_LIST_Y - 1 + track * traitScroll / (ts.size() - TRAIT_ROWS), 144, 220, 6, 15);
+            Art.scrollTrack(g, L + 217, T + 24, T + 118);
+            Art.scrollKnob(g, L + 217, T + TRAIT_LIST_Y - 1, TRAIT_ROWS * TRAIT_H, ts.size(), TRAIT_ROWS, traitScroll);
         }
     }
 

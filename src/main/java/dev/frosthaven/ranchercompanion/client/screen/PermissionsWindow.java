@@ -117,10 +117,7 @@ final class PermissionsWindow {
         Component nameHead = Component.translatable(tiers() ? "screen.rancher_companion.perms.tier" : "screen.rancher_companion.perms.player");
         grid().render(g, font, x, y + GRID_Y, nameHead, tiers() ? null : Component.translatable("screen.rancher_companion.perms.scope"), rows, scroll, ROWS, mx, my, t -> s.tip = t);
         if (rows.isEmpty()) g.drawString(font, Component.translatable("screen.rancher_companion.perms.empty"), x + 8, y + GRID_Y + 14, Art.DIM, false);
-        if (rows.size() > ROWS) {
-            int track = ROWS * TickGrid.ROW - 15;
-            g.blit(HatcheryScreen.SPR, x + W - 7, y + GRID_Y + 12 + track * scroll / (rows.size() - ROWS), 144, 220, 6, 15);
-        }
+        Art.scrollKnob(g, x + W - 7, y + GRID_Y + 12, ROWS * TickGrid.ROW, rows.size(), ROWS, scroll);
         if (!tiers()) {
             boolean ha = Art.in(mx, my, addX(), btnY(), ADD_W, Art.BTN_H);
             Art.button(g, HatcheryScreen.SPR, font, addX(), btnY(), ADD_W, ha ? Art.Btn.HOVER : Art.Btn.NORMAL, Component.translatable("screen.rancher_companion.perms.add"));
