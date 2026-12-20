@@ -29,6 +29,15 @@ public final class MailRules {
 
     public static long deliveryTicks(int speedRank) { return minutes(speedRank) * MINUTE; }
 
+    /** the same for a courier this many times as fast (the Open Road: 1.1), to the nearest tick */
+    public static long deliveryTicks(int speedRank, double pace) { return Math.round(minutes(speedRank) * MINUTE / pace); }
+
+    /** the minutes as shown: whole at the plain pace ("3"), else to a tenth ("2.7") */
+    public static String minutesText(int speedRank, double pace) {
+        double m = minutes(speedRank) / pace;
+        return Math.abs(m - Math.rint(m)) < 1e-9 ? String.valueOf((long) Math.rint(m)) : String.format(java.util.Locale.ROOT, "%.1f", m);
+    }
+
     /** room for one more mail to a player who has this many */
     public static boolean room(int held) { return held < INBOX_CAP; }
 

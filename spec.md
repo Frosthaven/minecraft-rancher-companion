@@ -1107,7 +1107,8 @@ Effect numbers, written into the sheet's rows (starting points, to tune in testi
 - Balm & Salve: only harmful effects that milk cures; beneficial effects are kept. Once it acts, every such effect is
   kept off for 5 s (2026-11-20: a lingering cloud or a wither rose applies its effect again every few ticks).
 - Hook Line & Sinker: a 50% chance per tick of one extra countdown tick, about a third less waiting.
-- The Open Road: +10% movement speed for the player and the ridden drekki.
+- The Open Road: +10% movement speed for the player and the ridden drekki. Since 2026-12-20 also the holder itself, every
+  way it moves (see "The Open Road on its holder").
 - Downstream: +25% swim speed, oxygen bonus 0.25 (air lasts exactly 1.25 times as long).
 - Four Winds: the camel's dash at twice its speed, with the camel's 55-tick cooldown.
 - Training Day: 18 XP every 12,000 ticks, 10 minutes (Shane, 2026-11-28; was 6,000), halved in its home terrain like
@@ -3883,3 +3884,112 @@ the same with and without petting; a courier's round with the rancher walking to
 rancher walking to the courier 105 to 165, differences -35 to +55 ticks against a 200-tick hold); a sleeping
 drekki is left alone and petted once awake; a citizen's pet rests the drekki from the rancher and the rancher's from
 citizens.
+
+## The Open Road on its holder (Shane, 2026-12-20)
+
+"The open road trait should impact the drekki and not the player. That means if we ride it it should get the speed
+boost. That means minecolony drekki guards and couriers should also benefit, as well as drekki mail couriers." Then:
+keep the owner's bonus too. The trait now does three things: its owner moves 10% faster near it (as before), friendly
+mobs near it move 10% faster (the aura, as before), and the holder itself moves 10% faster in blocks a second wherever
+it moves. One bonus only: never doubled by another holder's aura, never doubled when ridden. Ghosts get nothing.
+
+As built (`trait/OpenRoad`, the one factor):
+- Every walk by navigation reads the speed attribute (a speed factor times the attribute): follow, the pen's stroll,
+  sleep and beds, eating, Go here, fights, trail walks, colony guard and courier walks (ours and MineColonies'
+  navigation), the stable's own walks. A mob's pace grows with the square of that value, so the holder's modifier is
+  the root of 1.1 (`open_road_self`, on the total, set with the Speed rank in `Vitals.speedRank`).
+- Swimming: the stroke is linear in the speed value, so the swim speed takes the other root (`open_road_swim`); ridden,
+  the rider's keys are the input, so the swim speed takes the whole tenth (set each ridden tick).
+- Ridden on land and in a glide: `getRiddenSpeed` (1.1 instead of 1; the attribute is not read there).
+- A mail trip: its time divided by 1.1 (to the nearest tick); the window shows the minutes to a tenth ("2.7 min").
+- A trail walk's record (no entity): 2.2 blocks a second instead of 2.0.
+- The aura passes a holder by (it has its own bonus); an aura given before it learned is taken off at its next speed
+  update. Ladders (a fixed climb), a pounce's or dash's leap and the catch-up teleport are not paces and do not change.
+- The aura on a mob ally also puts the root of 1.1 on its swim speed (2026-12-20): its stroke is linear in its speed
+  value and in its swim speed, so it swims 1.10 as it walks 1.10 (before, the speed root alone gave about +4.9%).
+
+## Downstream on its holder (Shane, 2026-12-20)
+
+Same fault as the Open Road's: the holder itself got nothing. Now the holder swims 25% faster in blocks a second,
+unridden and ridden through water; its owner's bonus (swim and air) and the friendly-mob aura are unchanged. One bonus
+only (the aura passes holders by), none for ghosts.
+
+As built (`trait/Downstream`, the one factor, `STROKE` 1.25): the stroke is linear in the swim speed attribute both
+unridden (input: its speed value) and ridden (input: the rider's keys), so the holder's modifier is the whole quarter
+(`downstream_self`, set with the Speed rank). With the Open Road the two multiply: 1.25 x 1.1 = 1.375, swimming and
+ridden in water alike. No air part for the holder: a drekki never runs out of air (`decreaseAirSupply`). Ridden, deep
+water (0.9 of a block or more) puts its rider off, so a ridden swim is a wade through shallow water. The trait text
+("The drekki, its owner and friendly units near it swim 25% faster and hold their breath 25% longer") stays: it is now
+true for the drekki's swim, and its breath never runs out anyway.
+
+## Drekki swim as fast as players (Shane, 2026-12-20)
+
+"We also want base drekki to swim in water as fast as players. No need to slow them down." Measured with the game's own
+player physics (`SwimTests`): a player paddles at the surface at 2.235 blocks a second, swims under water at 1.959 and
+sprint-swims at 3.823. A drekki swam 0.490 (the game moves a mob in water by its swim input alone, linear in its speed
+value, where on land it is the square). As built (`entity/Swim.stroke`, `DrekkiEntity.moveRelative`): in water a drekki
+the game moves (not ridden) strokes with the square of its speed value, as it walks, scaled by 2.235 / 0.490. So "as
+fast as players" is: at a walk's factor (1.0) and Speed B it swims 2.235, a paddling player's pace, at the surface and
+under water alike (a player is slower under water: the drekki is not). Every walking share holds in water too (Speed
+rank, Miserable, a colony job's pace, Open Road, a goal's factor): following near (1.1) it swims 1.21 of that (2.70),
+from far (1.6) 2.56 (5.71), more than a sprint-swimming owner, so it keeps up as on land. Downstream (1.25), Open Road
+(1.10) and both (1.375) hold on the new base (measured). The Open Road's swim modifier is now only for a ridden holder;
+the aura gives a drekki ally only the speed root (its stroke squares it), other mobs both roots.
+
+Ridden through shallow water (stage 4, Shane 2026-12-20: not slower than it swims on its own): the stroke is scaled by
+its ridden speed against the plain ridden speed and by 2.235 / 1.990 (`Swim.WADE`), so a plain wade at Speed B is a
+paddling player's pace, 2.235 blocks a second (measured 2.235), and Speed rank and the Open Road act on it as on land.
+Measured ratios: Open Road 1.101, Downstream 1.251, both 1.376. The land ride (8.81) and the glide do not read the water
+stroke and do not change. In and out of the water (`DiveFightTests.theRiddenWadeHasNoLurch`, slab shores): the land ride
+slows to the wade in the water and speeds up again on the far shore, no surge and no stall. Level ground beside
+the water lets the water flow out, and the flowing edge's current slows any ride (the game's current, measured 0.85
+blocks a second against it).
+
+## Downstream lets it dive (Shane, 2026-12-20)
+
+"It should also allow drekki to dive with you (though they can't run out of breath) instead of floating on the
+surface." Rules as built (`entity/Swim.Dive`, `Swim.diveTo`):
+- It dives only to follow its owner: a Downstream holder (not a ghost), out with its owner and following (not told to
+  Stay), not at work (guards, couriers, mail couriers never dive on their job walks), not ridden, in the water, while
+  its owner's eyes are under water. The surface float yields while it dives.
+- It swims straight to its owner in three dimensions (no path: open water), across by its move control and up or down
+  by its swim input's height, at its follow factors (1.1 near, 1.6 beyond 8 blocks), and holds level with them within
+  2.5 blocks. 16 blocks or more apart it tries Follow's catch-up jump (which finds no spot in open water, so it swims on).
+- It comes up when its owner's eyes leave the water, when it is told to Stay, takes a job or a rider: the float takes
+  over. Ridden nothing changes (deep water puts its rider off).
+- Lava is not covered. Ocean Walker and Lava Walker act only when ridden and do not meet the dive.
+- The trait text gains "It dives with its owner, into fights and where it is sent."
+
+### Orders and fights under water (stage 4, Shane 2026-12-20)
+
+"A Downstream holder must fight normally while dived, in every way a drekki starts a fight", and "if things don't work
+under water fix them too". As built (`Swim.orderSpot`, `Swim.steer`, called each server tick after its goals and path,
+before its move control):
+- A Downstream holder (not at work, not ridden) in the water dives for its orders: Go here to a spot with water over it,
+  and a fight whose target's eyes are under water or while its own are (an attack order, Reactive, Aggressive within
+  its normal range; Passive dives to follow and does not fight, as on land). It swims straight there in three
+  dimensions (no path in open water) at the order's factor (Go here 1.3, a fight 1.2). Go here's own rules still decide
+  arriving and giving up (no nearer in 3 s, 30 s in all, 15 blocks walked); the fight's own rules decide biting and
+  ending. Without the trait nothing changes: it stays at the surface (measured: lowest 0.46 under while ordered at a
+  drowned 5.9 under). A target on land with its head out: the walk's way, as before.
+- The dive with its owner gives way to a fight (`Swim.diveTo` is null while it fights; the dive goal now sits at
+  Follow's priority, below Attack): the dive is how it moves, the fight is what it does. When the fight or order ends
+  it goes back to its owner under water, or up when its owner is not under water.
+- A ranged drekki keeps its land footwork in three dimensions, level with its target: in to STAND (12), out to CLOSE
+  (5) and beyond when nearer, still while it breathes, and in to breath range while its breath is ready under the
+  dash's own rules (`RangedMoves.swimDash`: the dash's paths refuse water, so on land rules a dash never started under
+  water). The backing-off holds at 5 or more, not 9 (no path search under water).
+- Combat under water, each ability and fight trait (T = GameTest, R = by reading):
+  - Bite: works (T, Aggressive, Reactive, attack order).
+  - Pounce: the leap is aimed for air and fell short in water's drag; now a swim lunge (`Abilities.lunge`), the same
+    reach and timing (one push that water's 0.8 drag carries to biting reach in the leap's 7 ticks), the same bite
+    (twice a bite) and cooldown (T: first hit 7.87, a bite is 4).
+  - Elemental ball: in water the game kept 0.8 of a throw's speed a tick, so it fell short; now it keeps 0.99 as in
+    air: same damage and range (T: hit for 3 from 7.9 blocks).
+  - Elemental breath: works once in range; the dash comes from the swim rule above (T: hits of 2.81, one hit's size).
+  - Steel edge, Rejuvenate: range checks only, no water rule (R).
+  - Provoke, Marked (glow, +15%), Barbed Coat, Fade, Draconic Vampirism: damage and target events, no water rule (R).
+  - Point Break: the game's explosion hurts mobs in water; only blocks are kept from it there (R).
+  - The owner's traits a drekki serves from near (Balm & Salve, Duck & Cover, Patchwork, Huddle Up, Hearty, Undertow
+    and the others) count 3D range to the holder; a diving holder is nearer, not farther (R). Homes & Gardens: crops
+    within 20 blocks of the holder, any depth (R). The ally auras: range only (R).

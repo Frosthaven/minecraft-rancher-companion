@@ -27,21 +27,21 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 public final class TrailTests {
     private TrailTests() {}
 
-    private static void ground(GameTestHelper t) {
+    static void ground(GameTestHelper t) {
         for (int x = 0; x < 33; x++) for (int z = 0; z < 33; z++) t.setBlock(new BlockPos(x, 0, z), Blocks.STONE);
     }
 
-    private static void print(GameTestHelper t, int x, int z, Direction f) {
+    static void print(GameTestHelper t, int x, int z, Direction f) {
         t.setBlock(new BlockPos(x, 1, z), DrekkiBlocks.FOOTPRINT.get().defaultBlockState().setValue(FootprintBlock.FACING, f));
     }
 
     /** these tests run in their own batch: other tests set the shared world's time, and a walk turns home at night */
-    private static void day(GameTestHelper t) {
+    static void day(GameTestHelper t) {
         t.getLevel().setDayTime(1000);
         t.onEachTick(() -> { if (t.getLevel().getDayTime() % 24000 > 11000) t.getLevel().setDayTime(1000); });  /* kept: another batch's night may linger */
     }
 
-    private static long at(GameTestHelper t, int x, int z) { return t.absolutePos(new BlockPos(x, 1, z)).asLong(); }
+    static long at(GameTestHelper t, int x, int z) { return t.absolutePos(new BlockPos(x, 1, z)).asLong(); }
 
     /** ahead along the facing; a fork gives either branch; a turn's corner leads on beside it; the end gives none */
     @GameTest(template = "field", timeoutTicks = 20)

@@ -804,9 +804,10 @@ public class DrekkiEntity extends PathfinderMob implements net.minecraft.world.e
 
     @Override
     protected void registerGoals() {
-        goalSelector.addGoal(0, new net.minecraft.world.entity.ai.goal.FloatGoal(this));  /* knocked into lava it floats, to get out */
+        goalSelector.addGoal(0, new Swim.Float(this));  /* knocked into lava it floats, to get out; in water too, unless it dives */
         goalSelector.addGoal(0, new GoHere.Walk(this));  /* the whistle's Go here: before following, eating and fights */
         goalSelector.addGoal(1, new dev.frosthaven.ranchercompanion.combat.CombatGoals.Attack(this));
+        goalSelector.addGoal(2, new Swim.Dive(this));  /* Downstream: under water with its owner, in Follow's place; a fight outranks it */
         goalSelector.addGoal(2, new DrekkiGoals.Follow(this));
         goalSelector.addGoal(3, new EatGoal(this));
         goalSelector.addGoal(4, new dev.frosthaven.ranchercompanion.trail.TrailWalk(this));  /* before Sleep: it sleeps by the trail itself */
@@ -1187,8 +1188,9 @@ public class DrekkiEntity extends PathfinderMob implements net.minecraft.world.e
     @Override
     protected float getRiddenSpeed(net.minecraft.world.entity.player.Player rider) {
         /* Open Road's tenth and Speed's share (S +10%, D -10%) add: an S with Open Road rides 1.2 times as fast. A glide's
-           pace along is this speed too. The rider's game steers, so it reads the rank from the synced copy */
-        return (float) (dev.frosthaven.ranchercompanion.look.RideMath.SPEED * (1 + (Riding.holds(this, dev.frosthaven.ranchercompanion.trait.Trait.OPEN_ROAD) ? 0.1 : 0)
+           pace along is this speed too. The rider's game steers, so it reads the rank from the synced copy. The speed
+           attribute (where the Open Road's walking bonus is) is not read when ridden: the tenth counts once */
+        return (float) (dev.frosthaven.ranchercompanion.look.RideMath.SPEED * (dev.frosthaven.ranchercompanion.trait.OpenRoad.pace(this)
             + dev.frosthaven.ranchercompanion.life.Ranks.effect(dev.frosthaven.ranchercompanion.life.Ranks.of(ranksSeen(), dev.frosthaven.ranchercompanion.life.Ranks.Stat.SPEED))));
     }
 
@@ -1199,6 +1201,16 @@ public class DrekkiEntity extends PathfinderMob implements net.minecraft.world.e
 
     @Override
     public boolean canStandOnFluid(net.minecraft.world.level.material.FluidState fluid) { return Riding.walksOn(this, fluid); }
+
+    /** an order's dive (Downstream) steers it to a spot under water: set this tick, let go when it ends (entity/Swim) */
+    public boolean orderDive;
+
+    @Override
+    protected void customServerAiStep() { super.customServerAiStep(); Swim.steer(this); }
+
+    /** in water its stroke grows with the square of its speed value, as its walk does (entity/Swim) */
+    @Override
+    public void moveRelative(float amount, Vec3 input) { super.moveRelative(Swim.stroke(this, amount), input); }
 
     @Override
     protected int decreaseAirSupply(int air) { return air; }  /* it never runs out of air (Shane, 2026-11-23) */

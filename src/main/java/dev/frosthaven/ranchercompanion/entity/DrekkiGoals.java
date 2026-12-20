@@ -35,6 +35,7 @@ public final class DrekkiGoals {
         public boolean canUse() {
             Player p = d.leader();
             if (p == null || !d.isOut() || d.move() != 1 || d.held() || p.isSpectator() || d.distanceToSqr(p) < 4 * 4) return false;
+            if (Swim.diveTo(d) != null) return false;  /* under water with its owner: Swim.Dive follows */
             if (d.eating && d.distanceToSqr(p) < 12 * 12) return false;  /* at a trough near its still owner */
             owner = p;
             return true;
@@ -42,7 +43,7 @@ public final class DrekkiGoals {
 
         @Override
         public boolean canContinueToUse() {
-            return owner != null && owner.isAlive() && d.isOut() && d.move() == 1 && !d.getNavigation().isDone() && d.distanceToSqr(owner) > 2.5 * 2.5;
+            return owner != null && owner.isAlive() && d.isOut() && d.move() == 1 && !d.getNavigation().isDone() && d.distanceToSqr(owner) > 2.5 * 2.5 && Swim.diveTo(d) == null;
         }
 
         @Override

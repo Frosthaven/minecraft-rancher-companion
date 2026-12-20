@@ -271,11 +271,11 @@ public final class Mail {
         for (int i = 0; i < items.size() && i < l.items.size(); i++) l.items.set(i, items.get(i));
         long now = now(p.server);
         l.sentTick = now;
-        l.arriveTick = now + MailRules.deliveryTicks(MailCourier.speed(courier));
+        l.arriveTick = now + MailRules.deliveryTicks(MailCourier.speed(courier), MailCourier.pace(courier));
         l.sentWall = wall.getAsLong();
         d.add(l);
         MailCourier.depart(box, courier, l);
-        Ranch.say(p, "mail.sent", prof.getName(), MailRules.minutes(MailCourier.speed(courier)));
+        Ranch.say(p, "mail.sent", prof.getName(), MailRules.minutesText(MailCourier.speed(courier), MailCourier.pace(courier)));
         MailSyncs.list(p.server, owner);
         MailSyncs.list(p.server, to);
     }
