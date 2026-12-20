@@ -132,12 +132,13 @@ public final class Vitals {
      *  the share, on the base; the Miserable slow (the root of 0.75, on the total) takes its quarter of the pace; none at B. On a colony job its
      *  value is a new colonist's (ColonyRules.dutySpeed, on the total) times that root: a colonist's pace times the share,
      *  Fledgling and Mature alike. Its ridden and glide speed read the rank itself, once and linear (getRiddenSpeed). The
-     *  Open Road's own bonus is set here too (trait/OpenRoad) */
+     *  Open Road's and Downstream's own bonuses are set here too (trait/OpenRoad, trait/Downstream) */
     public static void speedRank(DrekkiEntity d, net.minecraft.world.entity.ai.attributes.AttributeInstance speed) {
         set(speed, SPEED_RANK, Math.sqrt(Ranks.more(d.life.rank(Ranks.Stat.SPEED))) - 1, net.minecraft.world.entity.ai.attributes.AttributeModifier.Operation.ADD_MULTIPLIED_BASE);
         double duty = dev.frosthaven.ranchercompanion.ranch.ColonyRules.dutySpeed(d.job());
         set(speed, DUTY, duty > 0 ? duty / speed.getBaseValue() - 1 : 0, net.minecraft.world.entity.ai.attributes.AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL);
         dev.frosthaven.ranchercompanion.trait.OpenRoad.apply(d);  /* the holder's own tenth, on the same total */
+        dev.frosthaven.ranchercompanion.trait.Downstream.apply(d);  /* the holder's own quarter on its swim */
     }
 
     /** one modifier by id at this amount (none at 0), replaced only when the amount changed */

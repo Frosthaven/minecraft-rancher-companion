@@ -25,7 +25,8 @@ import net.neoforged.neoforge.common.NeoForgeMod;
  *   <li>ridden on land and in a glide: {@link #PACE} in getRiddenSpeed (the attribute is not read there);</li>
  *   <li>a timed or counted move with no entity (a mail trip, a trail walk's record): {@link #PACE} on its time or step.</li>
  * </ul>
- * Ghosts get nothing (Riding.holds). Its owner's bonus and the friendly-unit aura are RoamTraits'.
+ * Ghosts get nothing (Riding.holds). Its owner's bonus and the friendly-unit aura are RoamTraits' (the aura gives a mob
+ * ally the root on both its speed and its swim speed). Downstream's quarter on the swim multiplies with this (trait/Downstream).
  */
 public final class OpenRoad {
     private OpenRoad() {}
@@ -37,7 +38,7 @@ public final class OpenRoad {
 
     static final ResourceLocation SPEED = id("open_road_self"), SWIM = id("open_road_swim");
     /** the friendly-unit aura's id (RoamTraits): a holder keeps only its own bonus */
-    static final ResourceLocation AURA = id("open_road");
+    static final ResourceLocation AURA = id("open_road"), AURA_SWIM = id("open_road_swim_aura");
 
     private static ResourceLocation id(String path) { return ResourceLocation.fromNamespaceAndPath(RancherCompanion.ID, path); }
 
@@ -66,6 +67,7 @@ public final class OpenRoad {
         if (speed != null) {
             Vitals.set(speed, SPEED, on ? ROOT : 0, AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL);
             if (on) speed.removeModifier(AURA);  /* another holder's aura from before it learned: one bonus, not two */
+            if (on && swim != null) swim.removeModifier(AURA_SWIM);
         }
         if (swim != null) Vitals.set(swim, SWIM, on ? (ridden ? PACE - 1 : ROOT) : 0, AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL);
     }

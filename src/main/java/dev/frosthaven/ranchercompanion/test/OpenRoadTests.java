@@ -15,6 +15,7 @@ import dev.frosthaven.ranchercompanion.trait.OpenRoad;
 import dev.frosthaven.ranchercompanion.trait.RoamTraits;
 import dev.frosthaven.ranchercompanion.trait.Trait;
 import java.util.Arrays;
+import java.util.List;
 import java.util.UUID;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -44,14 +45,20 @@ public final class OpenRoadTests {
 
     static final double TOLERANCE = 0.03;
 
-    private static void road(DrekkiEntity d) {
-        if (!d.life.traits.contains(Trait.OPEN_ROAD.id)) { TraitTests.give(d, Trait.OPEN_ROAD); d.ranksChanged(); }
+    static void road(DrekkiEntity d) { learn(d, Trait.OPEN_ROAD); }
+
+    /** it holds the trait now, its own bonuses set */
+    static void learn(DrekkiEntity d, Trait tr) {
+        if (!d.life.traits.contains(tr.id)) { TraitTests.give(d, tr); d.ranksChanged(); }
     }
 
-    private static void ratio(GameTestHelper t, String what, double plain, double road) {
-        double r = road / plain;
-        RancherCompanion.LOG.info("[open road] {}: {} -> {} blocks a second, ratio {}", what, String.format("%.3f", plain), String.format("%.3f", road), String.format("%.3f", r));
-        t.assertTrue(Math.abs(r - OpenRoad.PACE) < TOLERANCE, what + ": 1.10 of its pace, got " + String.format("%.3f", r) + " (" + plain + " -> " + road + ")");
+    static void ratio(GameTestHelper t, String what, double plain, double road) { ratio(t, what, plain, road, OpenRoad.PACE); }
+
+    /** got against plain is want, within TOLERANCE (logged as "[open road]" lines) */
+    static void ratio(GameTestHelper t, String what, double plain, double got, double want) {
+        double r = got / plain;
+        RancherCompanion.LOG.info("[open road] {}: {} -> {} blocks a second, ratio {} (wants {})", what, String.format("%.3f", plain), String.format("%.3f", got), String.format("%.3f", r), String.format("%.3f", want));
+        t.assertTrue(Math.abs(r - want) < TOLERANCE * want / OpenRoad.PACE, what + ": " + String.format("%.3f", want) + " of its pace, got " + String.format("%.3f", r) + " (" + plain + " -> " + got + ")");
     }
 
     /** a walk by navigation, off duty and on the two colony jobs' paces: the holder 1.10, with another holder's aura on it
@@ -116,17 +123,26 @@ public final class OpenRoadTests {
     @GameTest(template = "field", timeoutTicks = 200, batch = "open_road_ride")
     public static void ridingAHolderIsATenthFaster(GameTestHelper t) {
         TrailTests.ground(t);
+        ride(t, 20, List.of(d -> {}, OpenRoadTests::road), (d, got) -> ratio(t, "ridden", got[0], got[1]));
+    }
+
+    /** a checked-out saddled Mature with no traits, ridden forward (+x) along this lane by localRider, once per stage
+     *  (each stage set before its run, from the lane's start); its pace in blocks a second per run, the median of six
+     *  5-tick windows from tick 10 of 40; then the check, and the rider leaves */
+    static void ride(GameTestHelper t, int z, List<java.util.function.Consumer<DrekkiEntity>> stages, java.util.function.BiConsumer<DrekkiEntity, double[]> check) {
         ServerPlayer p = LifeTests.player(t);
         DrekkiEntity d = CombatTests.out(t, p, 3, Diet.RAW, Life.Stance.PASSIVE);
         TraitTests.room(d);
         d.setSaddle(new ItemStack(Items.SADDLE));
         ServerPlayer rider = localRider(t);
-        BlockPos start = t.absolutePos(new BlockPos(1, 1, 20));
-        double[] got = new double[2];
+        BlockPos start = t.absolutePos(new BlockPos(1, 1, z));
+        int n = stages.size();
+        double[] got = new double[n];
         double[] last = {0};
         double[] w = new double[6];
         int[] tick = {-1}, run = {0};
         Runnable place = () -> {
+            stages.get(run[0]).accept(d);
             d.teleportTo(start.getX() + 0.5, start.getY(), start.getZ() + 0.5);
             d.setDeltaMovement(net.minecraft.world.phys.Vec3.ZERO);
             if (rider.getVehicle() != d) rider.startRiding(d, true);
@@ -134,7 +150,7 @@ public final class OpenRoadTests {
         };
         t.runAfterDelay(5, place);
         t.onEachTick(() -> {
-            if (tick[0] < 0 || run[0] > 1) return;
+            if (tick[0] < 0 || run[0] >= n) return;
             rider.setYRot(-90); rider.zza = 1; rider.xxa = 0;  /* facing +x, forward held */
             tick[0]++;
             if (tick[0] >= 10 && tick[0] % 5 == 0) {
@@ -145,13 +161,13 @@ public final class OpenRoadTests {
                 double[] s = w.clone(); Arrays.sort(s);
                 got[run[0]] = (s[2] + s[3]) / 2;
                 run[0]++;
-                if (run[0] == 1) { road(d); place.run(); }
+                if (run[0] < n) place.run();
             }
         });
         t.succeedWhen(() -> {
-            t.assertTrue(run[0] == 2 && d.getControllingPassenger() == rider, "ridden twice, steered by its rider (" + d.getControllingPassenger() + ")");
-            t.assertTrue(got[0] > 1, "it moved under its rider: " + got[0] + " blocks a second");
-            ratio(t, "ridden", got[0], got[1]);
+            t.assertTrue(run[0] == n && d.getControllingPassenger() == rider, "ridden " + n + " times, steered by its rider (" + d.getControllingPassenger() + ")");
+            t.assertTrue(got[0] > 0.5, "it moved under its rider: " + got[0] + " blocks a second");
+            check.accept(d, got);
             rider.stopRiding();
             t.getLevel().getServer().getPlayerList().remove(rider);
         });
@@ -159,7 +175,7 @@ public final class OpenRoadTests {
 
     /** a rider whose game moves its mount: the server runs the ride's physics as the rider's game does (GameTestHelper's
      *  mock player, which the server never lets steer) */
-    private static ServerPlayer localRider(GameTestHelper t) {
+    static ServerPlayer localRider(GameTestHelper t) {
         var cookie = net.minecraft.server.network.CommonListenerCookie.createInitial(new com.mojang.authlib.GameProfile(UUID.randomUUID(), "Rider"), false);
         ServerPlayer sp = new ServerPlayer(t.getLevel().getServer(), t.getLevel(), cookie.gameProfile(), cookie.clientInformation()) {
             @Override public boolean isSpectator() { return false; }
@@ -176,10 +192,7 @@ public final class OpenRoadTests {
     @GameTest(template = "field", timeoutTicks = 200)
     public static void theHolderSwimsATenthFaster(GameTestHelper t) {
         TrailTests.ground(t);
-        for (int lane : new int[]{6, 16}) {
-            for (int x = 0; x <= 32; x++) for (int y = 1; y <= 4; y++) for (int dz = -2; dz <= 2; dz++)
-                t.setBlock(new BlockPos(x, y, lane + dz), Math.abs(dz) == 2 || x == 0 || x == 32 ? Blocks.GLASS : y == 4 ? Blocks.AIR : Blocks.WATER);
-        }
+        for (int lane : new int[]{6, 16}) channel(t, lane, 3);
         double[] got = new double[2];
         int[] done = {0};
         swim(t, 6, d -> {}, v -> { got[0] = v; done[0]++; });
@@ -191,7 +204,15 @@ public final class OpenRoadTests {
         });
     }
 
-    private static void swim(GameTestHelper t, int z, java.util.function.Consumer<DrekkiEntity> setup, java.util.function.DoubleConsumer out) {
+    /** a water channel along x, 3 wide inside glass, this deep */
+    static void channel(GameTestHelper t, int lane, int deep) {
+        for (int x = 0; x <= 32; x++) for (int y = 1; y <= deep + 1; y++) for (int dz = -2; dz <= 2; dz++)
+            t.setBlock(new BlockPos(x, y, lane + dz), Math.abs(dz) == 2 || x == 0 || x == 32 ? Blocks.GLASS : y == deep + 1 ? Blocks.AIR : Blocks.WATER);
+    }
+
+    /** a fresh wild Fledgling swims the channel at this lane (its move control asked each tick); its pace in blocks a
+     *  second is the median of eight 10-tick windows from tick 60 */
+    static void swim(GameTestHelper t, int z, java.util.function.Consumer<DrekkiEntity> setup, java.util.function.DoubleConsumer out) {
         BlockPos start = t.absolutePos(new BlockPos(2, 2, z));
         DrekkiEntity d = RancherCompanion.DREKKI.get().create(t.getLevel());
         d.setLook(2, 7, 0, 1, 0);
@@ -207,6 +228,7 @@ public final class OpenRoadTests {
         t.onEachTick(() -> {
             if (tick[0] > 140) return;
             tick[0]++;
+            setup.accept(d);  /* a timed aura renewed as its source does */
             d.getMoveControl().setWantedPosition(gx, d.getY(), start.getZ() + 0.5, 1.0);
             if (tick[0] >= 40 && tick[0] % 10 == 0) {
                 if (tick[0] > 60) w[tick[0] / 10 - 7] = (d.getX() - last[0]) * 2;

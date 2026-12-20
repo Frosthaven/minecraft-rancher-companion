@@ -3891,3 +3891,19 @@ As built (`trait/OpenRoad`, the one factor):
 - A trail walk's record (no entity): 2.2 blocks a second instead of 2.0.
 - The aura passes a holder by (it has its own bonus); an aura given before it learned is taken off at its next speed
   update. Ladders (a fixed climb), a pounce's or dash's leap and the catch-up teleport are not paces and do not change.
+- The aura on a mob ally also puts the root of 1.1 on its swim speed (2026-12-20): its stroke is linear in its speed
+  value and in its swim speed, so it swims 1.10 as it walks 1.10 (before, the speed root alone gave about +4.9%).
+
+## Downstream on its holder (Shane, 2026-12-20)
+
+Same fault as the Open Road's: the holder itself got nothing. Now the holder swims 25% faster in blocks a second,
+unridden and ridden through water; its owner's bonus (swim and air) and the friendly-mob aura are unchanged. One bonus
+only (the aura passes holders by), none for ghosts.
+
+As built (`trait/Downstream`, the one factor, `STROKE` 1.25): the stroke is linear in the swim speed attribute both
+unridden (input: its speed value) and ridden (input: the rider's keys), so the holder's modifier is the whole quarter
+(`downstream_self`, set with the Speed rank). With the Open Road the two multiply: 1.25 x 1.1 = 1.375, swimming and
+ridden in water alike. No air part for the holder: a drekki never runs out of air (`decreaseAirSupply`). Ridden, deep
+water (0.9 of a block or more) puts its rider off, so a ridden swim is a wade through shallow water. The trait text
+("The drekki, its owner and friendly units near it swim 25% faster and hold their breath 25% longer") stays: it is now
+true for the drekki's swim, and its breath never runs out anyway.
