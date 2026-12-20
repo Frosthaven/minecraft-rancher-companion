@@ -123,10 +123,11 @@ final class MailCompose {
         int hx = l + MailMenu.SLOT_X + 3 * 20 + 6, hy = t + MailMenu.SLOT_Y + 4;
         if (v.courierState() != MailSync.NONE) {  /* the delivery time, by the courier's Speed */
             Art.hourglass(g, hx, hy);
-            Component mins = Component.translatable("screen.rancher_companion.mail.minutes", MailRules.minutes(v.courierSpeed()));
+            double pace = dev.frosthaven.ranchercompanion.trait.OpenRoad.paceOfLook(v.courierLook());
+            Component mins = Component.translatable("screen.rancher_companion.mail.minutes", MailRules.minutesText(v.courierSpeed(), pace));
             g.drawString(font, mins, hx + 8, hy, Art.THREAD, false);
             if (Art.in(mx, my, hx, hy - 2, font.width(mins) + 8, 12)) {
-                s.tip = MailViews.delivery(v.courierSpeed());  /* the courier panel's two lines */
+                s.tip = MailViews.delivery(v.courierSpeed(), pace);  /* the courier panel's two lines */
             }
         }
         s.bar(g, mx, my, 10, 50, Component.translatable("screen.rancher_companion.mail.back"), null, false);

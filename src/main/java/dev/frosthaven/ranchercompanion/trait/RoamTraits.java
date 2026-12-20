@@ -83,7 +83,7 @@ public final class RoamTraits {
     public static final double ROAD_RANGE = 48;
     static final double SNOW_STEP = 30;  /* Frost Strider: 10 counts, 300 blocks on snow or ice */
 
-    private static final ResourceLocation SPEED = id("open_road"), SWIM = id("downstream_swim"), AIR = id("downstream_air");
+    private static final ResourceLocation SPEED = OpenRoad.AURA, SWIM = id("downstream_swim"), AIR = id("downstream_air");
     /** Inverse Luminance: where each drekki's light stands */
     private record Lamp(ServerLevel level, BlockPos pos) {}
     private static final Map<UUID, Lamp> LAMPS = new HashMap<>();
@@ -195,7 +195,8 @@ public final class RoamTraits {
         return false;
     }
 
-    /** The Open Road and Downstream: the owner's speed, swim speed and breath while a holder is within 10 blocks */
+    /** The Open Road and Downstream: the owner's speed, swim speed and breath while a holder is within 10 blocks (the
+     *  holder's own Open Road bonus is OpenRoad's) */
     private static void modifiers(ServerPlayer p) {
         set(p, Attributes.MOVEMENT_SPEED, SPEED, 0.10, AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL, Traits.near(p, Trait.OPEN_ROAD) != null);
         boolean stream = Traits.near(p, Trait.DOWNSTREAM) != null;
@@ -207,12 +208,14 @@ public final class RoamTraits {
      *  the same bonuses, renewed each second, kept 1.5 s (AllyEffects.timed) */
     /** Open Road on a mob ally: +10% in blocks a second. A mob's pace grows with the square of its speed value (a player's
      *  does not: its input is its keys), so the root of 1.1 (was +0.10, a 21% faster walk) */
-    public static final double ROAD_MOB = Math.sqrt(1.1) - 1;
+    public static final double ROAD_MOB = OpenRoad.ROOT;
 
     /** Open Road given to a mob ally by a holder (the test measures it) */
     public static void roadOn(DrekkiEntity by, net.minecraft.world.entity.LivingEntity ally) { ROAD.apply(by, ally); }
 
-    private static final dev.frosthaven.ranchercompanion.combat.AllyEffects.Effect ROAD = mobOnly(dev.frosthaven.ranchercompanion.combat.AllyEffects.timed(SPEED, Attributes.MOVEMENT_SPEED, 0.10, ROAD_MOB, AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL, 30)),
+    private static final dev.frosthaven.ranchercompanion.combat.AllyEffects.Effect ROAD_AURA = dev.frosthaven.ranchercompanion.combat.AllyEffects.timed(SPEED, Attributes.MOVEMENT_SPEED, 0.10, ROAD_MOB, AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL, 30);
+    /** a holder has its own bonus (OpenRoad): another holder's aura passes it by, so it is never 10% twice */
+    private static final dev.frosthaven.ranchercompanion.combat.AllyEffects.Effect ROAD = mobOnly((by, a) -> { if (!(a instanceof DrekkiEntity o && OpenRoad.holds(o))) ROAD_AURA.apply(by, a); }),
         STREAM = mobOnly((by, a) -> {
             dev.frosthaven.ranchercompanion.combat.AllyEffects.timed(SWIM, NeoForgeMod.SWIM_SPEED, 0.25, 0.25, AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL, 30).apply(by, a);
             dev.frosthaven.ranchercompanion.combat.AllyEffects.timed(AIR, Attributes.OXYGEN_BONUS, 0.25, 0.25, AttributeModifier.Operation.ADD_VALUE, 30).apply(by, a);

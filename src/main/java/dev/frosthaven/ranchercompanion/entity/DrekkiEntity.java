@@ -1173,6 +1173,7 @@ public class DrekkiEntity extends PathfinderMob implements net.minecraft.world.e
     @Override
     protected void tickRidden(net.minecraft.world.entity.player.Player rider, Vec3 input) {
         super.tickRidden(rider, input);
+        dev.frosthaven.ranchercompanion.trait.OpenRoad.apply(this);  /* ridden: the Open Road's whole tenth on its swim (the rider's keys are the input) */
         setRot(rider.getYRot(), rider.getXRot() * 0.5f);
         yRotO = yBodyRot = yHeadRot = getYRot();
         Riding.steer(this, rider);
@@ -1187,8 +1188,9 @@ public class DrekkiEntity extends PathfinderMob implements net.minecraft.world.e
     @Override
     protected float getRiddenSpeed(net.minecraft.world.entity.player.Player rider) {
         /* Open Road's tenth and Speed's share (S +10%, D -10%) add: an S with Open Road rides 1.2 times as fast. A glide's
-           pace along is this speed too. The rider's game steers, so it reads the rank from the synced copy */
-        return (float) (dev.frosthaven.ranchercompanion.look.RideMath.SPEED * (1 + (Riding.holds(this, dev.frosthaven.ranchercompanion.trait.Trait.OPEN_ROAD) ? 0.1 : 0)
+           pace along is this speed too. The rider's game steers, so it reads the rank from the synced copy. The speed
+           attribute (where the Open Road's walking bonus is) is not read when ridden: the tenth counts once */
+        return (float) (dev.frosthaven.ranchercompanion.look.RideMath.SPEED * (dev.frosthaven.ranchercompanion.trait.OpenRoad.pace(this)
             + dev.frosthaven.ranchercompanion.life.Ranks.effect(dev.frosthaven.ranchercompanion.life.Ranks.of(ranksSeen(), dev.frosthaven.ranchercompanion.life.Ranks.Stat.SPEED))));
     }
 

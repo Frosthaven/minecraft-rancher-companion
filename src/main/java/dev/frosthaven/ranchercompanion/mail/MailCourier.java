@@ -65,6 +65,9 @@ public final class MailCourier {
     /** its Speed rank (Ranks: D 0 .. S 4) from its record */
     public static int speed(Entry e) { return Ranks.of(Ranks.valid(e.save.getCompound("Life").getIntArray("ranks")), Ranks.Stat.SPEED); }
 
+    /** its pace factor on the road from its record (the Open Road: 1.1) */
+    public static double pace(Entry e) { return dev.frosthaven.ranchercompanion.trait.OpenRoad.pace(e.save.getCompound("Life")); }
+
     /** why the player may not hire the drekki out with them here, or null when they may (owner only, as a colony hire) */
     public static Component whyNotHire(ServerPlayer p, MailboxBlockEntity be) {
         if (!Access.owner(p, be.owner())) return Component.translatable("screen.rancher_companion.mail.hire_owner");

@@ -1107,7 +1107,8 @@ Effect numbers, written into the sheet's rows (starting points, to tune in testi
 - Balm & Salve: only harmful effects that milk cures; beneficial effects are kept. Once it acts, every such effect is
   kept off for 5 s (2026-11-20: a lingering cloud or a wither rose applies its effect again every few ticks).
 - Hook Line & Sinker: a 50% chance per tick of one extra countdown tick, about a third less waiting.
-- The Open Road: +10% movement speed for the player and the ridden drekki.
+- The Open Road: +10% movement speed for the player and the ridden drekki. Since 2026-12-20 also the holder itself, every
+  way it moves (see "The Open Road on its holder").
 - Downstream: +25% swim speed, oxygen bonus 0.25 (air lasts exactly 1.25 times as long).
 - Four Winds: the camel's dash at twice its speed, with the camel's 55-tick cooldown.
 - Training Day: 18 XP every 12,000 ticks, 10 minutes (Shane, 2026-11-28; was 6,000), halved in its home terrain like
@@ -3869,3 +3870,24 @@ the same with and without petting; a courier's round with the rancher walking to
 rancher walking to the courier 105 to 165, differences -35 to +55 ticks against a 200-tick hold); a sleeping
 drekki is left alone and petted once awake; a citizen's pet rests the drekki from the rancher and the rancher's from
 citizens.
+
+## The Open Road on its holder (Shane, 2026-12-20)
+
+"The open road trait should impact the drekki and not the player. That means if we ride it it should get the speed
+boost. That means minecolony drekki guards and couriers should also benefit, as well as drekki mail couriers." Then:
+keep the owner's bonus too. The trait now does three things: its owner moves 10% faster near it (as before), friendly
+mobs near it move 10% faster (the aura, as before), and the holder itself moves 10% faster in blocks a second wherever
+it moves. One bonus only: never doubled by another holder's aura, never doubled when ridden. Ghosts get nothing.
+
+As built (`trait/OpenRoad`, the one factor):
+- Every walk by navigation reads the speed attribute (a speed factor times the attribute): follow, the pen's stroll,
+  sleep and beds, eating, Go here, fights, trail walks, colony guard and courier walks (ours and MineColonies'
+  navigation), the stable's own walks. A mob's pace grows with the square of that value, so the holder's modifier is
+  the root of 1.1 (`open_road_self`, on the total, set with the Speed rank in `Vitals.speedRank`).
+- Swimming: the stroke is linear in the speed value, so the swim speed takes the other root (`open_road_swim`); ridden,
+  the rider's keys are the input, so the swim speed takes the whole tenth (set each ridden tick).
+- Ridden on land and in a glide: `getRiddenSpeed` (1.1 instead of 1; the attribute is not read there).
+- A mail trip: its time divided by 1.1 (to the nearest tick); the window shows the minutes to a tenth ("2.7 min").
+- A trail walk's record (no entity): 2.2 blocks a second instead of 2.0.
+- The aura passes a holder by (it has its own bonus); an aura given before it learned is taken off at its next speed
+  update. Ladders (a fixed climb), a pounce's or dash's leap and the catch-up teleport are not paces and do not change.

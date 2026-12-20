@@ -33,7 +33,7 @@ import net.minecraft.world.level.saveddata.SavedData;
  */
 public final class TrailWalks extends SavedData {
     /** a record's pace: blocks a second (a strolling drekki with its pauses) */
-    static final double PACE = 2.0;
+    public static final double PACE = 2.0;
 
     public static final class Walk {
         public final UUID id;
@@ -103,7 +103,8 @@ public final class TrailWalks extends SavedData {
             }
             ServerLevel level = s.getLevel(w.dim);
             if (level == null) { t.end(w.id); continue; }
-            if (!t.walk(level, w, dev.frosthaven.ranchercompanion.look.Astral.nocturnal(e.save.getInt("Astral")))) { t.end(w.id); continue; }
+            if (!t.walk(level, w, dev.frosthaven.ranchercompanion.look.Astral.nocturnal(e.save.getInt("Astral")),
+                PACE * dev.frosthaven.ranchercompanion.trait.OpenRoad.pace(e.save.getCompound("Life")))) { t.end(w.id); continue; }
             t.setDirty();
             if (level.isPositionEntityTicking(w.at()) && Ranch.liveOf(w.id) == null) {
                 w.live = true;  /* before it joins: the join check lets this copy in */
@@ -112,8 +113,11 @@ public final class TrailWalks extends SavedData {
         }
     }
 
-    /** one second of a record's walk; false: the walk is over */
-    public boolean walk(ServerLevel level, Walk w, boolean nocturnal) {
+    /** one second of a record's walk at the plain pace; false: the walk is over */
+    public boolean walk(ServerLevel level, Walk w, boolean nocturnal) { return walk(level, w, nocturnal, PACE); }
+
+    /** one second of a record's walk, this many blocks (PACE, the Open Road's tenth on it for a holder) */
+    public boolean walk(ServerLevel level, Walk w, boolean nocturnal, double pace) {
         Trails tr = Trails.get(level);
         RandomSource rnd = level.random;
         if (!tr.isPrint(w.node)) {  /* its print was broken: the nearest one, or home */
@@ -125,7 +129,7 @@ public final class TrailWalks extends SavedData {
         if (w.asleep) { if (night) return true; w.asleep = false; }
         if (night && w.dir == 1) w.turn();  /* night: homeward, to the first rest stop */
         if (night && tr.restNear(w.node) != null) { w.asleep = true; return true; }
-        w.progress += PACE;
+        w.progress += pace;
         for (int i = 0; i < 8; i++) {
             BlockPos next = tr.next(w.node, w.prev, w.dir, rnd);
             if (next == null && w.dir == 1) { w.turn(); next = tr.next(w.node, w.prev, w.dir, rnd); }  /* the end: back the whole way */

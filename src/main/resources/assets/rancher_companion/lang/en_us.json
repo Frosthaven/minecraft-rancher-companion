@@ -310,7 +310,7 @@
   "rarity.rancher_companion.epic": "Epic",
   "rarity.rancher_companion.legendary": "Legendary",
   "trait.rancher_companion.open_road": "The Open Road",
-  "trait.rancher_companion.open_road.desc": "Its owner and friendly units near it move 10% faster, and so does the drekki when ridden.",
+  "trait.rancher_companion.open_road.desc": "It moves 10% faster: on foot, at work and when ridden. Its owner and friendly units near it move 10% faster too.",
   "trait.rancher_companion.homes_gardens": "Homes & Gardens",
   "trait.rancher_companion.homes_gardens.desc": "Crops within 20 blocks of the drekki grow 25% faster.",
   "trait.rancher_companion.downstream": "Downstream",

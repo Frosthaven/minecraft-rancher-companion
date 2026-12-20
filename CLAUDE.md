@@ -171,6 +171,11 @@ hatching, the roster, check in and out, the small carrier, petting, names, the t
   `client/rig/RigBake` bakes a plates-only copy of the model for the enchantment glint (`Baked.glint`, `Node.glint`).
   `-Drancher_companion.selftest.new=true` runs `client/SelfTestNewTraits` (0.5.0 in the real game; `./gradlew
   runSelfTestNew` in `run/saves/selftest`, a copy of the showcase world); `runSelfTestTraits` runs every trait.
+- `trait/OpenRoad` (spec "The Open Road on its holder", 2026-12-20): the holder's own 10% in blocks a second, every way it
+  moves: the root of 1.1 on its speed attribute (set with `Vitals.speedRank`), swim speed, `getRiddenSpeed`, a mail trip's
+  time (`MailRules.deliveryTicks(rank, pace)`), a trail record's step. A new mover with a fixed speed or a timed trip takes
+  `OpenRoad.pace`. The owner's bonus and the mob aura stay in `RoamTraits` (the aura passes holders by). GameTests
+  `test/OpenRoadTests`, `test/OpenRoadColonyTests` (colony run).
 - `trait/RoamTraits` (the fifteen former biome traits: learning, and the effects that need no rider), `entity/Riding`
   (a ridden Mature: the rider's game steers it, `look/RideMath` its numbers; the server's rules for a rider),
   `combat/Abilities` (Pounce, Elemental breath, Steel edge, Rejuvenate), `look/FootTint` (the birth biome's tint).

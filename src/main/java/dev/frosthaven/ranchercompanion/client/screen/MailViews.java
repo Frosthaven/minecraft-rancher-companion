@@ -153,16 +153,16 @@ final class MailViews {
         Art.nameCut(g, font, v.courierName(), px + 20, py, 72, Art.THREAD);
         boolean away = v.courierState() == MailSync.AWAY;
         Art.small(g, font, Component.translatable(away ? "screen.rancher_companion.mail.away" : "screen.rancher_companion.mail.here"), px + 20, py + 10, 72, away ? Art.DIM : Art.ON);
-        if (Art.in(mx, my, px, py, 92, 16)) { List<Component> tp = new java.util.ArrayList<>(); tp.add(v.courierName()); tp.addAll(delivery(v.courierSpeed())); s.tip = tp; }
+        if (Art.in(mx, my, px, py, 92, 16)) { List<Component> tp = new java.util.ArrayList<>(); tp.add(v.courierName()); tp.addAll(delivery(v.courierSpeed(), dev.frosthaven.ranchercompanion.trait.OpenRoad.paceOfLook(v.courierLook()))); s.tip = tp; }
         s.bar(g, mx, my, 162, 60, Component.translatable("screen.rancher_companion.mail.dismiss"), why(v.dismissWhy()), true);
     }
 
-    /** the delivery time in two short lines: "Delivers a letter in N minutes", then dim "Speed:" and the rank letter in
+    /** the delivery time in two short lines: "Delivers a letter in N minutes" (a tenth faster for an Open Road courier), then dim "Speed:" and the rank letter in
      *  its rank's color (the stats' own colors) */
-    static List<Component> delivery(int speed) {
-        int m = MailRules.minutes(speed);
+    static List<Component> delivery(int speed, double pace) {
+        String m = MailRules.minutesText(speed, pace);
         int rank = Math.max(0, Math.min(4, speed));
-        return List.of(Component.translatable(m == 1 ? "screen.rancher_companion.mail.delivers_one" : "screen.rancher_companion.mail.delivers", m),
+        return List.of(Component.translatable(m.equals("1") ? "screen.rancher_companion.mail.delivers_one" : "screen.rancher_companion.mail.delivers", m),
             Component.translatable("screen.rancher_companion.mail.speed").withStyle(st -> st.withColor(Art.DIM & 0xFFFFFF))
                 .append(Component.literal(String.valueOf(dev.frosthaven.ranchercompanion.life.Ranks.LETTERS.charAt(rank))).withStyle(st -> st.withColor(StatArt.COLOR[rank] & 0xFFFFFF))));
     }
