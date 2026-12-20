@@ -129,7 +129,7 @@ final class MailViews {
                 if (hr) s.tip = List.of(Component.translatable("screen.rancher_companion.mail.recall.tip").withStyle(ChatFormatting.GRAY));
             }
         }
-        Art.scrollKnob(g, s.getGuiLeft() + KNOB_X, s.getGuiTop() + LIST_Y, ROWS * ROW, rows.size(), ROWS, scroll);  /* on the well's right */
+        Art.scrollKnob(g, listKnob());  /* on the well's right */
         listBar(g, mx, my);
     }
 
@@ -220,7 +220,22 @@ final class MailViews {
             s.openLetter(m);
             return true;
         }
-        return false;
+        return s.grip.press(mx, my, listKnob());
+    }
+
+    /** the list's scroll bar (ScrollBar), shown while the list is */
+    ScrollBar.Bar listKnob() {
+        return new ScrollBar.Bar(s.getGuiLeft() + KNOB_X, s.getGuiTop() + LIST_Y, ROWS * ROW, ROWS, () -> s.open == null && !s.composing ? s.shown().size() : -1, () -> scroll, v -> scroll = v);
+    }
+
+    /** the open letter's scroll bar, shown while that letter is open; null without a letter */
+    ScrollBar.Bar letterKnob(MailSync.Mail m) {
+        if (m == null) return null;
+        int shown = textLines(m);
+        return new ScrollBar.Bar(s.getGuiLeft() + KNOB_X, s.getGuiTop() + TEXT_Y, textBarH(shown), shown, () -> {
+            MailSync.Mail now = s.composing ? null : s.letter(s.open);
+            return now == null || !now.id().equals(m.id()) ? -1 : lines(now).size();
+        }, () -> textScroll, v -> textScroll = v);
     }
 
     boolean scroll(double dy) {
@@ -264,7 +279,7 @@ final class MailViews {
         if (lines.size() > shown) {
             int h = textBarH(shown);
             Art.scrollTrack(g, l + KNOB_X, t + TEXT_Y, t + TEXT_Y + h);
-            Art.scrollKnob(g, l + KNOB_X, t + TEXT_Y, h, lines.size(), shown, textScroll);
+            Art.scrollKnob(g, letterKnob(m));
         }
         /* the three attachment cells (slot frames), a click takes one */
         for (int i = 0; i < MailRules.ATTACH && !bare; i++) {
@@ -390,6 +405,6 @@ final class MailViews {
                 if (takeable(m) && i < m.items().size() && !m.items().get(i).isEmpty()) s.act(MailAct.TAKE, m.id(), i);
                 return true;
             }
-        return false;
+        return s.grip.press(mx, my, letterKnob(m));
     }
 }

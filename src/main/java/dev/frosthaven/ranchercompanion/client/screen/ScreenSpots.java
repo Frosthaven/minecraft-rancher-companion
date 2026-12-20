@@ -75,6 +75,14 @@ final class ScreenSpots {
     }
 
     /** the spot of a named control, for hovering, or null */
+    /** the scroll bar the screen shows now: the permissions', the picker's, the breeding pick lists', else the roster's */
+    static ScrollBar.Bar bar(HatcheryScreen s) {
+        if (s.permissions != null) return s.permissions.bar();
+        if (s.picker.open) return s.picker.bar();
+        if (s.breeding()) return s.breed.picking == 3 ? s.breed.traitBar() : s.breed.picking != 0 ? s.breed.choiceBar() : null;
+        return s.roster.bar();
+    }
+
     static int[] spot(HatcheryScreen s, String what) {
         int L = s.getGuiLeft(), T = s.getGuiTop();
         var picker = s.picker; var naming = s.naming;

@@ -130,7 +130,7 @@ public final class TickGrid {
             for (Access.Group a : Access.Group.values()) if (Art.in(mx, my, tickX(x, a.ordinal()), ry, 10, 10))
                 return (rows.get(i + first).locked() & a.bit) != 0 ? null : new Hit(i + first, TICK, a.ordinal());
             if (Art.in(mx, my, x + ALL_X - 1, ry, NONE_X - ALL_X, ROW - 2)) return new Hit(i + first, ROW_ALL, -1);
-            if (Art.in(mx, my, x + NONE_X - 1, ry, W - 4 - NONE_X, ROW - 2)) return new Hit(i + first, ROW_NONE, -1);
+            if (Art.in(mx, my, x + NONE_X - 1, ry, W - 7 - NONE_X, ROW - 2)) return new Hit(i + first, ROW_NONE, -1);  /* ends before the scroll bar's click area */
         }
         for (Access.Group a : Access.Group.values()) {
             if (Art.in(mx, my, colX(x, a.ordinal()), footY(y, shown, 0), colW(a.ordinal()), 10)) return new Hit(-1, COL_ALL, a.ordinal());

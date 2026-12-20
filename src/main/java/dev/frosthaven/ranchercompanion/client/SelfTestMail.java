@@ -88,6 +88,22 @@ final class SelfTestMail {
     /** stand by the mailbox looking at the ground: the window over a calm background */
     static void stand() { cmd("gamemode creative"); calm(); cam(mb.getX() + 0.5, mb.getY(), mb.getZ() + 2.5, 180, 80); }
 
+    /** the window's shown scroll bar: the list's or the open letter's */
+    static final SelfTestScrollBars.Bar BAR = new SelfTestScrollBars.Bar(SelfTestMail::ms, () -> ms().knob(), a -> MailScreen.testMouse = a);
+
+    /** a long Inbox (ten more letters from Alex): its bar dragged; a press on a row's last pixel beside the bar (4 px left of
+     *  the knob) opens that letter */
+    static void listBar() {
+        quiet("mail_list_letters", 30, () -> { stand(); server(p -> {
+            for (int i = 0; i < 10; i++)
+                Mail.testLetter(p.server, ALEX, "Alex", p.getUUID(), p.getGameProfile().getName(), "Letter " + (i + 1) + " of a long list.", List.of(), new net.minecraft.nbt.CompoundTag(), 0);
+        }); });
+        step("mail_list_long", 30, () -> { openBox(); park(); }, () -> ms() != null && ms().viewName().equals("INBOX") && ms().knob() != null);
+        SelfTestScrollBars.steps("mail_list", BAR);
+        SelfTestScrollBars.besides("mail_list_row_beside_bar", BAR, 4, () -> ms() != null && ms().viewName().equals("LETTER"));
+        quiet("mail_list_end", 10, () -> { close(); gui(true); });
+    }
+
     static void steps(BlockPos o, BlockPos hatch) {
         setup(o);
         double mx = mb.getX() + 0.5, my = mb.getY(), mz = mb.getZ() + 0.5;
@@ -106,6 +122,7 @@ final class SelfTestMail {
         step("mail_window_inbox_lore", 30, () -> { openBox(); park(); }, () -> ms() != null && first(MailSync.Mail.INBOX) != null && first(MailSync.Mail.INBOX).has(MailSync.Mail.LORE));
         step("mail_window_benefactor_letter", 20, () -> { ms().openFirst(); park(); }, () -> ms() != null && ms().viewName().equals("LETTER"));
         step("mail_window_archive_hover", 15, () -> hover("action"), () -> ms() != null && ms().shownTip() != null);
+        SelfTestScrollBars.steps("mail_letter", BAR);  /* the letter's knob dragged (Shane, 2026-12-20: "i cant actually drag it") */
         /* the long letter's scroll bar (Shane, 2026-12-20): at the top, one notch down, then the end; the text ends 4 px before it */
         step("mail_window_letter_bar_top", 10, SelfTestMail::park, () -> bar(0));
         step("mail_window_letter_bar_middle", 10, () -> wheel(-1), () -> bar(3));

@@ -67,6 +67,7 @@ public final class HatcheryScreen extends AbstractContainerScreen<HatcheryMenu> 
     /** the drekki lists' sort icons */
     final ScreenSort sort = new ScreenSort(this);
     final SitePicker picker = new SitePicker(this);
+    final ScrollBar.Grip grip = new ScrollBar.Grip();  /* the held scroll bar of any of its lists */
     final Dropdown views = new Dropdown(TABS, VIEW_X, VIEW_W);
     /** what the mouse is over this frame, set while drawing, shown after the slots */
     List<Component> tip;
@@ -325,11 +326,6 @@ public final class HatcheryScreen extends AbstractContainerScreen<HatcheryMenu> 
         if (!sel) g.fill(x + 1, y + 1, x + w - 1, y + ROW_H - 2, 0x66170e1b);
     }
 
-    /** the scroll knob, when the list is longer than its four rows */
-    void knob(GuiGraphics g, int x, int y, int size, int at) {
-        Art.scrollKnob(g, x, y, ROWS * ROW_H, size, ROWS, at);
-    }
-
     /** a row's model, turned three quarters, in a 20 x 20 box */
     void portrait(GuiGraphics g, Row r, int x, int y) {
         float k = r.stage() == 1 ? 26 : r.stage() == 2 ? 17 : 11;  /* stage 2 and 3 models are at 75% (Dims.scale) */
@@ -457,6 +453,7 @@ public final class HatcheryScreen extends AbstractContainerScreen<HatcheryMenu> 
     public int[] spot(String what) { return ScreenSpots.spot(this, what); }
 
     public List<Component> shownTip() { return tip; }
+    public int[] knob() { var b = ScreenSpots.bar(this); return b == null ? null : b.probe(); }  /* the shown scroll bar's knob (ScrollBar.Bar.probe), or null */
 
     /** the self test's screenshots: the nest row shows this reason (a key under message.rancher_companion.hatch.) in place
      *  of the first real one, to see a long one wrap */
@@ -519,6 +516,9 @@ public final class HatcheryScreen extends AbstractContainerScreen<HatcheryMenu> 
         if (breeding()) return breed.click(mx, my) || super.mouseClicked(mx, my, button);
         return roster.click(mx, my) || super.mouseClicked(mx, my, button);
     }
+
+    @Override public boolean mouseDragged(double mx, double my, int button, double dx, double dy) { return button == 0 && grip.drag(my) || super.mouseDragged(mx, my, button, dx, dy); }
+    @Override public boolean mouseReleased(double mx, double my, int button) { return button == 0 && grip.release() || super.mouseReleased(mx, my, button); }
 
     @Override
     public boolean mouseScrolled(double mx, double my, double dx, double dy) {
