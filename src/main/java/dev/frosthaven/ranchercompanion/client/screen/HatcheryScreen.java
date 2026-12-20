@@ -327,9 +327,7 @@ public final class HatcheryScreen extends AbstractContainerScreen<HatcheryMenu> 
 
     /** the scroll knob, when the list is longer than its four rows */
     void knob(GuiGraphics g, int x, int y, int size, int at) {
-        if (size <= ROWS) return;
-        int track = ROWS * ROW_H - 15;
-        g.blit(SPR, x, y + track * at / (size - ROWS), 144, 220, 6, 15);
+        Art.scrollKnob(g, x, y, ROWS * ROW_H, size, ROWS, at);
     }
 
     /** a row's model, turned three quarters, in a 20 x 20 box */

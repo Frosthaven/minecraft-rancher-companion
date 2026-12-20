@@ -66,6 +66,20 @@ final class SelfTestMail {
 
     static void park() { MailScreen.testMouse = new int[]{2, 2}; }
 
+    /** one wheel notch over the window's text (negative: down) */
+    static void wheel(int dy) { var m = ms(); if (m != null) m.mouseScrolled(m.getGuiLeft() + 100, m.getGuiTop() + 60, 0, dy); }
+
+    /** the open letter is longer than its page, scrolled to line at (-1: the end), and its widest line ends at least 4 px
+     *  before the scroll bar; logs the numbers */
+    static boolean bar(int at) {
+        var m = ms();
+        int[] t = m == null ? null : m.letterText();
+        if (t == null) return false;
+        int end = t[1] - t[2];
+        dev.frosthaven.ranchercompanion.RancherCompanion.LOG.info("[selftest] letter text: scroll {} of {}, {} lines, {} shown, widest line ends at {}, knob at {}", t[0], end, t[1], t[2], t[3], t[4]);
+        return t[1] > t[2] && t[0] == (at < 0 ? end : at) && t[3] <= t[4] - 4;
+    }
+
     static void openBox() { select(8); calm(); useOn(mb, Direction.SOUTH); }
 
     /** no chat, toasts or HUD in a window's picture (a screen still draws with the HUD hidden) */
@@ -92,10 +106,14 @@ final class SelfTestMail {
         step("mail_window_inbox_lore", 30, () -> { openBox(); park(); }, () -> ms() != null && first(MailSync.Mail.INBOX) != null && first(MailSync.Mail.INBOX).has(MailSync.Mail.LORE));
         step("mail_window_benefactor_letter", 20, () -> { ms().openFirst(); park(); }, () -> ms() != null && ms().viewName().equals("LETTER"));
         step("mail_window_archive_hover", 15, () -> hover("action"), () -> ms() != null && ms().shownTip() != null);
-        step("mail_window_benefactor_letter_scrolled", 10, () -> { park(); ms().mouseScrolled(ms().getGuiLeft() + 100, ms().getGuiTop() + 60, 0, -1); ms().mouseScrolled(ms().getGuiLeft() + 100, ms().getGuiTop() + 60, 0, -1); }, () -> ms() != null);
+        /* the long letter's scroll bar (Shane, 2026-12-20): at the top, one notch down, then the end; the text ends 4 px before it */
+        step("mail_window_letter_bar_top", 10, SelfTestMail::park, () -> bar(0));
+        step("mail_window_letter_bar_middle", 10, () -> wheel(-1), () -> bar(3));
+        step("mail_window_benefactor_letter_scrolled", 10, () -> { park(); wheel(-1); wheel(-1); }, () -> bar(-1));
         step("mail_window_whistle_taken", 20, () -> { park(); ms().press("cell0"); },
             () -> ms() != null && first(MailSync.Mail.INBOX) != null && !first(MailSync.Mail.INBOX).hasItems()
-                && mc().player.getInventory().contains(new ItemStack(dev.frosthaven.ranchercompanion.item.DrekkiItems.WHISTLE.get())));
+                && mc().player.getInventory().contains(new ItemStack(dev.frosthaven.ranchercompanion.item.DrekkiItems.WHISTLE.get())) && bar(-1));
+        step("mail_window_bare_letter_bar_top", 10, () -> { wheel(1); wheel(1); wheel(1); }, () -> bar(0));
         step("mail_window_inbox_empty", 25, () -> { park(); ms().press("action"); }, () -> ms() != null && first(MailSync.Mail.INBOX) == null && !flag());
         step("mail_window_quest", 15, () -> { ms().showView("QUEST"); park(); }, () -> ms() != null && first(MailSync.Mail.QUEST) != null && first(MailSync.Mail.QUEST).has(MailSync.Mail.ARCHIVED));
         step("mail_window_quest_letter", 15, () -> { ms().openFirst(); park(); }, () -> ms() != null && ms().viewName().equals("LETTER"));

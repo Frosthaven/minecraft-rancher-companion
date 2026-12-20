@@ -129,10 +129,7 @@ final class MailViews {
                 if (hr) s.tip = List.of(Component.translatable("screen.rancher_companion.mail.recall.tip").withStyle(ChatFormatting.GRAY));
             }
         }
-        if (rows.size() > ROWS) {  /* the scroll knob on the well's right */
-            int track = ROWS * ROW - 15;
-            g.blit(HatcheryScreen.SPR, s.getGuiLeft() + ROW_X + ROW_W + 3, s.getGuiTop() + LIST_Y + track * scroll / (rows.size() - ROWS), 144, 220, 6, 15);
-        }
+        Art.scrollKnob(g, s.getGuiLeft() + KNOB_X, s.getGuiTop() + LIST_Y, ROWS * ROW, rows.size(), ROWS, scroll);  /* on the well's right */
         listBar(g, mx, my);
     }
 
@@ -253,17 +250,22 @@ final class MailViews {
         Component st = status(m, sentView);
         g.drawString(font, st, l + 218 - font.width(st), t + 26, -1, false);
         if (Art.in(mx, my, l + 218 - font.width(st), t + 24, font.width(st), 11)) { var tp = statusTip(m, sentView); if (tp != null) s.tip = tp; }
-        /* the text at the small size, the mod's own (TickGrid's scope); the wheel scrolls a long one */
-        List<FormattedCharSequence> lines = font.split(body(m), (int) ((MailScreen.WELL_W - 12) / 0.75f));
+        /* the text at the small size, the mod's own (TickGrid's scope); the wheel scrolls a long one, the lists' scroll
+           bar at its right */
         boolean bare = bare(m);  /* lore without items: the text takes the cells' room, but for the "Delivered by" line */
-        int shown = bare && m.courier().isEmpty() ? TEXT_LINES + 3 : TEXT_LINES;
+        int shown = textLines(m);
+        List<FormattedCharSequence> lines = lines(m);
         textScroll = Math.max(0, Math.min(textScroll, Math.max(0, lines.size() - shown)));
         g.pose().pushPose();
-        g.pose().translate(l + 14, t + TEXT_Y, 0);
-        g.pose().scale(0.75f, 0.75f, 1);
+        g.pose().translate(l + TEXT_X, t + TEXT_Y, 0);
+        g.pose().scale(TEXT_K, TEXT_K, 1);
         for (int i = 0; i < shown && i + textScroll < lines.size(); i++) g.drawString(font, lines.get(i + textScroll), 0, i * 11, !m.lore().isEmpty() ? 0xFFE8DCC0 : Art.THREAD, false);
         g.pose().popPose();
-        if (lines.size() > shown + textScroll) Art.caret(g, l + 212, t + TEXT_Y + shown * 8 - 2, false, Art.DIM);
+        if (lines.size() > shown) {
+            int h = textBarH(shown);
+            Art.scrollTrack(g, l + KNOB_X, t + TEXT_Y, t + TEXT_Y + h);
+            Art.scrollKnob(g, l + KNOB_X, t + TEXT_Y, h, lines.size(), shown, textScroll);
+        }
         /* the three attachment cells (slot frames), a click takes one */
         for (int i = 0; i < MailRules.ATTACH && !bare; i++) {
             int cx = l + CELL_X + i * 20, cy = t + CELL_Y;
@@ -288,6 +290,24 @@ final class MailViews {
         }
         letterBar(g, m, mx, my);
     }
+
+    /** the letter's text: x, scale, the knob's x (the list's), the room between the text and the bar */
+    static final int TEXT_X = 14, KNOB_X = ROW_X + ROW_W + 3, TEXT_GAP = 4;
+    static final float TEXT_K = 0.75f;
+
+    /** the lines a letter shows at once: three more for lore without items or courier */
+    static int textLines(MailSync.Mail m) { return bare(m) && m.courier().isEmpty() ? TEXT_LINES + 3 : TEXT_LINES; }
+
+    /** a letter's text wrapped to the whole well; when that is longer than the page, wrapped again to end TEXT_GAP px
+     *  before the scroll bar (the narrower wrap is never shorter, so the bar stays) */
+    List<FormattedCharSequence> lines(MailSync.Mail m) {
+        Font font = font();
+        List<FormattedCharSequence> lines = font.split(body(m), (int) ((MailScreen.WELL_W - 12) / TEXT_K));
+        return lines.size() <= textLines(m) ? lines : font.split(body(m), (int) ((KNOB_X - TEXT_GAP - TEXT_X) / TEXT_K));
+    }
+
+    /** the bar's height beside shown lines: from the first line's top to the last line's bottom */
+    static int textBarH(int shown) { return (int) Math.ceil(((shown - 1) * 11 + 9) * TEXT_K); }
 
     /** lore without items: no attachment cells */
     private static boolean bare(MailSync.Mail m) { return m.has(MailSync.Mail.LORE) && !m.hasItems(); }
