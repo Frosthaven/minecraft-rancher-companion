@@ -44,6 +44,24 @@ final class SelfTestSort {
 
     private static void away() { HatcheryScreen.testMouse = new int[]{2, 2}; }
 
+    /** the screen's shown scroll bar: the roster's, a breeding pick list's, the permissions' or the picker's */
+    private static final SelfTestScrollBars.Bar BAR = new SelfTestScrollBars.Bar(SelfTestSort::hs, () -> hs().knob(), SelfTestSort::mouse);
+
+    private static <T> T onServer(java.util.function.Function<net.minecraft.server.MinecraftServer, T> read) {
+        var s = mc().getSingleplayerServer();
+        if (s == null) return null;
+        try { return s.submit(() -> read.apply(s)).get(2, java.util.concurrent.TimeUnit.SECONDS); } catch (Exception e) { return null; }
+    }
+
+    private static UUID guest(int i) { return UUID.nameUUIDFromBytes(("OfflinePlayer:Guest" + i).getBytes(java.nio.charset.StandardCharsets.UTF_8)); }
+
+    /** the guests' groups on the server (seven, Care each before the None click) */
+    private static long guestsWithNothing() {
+        Long n = onServer(s -> { UUID me = mc().player.getUUID(); var g = dev.frosthaven.ranchercompanion.ranch.Grants.get(s);
+            long c = 0; for (int i = 0; i < 7; i++) { var x = g.of(me, guest(i)); if (x != null && x.groups == 0) c++; } return c; });
+        return n == null ? -1 : n;
+    }
+
     private static List<Row> rows() { return hs() == null ? List.of() : hs().view().rows(); }
 
     private static int rowOf(String name) {
@@ -181,6 +199,32 @@ final class SelfTestSort {
             () -> hs().shownTip() != null && hs().shownTip().get(0).getString().equals("Sort by status") && hs().shownTip().get(1).getString().equals("A to Z"));
         step("sort_hover_coat", 10, () -> mouse(hs().spot("sort_coat")),
             () -> hs().shownTip() != null && hs().shownTip().size() == 1 && hs().shownTip().get(0).getString().equals("Sort by coat"));
+        /* the roster's scroll bar dragged; the row's info button on its last pixel, beside the bar, still opens (Shane, 2026-12-20) */
+        SelfTestScrollBars.steps("roster", BAR);
+        SelfTestScrollBars.besides("roster_info_beside_bar", BAR, 1, () -> hs().infoOpen() && hs().knob()[2] == hs().knob()[3]);
+        quiet("roster_info_close", 5, () -> { hs().keyPressed(org.lwjgl.glfw.GLFW.GLFW_KEY_ESCAPE, 0, 0); BAR.dragTo(false); away(); });
+        /* the permissions window with seven players: its bar; None on a row's last pixel beside the bar still clears that row */
+        quiet("perms_bar_grants", 20, () -> {
+            var server = mc().getSingleplayerServer();
+            UUID me = mc().player.getUUID();
+            BlockPos h = hatch;
+            if (server != null) server.execute(() -> {
+                var p = server.getPlayerList().getPlayer(me);
+                var g = dev.frosthaven.ranchercompanion.ranch.Grants.get(server);
+                for (int i = 0; i < 7; i++) { g.add(me, guest(i), "Guest" + i, Roster.at(p.level(), h)); g.groups(me, guest(i), dev.frosthaven.ranchercompanion.ranch.Access.Group.CARE.bit); }
+                dev.frosthaven.ranchercompanion.ranch.GrantEdits.sync(server, me);
+            });
+        });
+        step("perms_bar_window", 20, () -> { away(); hs().press("perms"); }, () -> hs().permissionsOpen() && hs().permissionRows() == 7 && hs().knob() != null);
+        SelfTestScrollBars.steps("perms", BAR);
+        SelfTestScrollBars.besides("perms_none_beside_bar", BAR, 2, () -> hs().permissionsOpen() && hs().knob()[2] == hs().knob()[3] && guestsWithNothing() == 1);
+        quiet("perms_bar_close", 10, () -> {
+            hs().keyPressed(org.lwjgl.glfw.GLFW.GLFW_KEY_ESCAPE, 0, 0);
+            away();
+            onServer(s -> { UUID me = mc().player.getUUID(); var g = dev.frosthaven.ranchercompanion.ranch.Grants.get(s);
+                for (int i = 0; i < 7; i++) g.groups(me, guest(i), 0);
+                g.prune(me); dev.frosthaven.ranchercompanion.ranch.GrantEdits.sync(s, me); return true; });
+        });
         /* scrolled and acted on after a sort: the row index is the shown one (Fern, by its shown row) */
         step("sort_scroll", 10, () -> { away(); hs().mouseScrolled(hs().spot("row0")[0], hs().spot("row0")[1], 0, -3); }, () -> rows().size() == 9);
         stepUntil("sort_act_check_in", 20, 5, () -> hs().press("in"), () -> rows().stream().noneMatch(r -> r.where() == HatcheryView.WITH_YOU));
@@ -194,6 +238,7 @@ final class SelfTestSort {
             var names = hs().pickerNames();
             return ordered(names.stream().map(n -> rows().get(rowOf(n))).toList(), SelfTestSort::coat, false) && ordered(rows(), SelfTestSort::status, false);
         });
+        SelfTestScrollBars.steps("breed_pick", BAR);  /* the pick list's scroll bar */
         step("sort_breed_pick", 15, () -> { String first = hs().pickerNames().get(0); hs().press("pick0"); RancherCompanion.LOG.info("[selftest] first by coat {}", first); },
             () -> !hs().parentName(0).isEmpty() && hs().pickerNames().isEmpty());
         quiet("sort_breed_back", 10, () -> hs().press("tab_roster"));
@@ -218,7 +263,40 @@ final class SelfTestSort {
             () -> hs().sites() != null && hs().sites().remote() && rows().size() == 3 && ordered(rows(), SelfTestSort::coat, true));
         step("sort_picker_none", 20, () -> { hs().press("picker"); hs().press("site" + placeOf("No hatchery")); },
             () -> hs().sites() != null && hs().sites().remote() && rows().size() == 1);
+        pickerBar(barn);
         quiet("sort_end", 5, SelfTest::close);
+    }
+
+    /** five more hatcheries (eight places): the picker's scroll bar; a press on a row's last pixel beside the bar is that
+     *  row's (its pencil or the place), and the list closes */
+    private static void pickerBar(BlockPos barn) {
+        quiet("picker_bar_build", 30, () -> {
+            SelfTest.close();
+            for (int i = 1; i <= 5; i++) {
+                BlockPos h = barn.offset(-4 * i, 0, 0);
+                cmd("fill " + at(h.offset(-1, -1, -1)) + " " + at(h.offset(1, -1, 1)) + " stone");
+                cmd("setblock " + at(h) + " rancher_companion:hatchery[facing=south]");
+            }
+        });
+        quiet("picker_bar_hatch", 40, () -> {
+            var server = mc().getSingleplayerServer();
+            UUID me = mc().player.getUUID();
+            if (server != null) server.execute(() -> {
+                var p = server.getPlayerList().getPlayer(me);
+                for (int i = 1; i <= 5; i++) {
+                    BlockPos h = barn.offset(-4 * i, 0, 0);
+                    dev.frosthaven.ranchercompanion.ranch.Nest.putEgg(p, h, CreativeEggItem.egg(4));
+                    dev.frosthaven.ranchercompanion.ranch.Nest.hatch(p, h);
+                    if (p.serverLevel().getBlockEntity(h) instanceof dev.frosthaven.ranchercompanion.block.HatcheryBlockEntity be) be.setName(Names.parse("Pasture " + i));
+                }
+            });
+        });
+        go("picker_bar_open", barn);
+        step("picker_bar_open", 30, () -> useOn(barn, Direction.NORTH), () -> hs() != null && hs().sites() != null && hs().sites().places().size() >= 8);
+        step("picker_bar_list", 15, () -> { away(); hs().press("picker"); }, () -> hs().pickerOpen() && hs().knob() != null);
+        SelfTestScrollBars.steps("picker", BAR);
+        SelfTestScrollBars.besides("picker_row_beside_bar", BAR, 2, () -> !hs().pickerOpen());
+        quiet("picker_bar_end", 10, () -> { if (hs() != null && hs().naming()) hs().keyPressed(org.lwjgl.glfw.GLFW.GLFW_KEY_ESCAPE, 0, 0); away(); });
     }
 
     private static int placeOf(String name) {

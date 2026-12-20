@@ -285,7 +285,12 @@ final class RosterTab {
             int pick = DietIcons.rosterPick(view().pos(), r.id());  /* a pup's picked diet (Pup diet pick): its food; Random shows nothing (Shane, 2026-12-08) */
             if (r.stage() == 1 && pick > DietPick.RANDOM && DietIcons.mark(g, ix, y + 2, pick, mx, my)) s.tip = DietIcons.tip(pick, null);
         }
-        s.knob(g, L + 217, T + LIST_Y, rows.size(), scroll);
+        Art.scrollKnob(g, bar());
+    }
+
+    /** the list's scroll bar (ScrollBar), shown on the Roster tab */
+    ScrollBar.Bar bar() {
+        return new ScrollBar.Bar(s.getGuiLeft() + 217, s.getGuiTop() + LIST_Y, ROWS * ROW_H, ROWS, () -> s.breeding() ? -1 : view().rows().size(), () -> scroll, v -> scroll = v);
     }
 
     /** a row's Return home: one out with someone else, called home by its owner (or Take out when it is not lent, or the
@@ -407,6 +412,7 @@ final class RosterTab {
             s.selected = r.id();
             return true;
         }
+        if (s.grip.press(mx, my, bar())) return true;
         Row sel = s.row(s.selected);
         int by = T + BAR_Y;
         if (s.remote()) {

@@ -40,6 +40,8 @@ public final class MailScreen extends AbstractContainerScreen<MailMenu> implemen
     final Dropdown views = new Dropdown(HatcheryScreen.TABS, VIEW_X, VIEW_W);
     final MailViews list = new MailViews(this);
     final MailCompose compose = new MailCompose(this);
+    /** the held scroll bar: the list's or the open letter's (ScrollBar) */
+    final ScrollBar.Grip grip = new ScrollBar.Grip();
     NameDialog naming;
     DrekkiInfo info;
     /** what the mouse is over this frame, shown after everything */
@@ -245,6 +247,16 @@ public final class MailScreen extends AbstractContainerScreen<MailMenu> implemen
     }
 
     @Override
+    public boolean mouseDragged(double mx, double my, int button, double dx, double dy) {
+        return button == 0 && grip.drag(my) || super.mouseDragged(mx, my, button, dx, dy);
+    }
+
+    @Override
+    public boolean mouseReleased(double mx, double my, int button) {
+        return button == 0 && grip.release() || super.mouseReleased(mx, my, button);
+    }
+
+    @Override
     public boolean mouseScrolled(double mx, double my, double dx, double dy) {
         if (naming != null || info != null || views.open) return true;
         if (!composing && list.scroll(dy)) return true;
@@ -295,6 +307,8 @@ public final class MailScreen extends AbstractContainerScreen<MailMenu> implemen
     public void writeTo(String name, String text) { compose.setTo(name); compose.setText(text); }
     /** the compose view's To */
     public String composeTo() { return compose.to; }
+    /** the shown scroll bar's knob (ScrollBar.Bar.probe: its middle, at, the last at, the travel), or null */
+    public int[] knob() { var b = composing ? null : open != null ? list.letterKnob(letter(open)) : list.listKnob(); return b == null ? null : b.probe(); }
     /** the open letter's text: scroll, lines, lines shown, the widest line's right edge and the knob's left (window x), or null */
     public int[] letterText() {
         MailSync.Mail m = open == null ? null : letter(open);

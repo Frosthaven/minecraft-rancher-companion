@@ -199,5 +199,6 @@ final class SelfTestMailMore {
             mc().disconnect(new net.minecraft.client.gui.screens.TitleScreen());
         });
         SelfTest.stepUntil("mail_chat_login", 60, 20, () -> SelfTestMail.gui(true), () -> mc().player != null && mc().gui.getChat() != null);
+        SelfTestMail.listBar();
     }
 }

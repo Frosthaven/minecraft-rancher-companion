@@ -117,7 +117,7 @@ final class PermissionsWindow {
         Component nameHead = Component.translatable(tiers() ? "screen.rancher_companion.perms.tier" : "screen.rancher_companion.perms.player");
         grid().render(g, font, x, y + GRID_Y, nameHead, tiers() ? null : Component.translatable("screen.rancher_companion.perms.scope"), rows, scroll, ROWS, mx, my, t -> s.tip = t);
         if (rows.isEmpty()) g.drawString(font, Component.translatable("screen.rancher_companion.perms.empty"), x + 8, y + GRID_Y + 14, Art.DIM, false);
-        Art.scrollKnob(g, x + W - 7, y + GRID_Y + 12, ROWS * TickGrid.ROW, rows.size(), ROWS, scroll);
+        Art.scrollKnob(g, bar());
         if (!tiers()) {
             boolean ha = Art.in(mx, my, addX(), btnY(), ADD_W, Art.BTN_H);
             Art.button(g, HatcheryScreen.SPR, font, addX(), btnY(), ADD_W, ha ? Art.Btn.HOVER : Art.Btn.NORMAL, Component.translatable("screen.rancher_companion.perms.add"));
@@ -177,6 +177,7 @@ final class PermissionsWindow {
         List<TickGrid.Row> rows = rows();
         TickGrid.Hit hit = grid().click(x, y + GRID_Y, rows, scroll, ROWS, mx, my);
         if (hit != null) { gridClick(hit, rows); return false; }
+        if (s.grip.press(mx, my, bar())) return false;
         if (!tiers() && Art.in(mx, my, addX(), btnY(), ADD_W, Art.BTN_H)) {
             s.namePlayer(Component.translatable("screen.rancher_companion.perms.add_title"), t -> send(GrantEdit.ADD, null, t, 0));
             return false;
@@ -208,6 +209,9 @@ final class PermissionsWindow {
             if (now != gr.groups) { gr.groups = now; send(GrantEdit.GROUPS, gr.who, "", now); }
         }
     }
+
+    /** the grid's scroll bar (ScrollBar), shown while this window is open */
+    ScrollBar.Bar bar() { return new ScrollBar.Bar(x + W - 7, y + GRID_Y + 12, ROWS * TickGrid.ROW, ROWS, () -> s.permissions == this ? rows().size() : -1, () -> scroll, v -> scroll = v); }
 
     boolean scroll(double dy) {
         scroll = Math.max(0, Math.min(scroll - (int) Math.signum(dy), Math.max(0, rows().size() - ROWS)));

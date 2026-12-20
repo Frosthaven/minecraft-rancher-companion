@@ -137,6 +137,10 @@ hatching, the roster, check in and out, the small carrier, petting, names, the t
   troughs with 1, 32 and 64 items at 2 blocks, and at 23 and 25 blocks from above and level, on both builds (2026-12-12:
   same look at 2 and 23 blocks; at 25 blocks from above 0.11.9 showed a few red pixels of food, 0.11.10 an empty bed).
 - `client/screen/ScreenSpots`: the hatchery screen's controls by name for the self tests (`press`, `spot`).
+- `client/screen/ScrollBar` (2026-12-20): the one scroll bar of every list and long text (knob drag, track click, the click area
+  1 px each side, tested after the list's own rows; `ScrollBarTest`). A list gives a `ScrollBar.Bar` (draw it with
+  `Art.scrollKnob`, press it through its screen's `Grip`); a new list uses the same. Real game: the `*_drag_*` steps of
+  `runSelfTestMail` and `runSelfTestSort` (`client/SelfTestScrollBars`).
 - Sort icons on the drekki lists (spec "Sort icons on the drekki lists"): `client/screen/SortBar` is the one control (never a
   second form), `ListSorts` the client store per world, place and list, `ScreenSort` the hatchery screen's two lists (the
   roster's sort is put on the view's rows, so row indexes are the shown ones); rules in `look/ListSort` (`ListSortTest`).

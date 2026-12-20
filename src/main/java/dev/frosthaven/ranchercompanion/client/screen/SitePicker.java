@@ -90,7 +90,7 @@ final class SitePicker {
                 if (ph) s.tip = List.of(Component.translatable(p.named() ? "screen.rancher_companion.picker.rename" : "screen.rancher_companion.picker.name"));
             }
         }
-        Art.scrollKnob(g, b[0] + b[2] - 1, b[1] + 2, ROWS * ROW, ps.size(), ROWS, scroll);
+        Art.scrollKnob(g, bar());
         g.pose().popPose();
     }
 
@@ -117,9 +117,13 @@ final class SitePicker {
             else HatcheryScreen.click();
             return true;
         }
+        if (s.grip.press(mx, my, bar())) return true;
         open = false;
         return true;
     }
+
+    /** the open list's scroll bar (ScrollBar), at its right edge */
+    ScrollBar.Bar bar() { int[] b = box(); return new ScrollBar.Bar(b[0] + b[2] - 1, b[1] + 2, ROWS * ROW, ROWS, () -> open ? places().size() : -1, () -> scroll, v -> scroll = v); }
 
     boolean scroll(double dy) {
         if (!open) return false;

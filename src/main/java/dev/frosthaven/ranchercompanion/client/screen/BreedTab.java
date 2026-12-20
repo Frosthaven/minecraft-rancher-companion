@@ -203,7 +203,7 @@ final class BreedTab {
         }
         if (rows.size() > HatcheryScreen.ROWS) {
             Art.scrollTrack(g, L + 217, T + 24, T + 118);
-            s.knob(g, L + 217, T + HatcheryScreen.LIST_Y, rows.size(), scroll);
+            Art.scrollKnob(g, choiceBar());
         }
     }
 
@@ -368,8 +368,20 @@ final class BreedTab {
         }
         if (ts.size() > TRAIT_ROWS) {  /* the scroll track and knob, as the roster's */
             Art.scrollTrack(g, L + 217, T + 24, T + 118);
-            Art.scrollKnob(g, L + 217, T + TRAIT_LIST_Y - 1, TRAIT_ROWS * TRAIT_H, ts.size(), TRAIT_ROWS, traitScroll);
+            Art.scrollKnob(g, traitBar());
         }
+    }
+
+    /** the parent pick list's scroll bar (ScrollBar), shown while a parent is being picked */
+    ScrollBar.Bar choiceBar() {
+        return new ScrollBar.Bar(s.getGuiLeft() + 217, s.getGuiTop() + HatcheryScreen.LIST_Y, HatcheryScreen.ROWS * HatcheryScreen.ROW_H, HatcheryScreen.ROWS,
+            () -> s.breeding() && (picking == 1 || picking == 2) ? choices().size() : -1, () -> scroll, v -> scroll = v);
+    }
+
+    /** the Heirloom trait list's scroll bar, shown while it is open */
+    ScrollBar.Bar traitBar() {
+        return new ScrollBar.Bar(s.getGuiLeft() + 217, s.getGuiTop() + TRAIT_LIST_Y - 1, TRAIT_ROWS * TRAIT_H, TRAIT_ROWS,
+            () -> s.breeding() && picking == 3 ? union().size() : -1, () -> traitScroll, v -> traitScroll = v);
     }
 
     boolean click(double mx, double my) {
@@ -384,6 +396,7 @@ final class BreedTab {
             List<String> ts = union();
             for (int i = 0; i < TRAIT_ROWS && i + traitScroll < ts.size(); i++)
                 if (Art.in(mx, my, L + PICK_X, T + TRAIT_LIST_Y + i * TRAIT_H - 1, PICK_W, TRAIT_H)) { keep = ts.get(i + traitScroll); picking = 0; HatcheryScreen.click(); return true; }
+            if (s.grip.press(mx, my, traitBar())) return true;
             if (!Art.in(mx, my, L + GEAR_X, T + GEAR_Y, GEAR_W, Art.BTN_H)) { picking = 0; return true; }
         }
         if (Art.in(mx, my, L + GEAR_X, T + GEAR_Y, GEAR_W, Art.BTN_H) && gearWhy() == null) { picking = picking == 3 ? 0 : 3; traitScroll = 0; HatcheryScreen.click(); return true; }
@@ -399,6 +412,7 @@ final class BreedTab {
                     HatcheryScreen.click();
                     return true;
                 }
+            if (s.grip.press(mx, my, choiceBar())) return true;
             if (Art.in(mx, my, L + C_X, T + P_Y, C_W, 98)) return true;
         }
         if (Art.in(mx, my, L + PAIR_X, T + HatcheryScreen.BAR_Y, HatcheryScreen.BW, Art.BTN_H) && pairWhy() == null) {
