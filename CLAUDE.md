@@ -36,7 +36,9 @@ hatching, the roster, check in and out, the small carrier, petting, names, the t
   flip a rotation's axis the same way, then ZYX Euler). `Hats` and `BardingRig` are the page's hats and barding plates
   (no node scale here, so hats scale their own cubes); `BardingTex` paints each barding material's texture.
 - `client/screen/ScreenSparks` (0.11.18): a line's effect (the rare lines' sparkle) around every model `ModelView` draws, from
-  `DrekkiParticles.sparks` and `DrekkiCube.envelope` (the world's numbers; nothing kept for a line without one).
+  `DrekkiParticles.sparks` and `DrekkiCube.envelope` (the world's numbers; nothing kept for a line without one). Only the
+  line's sparkle: the other world particles come from an action (run, glide, breath, guard...) or a state (a ghost's soul
+  flame) and stay out. `-Prancher_fx` (`client/SelfTestFx`): every effect line's portrait and the roster's frame cost.
 - `client/DrekkiAnimations`: the page's loops verbatim, by loop time in seconds. Change a loop on the page first,
   then port the numbers here. `DrekkiParticles` does the page's particle effects per client tick as `DrekkiCube`, the page's unlit see-through cube with its size modes (its own particle render type, position and color only).
 - `DrekkiSounds` + `assets/rancher_companion/sounds.json`: the drekki's sound events, over the game's own files

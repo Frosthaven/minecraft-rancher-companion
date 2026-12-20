@@ -29,6 +29,10 @@ public final class DrekkiParticles {
     static final int MAGIC = 0xff3fd6, MAGIC_L = 0xffb0ee, HEAL = 0x7ef58a, STEEL = 0xc8ccd2, THORN = 0x4f545c, DUST = 0xb9b4a4, WIND = 0xc9d2db, HAY = 0xc9a63a, WHITE = 0xffffff, SNORE = 0x9aa3ad;
     private static final double[] PK = {0.3, 0.6, 1};  /* the rare lines' sparkle scale per stage */
     private static final Random R = new Random();
+    /** the screens' effects (ScreenSparks) drawn; a self test (SelfTestFx) turns them off to measure their cost */
+    public static boolean screens = true;
+    /** render-thread time in the screens' effects and in the models they surround, nanoseconds (SelfTestFx reads them) */
+    public static long screenNanos, modelNanos;
 
     /** one drekki's frame for a tick: where it stands, which way it faces, how fast it travels */
     private record Ctx(DrekkiEntity e, double x, double y, double z, double[] F, double[] Rt, double travel) {}

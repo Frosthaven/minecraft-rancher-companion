@@ -3465,7 +3465,7 @@ Shane's decisions:
   goes back to its sender with its items after 7 real days.
 - Sender's view: the courier runs off, fades to nothing, ends in a poof. Receiver's view: the sender's courier poofs in
   at the same distance, fades in while running to the mailbox, stays a moment, runs back and fades out.
-- A received letter shows "Delivered by <drekki>" and a View button: the read-only details popup (tombstones' one).
+- A received letter shows "Delivered by" and the courier: a click opens the read-only details popup (tombstones' one).
   Since 0.11.18 (Shane, 2026-12-20) no View button: "Delivered by" and the courier's mini model (the bar's own courier
   box, following the pointer); on hover its name and "Click to view", a click opens the popup. Delete and Reply sit at the
   bar's right edge.
@@ -3538,8 +3538,10 @@ Decided by Claude where the design was silent (for Shane to confirm):
   Stamina S. Never an entity, never on a roster, nobody's. Every Benefactor letter shows her (also letters saved before,
   with or without items: the letter keeps no copy), and she runs the visit to the mailbox as a player's courier does.
 - A line's effect (the rare lines' sparkle) shows around the model in every screen that draws one (0.11.18,
-  `client/screen/ScreenSparks`, the world's spawn math and envelopes), and around a mail run's display copy.
-- "Delivered by" View shows the courier in full (coat, rare blood's star, ranks) even when the reader never had that
+  `client/screen/ScreenSparks`, the world's spawn math and envelopes), and around a mail run's display copy. Every line
+  with a sparkle, the ghost-bred line too (Shane, 2026-12-20). Action and state particles (dust, wind, breath, guard,
+  heal, bursts, a ghost's soul flame) stay out of screens: they are not part of how a line looks.
+- The courier's details (its mini model by "Delivered by") show the courier in full (coat, rare blood's star, ranks) even when the reader never had that
   coat: they saw it at their mailbox. Viewing marks no coat as discovered.
 - The window always opens on the Inbox; a letter keeps the view it was opened from; writing shows "New letter" in the
   header. Lore letters without items give the cells' room to their text.

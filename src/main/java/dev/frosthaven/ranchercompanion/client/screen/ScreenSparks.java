@@ -37,7 +37,7 @@ final class ScreenSparks {
      * after it. k is the model's scale (screen pixels a block).
      */
     static void draw(GuiGraphics g, String key, DrekkiEntity d, int x, int y, int w, int h, float k, boolean front) {
-        if (d.lineage().sparkle() == null) { BY_KEY.remove(key); return; }
+        if (d.lineage().sparkle() == null || !DrekkiParticles.screens) { BY_KEY.remove(key); return; }
         Minecraft mc = Minecraft.getInstance();
         State st = BY_KEY.computeIfAbsent(key, q -> new State());
         double t = now();

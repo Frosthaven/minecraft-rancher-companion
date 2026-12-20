@@ -1,6 +1,7 @@
 package dev.frosthaven.ranchercompanion.client.screen;
 
 import dev.frosthaven.ranchercompanion.RancherCompanion;
+import dev.frosthaven.ranchercompanion.client.DrekkiParticles;
 import dev.frosthaven.ranchercompanion.client.DrekkiRenderer;
 import dev.frosthaven.ranchercompanion.entity.DrekkiEntity;
 import java.util.HashMap;
@@ -50,9 +51,14 @@ final class ModelView {
 
     /** the model and its line's effect (ScreenSparks): the cubes behind it, the model, the cubes before it */
     static void drawWithEffect(GuiGraphics g, String key, DrekkiEntity d, int x, int y, int w, int h, float k) {
+        long t0 = System.nanoTime();
         ScreenSparks.draw(g, key, d, x, y, w, h, k, false);
+        long t1 = System.nanoTime();
         follow(g, x, y, x + w, y + h, k, d);
+        long t2 = System.nanoTime();
         ScreenSparks.draw(g, key, d, x, y, w, h, k, true);
+        DrekkiParticles.screenNanos += t1 - t0 + System.nanoTime() - t2;  /* the cost SelfTestFx reports */
+        DrekkiParticles.modelNanos += t2 - t1;
     }
 
     private static final Map<String, net.minecraft.nbt.CompoundTag> LOOKS = new HashMap<>();
