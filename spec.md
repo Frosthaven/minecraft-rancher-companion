@@ -434,10 +434,11 @@ with one log line if a MineColonies update breaks the hook.
   Mature, with a daytime eye (Solar, Aero or End) or Dormant eyes, any of its eyes. Pups and ghosts take no job. A drekki
   with one of each can take either job; its schedule follows the job.
 - **Guards at work:** the hut's own settings, read through MineColonies' API: a rally banner first, then the task:
-  patrol (the hut's manual points in MineColonies' own order, else random spots and colony buildings within the hut's
-  patrol range, 50 + 30 per level; a random spot must lie on the colony's claimed land, on dry ground with room to stand:
-  before, any column top within range counted, open water and land outside the colony too), guard a spot, follow a player (6 or 15 blocks, never into another dimension), or
-  patrol the mine. In a hut that also has citizen guards, the citizens decide when the manual patrol moves on. Targets:
+  patrol (as the hut's citizen guards patrol, see "Guard drekki patrol with their hut"; never past the hut's patrol
+  range, 50 + 30 per level, nor off the colony's claimed land, into water or onto unloaded ground: before, any
+  column top within range counted, open water and land outside the colony too), guard a spot, follow a player (6 or 15
+  blocks, never into another dimension), or patrol the mine (a random finished node of the mine's current level, as a
+  citizen guard does). Targets:
   MineColonies' monster list less the hut's ignore list, in sight (16 blocks plus the hut's vision bonus); a citizen
   attacked within 32 blocks is helped; never players, citizens, other drekki or colony members' pets and summons (its
   fireballs pass through them). Retreat below 20% health to the hut when the hut says so and the colony has the Retreat
@@ -445,6 +446,30 @@ with one log line if a MineColonies update breaks the hook.
   about 2 minutes; a hit, a hostile within 16 blocks or a raid wakes it. Never in a door or gate cell, nor while it holds
   open a door or gate its walk opened (final pass review, finding 4: a doze stops its walk where it is, and a gate stayed
   open for the whole doze); that roll is skipped and the next comes 10 s later.
+- **Guard drekki patrol with their hut** (a player's report, 2026-12-20: "The guards that are part of the same barracks
+  tower patrol together. The drekki I assigned to the barracks tower does not go with them"; Shane: a drekki guard
+  patrols exactly as a citizen guard of that tower). MineColonies 1.1.1368 (`AbstractEntityAIGuard.patrol`,
+  `AbstractBuildingGuards`):
+  - A barracks tower, and a guard tower with manual points, give all their guards one point
+    (`getNextPatrolTarget(false)`). Each guard walks there and reports its arrival. The first arrival starts a timer that
+    ends at the next colony tick (at most 25 s); the point moves on when all the hut's citizens arrived or the timer runs out, and every
+    5 colony ticks (125 s) in any case. The next point is the next manual point, else (automatic) a random spot 20 to
+    40 blocks from the last one or a random building of level 1+, the hut if that is past the patrol range.
+  - A drekki of such a hut goes to the same point and waits there with the group. Its arrival counts as a first
+    arrival (the 25 s timer), as a citizen's does. MineColonies' "all arrived" check counts only its citizens, so a
+    drekki that is still on its way does not hold the citizens (they wait for each other at most 25 s anyway).
+  - A hut with no citizen guard keeps the same rules for its drekki: they share the point, the last drekki to arrive
+    (or the 25 s timer) moves it on with MineColonies' own picker, every 125 s in any case. Two drekki of one tower walk
+    together. A drekki that dozes, fights or is away counts as not arrived and holds the others at most 25 s.
+  - A guard tower on automatic patrol has no shared point in MineColonies: each guard walks to a random spot within 20
+    blocks of itself, and after each such walk, 2 times in 5, to a random building. Its drekki does the same; its
+    random spot is ground from 4 above to 8 below its own height (a column's top is often a roof it cannot reach).
+  - The mine patrol: each guard on its own, to a random finished node of the mine's current level (the mine's hut while
+    it has none). When the mine is gone MineColonies sets the hut back to patrol; a drekki changes no setting and
+    patrols.
+  - Our limits stay: a point past the patrol range, off the colony's land, in water or in unloaded ground is not walked
+    to; for a shared point the drekki counts as arrived where it stands. A point it cannot reach counts as arrived
+    where it stops.
 - **Couriers at work:** a warehouse gets two drekki courier services (deliveries and pickups) beside MineColonies' own;
   MineColonies gives each request to the best fit, so drekki and citizen couriers share the work, and a warehouse with no
   citizen courier still gets its deliveries done. An idle drekki courier wins the next request over the citizens' service

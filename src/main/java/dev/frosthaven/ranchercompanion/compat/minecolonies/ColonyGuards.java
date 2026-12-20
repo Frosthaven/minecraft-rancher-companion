@@ -20,13 +20,12 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.OwnableEntity;
 import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.phys.AABB;
 import net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent;
 
 /**
  * Drekki guards (spec, MineColonies jobs: Guards). The hut's own settings, read through MineColonies' API, say where it
- * goes: rally first, then the task (patrol, by the hut's manual points or around the hut; guard a spot; follow a player;
+ * goes: rally first, then the task (patrol, as the hut's citizen guards do: GuardPatrol; guard a spot; follow a player;
  * patrol the mine). It fights what the colony's guards fight (MineColonies' monster list less the hut's ignore list),
  * answers a citizen under attack nearby, retreats to the hut at low health when the hut says so (and the colony has the
  * research), and dozes on duty now and then as MineColonies' guards do (SLEEP_LESS lowers the chance), woken by a hit, a
@@ -42,14 +41,13 @@ final class ColonyGuards {
     /** each guard's state between ticks (not saved: a restart starts it fresh at its hut) */
     static final class State {
         BlockPos goal;
+        /** its goal is a random walk's end (GuardPatrol.pick); it set its hut's next point to the hut (GuardPatrol) */
+        boolean goalRandom, started;
         boolean retreating;
         long sleepUntil;
         int nextDoze = DOZE_EVERY;
     }
     static final Map<UUID, State> STATES = new HashMap<>();
-    /** huts whose shared patrol cursor we seeded (MineColonies' getNextPatrolTarget needs a first point) */
-    /** by building object (a hut picked up and placed again is a new one, its cursor unset again), not by position */
-    private static final java.util.Set<IBuilding> SEEDED = java.util.Collections.newSetFromMap(new java.util.WeakHashMap<>());
     /** a citizen attacked: by whom, where, when (game time), per colony */
     record Call(int colony, LivingEntity attacker, BlockPos at, long time) {}
     private static final java.util.List<Call> CALLS = new java.util.ArrayList<>();
@@ -115,7 +113,7 @@ final class ColonyGuards {
     }
 
     /** the server stopped: nothing of this game stays for the next (a single-player world opened again) */
-    static void clear() { STATES.clear(); SEEDED.clear(); CALLS.clear(); }
+    static void clear() { STATES.clear(); GuardPatrol.clear(); CALLS.clear(); }
 
     static IBuilding hutOf(DrekkiEntity d, IColony c) {
         Entry e = Ranch.roster(d.getServer()).get(d.drekkiId());
@@ -263,48 +261,12 @@ final class ColonyGuards {
             BlockPos spot = g == null ? null : g.getGuardPos(null);
             walk(d, spot != null ? spot : hut, 3, 1.0);
             ColonyJobs.STATUS.put(e.id, "colony.status.guarding");
-        } else if (MINE.equals(task) && g.getMinePos() != null) {
-            if (s.goal == null || d.blockPosition().distSqr(s.goal) < 9 || d.getNavigation().isDone() && d.getRandom().nextInt(8) == 0)
-                s.goal = g.getMinePos().offset(d.getRandom().nextInt(17) - 8, 0, d.getRandom().nextInt(17) - 8);
-            if (walk(d, clamp(hut, g, s.goal), 2, 1.0) == ColonyWalk.Go.NO_PATH) s.goal = null;  /* no way there: another spot next second */
+        } else if (MINE.equals(task) && g.getMinePos() != null && GuardPatrol.mine(d, s, g, b, l)) {
             ColonyJobs.STATUS.put(e.id, "colony.status.patrolling_mine");
         } else {
-            if (s.goal == null || d.blockPosition().distSqr(s.goal) < 9 || d.getNavigation().isDone() && d.getRandom().nextInt(6) == 0) s.goal = nextPatrol(d, g, b, l);
-            var go = walk(d, s.goal, 2, 1.0);
-            if (go == ColonyWalk.Go.NO_PATH || go == ColonyWalk.Go.NEAREST) s.goal = null;  /* a point it cannot reach: on to the next one */
+            GuardPatrol.patrol(d, e, s, g, b, l);  /* as its hut's citizen guards patrol */
             ColonyJobs.STATUS.put(e.id, "colony.status.patrolling");
         }
-    }
-
-    /** the next patrol point: the hut's manual points in order (MineColonies' own cycle; drekki move it only in a hut
-     *  with no citizen guard, so they never pull citizens along), else a building of the colony or a spot of loaded ground
-     *  inside the colony's land, within the hut's patrol range */
-    static BlockPos nextPatrol(DrekkiEntity d, IGuardBuilding g, IBuilding b, ServerLevel l) {
-        BlockPos hut = b.getPosition();
-        if (g != null && g.shallPatrolManually() && !g.requiresManualTarget()) {
-            if (SEEDED.add(b)) g.setTempNextPatrolPoint(hut);  /* its first call would read a citizen that may not be there */
-            BlockPos p;
-            try { p = g.getNextPatrolTarget(b.getAllAssignedCitizen().isEmpty()); }
-            catch (java.util.NoSuchElementException ex) { g.setTempNextPatrolPoint(hut); p = hut; }  /* unseeded after all: seeded now */
-            if (p != null && l.isPositionEntityTicking(p)) return p;
-        }
-        int range = g == null ? 32 : g.getPatrolDistance();
-        /* as a citizen guard's automatic patrol: now and then one of the colony's buildings in range, else open ground */
-        if (d.getRandom().nextBoolean()) {
-            var all = new java.util.ArrayList<>(b.getColony().getServerBuildingManager().getBuildings().keySet());
-            java.util.Collections.shuffle(all, new java.util.Random(d.getRandom().nextLong()));
-            for (BlockPos p : all) if (p.distSqr(hut) <= (double) range * range && l.isPositionEntityTicking(p)) return p;
-        }
-        /* open ground only inside the colony's claimed land: the patrol range reaches past the border, and a guard out
-           there walked into a neighbor's base (Pom Pom, 2026-11-28) */
-        for (int i = 0; i < 24; i++) {
-            int x = hut.getX() + d.getRandom().nextInt(range * 2 + 1) - range, z = hut.getZ() + d.getRandom().nextInt(range * 2 + 1) - range;
-            BlockPos p = new BlockPos(x, 0, z);
-            if (!l.isPositionEntityTicking(p) || !b.getColony().isCoordInColony(l, p)) continue;
-            BlockPos top = l.getHeightmapPos(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, p);
-            if (dryGround(l, top)) return top;
-        }
-        return hut;
     }
 
     /** dry ground to stand on, as MineColonies' own random patrol spots are (its path job wants walkable land): a solid
