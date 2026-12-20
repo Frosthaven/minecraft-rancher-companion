@@ -161,8 +161,10 @@ public final class ColonyTestKit {
         var g = b instanceof com.minecolonies.api.colony.buildings.IGuardBuilding gb ? gb : null;
         var l = (ServerLevel) d.level();
         StringBuilder bad = new StringBuilder();
+        var s = new ColonyGuards.State();
         for (int i = 0; i < n; i++) {
-            BlockPos p = ColonyGuards.nextPatrol(d, g, b, l);
+            GuardPatrol.pick(d, s, g, b, l);
+            BlockPos p = s.goal;
             if (p.equals(b.getPosition())) continue;
             boolean building = c.getServerBuildingManager().getBuildings().containsKey(p);
             if (!building && (!c.isCoordInColony(l, p) || !ColonyGuards.dryGround(l, p))) bad.append(p.toShortString()).append(c.isCoordInColony(l, p) ? " wet; " : " outside; ");

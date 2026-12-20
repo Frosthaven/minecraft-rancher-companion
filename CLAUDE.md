@@ -368,8 +368,16 @@ Integrations with other mods are optional and stay that way, as in arachnowhat's
   N`, which must match or MineColonies' building views misread). Couriers are two `IRequestResolver`s per warehouse
   (`couriers/`), made by `DrekkiModule.createResolvers` and saved by MineColonies through `CourierFactories` (ids 27710,
   27711: never change them; a colony cannot load its requests without them, so removing this mod needs
-  `/minecolonies colony requestsystem-reset` first). Guards read `IGuardBuilding` getters; manual patrol goes through
-  `getNextPatrolTarget` seeded once per building object.
+  `/minecolonies colony requestsystem-reset` first). Guards read `IGuardBuilding` getters.
+- **Patrol** (`GuardPatrol`, spec "Guard drekki patrol with their hut", 2026-12-20): a drekki patrols as a citizen guard
+  of its hut does. Shared point (`!requiresManualTarget()`: barracks towers, guard towers with manual points): read with
+  `getNextPatrolTarget(false)`; its arrival calls `AbstractBuildingGuards.setPatrolTimer(1)` while the hut has citizens
+  (MineColonies moves the point), else `GuardPatrol.Group` repeats MineColonies' `arrivedAtPatrolPoint` / `onColonyTick`
+  bookkeeping for the drekki and calls `getNextPatrolTarget(true)`. Guard tower automatic: random walk within 20, then 2 in
+  5 a building. Mine: `MinerLevel.getRandomCompletedNode`. After a MineColonies update re-read
+  `AbstractEntityAIGuard.patrol`/`patrolMine` and `AbstractBuildingGuards.arrivedAtPatrolPoint`/`startPatrolNext`/
+  `getNextPatrolTarget`/`onColonyTick` and `BuildingGuardTower.requiresManualTarget`. Tests `test/GuardPatrolTests` (colony
+  run; `PatrolTestKit.keepAwake` ends a knight's doze on duty, which lasts up to 3000 ticks).
 - Our code that must not depend on MineColonies lives in `ranch/ColonyRules` (eligibility, limits, hooks) and
   `ranch/Notices` (chat lines and item parcels for owners who are away). Every way off a colony job goes through
   `Roster.leaveColony` (from `move` and `remove`).
