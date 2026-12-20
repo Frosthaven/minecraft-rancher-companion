@@ -78,8 +78,11 @@ public final class SelfTest {
     /* the Build Tool's first pick of a style pack's blueprint (client/SelfTestBuildTool; MineColonies in run/mods) */
     private static final String BUILD_TOOL = System.getProperty("rancher_companion.selftest.buildtool");
 
-    /** patience: for a check that waits on the server (movement, AI), how many more 20-tick tries before it fails */
-    private record Step(String name, int delay, Runnable act, BooleanSupplier check, boolean shot, int patience) {}
+    /** patience: for a check that waits on the server (movement, AI), how many more 20-tick tries before it fails;
+     *  everyTick: the check is tried each tick in that time (a moment shorter than a second, as a courier in a doorway) */
+    private record Step(String name, int delay, Runnable act, BooleanSupplier check, boolean shot, int patience, boolean everyTick) {
+        Step(String name, int delay, Runnable act, BooleanSupplier check, boolean shot, int patience) { this(name, delay, act, check, shot, patience, false); }
+    }
 
     private static final List<Step> STEPS = new ArrayList<>();
     private static int index = -1, timer, started = -1, passed, failed, waited;
@@ -123,6 +126,8 @@ public final class SelfTest {
     }
 
     static void stepUntil(String name, int delay, int patience, Runnable act, BooleanSupplier check) { STEPS.add(new Step(name, delay, act, check, true, patience)); }
+    /** as stepUntil, but the check is tried every tick for up to patience seconds: it passes when the moment is seen once */
+    static void stepSeen(String name, int delay, int patience, Runnable act, BooleanSupplier check) { STEPS.add(new Step(name, delay, act, check, true, patience * 20, true)); }
     static void quiet(String name, int delay, Runnable act) { STEPS.add(new Step(name, delay, act, null, false, 0)); }
 
     static String at(BlockPos p) { return p.getX() + " " + p.getY() + " " + p.getZ(); }
@@ -160,6 +165,20 @@ public final class SelfTest {
         DrekkiEntity best = null;
         for (var e : mc.level.entitiesForRendering()) if (e instanceof DrekkiEntity d && d.live() && mc.player.getUUID().equals(d.owner()) && (best == null || d.distanceTo(mc.player) < best.distanceTo(mc.player))) best = d;
         return best;
+    }
+
+    /** logs each drekki of this player the client has in range, and every owned drekki on the server (a step that needs none names the one it saw) */
+    private static void ownedInRange(String step) {
+        for (var e : mc().level.entitiesForRendering()) if (e instanceof DrekkiEntity d && mc().player.getUUID().equals(d.owner()))
+            RancherCompanion.LOG.info("[selftest] {}: own drekki in range: {} at {} ({} blocks), live {}, home {}", step, d.getName().getString(), d.blockPosition(),
+                (int) d.distanceTo(mc().player), d.live(), d.home());
+        var server = mc().getSingleplayerServer();
+        if (server != null) server.execute(() -> {
+            var r = dev.frosthaven.ranchercompanion.ranch.Ranch.roster(server);
+            for (var en : server.overworld().getAllEntities()) if (en instanceof DrekkiEntity d && d.owned())
+                RancherCompanion.LOG.info("[selftest] {}: server drekki {} id {} at {} ticks {} home {} roster {}", step, d.getName().getString(), d.drekkiId(), d.blockPosition(), d.tickCount, d.home(),
+                    r.get(d.drekkiId()) == null ? "none" : r.get(d.drekkiId()).where + " " + r.get(d.drekkiId()).home);
+        });
     }
 
     static void near(DrekkiEntity d) {
@@ -238,11 +257,20 @@ public final class SelfTest {
             java.util.UUID me = mc().player.getUUID();
             if (server != null) server.execute(() -> {
                 var r = dev.frosthaven.ranchercompanion.ranch.Ranch.roster(server);
-                for (var e : r.of(me)) r.remove(e.id);
-                for (var l : server.getAllLevels()) for (var en : l.getAllEntities()) if (en instanceof DrekkiEntity d && me.equals(d.owner())) d.discard();
+                int n = 0, m = 0;
+                for (var e : r.of(me)) { r.remove(e.id); n++; }
+                /* listed first, discarded after: a discard inside the level's entity iteration skipped the next entity (a first
+                   game's drekki stayed, 1 in 3 runs of the sort test's second game) */
+                List<DrekkiEntity> old = new ArrayList<>();
+                for (var l : server.getAllLevels()) for (var en : l.getAllEntities()) if (en instanceof DrekkiEntity d && me.equals(d.owner())) old.add(d);
+                for (DrekkiEntity d : old) { d.discard(); m++; }
+                RancherCompanion.LOG.info("[selftest] setup: {} roster entries removed, {} drekki entities discarded", n, m);
             });
             cmd("setblock " + at(hatch) + " rancher_companion:hatchery[facing=west]");
             cmd("setblock " + at(o.offset(1, 0, -3)) + " torch");
+            /* sorts an earlier run left in this world (list_sorts.txt is the game folder's): every list starts unsorted, so a
+               sort icon's press has a known result; the sort test's second game checks the first game's sorts and keeps them */
+            if (!Boolean.getBoolean("rancher_companion.selftest.sort.again")) dev.frosthaven.ranchercompanion.client.screen.ListSorts.forgetWorld();
         });
         if (BUILD_TOOL != null) { SelfTestBuildTool.steps(o, BUILD_TOOL); return; }
         step("creative_egg_turns_into_egg", 30, () -> hotbar(0, "rancher_companion:creative_egg_day_1"), () -> {
@@ -259,7 +287,8 @@ public final class SelfTest {
             step("egg_tooltip_" + d[1], 15, () -> { if (hs() != null) hover(hs().eggCenter()); }, () -> tooltip(d[1]));
         }
         step("hatch_refused_without_roof", 30, () -> { close(); HatchRefusal.reset(); useOn(hatch, Direction.UP); },
-            () -> pup() == null && "message.rancher_companion.hatch.ceiling".equals(HatchRefusal.last()) && mc().level.getBlockEntity(hatch) instanceof HatcheryBlockEntity be && be.hasEgg());
+            () -> { ownedInRange("hatch_refused_without_roof");
+                return pup() == null && "message.rancher_companion.hatch.ceiling".equals(HatchRefusal.last()) && mc().level.getBlockEntity(hatch) instanceof HatcheryBlockEntity be && be.hasEgg(); });
         quiet("roof", 20, () -> { close(); cmd("fill " + at(hatch.offset(-1, 4, -1)) + " " + at(hatch.offset(1, 4, 1)) + " oak_planks"); cmd("time set 1000"); });
         step("hatch", 40, () -> { close(); useOn(hatch, Direction.UP); }, () -> pup() != null && pup().stage() == 1 && hs() != null);
         step("check_out", 30, () -> { if (hs() != null) { hs().press("row0"); hs().press("out"); } }, () -> where(HatcheryView.WITH_YOU));
@@ -494,7 +523,7 @@ public final class SelfTest {
             if (s.check != null) {
                 boolean ok;
                 try { ok = s.check.getAsBoolean(); } catch (RuntimeException ex) { ok = false; RancherCompanion.LOG.error("[selftest] {} threw", s.name, ex); }
-                if (!ok && waited < s.patience) { waited++; timer = 20; return; }  /* the server may be behind: look again */
+                if (!ok && waited < s.patience) { waited++; timer = s.everyTick ? 1 : 20; return; }  /* the server may be behind: look again */
                 waited = 0;
                 if (ok) passed++; else { failed++; FAILS.add(s.name); }
                 RancherCompanion.LOG.info("[selftest] {} {}", ok ? "PASS" : "FAIL", s.name);
