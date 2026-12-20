@@ -6,7 +6,10 @@ import dev.frosthaven.ranchercompanion.RancherCompanion;
 import dev.frosthaven.ranchercompanion.block.MailboxBlockEntity;
 import dev.frosthaven.ranchercompanion.entity.DrekkiEntity;
 import dev.frosthaven.ranchercompanion.item.Barding;
+import dev.frosthaven.ranchercompanion.life.Life;
+import dev.frosthaven.ranchercompanion.life.LifeTag;
 import dev.frosthaven.ranchercompanion.life.Ranks;
+import dev.frosthaven.ranchercompanion.look.Astral;
 import dev.frosthaven.ranchercompanion.look.Gear;
 import dev.frosthaven.ranchercompanion.look.Lineage;
 import dev.frosthaven.ranchercompanion.mail.Letter;
@@ -20,6 +23,7 @@ import dev.frosthaven.ranchercompanion.net.MailRun;
 import dev.frosthaven.ranchercompanion.net.MailSync;
 import dev.frosthaven.ranchercompanion.ranch.Ranch;
 import dev.frosthaven.ranchercompanion.ranch.Roster;
+import dev.frosthaven.ranchercompanion.trait.Trait;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
@@ -51,9 +55,14 @@ public final class LucyTests {
         t.assertTrue(look.getInt("Barding") == Barding.DIAMOND.gearIndex() && look.getInt("Dye") == Lucy.BLACK && look.getInt("Dye2") == Lucy.BLACK,
             what + ": diamond barding dyed black (" + look.getInt("Barding") + ", " + Integer.toHexString(look.getInt("Dye")) + ")");
         t.assertTrue(look.getInt("Bag") == bag && look.getInt("BagDye") == Lucy.BLACK && look.getInt("BagDye2") == Lucy.BLACK, what + ": diamond saddlebags dyed black");
-        if (!ranks) { t.assertFalse(look.contains("Ranks") || look.contains("RareBlood"), what + ": no ranks on a run's look"); return; }
+        t.assertTrue(look.getInt("Astral") == Astral.DEEP && look.getInt("Astral2") == Astral.AERO,
+            what + ": two eyes, the left Deep and the right Aero, not the line's own astral (" + look.getInt("Astral") + ", " + look.getInt("Astral2") + ")");
+        if (!ranks) { t.assertFalse(look.contains("Ranks") || look.contains("RareBlood") || look.contains("Traits") || look.contains("Horizons"), what + ": no details on a run's look"); return; }
         t.assertTrue(look.getBoolean("RareBlood"), what + ": rare blood");
         t.assertTrue(Arrays.equals(look.getIntArray("Ranks"), new int[]{Ranks.B, Ranks.S, Ranks.A, Ranks.S}), what + ": Power B, Speed S, Toughness A, Stamina S");
+        t.assertTrue(MailLook.traits(look).equals(List.of("spirit_veil", "point_break", "live_wire", "lava_walker", "wings_of_hope", "open_road")),
+            what + ": her six traits in order (" + MailLook.traits(look) + ")");
+        t.assertTrue(MailLook.horizons(look), what + ": the Potion of Horizons' slot");
     }
 
     /** a Benefactor letter as 0.11.0 to 0.11.17 saved it: no courier */
@@ -83,6 +92,18 @@ public final class LucyTests {
             t.assertTrue(l.courier.isEmpty(), "the save holds no courier");
             isLucy(t, Lucy.courierOf(s(t), l), true, l.hasItems() ? "an old letter with items" : "an old letter without items");
         }
+        t.succeed();
+    }
+
+    /** her six traits are real ones and fill a Mature's slots with the Potion of Horizons, as a drekki that drank it holds them */
+    @GameTest(template = "field", timeoutTicks = 100, batch = "mail")
+    public static void lucysTraitsFillAHorizonsMature(GameTestHelper t) {
+        for (String id : Lucy.TRAITS) t.assertTrue(Trait.byId(id) != null, "a real trait: " + id);
+        t.assertTrue(Lucy.TRAITS.size() == Trait.cap(Lucy.STAGE, true) && Lucy.TRAITS.size() > Trait.cap(Lucy.STAGE, false), "six: a Mature's cap with the potion, one over without");
+        t.assertTrue(Lucy.TRAITS.get(0).equals(Trait.SPIRIT_VEIL.id), "the bred legendary first");
+        Life l = new Life();
+        LifeTag.load(l, Lucy.save(s(t).registryAccess()).getCompound("Life"));
+        t.assertTrue(l.horizons && l.traits.equals(Lucy.TRAITS), "her save reads back as a drekki's life: the potion had, the six traits");
         t.succeed();
     }
 

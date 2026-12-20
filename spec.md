@@ -3561,14 +3561,17 @@ Decided by Claude where the design was silent (for Shane to confirm):
   for a viewer the hatchery screen lists it to (`Access.anyOn`); other viewers get no ranks, rare blood or traits.
 - Benefactor letters (0.11.18, Shane): delivered by Lucy, one fixed drekki (`mail/Lucy`): a Mature Glitch named Lucy in
   Diamond Drekki Barding and Diamond Saddlebags dyed full black, awake rare blood, ranks Power B, Speed S, Toughness A,
-  Stamina S. Never an entity, never on a roster, nobody's. Every Benefactor letter shows her (also letters saved before,
-  with or without items: the letter keeps no copy), and she runs the visit to the mailbox as a player's courier does.
+  Stamina S. Two eyes (Shane, 2026-12-20): the left Deep, the right Aero (`Astral`, `Astral2`; not the Glitch line's
+  End); she has had the Potion of Horizons and holds six traits in this order: Spirit Veil (the bred legendary), Point
+  Break (Deep capstone), Live Wire (Aero capstone), Lava Walker, Wings of Hope, Open Road. Never an entity, never on a
+  roster, nobody's. Every Benefactor letter shows her (also letters saved before, with or without items: the letter keeps no copy), and she runs the visit to the mailbox as a player's courier does.
 - A line's effect (the rare lines' sparkle) shows around the model in every screen that draws one (0.11.18,
   `client/screen/ScreenSparks`, the world's spawn math and envelopes), and around a mail run's display copy. Every line
   with a sparkle, the ghost-bred line too (Shane, 2026-12-20). Action and state particles (dust, wind, breath, guard,
   heal, bursts, a ghost's soul flame) stay out of screens: they are not part of how a line looks.
-- The courier's details (its mini model by "Delivered by") show the courier in full (coat, rare blood's star, ranks) even when the reader never had that
-  coat: they saw it at their mailbox. Viewing marks no coat as discovered.
+- The courier's details (its mini model by "Delivered by") show the courier in full (coat, rare blood's star, ranks,
+  traits; the Potion of Horizons' slot with its emerald, as a drekki's own details mark it, 2026-12-20) even when the
+  reader never had that coat: they saw it at their mailbox. Viewing marks no coat as discovered.
 - The window always opens on the Inbox; a letter keeps the view it was opened from; writing shows "New letter" in the
   header. Lore letters without items give the cells' room to their text.
 - The raised flag is a plate standing out from the box (3 wide, 2 deep), readable from the front, back and side; down

@@ -56,6 +56,15 @@ public final class MailPuppets {
     /** the alpha of the first run now (the self test's frames), -1 without one */
     public static float firstAlpha() { return RUNS.isEmpty() ? -1 : alpha(RUNS.get(0), 0); }
 
+    /** the self test: where the first run waits at its mailbox and the way it faces {x, y, z, yaw}, or null while none waits */
+    static double[] firstWaiting() {
+        if (RUNS.isEmpty()) return null;
+        Run run = RUNS.get(0);
+        if (run.r.kind() != MailRun.VISIT || run.t < run.leg || run.t >= run.leg + MailRun.PAUSE) return null;
+        Vec3 p = pos(run, 0);
+        return new double[]{p.x, p.y, p.z, run.r.direction().getOpposite().toYRot()};
+    }
+
     /** at most this many runs show at once; more are skipped */
     static final int MAX = 6;
 

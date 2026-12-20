@@ -26,8 +26,9 @@ import net.minecraft.world.item.Items;
 
 /**
  * The letter's courier link and the Benefactor's courier in the real game (`./gradlew runSelfTestMail -Prancher_mailview`;
- * Shane, 2026-12-20): Lucy's visit at the mailbox (frames), her letters with and without items and her details (frames for
- * the Glitch effect, Stats), a letter from Alex delivered by Clover (a Basalt: an effect a player can get) with the courier's mini model,
+ * Shane, 2026-12-20): Lucy's visit at the mailbox (frames, then each side of her head: the left eye Deep, the right Aero),
+ * her letters with and without items and her details (frames for the Glitch effect, each eye, Stats, Traits: six traits
+ * and the Horizons slot), a letter from Alex delivered by Clover (a Basalt: an effect a player can get) with the courier's mini model,
  * its hover (a name with formatting codes) and the details, the window's own courier (Here, its hover and details) and, after a send, Away and
  * the Sent letter "Carried by" it.
  */
@@ -55,6 +56,12 @@ final class SelfTestMailView {
         quiet("lucy_send", 2, () -> server(p -> lucyLetter = Mail.testBenefactor(p.server, p, new ItemStack(dev.frosthaven.ranchercompanion.item.DrekkiItems.WHISTLE.get())).id));
         for (int i = 1; i <= 8; i++) step("mail_lucy_visit_" + i, 9, () -> {}, () -> true);
         quiet("lucy_visit_close", 60, () -> {});
+        /* a close look at her face at the mailbox: the left eye Deep, the right Aero (a visit alone, no letter) */
+        quiet("lucy_face_send", 2, () -> server(p -> Mail.testVisit(p.server, p)));
+        SelfTest.stepUntil("lucy_face_waits", 1, 120, () -> {}, () -> MailPuppets.firstWaiting() != null);
+        step("mail_lucy_visit_left_eye", 6, () -> face(55), () -> MailPuppets.firstWaiting() != null);  /* her left side: the Deep eye */
+        step("mail_lucy_visit_right_eye", 6, () -> face(-55), () -> MailPuppets.firstWaiting() != null);  /* her right side: the Aero eye */
+        quiet("lucy_face_close", 60, () -> {});
         /* her letter: with its whistle, then (taken) without items, then her details */
         quiet("view_stand", 20, SelfTestMail::stand);
         quiet("view_open_box", 30, SelfTestMail::openBox);
@@ -64,7 +71,10 @@ final class SelfTestMailView {
         step("mail_lucy_inspect_1", 15, () -> { ms().press("view"); pointAway(); }, () -> ms() != null && ms().infoOpen());
         step("mail_lucy_inspect_2", 3, () -> {}, () -> ms().infoOpen());
         step("mail_lucy_inspect_3", 3, () -> {}, () -> ms().infoOpen());
+        step("mail_lucy_inspect_left_eye", 10, () -> ms().pointAtInfoModel(30, -24), () -> ms().infoOpen());  /* turned to show her left eye (Deep), then her right (Aero) */
+        step("mail_lucy_inspect_right_eye", 10, () -> ms().pointAtInfoModel(-30, -24), () -> ms().infoOpen());
         step("mail_lucy_inspect_stats", 10, () -> ms().infoView("STATS"), () -> ms().infoOpen());
+        step("mail_lucy_inspect_traits", 10, () -> ms().infoView("TRAITS"), () -> ms().infoOpen() && lucyAsSent());
         quiet("lucy_inspect_details", 5, () -> { ms().infoView("DETAILS"); esc(); });
         /* the welcome (old format: a Benefactor letter keeps no courier), its whistle taken: bare, still Delivered by Lucy */
         step("mail_lucy_welcome_letter", 20, () -> { ms().press("back"); ms().showView("QUEST"); var l = ms().sync().letters().stream().filter(m -> !m.id().equals(lucyLetter) && m.has(MailSync.Mail.LORE)).findFirst(); l.ifPresent(m -> ms().openLetter(m.id())); park(); }, SelfTestMailView::letterOpen);
@@ -133,6 +143,23 @@ final class SelfTestMailView {
         step("mail_own_courier_away_hover", 10, () -> hover("courier"), () -> ms() != null && ms().shownTip() != null);
         step("mail_own_courier_away_inspect", 15, () -> { ms().press("courier"); pointAway(); }, () -> ms() != null && ms().infoOpen());
         quiet("view_end", 10, () -> { esc(); close(); gui(true); });
+    }
+
+    /** her letter's courier as the client got it: the left eye Deep, the right Aero, her six traits in order, the Horizons slot */
+    private static boolean lucyAsSent() {
+        var look = ms().sync().letters().stream().filter(m -> m.id().equals(lucyLetter)).findFirst().orElseThrow().courier();
+        return look.getInt("Astral") == dev.frosthaven.ranchercompanion.look.Astral.DEEP && look.getInt("Astral2") == dev.frosthaven.ranchercompanion.look.Astral.AERO && dev.frosthaven.ranchercompanion.mail.MailLook.horizons(look)
+            && dev.frosthaven.ranchercompanion.mail.MailLook.traits(look).equals(dev.frosthaven.ranchercompanion.mail.Lucy.TRAITS);
+    }
+
+    /** the camera in front of the waiting run's face, turned by this many degrees about her (0 = straight on) */
+    private static void face(float turn) {
+        double[] w = MailPuppets.firstWaiting();
+        if (w == null) return;
+        float yaw = (float) w[3] + turn;  /* the way she faces, turned */
+        double r = Math.toRadians(yaw), dist = 3.2;
+        double cx = w[0] - Math.sin(r) * dist, cz = w[2] + Math.cos(r) * dist;  /* Minecraft's forward is (-sin, cos) */
+        cam(cx, w[1] - 0.3, cz, yaw + 180, 0);  /* eyes at her head's height (the player's eyes are 1.62 above its feet) */
     }
 
     /** the pointer left of the window: nothing hovered, the details' model turned toward it a little */
