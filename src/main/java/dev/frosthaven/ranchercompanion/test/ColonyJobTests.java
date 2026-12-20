@@ -26,9 +26,24 @@ public final class ColonyJobTests {
     private ColonyJobTests() {}
 
     static boolean skip(GameTestHelper t) {
-        if (ModList.get().isLoaded("minecolonies") && ColonyTestKit.on()) { ColonyTestKit.clearStale(t.getLevel().getServer()); return false; }
+        if (ModList.get().isLoaded("minecolonies") && ColonyTestKit.on()) {
+            ColonyTestKit.clearStale(t.getLevel().getServer());
+            t.testInfo.addListener(new CleanUpOnFail());
+            return false;
+        }
         t.succeed();
         return true;
+    }
+
+    /** a test cleans up its colony only when it passes: a failed one's colony goes here, so it cannot fail its neighbors */
+    private static final class CleanUpOnFail implements net.minecraft.gametest.framework.GameTestListener {
+        @Override public void testFailed(net.minecraft.gametest.framework.GameTestInfo info, net.minecraft.gametest.framework.GameTestRunner runner) {
+            int n = ColonyTestKit.deleteIn(info.getLevel(), info.getStructureBounds().inflate(1));
+            org.slf4j.LoggerFactory.getLogger("colony tests").info("[colony tests] {} failed: {} colony(ies) of its plot deleted", info.getTestName(), n);
+        }
+        @Override public void testStructureLoaded(net.minecraft.gametest.framework.GameTestInfo info) {}
+        @Override public void testPassed(net.minecraft.gametest.framework.GameTestInfo info, net.minecraft.gametest.framework.GameTestRunner runner) {}
+        @Override public void testAddedForRerun(net.minecraft.gametest.framework.GameTestInfo a, net.minecraft.gametest.framework.GameTestInfo b, net.minecraft.gametest.framework.GameTestRunner runner) {}
     }
 
     /** a test player MineColonies leaves alone (a fake player never logs in) */
@@ -570,7 +585,7 @@ public final class ColonyJobTests {
         int[] waits = {0};
         t.succeedWhen(() -> {
             if (waits[0]++ % 20 == 0) ColonyTestKit.petDue(k.d());
-            ColonyTestKit.fed(citizen);  /* the citizen's AI is attached on its first ticks */
+            ColonyTestKit.idle(citizen);  /* the citizen's AI is attached on its first ticks */
             t.assertTrue(k.d().life.petUntil > before, "a citizen pets it (Recently pet)");
             t.assertTrue(Math.abs(ColonyTestKit.petHappiness(citizen) - 1.5) < 1e-6, "the citizen's Petted a drekki happiness: 1.5 (" + ColonyTestKit.petHappiness(citizen) + ")");
             t.assertTrue(Math.abs(ColonyTestKit.petHappinessAfterReload(citizen, reg) - 1.5) < 1e-6, "kept over a save and load (" + ColonyTestKit.petHappinessAfterReload(citizen, reg) + ")");
@@ -616,7 +631,7 @@ public final class ColonyJobTests {
         int[] n = {0}, after = {0};
         t.onEachTick(() -> {
             n[0]++;
-            ColonyTestKit.fed(citizen);
+            ColonyTestKit.idle(citizen);
             if (z[0] == null) {
                 if (n[0] % 20 == 0) ColonyTestKit.petDue(k.d());
                 if (!ColonyTestKit.petComing(k.d())) return;
@@ -657,7 +672,7 @@ public final class ColonyJobTests {
         int[] n = {0};
         t.onEachTick(() -> {
             n[0]++;
-            ColonyTestKit.fed(citizen);
+            ColonyTestKit.idle(citizen);
             if (ColonyTestKit.pets() == pets0) { if (n[0] % 20 == 0) ColonyTestKit.petDue(k.d()); return; }
             if (z[0] == null) {  /* petted: now a fight, and the citizen looks again */
                 z[0] = net.minecraft.world.entity.EntityType.ZOMBIE.create(t.getLevel());

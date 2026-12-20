@@ -262,7 +262,7 @@ public final class StableTests {
         int[] waits = {0};
         t.succeedWhen(() -> {
             if (waits[0]++ % 20 == 0) ColonyTestKit.petDue(d);
-            ColonyTestKit.fed(citizen);  /* the citizen's AI is attached on its first ticks */
+            ColonyTestKit.idle(citizen);  /* the citizen's AI is attached on its first ticks */
             t.assertTrue(d.life.petUntil > before, "a colonist pets the stable's drekki (Recently pet; citizen " + ColonyTestKit.aiState(citizen) + "; " + ColonyTestKit.petWhy(d) + ")");
             t.assertTrue(ColonyTestKit.petHappiness(citizen) > 1, "and is happier for it");
             SiteTests.cleanUp(t, p);

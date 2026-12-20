@@ -317,8 +317,10 @@ public final class RancherPetTests {
         StableSelfKit.rancher(t.getLevel(), b, new BlockPos(0, 0, 3));
         int[] phase = {0};
         long[] since = {0};
+        /* z stays asleep until the test wakes it: the wake net (0.11.15) wakes a sleeper that was put to sleep by hand */
+        t.onEachTick(() -> { if (phase[0] < 2) { z.getNavigation().stop(); z.setSleepingLoop(true); } });
         t.succeedWhen(() -> {
-            ColonyTestKit.fed(citizen);
+            ColonyTestKit.idle(citizen);
             long now = t.getTick();
             switch (phase[0]) {
                 case 0 -> {  /* a citizen pets a: its walk's own steps (the PET state's; MineColonies' choice of it is aColonistPetsAStableDrekki's) */

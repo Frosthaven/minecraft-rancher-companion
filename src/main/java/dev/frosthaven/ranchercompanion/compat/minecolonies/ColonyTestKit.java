@@ -252,6 +252,20 @@ public final class ColonyTestKit {
     /** a citizen fed (a hungry one looks for food, not for drekki) */
     public static void fed(Object citizen) { ((com.minecolonies.api.colony.ICitizenData) citizen).setSaturation(20); }
 
+    /** a citizen kept idle for a pet test: fed and kept from MineColonies' leisure walk (EntityAICitizenWander: on 5 % of an idle citizen's checks, every 5 s, it walks to a leisure site and
+     *  stays there until a 1 in 300 roll every second, about 5 minutes; a pet walk starts only from IDLE, so a test whose
+     *  citizen went first ran out of time with no pet line at all) */
+    public static void idle(Object citizen) {
+        fed(citizen);
+        var data = (com.minecolonies.api.colony.ICitizenData) citizen;
+        data.getEntity().ifPresent(e -> {
+            if (e instanceof com.minecolonies.core.entity.citizen.EntityCitizen ec && ec.getCitizenAI() != null
+                && ec.getCitizenAI().getState() instanceof com.minecolonies.core.entity.ai.minimal.EntityAICitizenWander.WanderState) {
+                ec.getCitizenAI().reset();
+            }
+        });
+    }
+
     /** the citizen's AI state, for a failure message */
     public static String aiState(Object citizen) {
         var data = (com.minecolonies.api.colony.ICitizenData) citizen;
@@ -288,6 +302,16 @@ public final class ColonyTestKit {
     }
 
     public static void delete(IColony c) { IColonyManager.getInstance().deleteColonyByDimension(c.getID(), false, c.getDimension()); }
+
+    /** a failed test's leftovers: every colony whose town hall is in this box goes, and the global test switches go back
+     *  to the game's rules (a live colony next to the following tests' plots claims their land and fails them) */
+    public static int deleteIn(ServerLevel l, net.minecraft.world.phys.AABB box) {
+        int n = 0;
+        for (IColony c : java.util.List.copyOf(IColonyManager.getInstance().getAllColonies()))
+            if (c.getDimension() == l.dimension() && box.contains(c.getCenter().getCenter())) { delete(c); n++; }
+        petRest(-1); rancherPets(true); petLines(false); havenCompat(null); noRandomDoze();
+        return n;
+    }
 
     public static void rank(IColony c, ServerPlayer p, String rank) {
         var perms = c.getPermissions();
