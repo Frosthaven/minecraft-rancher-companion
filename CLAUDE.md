@@ -137,6 +137,9 @@ hatching, the roster, check in and out, the small carrier, petting, names, the t
   second form), `ListSorts` the client store per world, place and list, `ScreenSort` the hatchery screen's two lists (the
   roster's sort is put on the view's rows, so row indexes are the shown ones); rules in `look/ListSort` (`ListSortTest`).
   Real game: `./gradlew runSelfTestSort`, then `-Prancher_sort_again` in a second game (checks the remembered sorts).
+  The MineColonies lists use the same control through `compat/minecolonies/client/SortPane` (BlockUI), their coats by
+  the optional `net/RowCoats` (GameTest `RowCoatsTests` holds the lists' 0.11.17 bytes); steps `hut_drekki_tab_sort_*`,
+  `col_hall_drekki_sort_status` (runSelfTestColonies) and `stable_tab_sort_name_desc` (runSelfTestStable).
 - `client/SelfTest`: with `-Drancher_companion.selftest=true` the client plays the pup release's whole flow in the
   world it joins (single player, or a server where the player is an operator), through the game's own client
   interactions, and logs `[selftest] PASS|FAIL <step>` with a screenshot per step, then closes the game.

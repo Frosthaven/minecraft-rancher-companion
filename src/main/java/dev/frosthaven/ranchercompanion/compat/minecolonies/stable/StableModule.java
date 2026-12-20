@@ -63,6 +63,7 @@ public class StableModule extends AbstractBuildingModule {
         net.neoforged.neoforge.network.PacketDistributor.sendToPlayer(p, new StableRows(a.hut(), rows(p.server, b, p.getUUID())));
         /* their ranks in the same order (optional; the tab matches row i to the i-th id) */
         dev.frosthaven.ranchercompanion.net.RowRanks.sendIds(p, a.hut(), mine(p.server, b, p.getUUID()).stream().map(e -> e.id).toList());
+        dev.frosthaven.ranchercompanion.net.RowCoats.send(p, mine(p.server, b, p.getUUID()).stream().map(e -> e.id).toList());  /* coats, for the Coat sort (optional) */
     }
 
     /** where the drekki is, as the tab says it */

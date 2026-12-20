@@ -67,16 +67,20 @@ public class DrekkiWindow extends AbstractModuleWindow<DrekkiModuleView> {
             .append(t("build_more")).build();
         findPaneOfTypeByID("hutCount", Text.class).setText(t("hut_count", moduleView.hired.size(), moduleView.cap));
         boolean manage = mayManage();
+        /* the sort icons over the list (SortPane; Shane, 2026-12-20): the rows in the hut's remembered sort */
+        SortPane sort = SortPane.put(findPaneOfTypeByID("sort", com.ldtteam.blockui.views.View.class), () -> SortPane.key(buildingView.getPosition(), "hut"), this::fill);
+        shown = dev.frosthaven.ranchercompanion.look.ListSort.sort(moduleView.hired, sort.state(), h -> h.name().getString(),
+            h -> dev.frosthaven.ranchercompanion.client.screen.Coats.name(h.id()), h -> detail(h).getString());
         ScrollingList list = findPaneOfTypeByID("hired", ScrollingList.class);
         list.setDataProvider(new ScrollingList.DataProvider() {
-            @Override public int getElementCount() { return moduleView.hired.size(); }
+            @Override public int getElementCount() { return shown.size(); }
             @Override public void updateElement(int i, Pane row) {
-                var h = moduleView.hired.get(i);
+                var h = shown.get(i);
                 var strip = RankStrip.put(row.findPaneOfTypeByID("ranks", com.ldtteam.blockui.views.View.class), buildingView.getPosition(), h.id());
                 name(row.findPaneOfTypeByID("name", Text.class), h.name(), NAME_W - (strip.shown() > 0 ? strip.shown() + 3 + 3 : 0));  /* 3 to the buttons, 3 to the name */  /* the name gives way to its letters */
                 Text detail = row.findPaneOfTypeByID("detail", Text.class);
                 Component status = Component.translatable("message.rancher_companion." + h.status());
-                detail.setText(t("detail", h.ownerName(), status));
+                detail.setText(detail(h));
                 detail.setColors(GRAY);
                 tip(detail, status);  /* "No path": what to do about it */
                 row.findPaneOfTypeByID("dismiss", Button.class).setEnabled(manage);
@@ -114,6 +118,16 @@ public class DrekkiWindow extends AbstractModuleWindow<DrekkiModuleView> {
     }
 
     private static final int NAME_W = 118;
+
+    /** the hired list in the shown order (the sort icons) */
+    private java.util.List<DrekkiModuleView.Hired> shown = java.util.List.of();
+
+    /** a row's second line: its owner and status (the Status sort reads it) */
+    private static Component detail(DrekkiModuleView.Hired h) { return t("detail", h.ownerName(), Component.translatable("message.rancher_companion." + h.status())); }
+
+    /** the self test: the sort icons and the names in the shown order */
+    public SortPane sortPane() { var v = findPaneOfTypeByID("sort", com.ldtteam.blockui.views.View.class); return v.getChildren().isEmpty() ? null : (SortPane) v.getChildren().get(0); }
+    public java.util.List<String> shownNames() { return shown.stream().map(h -> h.name().getString()).toList(); }
 
     /** a row's name cut to w with "..." (the whole name on hover when cut); the rank letters keep their room */
     public static void name(Text pane, Component name, int w) {
@@ -160,13 +174,13 @@ public class DrekkiWindow extends AbstractModuleWindow<DrekkiModuleView> {
 
     private void recall(Button b) {
         int i = findPaneOfTypeByID("hired", ScrollingList.class).getListElementIndexByPane(b);
-        if (i >= 0 && i < moduleView.hired.size())
-            PacketDistributor.sendToServer(new ColonyAct(buildingView.getPosition(), ColonyAct.RECALL, 0, moduleView.hired.get(i).id()));
+        if (i >= 0 && i < shown.size())
+            PacketDistributor.sendToServer(new ColonyAct(buildingView.getPosition(), ColonyAct.RECALL, 0, shown.get(i).id()));
     }
 
     private void dismiss(Button b) {
         int i = findPaneOfTypeByID("hired", ScrollingList.class).getListElementIndexByPane(b);
-        if (i >= 0 && i < moduleView.hired.size())
-            PacketDistributor.sendToServer(new ColonyAct(buildingView.getPosition(), ColonyAct.DISMISS, 0, moduleView.hired.get(i).id()));
+        if (i >= 0 && i < shown.size())
+            PacketDistributor.sendToServer(new ColonyAct(buildingView.getPosition(), ColonyAct.DISMISS, 0, shown.get(i).id()));
     }
 }

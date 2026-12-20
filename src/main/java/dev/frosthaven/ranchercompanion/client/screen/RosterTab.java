@@ -237,16 +237,13 @@ final class RosterTab {
     private void roster(GuiGraphics g, int mx, int my) {
         Font font = Minecraft.getInstance().font;
         int L = s.getGuiLeft(), T = s.getGuiTop();
-        /* the sort icons in the old "Your drekki" header's place (Shane, 2026-12-20); another owner's hatchery names its
-           owner on the count's hover */
+        /* the sort icons in the old "Your drekki" header's place (Shane, 2026-12-20) */
         var sortTip = SortBar.draw(g, L + ScreenSort.ROSTER_X, T + ScreenSort.Y, s.sort.of(ListSorts.ROSTER), mx, my);
         if (sortTip != null) s.tip = sortTip;
         boolean none = s.remote() && s.sites.shownPlace().none();
         if (!none) {
             Component here = Component.translatable(s.remote() ? "screen.rancher_companion.there_count" : "screen.rancher_companion.here_count", view().here(), 20);
             g.drawString(font, here, L + 214 - font.width(here), T + 25, Art.DIM, false);
-            if (!s.access.isOwner() && Art.in(mx, my, L + 214 - font.width(here), T + 24, font.width(here), 10))
-                s.tip = List.of(Component.translatable("screen.rancher_companion.their_drekki", s.access.ownerName()));
         }
         List<Row> rows = view().rows();
         if (rows.isEmpty()) {

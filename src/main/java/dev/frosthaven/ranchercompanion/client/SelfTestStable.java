@@ -161,6 +161,9 @@ final class SelfTestStable {
         step("stable_tab_with_guard", 30, () -> StableSelfKit.openStableTab(hut), () -> StableSelfKit.stableRows() >= 1);
         hold("stable_tab_with_guard");
         step("stable_tab_ranks", 20, () -> {}, () -> StableSelfKit.stableRows() >= 1);  /* its row's rank letters (RankStrip) */
+        /* the drekki lists' sort icons (Shane, 2026-12-20): Name turned round on a click, kept for this stable */
+        step("stable_tab_sort_name_desc", 20, () -> { var p = StableSelfKit.stableSort(); if (p != null) p.press(dev.frosthaven.ranchercompanion.look.ListSort.Key.NAME); },
+            () -> StableSelfKit.stableSort() != null && StableSelfKit.stableSort().state().equals(new dev.frosthaven.ranchercompanion.look.ListSort.State(dev.frosthaven.ranchercompanion.look.ListSort.Key.NAME, true)));
         /* a member's view: the stable's hatchery held by another owner for a moment, the player's guard based there: the
            permissions window shows the player's own list for their own drekki at the stable */
         java.util.UUID[] was = new java.util.UUID[1];

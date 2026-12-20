@@ -221,6 +221,11 @@ public final class StableSelfKit {
         return m == null || i >= m.tiers.length ? -1 : m.tiers[i];
     }
 
+    /** the Stable tab's sort icons, or null */
+    public static dev.frosthaven.ranchercompanion.compat.minecolonies.client.SortPane stableSort() {
+        return window() instanceof dev.frosthaven.ranchercompanion.compat.minecolonies.stable.client.StableWindow w ? w.sortPane() : null;
+    }
+
     public static int stableRows() { return window() instanceof dev.frosthaven.ranchercompanion.compat.minecolonies.stable.client.StableWindow w ? w.rows() : -1; }
 
     public static boolean settingsShown() { return window() != null && window().getClass().getSimpleName().contains("Setting"); }

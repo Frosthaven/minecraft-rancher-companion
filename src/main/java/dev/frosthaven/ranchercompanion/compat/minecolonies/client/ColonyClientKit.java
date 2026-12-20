@@ -49,6 +49,10 @@ public final class ColonyClientKit {
         return true;
     }
 
+    /** the sort icons on the open hut tab, or on the town hall's Drekki view */
+    public static SortPane hutSort() { DrekkiWindow w = tab(); return w == null ? null : w.sortPane(); }
+    public static SortPane hallSort() { return TownHallDrekki.sortPane(); }
+
     public static int hiredShown() { DrekkiWindow w = tab(); return w == null ? -1 : w.hiredCount(); }
 
     public static String why() { DrekkiWindow w = tab(); return w == null ? "" : w.whyText(); }

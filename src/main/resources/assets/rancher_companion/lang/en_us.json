@@ -791,7 +791,6 @@
   "screen.rancher_companion.perms.add": "Add player",
   "screen.rancher_companion.perms.add_title": "Add a player by name",
   "screen.rancher_companion.perms.pruned": "A player with nothing ticked leaves the list next time",
-  "screen.rancher_companion.their_drekki": "%s's drekki",
   "screen.rancher_companion.need": "Ask %s for %s",
   "screen.rancher_companion.bag_owner_only": "Opening its bag needs Manage from %s",
   "screen.rancher_companion.perms.mode": "Mode",

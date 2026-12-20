@@ -3893,8 +3893,17 @@ As built (`client/screen/SortBar`, `ScreenSort`, `ListSorts`; rules in `look/Lis
   moved hatcheries do not pile up). Nothing goes to the server.
 - Where: the hatchery roster (this hatchery, another one shown by the picker: that hatchery's own sort; No hatchery: one
   key per world; a Drekki Stable's hatchery is the same screen) in the old "Your drekki" header's place (another owner's
-  hatchery: "<owner>'s drekki" moved to the count's hover), and the Breeding tab's pick list (its own sort per hatchery, in
-  the old "Pick a parent" header's place; its rows show name and coat only, the Status key reads the same where line).
-- Not yet: the MineColonies windows' lists (a guard tower's or warehouse's hired drekki, the town hall's Drekki list, the
-  Drekki Stable tab). Their rows carry no coat, so the same control needs a coat in three synced formats (`ColonyRoster`,
-  the hut module view, `StableRows`) and a BlockUI pane that draws `SortBar`.
+  "<owner>'s drekki" header is gone too, shown nowhere: Shane, 2026-12-20), and the Breeding tab's pick list (its own sort
+  per hatchery, in the old "Pick a parent" header's place; its rows show name and coat only, the Status key reads the same
+  where line).
+- The MineColonies windows (`compat/minecolonies/client/SortPane`, a BlockUI pane that draws `SortBar` and keeps its sort
+  in `ListSorts`): a guard tower's or warehouse's Drekki tab (kind `hut`, by the hut's position; Status: the row's owner
+  and status line), the town hall's Drekki view (kind `hall`, by the town hall's position; its rows show names only, so
+  Status reads the job line the right page shows for that drekki; the selection is kept by id) and the Drekki Stable tab
+  (kind `stable`, by the hut's position; Status: the row's where line). Each list moved down 11 px under the icons. On
+  MineColonies' paper the icons take the paper's colors (`SortBar.PAPER_*`: black, a gray-brown, a dark teal), as TickGrid
+  does there; the glyphs, slots, caret and hover are the same.
+- Coats there come by their own optional payload, `net/RowCoats` (id and Lineage index per row, sent beside RowRanks to a
+  game that has its channel); the lists' own formats (`ColonyRoster`, `StableRows`, the hut module view) are as 0.11.17
+  writes them (GameTest `RowCoatsTests`: nothing goes to a game without the channel; the two packets' bytes against
+  0.11.17's). From a 0.11.17 server no coats come: Coat then sorts by name.
