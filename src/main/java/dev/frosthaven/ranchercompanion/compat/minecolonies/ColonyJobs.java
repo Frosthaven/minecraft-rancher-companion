@@ -120,6 +120,7 @@ public final class ColonyJobs {
         if (a.op() == ColonyAct.REFRESH) {
             DrekkiModule m = b.getModule(ColonyCompat.DREKKI); if (m != null) m.markDirty(); b.markDirty();
             dev.frosthaven.ranchercompanion.net.RowRanks.sendIds(p, a.hut(), atHut(p.server, c, a.hut()).stream().map(e -> e.id).toList());  /* the rows' ranks (optional) */
+            dev.frosthaven.ranchercompanion.net.RowCoats.send(p, atHut(p.server, c, a.hut()).stream().map(e -> e.id).toList());  /* and coats, for the Coat sort (optional) */
             return;
         }
         if (a.op() == ColonyAct.RECALL) { recall(p, c, b, a.id()); return; }
@@ -233,6 +234,7 @@ public final class ColonyJobs {
         if (Ranch.takes(p, dev.frosthaven.ranchercompanion.net.ColonyRoster.TYPE))
             net.neoforged.neoforge.network.PacketDistributor.sendToPlayer(p, new dev.frosthaven.ranchercompanion.net.ColonyRoster(c.getName(), k[0],
                 k[2], k[1], rows));
+        dev.frosthaven.ranchercompanion.net.RowCoats.send(p, all.stream().map(e -> e.id).toList());  /* coats, for the Coat sort (optional) */
     }
 
     // ---- hooks from the roster --------------------------------------------------------------------------------------

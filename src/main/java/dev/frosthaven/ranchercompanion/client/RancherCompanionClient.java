@@ -59,6 +59,7 @@ public final class RancherCompanionClient {
         dev.frosthaven.ranchercompanion.net.DrekkiNet.onModes = dev.frosthaven.ranchercompanion.client.screen.HatcheryScreen::showModes;
         dev.frosthaven.ranchercompanion.net.DrekkiNet.onPupDiets = dev.frosthaven.ranchercompanion.client.screen.DietIcons::roster;
         dev.frosthaven.ranchercompanion.net.DrekkiNet.onRowRanks = dev.frosthaven.ranchercompanion.client.screen.StatArt::rows;
+        dev.frosthaven.ranchercompanion.net.DrekkiNet.onRowCoats = dev.frosthaven.ranchercompanion.client.screen.Coats::accept;
         /* the mail (spec, Mail): the window's list, the couriers' runs */
         dev.frosthaven.ranchercompanion.net.DrekkiNet.onMailSync = dev.frosthaven.ranchercompanion.client.screen.MailScreen::show;
         dev.frosthaven.ranchercompanion.net.DrekkiNet.onStableMentor = m -> dev.frosthaven.ranchercompanion.client.screen.HatcheryScreen.stableMentor = m;

@@ -125,6 +125,11 @@ final class SelfTestColonies {
         step("col_tab_reopen", 40, () -> { close(); useOn(tower, Direction.UP); }, () -> ColonyClientKit.anyWindow());
         step("hut_drekki_tab_ranks", 30, () -> ColonyClientKit.openTab(tower), () -> ColonyClientKit.tab() != null && ColonyClientKit.hiredShown() == 1);
         hold("hut_drekki_tab_ranks");
+        /* the drekki lists' sort icons (Shane, 2026-12-20): Coat on a click, kept for this hut; its name on hover */
+        step("hut_drekki_tab_sort_coat", 20, () -> { var p = ColonyClientKit.hutSort(); if (p != null) p.press(dev.frosthaven.ranchercompanion.look.ListSort.Key.COAT); },
+            () -> ColonyClientKit.hutSort() != null && ColonyClientKit.hutSort().state().equals(new dev.frosthaven.ranchercompanion.look.ListSort.State(dev.frosthaven.ranchercompanion.look.ListSort.Key.COAT, false)) && ColonyClientKit.hiredShown() == 1);
+        stepUntil("hut_drekki_tab_sort_hover", 10, 5, () -> { int[] spot = ColonyClientKit.spotOf("sort"); if (spot != null) SelfTest.hover(spot); },
+            () -> ColonyClientKit.hutSort() != null && ColonyClientKit.hutSort().tipText().equals(java.util.List.of("Sort by coat", "A to Z")));
         /* no drekki of the player's out near the hut now (its one is hired): the candidate line's short label, how near on hover */
         step("col_tab_no_drekki_near", 20, () -> { int[] spot = ColonyClientKit.spotOf("candidate"); if (spot != null) SelfTest.hover(spot); },
             () -> ColonyClientKit.tab() != null && "none".equals(ColonyClientKit.why()));
@@ -240,6 +245,8 @@ final class SelfTestColonies {
         hold("col_hall_drekki");
         /* on Drekki our lists take the wheel and the bookmarks on the left stay clickable (0.9.3: our page covered them) */
         step("col_hall_drekki_lists", 10, () -> {}, () -> ColonyClientKit.paneAt(174, 150).equals("drekkiPage") && ColonyClientKit.paneAt(350, 160).equals("drekkiRight"));
+        step("col_hall_drekki_sort_status", 20, () -> { var p = ColonyClientKit.hallSort(); if (p != null) p.press(dev.frosthaven.ranchercompanion.look.ListSort.Key.STATUS); },
+            () -> ColonyClientKit.hallSort() != null && ColonyClientKit.hallSort().state().key() == dev.frosthaven.ranchercompanion.look.ListSort.Key.STATUS && ColonyClientKit.listRows() == 1);
         step("col_hall_bookmarks", 10, () -> {}, () -> { String at = ColonyClientKit.paneAt(70, 128); dev.frosthaven.ranchercompanion.RancherCompanion.LOG.info("[selftest] bookmark spot: pane '{}'", at); return !at.isEmpty() && !at.startsWith("drekki"); });
         quiet("cap_col_dismiss", 1, () -> Caption.show("Dismiss", "Anyone whose colony rank may manage huts can dismiss any hired drekki: it goes home to its stable."));
         step("col_dismissed", 40, () -> { close(); var e = work(); if (e != null) { hired = e.id; net.neoforged.neoforge.network.PacketDistributor.sendToServer(new dev.frosthaven.ranchercompanion.net.ColonyAct(tower, dev.frosthaven.ranchercompanion.net.ColonyAct.DISMISS, 0, e.id)); } },

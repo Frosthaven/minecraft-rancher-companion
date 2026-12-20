@@ -12,7 +12,8 @@
     <button id="drekkiDismiss" pos="35 42" size="86 17" source="minecolonies:textures/gui/builderhut/builder_button_medium.png" color="black"
             label="$(screen.rancher_companion.colony.dismiss)"/>
     <text id="drekkiWhere" size="148 18" color="black" pos="5 62" textalign="MIDDLE" textscale="0.7" wrap="true"/>
-    <list id="drekkiList" size="148 106" pos="5 82">
+    <view id="drekkiSort" size="52 9" pos="14 82"/>
+    <list id="drekkiList" size="148 95" pos="5 93">
         <view size="100% 17">
             <button id="name" pos="9 0" size="129 17" color="black"
                     source="minecolonies:textures/gui/builderhut/builder_button_medium_large.png"

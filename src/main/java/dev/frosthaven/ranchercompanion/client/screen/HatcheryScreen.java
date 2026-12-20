@@ -64,6 +64,8 @@ public final class HatcheryScreen extends AbstractContainerScreen<HatcheryMenu> 
     final ScreenAccess access = new ScreenAccess(this);
     final BreedTab breed = new BreedTab(this);
     final RosterTab roster = new RosterTab(this);
+    /** the drekki lists' sort icons */
+    final ScreenSort sort = new ScreenSort(this);
     final SitePicker picker = new SitePicker(this);
     final Dropdown views = new Dropdown(TABS, VIEW_X, VIEW_W);
     /** what the mouse is over this frame, set while drawing, shown after the slots */
@@ -80,6 +82,7 @@ public final class HatcheryScreen extends AbstractContainerScreen<HatcheryMenu> 
         titleLabelY = 10000;      /* drawn by renderTitle, clipped before the tabs */
         if (pending != null && view != null && pending.pos().equals(view.pos())) sites(pending);
         pending = null;
+        sort.resort();
     }
 
     /** the player's grants from the server (GrantSync): the held ones for Access, the given ones for the permissions window */
@@ -101,6 +104,7 @@ public final class HatcheryScreen extends AbstractContainerScreen<HatcheryMenu> 
         /* the rows' notes and owner flags come here, after the view: put them on the open screen's rows */
         if (Minecraft.getInstance().screen instanceof HatcheryScreen s && s.view.pos().equals(m.pos())) {
             try { s.view.rows().replaceAll(m::merge); } catch (UnsupportedOperationException ignored) {}
+            s.sort.resort();  /* a note changes the where line */
         }
     }
 
@@ -124,6 +128,7 @@ public final class HatcheryScreen extends AbstractContainerScreen<HatcheryMenu> 
         if (v.remote() && menu.breeding) tab(false);  /* another place has no Breeding tab here */
         if (before != null && now != null && java.util.Objects.equals(before.at(), now.at())) return;
         /* another place: its own list, picks and parents */
+        sort.resort();
         roster.scroll = 0;
         confirming = false;
         mentorSettings = null;
@@ -154,6 +159,7 @@ public final class HatcheryScreen extends AbstractContainerScreen<HatcheryMenu> 
 
     private void update(HatcheryView v) {
         view = v;
+        sort.resort();
         menu.pairing = v.breeding();
         menu.readyEgg = v.ready();
         confirming = false;
@@ -397,6 +403,8 @@ public final class HatcheryScreen extends AbstractContainerScreen<HatcheryMenu> 
     public boolean infoOpen() { return info != null; }
     /** the self test selects a row, as a click on it does */
     public void select(java.util.UUID id) { selected = id; }
+    /** the selected row's drekki (the self test) */
+    public java.util.UUID selectedId() { return selected; }
     /** the open info popup's trait row i, or null */
     /** scrolls the roster so row i shows (the self test); its index among the shown rows */
     public int showRow(int i) { roster.scroll = Math.max(0, i - ROWS + 1); return i - roster.scroll; }

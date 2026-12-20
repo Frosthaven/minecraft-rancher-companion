@@ -20,6 +20,7 @@ final class ScreenSpots {
         int L = s.getGuiLeft(), T = s.getGuiTop();
         var picker = s.picker; var mentorSettings = s.mentorSettings;
         if (what.startsWith("roweye") || what.startsWith("rowcall") || what.startsWith("rowtake")) return rowIcon(s, what);
+        if (what.startsWith("sort_")) return sortIcon(s, what);
         if (what.startsWith("perm_tick")) return s.permissions == null ? null : s.permissions.tickSpot(what.charAt(9) - '0', what.charAt(11) - '0');  /* perm_tick<row>_<group> */
         if (what.equals("perm_mode")) return s.permissions == null ? null : s.permissions.modeSpot();
         if (what.equals("perm_switch")) return s.permissions == null ? null : s.permissions.switchSpot();
@@ -66,11 +67,19 @@ final class ScreenSpots {
         return new int[]{x + 4, s.getGuiTop() + LIST_Y + i * ROW_H + 6};
     }
 
+    /** a sort icon over the list shown (sort_name, sort_coat, sort_status): the breeding pick list's while it lists, else the roster's */
+    static int[] sortIcon(HatcheryScreen s, String what) {
+        var k = dev.frosthaven.ranchercompanion.look.ListSort.Key.valueOf(what.substring(5).toUpperCase(java.util.Locale.ROOT));
+        int x = s.breeding() && s.breed.picking != 0 && s.breed.picking != 3 ? ScreenSort.BREED_X : ScreenSort.ROSTER_X;
+        return SortBar.spot(s.getGuiLeft() + x, s.getGuiTop() + ScreenSort.Y, k);
+    }
+
     /** the spot of a named control, for hovering, or null */
     static int[] spot(HatcheryScreen s, String what) {
         int L = s.getGuiLeft(), T = s.getGuiTop();
         var picker = s.picker; var naming = s.naming;
         if (what.startsWith("roweye") || what.startsWith("rowcall") || what.startsWith("rowtake")) return rowIcon(s, what);
+        if (what.startsWith("sort_")) return sortIcon(s, what);
         if (what.startsWith("perm_scope")) return s.permissions == null ? null : s.permissions.scopeSpot(what.charAt(10) - '0');
         if (what.equals("perm_mode")) return s.permissions == null ? null : s.permissions.modeSpot();
         if (what.equals("perm_switch")) return s.permissions == null ? null : s.permissions.switchSpot();

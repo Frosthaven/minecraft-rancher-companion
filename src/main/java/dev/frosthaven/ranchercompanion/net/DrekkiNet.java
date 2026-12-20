@@ -31,6 +31,7 @@ public final class DrekkiNet {
     /** client: each roster pup's diet pick (set by the client) */
     public static java.util.function.Consumer<PupDiets> onPupDiets = m -> {};
     public static java.util.function.Consumer<RowRanks> onRowRanks = m -> {};
+    public static java.util.function.Consumer<RowCoats> onRowCoats = m -> {};
     /** client: the mail window's list, and a courier's run near a mailbox (spec, Mail; set by the client) */
     public static java.util.function.Consumer<MailSync> onMailSync = m -> {};
     public static java.util.function.Consumer<MailRun> onMailRun = m -> {};
@@ -68,6 +69,8 @@ public final class DrekkiNet {
         opt.playToClient(PupDiets.TYPE, PupDiets.CODEC, (m, ctx) -> ctx.enqueueWork(() -> onPupDiets.accept(m)));
         /* the roster's stat ranks (Drekki stats, 0.11.0): optional, so 0.10.1 and 0.11.0 join each other */
         opt.playToClient(RowRanks.TYPE, RowRanks.CODEC, (m, ctx) -> ctx.enqueueWork(() -> onRowRanks.accept(m)));
+        /* the MineColonies lists' coats, for their Coat sort (2026-12-20): optional, so 0.11.17 joins either way */
+        opt.playToClient(RowCoats.TYPE, RowCoats.CODEC, (m, ctx) -> ctx.enqueueWork(() -> onRowCoats.accept(m)));
         opt.playToServer(LendAct.TYPE, LendAct.CODEC, (a, ctx) -> ctx.enqueueWork(() -> { if (ctx.player() instanceof ServerPlayer p) onLend(p, a); }));
         /* the mail (spec, Mail): optional both ways, so a game without it joins and the reverse */
         opt.playToServer(MailAct.TYPE, MailAct.CODEC, (a, ctx) -> ctx.enqueueWork(() -> { if (ctx.player() instanceof ServerPlayer p) onMail(p, a); }));

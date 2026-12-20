@@ -6,7 +6,8 @@
     <text id="rancher" size="164 11" pos="13 43" textalign="MIDDLE_LEFT" color="black"/>
     <text id="count" size="164 11" pos="13 56" textalign="MIDDLE_LEFT" color="black"/>
 
-    <list id="drekki" size="164 88" pos="13 68">
+    <view id="sort" size="52 9" pos="13 68"/>
+    <list id="drekki" size="164 78" pos="13 79">
         <view size="100% 22">
             <box size="100% 22" linewidth="0">
                 <text id="name" size="162 11" pos="0 0" textalign="MIDDLE_LEFT" color="black"/>

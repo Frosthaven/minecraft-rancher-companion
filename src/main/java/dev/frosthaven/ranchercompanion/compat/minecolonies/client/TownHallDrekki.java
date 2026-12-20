@@ -8,6 +8,7 @@ import com.ldtteam.blockui.controls.ButtonImage;
 import com.ldtteam.blockui.controls.Text;
 import com.ldtteam.blockui.views.BOWindow;
 import com.ldtteam.blockui.views.ScrollingList;
+import com.ldtteam.blockui.views.View;
 import com.minecolonies.api.colony.IColonyManager;
 import com.minecolonies.api.colony.permissions.Action;
 import dev.frosthaven.ranchercompanion.net.ColonyAct;
@@ -42,7 +43,9 @@ public final class TownHallDrekki {
     static final String[] OURS = {"drekkiPage", "drekkiRight"};
     private static boolean drekki, warned;
     private static ColonyRoster roster;
-    private static int selected, colony = -1;
+    private static int colony = -1;
+    /** the selected drekki, by id (a sort keeps it); null: the first shown */
+    private static java.util.UUID selectedId;
     private static BOWindow open;
     private static Component ribbon;
 
@@ -65,7 +68,7 @@ public final class TownHallDrekki {
     private static void install(BOWindow w) {
         int id = TownHallButton.colonyOf(w);
         if (id < 0) return;
-        if (id != colony) { roster = null; selected = 0; }
+        if (id != colony) { roster = null; selectedId = null; }
         colony = id;
         open = w;
         Loader.createFromXMLFile(ResourceLocation.fromNamespaceAndPath("rancher_companion", "gui/townhall_drekki.xml"), w);
@@ -147,7 +150,6 @@ public final class TownHallDrekki {
 
     static void accept(ColonyRoster r) {
         roster = r;
-        if (selected >= r.rows().size()) selected = 0;
         happinessLine();
         if (open != null && drekki) fill();
     }
@@ -175,14 +177,17 @@ public final class TownHallDrekki {
             @Override public int getElementCount() { return lines.size(); }
             @Override public void updateElement(int i, Pane row) { row.findPaneOfTypeByID("line", Text.class).setText(lines.get(i)); }
         });
-        boolean none = r == null || r.rows().isEmpty();
-        ColonyRoster.Row s = none ? null : r.rows().get(Math.min(selected, r.rows().size() - 1));
+        /* the sort icons over the list (SortPane; Shane, 2026-12-20), remembered under the town hall's position */
+        SortPane.put(w.findPaneOfTypeByID("drekkiSort", com.ldtteam.blockui.views.View.class), () -> SortPane.key(hallPos(), "hall"), TownHallDrekki::fill);
+        List<ColonyRoster.Row> rows = shown();
+        boolean none = rows.isEmpty();
+        ColonyRoster.Row s = none ? null : picked(rows);
         w.findPaneOfTypeByID("drekkiName", Text.class).setText(none ? t("hall_none") : s.name());
         w.findPaneOfTypeByID("drekkiHealth", Text.class).setText(Component.literal(none ? "" : Math.round(s.health()) + "/" + Math.round(s.maxHealth())));
         w.findPaneOfTypeByID("drekkiMood", Text.class).setText(Component.literal(none ? "" : Math.round(s.mood() / 10f) + "/10"));
         w.findPaneOfTypeByID("drekkiFood", Text.class).setText(Component.literal(none ? "" : Math.round(s.food()) + "/10"));
         w.findPaneOfTypeByID("drekkiJob", Text.class).setText(none ? Component.empty()
-            : t("hall_job", t(s.role() == ColonyRules.GUARD ? "job_guard" : "job_courier"), Component.translatable("message.rancher_companion." + s.status())));
+            : job(s));
         w.findPaneOfTypeByID("drekkiWhere", Text.class).setText(none ? Component.empty()
             : t("list_detail", s.owner(), t("hut_" + s.hut(), s.at().getX(), s.at().getY(), s.at().getZ())));
         ButtonImage dismiss = w.findPaneOfTypeByID("drekkiDismiss", ButtonImage.class);
@@ -190,15 +195,50 @@ public final class TownHallDrekki {
         dismiss.setEnabled(!none && mayManage());
         ScrollingList list = w.findPaneOfTypeByID("drekkiList", ScrollingList.class);
         list.setDataProvider(new ScrollingList.DataProvider() {
-            @Override public int getElementCount() { return r == null ? 0 : r.rows().size(); }
+            @Override public int getElementCount() { return rows.size(); }
             @Override public void updateElement(int i, Pane row) {
                 ButtonImage b = row.findPaneOfTypeByID("name", ButtonImage.class);
-                b.setText(r.rows().get(i).name());
-                b.setEnabled(i != selected);  /* the selected one shows pressed, as the citizen list does */
-                b.setHandler(x -> { selected = list.getListElementIndexByPane(x); fill(); });
+                b.setText(rows.get(i).name());
+                b.setEnabled(rows.get(i) != s);  /* the selected one shows pressed, as the citizen list does */
+                b.setHandler(x -> { int at = list.getListElementIndexByPane(x); if (at >= 0 && at < rows.size()) selectedId = rows.get(at).id(); fill(); });
             }
         });
     }
+
+    /** the colony's rows in the remembered sort: name, coat (RowCoats), status (the job line the right page shows) */
+    static List<ColonyRoster.Row> shown() {
+        ColonyRoster r = roster;
+        if (r == null) return List.of();
+        View holder = open == null ? null : open.findPaneOfTypeByID("drekkiSort", View.class);
+        var st = holder != null && !holder.getChildren().isEmpty() && holder.getChildren().get(0) instanceof SortPane p ? p.state()
+            : dev.frosthaven.ranchercompanion.look.ListSort.State.DEFAULT;
+        return dev.frosthaven.ranchercompanion.look.ListSort.sort(r.rows(), st, x -> x.name().getString(),
+            x -> dev.frosthaven.ranchercompanion.client.screen.Coats.name(x.id()), x -> job(x).getString());
+    }
+
+    /** the selected row among the shown ones: by id, else the first */
+    private static ColonyRoster.Row picked(List<ColonyRoster.Row> rows) {
+        for (var x : rows) if (x.id().equals(selectedId)) return x;
+        return rows.get(0);
+    }
+
+    private static Component job(ColonyRoster.Row s) {
+        return t("hall_job", t(s.role() == ColonyRules.GUARD ? "job_guard" : "job_courier"), Component.translatable("message.rancher_companion." + s.status()));
+    }
+
+    /** the town hall's position (the colony's center), the key of its list's sort */
+    private static net.minecraft.core.BlockPos hallPos() {
+        var mc = Minecraft.getInstance();
+        var view = mc.level == null ? null : IColonyManager.getInstance().getColonyView(colony, mc.level.dimension());
+        return view == null ? null : view.getCenter();
+    }
+
+    /** the self test: the sort icons and the names in the shown order */
+    public static SortPane sortPane() {
+        View holder = open == null ? null : open.findPaneOfTypeByID("drekkiSort", View.class);
+        return holder == null || holder.getChildren().isEmpty() ? null : (SortPane) holder.getChildren().get(0);
+    }
+    public static List<String> shownNames() { return shown().stream().map(x -> x.name().getString()).toList(); }
 
     private static boolean mayManage() {
         var mc = Minecraft.getInstance();
@@ -207,9 +247,9 @@ public final class TownHallDrekki {
     }
 
     private static void dismiss() {
-        ColonyRoster r = roster;
-        if (r == null || r.rows().isEmpty()) return;
-        var s = r.rows().get(Math.min(selected, r.rows().size() - 1));
+        List<ColonyRoster.Row> rows = shown();
+        if (rows.isEmpty()) return;
+        var s = picked(rows);
         PacketDistributor.sendToServer(new ColonyAct(s.at(), ColonyAct.DISMISS, 0, s.id()));
         PacketDistributor.sendToServer(new ColonyRoster.Ask(colony));
     }

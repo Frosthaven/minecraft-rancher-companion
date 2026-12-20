@@ -55,10 +55,22 @@ public class StableWindow extends AbstractModuleWindow<StableModuleView> {
         Component cl = moduleView.hasHatchery ? t("count_mine", moduleView.total, mine.size()) : t("no_hatchery");
         count.setText(cl);
         dev.frosthaven.ranchercompanion.compat.minecolonies.client.DrekkiWindow.tip(count, cl);
+        /* the sort icons over the list (SortPane; Shane, 2026-12-20): row i's id is the i-th the server sent (RowRanks), so
+           the rows are sorted as their indexes */
+        var pos = moduleView.getBuildingView().getPosition();
+        var sort = dev.frosthaven.ranchercompanion.compat.minecolonies.client.SortPane.put(findPaneOfTypeByID("sort", com.ldtteam.blockui.views.View.class),
+            () -> dev.frosthaven.ranchercompanion.compat.minecolonies.client.SortPane.key(pos, "stable"), this::fill);
+        java.util.List<Integer> order = new java.util.ArrayList<>();
+        for (int i = 0; i < mine.size(); i++) order.add(i);
+        order = dev.frosthaven.ranchercompanion.look.ListSort.sort(order, sort.state(), i -> mine.get(i).name().getString(),
+            i -> dev.frosthaven.ranchercompanion.client.screen.Coats.name(dev.frosthaven.ranchercompanion.client.screen.StatArt.rowId(pos, i)), i -> mine.get(i).where().getString());
+        shown = order;
         ScrollingList list = findPaneOfTypeByID("drekki", ScrollingList.class);
+        java.util.List<Integer> rowsInOrder = order;
         list.setDataProvider(new ScrollingList.DataProvider() {
-            @Override public int getElementCount() { return mine.size(); }
-            @Override public void updateElement(int i, Pane row) {
+            @Override public int getElementCount() { return rowsInOrder.size(); }
+            @Override public void updateElement(int at, Pane row) {
+                int i = rowsInOrder.get(at);
                 var r = mine.get(i);
                 java.util.UUID id = dev.frosthaven.ranchercompanion.client.screen.StatArt.rowId(moduleView.getBuildingView().getPosition(), i);
                 var strip = dev.frosthaven.ranchercompanion.compat.minecolonies.client.RankStrip.put(row.findPaneOfTypeByID("ranks", com.ldtteam.blockui.views.View.class),
@@ -98,8 +110,16 @@ public class StableWindow extends AbstractModuleWindow<StableModuleView> {
         }
     }
 
+    /** the rows' indexes in the shown order (the sort icons) */
+    private java.util.List<Integer> shown = java.util.List.of();
+
     /** the self test reads these */
     public int rows() { return moduleView.mine().size(); }
+    public dev.frosthaven.ranchercompanion.compat.minecolonies.client.SortPane sortPane() {
+        var v = findPaneOfTypeByID("sort", com.ldtteam.blockui.views.View.class);
+        return v.getChildren().isEmpty() ? null : (dev.frosthaven.ranchercompanion.compat.minecolonies.client.SortPane) v.getChildren().get(0);
+    }
+    public java.util.List<String> shownNames() { var mine = moduleView.mine(); return shown.stream().filter(i -> i < mine.size()).map(i -> mine.get(i).name().getString()).toList(); }
     /** the self test's spot (window coordinates) of group g's head (row -1) or of row i's tick in the grid */
     public int[] gridSpot(int i, int g) {
         var holder = findPaneOfTypeByID("grid", com.ldtteam.blockui.views.View.class);
