@@ -264,7 +264,9 @@ hatching, the roster, check in and out, the small carrier, petting, names, the t
   `./gradlew runSelfTestMail` (`-PwithPonder` adds the Ponder scenes; `client/SelfTestMail`, `SelfTestMailMore`;
   `-Prancher_mailnames` only the pictures showing the News Cap's name; `-Prancher_mailview` only the letter's courier link,
   the window's own courier's details and Lucy, `client/SelfTestMailView`). `mail/Lucy` (0.11.18): the Benefactor's courier, one
-  fixed look made at sync time (`Lucy.courierOf`), never kept on a letter, never an entity; GameTests `test/LucyTests`.
+  fixed look made at sync time (`Lucy.courierOf`), never kept on a letter, never an entity (eyes Deep and Aero as
+  `Astral`/`Astral2`, Horizons and six traits in a drekki's own Life keys; `MailLook` carries `Horizons` for every
+  courier); GameTests `test/LucyTests`.
   The window's own courier's details go only to a viewer the hatchery screen lists it to (`MailSyncs.inspectable`). Rollback to 0.10.1: a drekki wearing the News Cap
   item may fail there and Mail grants are dropped (spec, Mail as built). Group bit 6 (the old Mail group) is reserved:
   never give it to a new group.

@@ -372,6 +372,12 @@ public final class Mail {
         return fromBenefactor(s, p.getUUID(), p.getGameProfile().getName(), WELCOME, item, false);
     }
 
+    /** the self test only: Lucy's visit at the player's mailbox alone (no letter), for a close look at her */
+    public static void testVisit(MinecraftServer s, ServerPlayer p) {
+        MailboxBlockEntity box = visitAt(s, p.getUUID());
+        if (box != null) MailCourier.visit(box, Lucy.look(s));
+    }
+
     /** tests and the self test only: a letter from another player straight into the list (delivered, or in flight with
      *  arriveIn ticks left), its courier's look from a drekki's save */
     public static Letter testLetter(MinecraftServer s, UUID from, String fromName, UUID to, String toName, String text, List<ItemStack> items,

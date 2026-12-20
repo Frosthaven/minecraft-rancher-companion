@@ -209,7 +209,7 @@ public final class MailScreen extends AbstractContainerScreen<MailMenu> implemen
         Component name = dev.frosthaven.ranchercompanion.mail.MailLook.name(look, Minecraft.getInstance().level.registryAccess());
         HatcheryView.Row row = new HatcheryView.Row(key, name, look.getInt("Line"), look.getInt("Horn"), look.getInt("Hat"), look.getInt("Stage"), 0, Component.empty(),
             0, false, false, dev.frosthaven.ranchercompanion.mail.MailLook.traits(look), look.contains("Astral") ? look.getInt("Astral") : 1, look.getInt("Astral2"),
-            0, false, false, look.getInt("Diet"), false, Component.empty(), false);
+            0, false, dev.frosthaven.ranchercompanion.mail.MailLook.horizons(look), look.getInt("Diet"), false, Component.empty(), false);
         infoLook = look;
         info = new DrekkiInfo(this, row);
         HatcheryScreen.click();
@@ -281,6 +281,8 @@ public final class MailScreen extends AbstractContainerScreen<MailMenu> implemen
     public boolean infoOpen() { return info != null; }
     /** the open details popup's view (DETAILS, TRAITS, STATS) */
     public void infoView(String v) { if (info != null) info.showView(v); }
+    /** the self test: the pointer at the details' model (its center moved by dx, dy), so the model faces the viewer */
+    public void pointAtInfoModel(int dx, int dy) { if (info != null) testMouse = new int[]{info.x + 6 + DrekkiInfo.MODEL / 2 + dx, info.y + 6 + (DrekkiInfo.MODEL + 14) / 2 + dy}; }
     public boolean naming() { return naming != null; }
     public List<Component> shownTip() { return tip; }
 

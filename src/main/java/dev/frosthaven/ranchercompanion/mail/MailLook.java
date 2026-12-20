@@ -12,7 +12,8 @@ import net.minecraft.world.item.ItemStack;
  * A courier's look and record as a letter keeps it (spec, Mail: the receiver sees the sender's drekki as it is; "Delivered
  * by" opens its details): only what a model and the read-only details popup need, never an item's contents (a bag's
  * items stay on the drekki). The keys are DrekkiEntity's own save keys, so a client's display copy loads them as a drekki
- * does (a drawn bag by "Bag", the shown hat in "Hat"); the details read Ranks, RareBlood and Traits.
+ * does (a drawn bag by "Bag", the shown hat in "Hat"); the details read Ranks, RareBlood, Traits and Horizons (the
+ * Potion of Horizons' slot, marked as on a drekki's own details).
  */
 public final class MailLook {
     private MailLook() {}
@@ -36,15 +37,16 @@ public final class MailLook {
         if (life.contains("ranks")) t.putIntArray("Ranks", life.getIntArray("ranks"));
         if (life.getBoolean("rareBlood")) t.putBoolean("RareBlood", true);
         t.put("Traits", life.getList("traits", net.minecraft.nbt.Tag.TAG_STRING).copy());
+        if (life.getBoolean("horizons")) t.putBoolean("Horizons", true);
         t.putString("Name", net.minecraft.network.chat.Component.Serializer.toJson(dev.frosthaven.ranchercompanion.ranch.Ranch.label(save), s.registryAccess()));
         return t;
     }
 
-    /** the look a run puppet needs, for every player near: no ranks, rare blood or traits (only the recipient's details
+    /** the look a run puppet needs, for every player near: no ranks, rare blood, traits or Horizons (only the recipient's details
      *  popup reads those, from the letter) */
     public static CompoundTag forRun(CompoundTag look) {
         CompoundTag t = look.copy();
-        t.remove("Ranks"); t.remove("RareBlood"); t.remove("Traits");
+        t.remove("Ranks"); t.remove("RareBlood"); t.remove("Traits"); t.remove("Horizons");
         return t;
     }
 
@@ -54,6 +56,9 @@ public final class MailLook {
         var c = net.minecraft.network.chat.Component.Serializer.fromJson(look.getString("Name"), reg);
         return c == null ? net.minecraft.network.chat.Component.empty() : c;
     }
+
+    /** it had the Potion of Horizons: the details mark its last trait slot */
+    public static boolean horizons(CompoundTag look) { return look.getBoolean("Horizons"); }
 
     /** the traits it held, for the details popup */
     public static java.util.List<String> traits(CompoundTag look) {
