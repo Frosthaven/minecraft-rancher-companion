@@ -173,6 +173,12 @@ public final class GoHere {
             walked += Math.hypot(d.getX() - last.x, d.getZ() - last.z);
             last = d.position();
             if (walked > TRAVEL) { stopShort(d); return; }
+            if (Swim.orderSpot(d) != null) {  /* Downstream, a spot under water: no path in open water, Swim.steer takes it there; the same give-up rules */
+                if (dist < best - 0.5) { best = dist; bestAt = d.tickCount; }
+                if (d.tickCount - bestAt > STUCK || d.tickCount - t.since > LONGEST) stopShort(d);
+                else d.getLookControl().setLookAt(at.x, at.y + 0.5, at.z);
+                return;
+            }
             if (!checked) {
                 if (!d.onGround() && !d.isInWater() && d.tickCount - t.since() < 40) return;  /* landing first */
                 var first = path(d, t);

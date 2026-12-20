@@ -179,8 +179,10 @@ hatching, the roster, check in and out, the small carrier, petting, names, the t
   (linear, ridden or not; times 1.1 with the Open Road), no air part (a drekki never runs out of air). `entity/Swim`
   (spec "Drekki swim as fast as players", "Downstream lets it dive"): in water an unridden drekki strokes with the square
   of its speed value, scaled to a paddling player's 2.235 blocks a second at factor 1.0 (`DrekkiEntity.moveRelative`), so
-  every walking share holds in water; `Swim.Dive` takes a Downstream holder under water to its owner. GameTests
-  `test/SwimTests`,
+  every walking share holds in water; a ridden wade strokes by its ridden speed (`Swim.WADE`: a paddling player's pace);
+  `Swim.Dive` takes a Downstream holder under water to its owner, `Swim.orderSpot`/`steer` to its Go here spot or
+  fight (no path in open water); `Abilities.lunge` is the Pounce in water, `ElementalBall` keeps its air speed in
+  water. A new fight move or ability must also work in water. GameTests `test/SwimTests`, `test/DiveFightTests`,
   `test/OpenRoadTests`, `test/DownstreamTests`, `test/OpenRoadColonyTests` (colony run).
 - `trait/RoamTraits` (the fifteen former biome traits: learning, and the effects that need no rider), `entity/Riding`
   (a ridden Mature: the rider's game steers it, `look/RideMath` its numbers; the server's rules for a rider),

@@ -34,7 +34,11 @@ public final class ElementalBall extends ThrowableProjectile {
     @Override
     public void tick() {
         if (!level().isClientSide && spent) { discard(); return; }
+        var before = getDeltaMovement();
         super.tick();
+        /* in water the game keeps 0.8 of a throw's speed each tick (0.99 in air): a ball under water flies as in air, its
+           range and aim unchanged (a diving drekki's fights, entity/Swim) */
+        if (isInWater() && !isRemoved()) setDeltaMovement(before.scale(0.99));
         if (level().isClientSide) { if (look != null) look.accept(this, false); }
         else if (tickCount > 60) discard();
     }

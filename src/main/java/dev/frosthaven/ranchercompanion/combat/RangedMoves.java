@@ -126,6 +126,12 @@ public final class RangedMoves {
         return d.getHealth() >= d.getMaxHealth() * DASH_HEALTH && d.distanceToSqr(t) <= DASH_FROM * DASH_FROM && d.hasLineOfSight(t);
     }
 
+    /** under water (entity/Swim): the dash's own rules without a path (a swim in is always safe) */
+    public static boolean swimDash(DrekkiEntity d, LivingEntity t) {
+        if (!DASH || d.guardian() || Diet.of(d.diet()) != Diet.COOKED || !Abilities.ready(d) || !mayMove(d)) return false;
+        return d.getHealth() >= d.getMaxHealth() * DASH_HEALTH && d.distanceToSqr(t) <= DASH_FROM * DASH_FROM && d.hasLineOfSight(t);
+    }
+
     /** a safe walk in to breath range of the target, inside its area; null when there is none */
     static Path dashPath(DrekkiEntity d, LivingEntity t) {
         Path path = d.getNavigation().createPath(t, (int) Abilities.BREATH_RANGE - 1);

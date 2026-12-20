@@ -314,7 +314,7 @@
   "trait.rancher_companion.homes_gardens": "Homes & Gardens",
   "trait.rancher_companion.homes_gardens.desc": "Crops within 20 blocks of the drekki grow 25% faster.",
   "trait.rancher_companion.downstream": "Downstream",
-  "trait.rancher_companion.downstream.desc": "The drekki, its owner and friendly units near it swim 25% faster and hold their breath 25% longer. It dives with its owner.",
+  "trait.rancher_companion.downstream.desc": "The drekki, its owner and friendly units near it swim 25% faster and hold their breath 25% longer. It dives with its owner, into fights and where it is sent.",
   "trait.rancher_companion.frost_strider": "Frost Strider",
   "trait.rancher_companion.frost_strider.desc": "Its owner and friendly units near it do not sink in powder snow.",
   "trait.rancher_companion.hibernation_plan": "Hibernation Plan",

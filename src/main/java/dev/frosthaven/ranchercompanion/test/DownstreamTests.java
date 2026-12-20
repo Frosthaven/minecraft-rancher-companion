@@ -68,6 +68,7 @@ public final class DownstreamTests {
         OpenRoadTests.ride(t, 20, List.of(d -> {}, OpenRoadTests::road, d -> { TraitTests.room(d); stream(d); d.ranksChanged(); }, OpenRoadTests::road), (d, got) -> {
             t.assertTrue(d.isInWater(), "in the water");
             RancherCompanion.LOG.info("[open road] ridden in water: plain / Open Road / Downstream / both: {}", Arrays.toString(got));
+            t.assertTrue(Math.abs(got[0] / dev.frosthaven.ranchercompanion.entity.Swim.PADDLE - 1) < 0.03, "a plain ridden wade is a paddling player's pace (as it swims unridden): " + got[0]);
             OpenRoadTests.ratio(t, "ridden in water, Open Road", got[0], got[1], OpenRoad.PACE);
             OpenRoadTests.ratio(t, "ridden in water, Downstream", got[0], got[2], Downstream.STROKE);
             OpenRoadTests.ratio(t, "ridden in water, both", got[0], got[3], BOTH);

@@ -21,8 +21,9 @@ import net.neoforged.neoforge.common.NeoForgeMod;
  *   the speed attribute. A mob's pace grows with the square of that value, so the attribute takes the root
  *   ({@link #ROOT}), set with the Speed rank ({@link Vitals#speedRank});</li>
  *   <li>a swim: its stroke grows with the square of the speed value as its walk does (entity/Swim), so the root
- *   covers it; ridden, the rider's keys are the input, so the swim speed takes the whole tenth;</li>
- *   <li>ridden on land and in a glide: {@link #PACE} in getRiddenSpeed (the attribute is not read there);</li>
+ *   covers it;</li>
+ *   <li>ridden on land, in a glide and wading: {@link #PACE} in getRiddenSpeed (the attribute is not read there; a
+ *   ridden wade strokes by the ridden speed, entity/Swim);</li>
  *   <li>a timed or counted move with no entity (a mail trip, a trail walk's record): {@link #PACE} on its time or step.</li>
  * </ul>
  * Ghosts get nothing (Riding.holds). Its owner's bonus and the friendly-unit aura are RoamTraits' (the aura gives a mob
@@ -36,7 +37,7 @@ public final class OpenRoad {
     /** the speed attribute's share for PACE (a walk's pace is the value squared) */
     public static final double ROOT = Math.sqrt(PACE) - 1;
 
-    static final ResourceLocation SPEED = id("open_road_self"), SWIM = id("open_road_swim");
+    static final ResourceLocation SPEED = id("open_road_self");
     /** the friendly-unit aura's id (RoamTraits): a holder keeps only its own bonus */
     static final ResourceLocation AURA = id("open_road"), AURA_SWIM = id("open_road_swim_aura");
 
@@ -59,16 +60,15 @@ public final class OpenRoad {
         return false;
     }
 
-    /** its own bonus on its speed and swim attributes, set or taken off (with the Speed rank, and each ridden tick) */
+    /** its own bonus on its speed attribute, set or taken off (with the Speed rank) */
     public static void apply(DrekkiEntity d) {
         var speed = d.getAttribute(Attributes.MOVEMENT_SPEED);
-        var swim = d.getAttribute(NeoForgeMod.SWIM_SPEED);
-        boolean on = holds(d), ridden = d.getControllingPassenger() instanceof Player;
+        boolean on = holds(d);
         if (speed != null) {
             Vitals.set(speed, SPEED, on ? ROOT : 0, AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL);
             if (on) speed.removeModifier(AURA);  /* another holder's aura from before it learned: one bonus, not two */
+            var swim = d.getAttribute(NeoForgeMod.SWIM_SPEED);
             if (on && swim != null) swim.removeModifier(AURA_SWIM);
         }
-        if (swim != null) Vitals.set(swim, SWIM, on && ridden ? PACE - 1 : 0, AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL);
     }
 }

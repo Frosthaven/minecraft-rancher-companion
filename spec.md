@@ -3922,8 +3922,14 @@ from far (1.6) 2.56 (5.71), more than a sprint-swimming owner, so it keeps up as
 (1.10) and both (1.375) hold on the new base (measured). The Open Road's swim modifier is now only for a ridden holder;
 the aura gives a drekki ally only the speed root (its stroke squares it), other mobs both roots.
 
-Ridden through shallow water the rider's keys stay the input, unchanged: 1.99 blocks a second, now about a tenth slower
-than the same drekki swimming on its own at a walk's factor (2.235). Kept as asked; a change is the maintainer's call.
+Ridden through shallow water (stage 4, Shane 2026-12-20: not slower than it swims on its own): the stroke is scaled by
+its ridden speed against the plain ridden speed and by 2.235 / 1.990 (`Swim.WADE`), so a plain wade at Speed B is a
+paddling player's pace, 2.235 blocks a second (measured 2.235), and Speed rank and the Open Road act on it as on land.
+Measured ratios: Open Road 1.101, Downstream 1.251, both 1.376. The land ride (8.81) and the glide do not read the water
+stroke and do not change. In and out of the water (`DiveFightTests.theRiddenWadeHasNoLurch`, slab shores): the land ride
+slows to the wade in the water and speeds up again on the far shore, no surge and no stall. Level ground beside
+the water lets the water flow out, and the flowing edge's current slows any ride (the game's current, measured 0.85
+blocks a second against it).
 
 ## Downstream lets it dive (Shane, 2026-12-20)
 
@@ -3937,7 +3943,39 @@ surface." Rules as built (`entity/Swim.Dive`, `Swim.diveTo`):
   2.5 blocks. 16 blocks or more apart it tries Follow's catch-up jump (which finds no spot in open water, so it swims on).
 - It comes up when its owner's eyes leave the water, when it is told to Stay, takes a job or a rider: the float takes
   over. Ridden nothing changes (deep water puts its rider off).
-- Not covered: a fight under water (Attack and the dive share a priority: a fight that started first stays at the
-  surface, a dive that started first does not fight), Go here to a spot under water (Go here outranks the dive and
-  walks on the surface), lava. Ocean Walker and Lava Walker act only when ridden and do not meet the dive.
-- The trait text gains "It dives with its owner."
+- Lava is not covered. Ocean Walker and Lava Walker act only when ridden and do not meet the dive.
+- The trait text gains "It dives with its owner, into fights and where it is sent."
+
+### Orders and fights under water (stage 4, Shane 2026-12-20)
+
+"A Downstream holder must fight normally while dived, in every way a drekki starts a fight", and "if things don't work
+under water fix them too". As built (`Swim.orderSpot`, `Swim.steer`, called each server tick after its goals and path,
+before its move control):
+- A Downstream holder (not at work, not ridden) in the water dives for its orders: Go here to a spot with water over it,
+  and a fight whose target's eyes are under water or while its own are (an attack order, Reactive, Aggressive within
+  its normal range; Passive dives to follow and does not fight, as on land). It swims straight there in three
+  dimensions (no path in open water) at the order's factor (Go here 1.3, a fight 1.2). Go here's own rules still decide
+  arriving and giving up (no nearer in 3 s, 30 s in all, 15 blocks walked); the fight's own rules decide biting and
+  ending. Without the trait nothing changes: it stays at the surface (measured: lowest 0.46 under while ordered at a
+  drowned 5.9 under). A target on land with its head out: the walk's way, as before.
+- The dive with its owner gives way to a fight (`Swim.diveTo` is null while it fights; the dive goal now sits at
+  Follow's priority, below Attack): the dive is how it moves, the fight is what it does. When the fight or order ends
+  it goes back to its owner under water, or up when its owner is not under water.
+- A ranged drekki keeps its land footwork in three dimensions, level with its target: in to STAND (12), out to CLOSE
+  (5) and beyond when nearer, still while it breathes, and in to breath range while its breath is ready under the
+  dash's own rules (`RangedMoves.swimDash`: the dash's paths refuse water, so on land rules a dash never started under
+  water). The backing-off holds at 5 or more, not 9 (no path search under water).
+- Combat under water, each ability and fight trait (T = GameTest, R = by reading):
+  - Bite: works (T, Aggressive, Reactive, attack order).
+  - Pounce: the leap is aimed for air and fell short in water's drag; now a swim lunge (`Abilities.lunge`), the same
+    reach and timing (one push that water's 0.8 drag carries to biting reach in the leap's 7 ticks), the same bite
+    (twice a bite) and cooldown (T: first hit 7.87, a bite is 4).
+  - Elemental ball: in water the game kept 0.8 of a throw's speed a tick, so it fell short; now it keeps 0.99 as in
+    air: same damage and range (T: hit for 3 from 7.9 blocks).
+  - Elemental breath: works once in range; the dash comes from the swim rule above (T: hits of 2.81, one hit's size).
+  - Steel edge, Rejuvenate: range checks only, no water rule (R).
+  - Provoke, Marked (glow, +15%), Barbed Coat, Fade, Draconic Vampirism: damage and target events, no water rule (R).
+  - Point Break: the game's explosion hurts mobs in water; only blocks are kept from it there (R).
+  - The owner's traits a drekki serves from near (Balm & Salve, Duck & Cover, Patchwork, Huddle Up, Hearty, Undertow
+    and the others) count 3D range to the holder; a diving holder is nearer, not farther (R). Homes & Gardens: crops
+    within 20 blocks of the holder, any depth (R). The ally auras: range only (R).

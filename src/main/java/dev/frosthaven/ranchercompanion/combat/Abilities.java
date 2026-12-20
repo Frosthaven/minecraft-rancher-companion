@@ -73,6 +73,7 @@ public final class Abilities {
     /** the leap: launched to land at biting reach of the target, where it is now, when the bite lands. The drekki
      *  itself flies there (its loop draws no leap of its own on a live one), so what is seen is where it is */
     static void leap(DrekkiEntity d, LivingEntity t) {
+        if (d.isInWater()) { lunge(d, t); return; }
         Vec3 to = t.position().subtract(d.position());
         double h = Math.hypot(to.x, to.z), dist = Math.max(0, h - (d.getBbWidth() / 2 + t.getBbWidth() / 2 + 0.3));
         var under = d.getBlockPosBelowThatAffectsMyMovement();
@@ -83,6 +84,21 @@ public final class Abilities {
         d.setDeltaMovement(dir.scale(v[0]).add(0, Math.min(v[1], 0.8), 0));
         d.hasImpulse = true;
     }
+
+    /** the Pounce in water: a swim lunge, the same reach and timing. One push, so water's drag (a mob keeps 0.8 of its
+     *  move each tick) carries it to biting reach of the target, where it is now, in the leap's ticks */
+    static void lunge(DrekkiEntity d, LivingEntity t) {
+        Vec3 to = t.position().subtract(d.position());
+        double len = to.length(), dist = Math.max(0, len - (d.getBbWidth() / 2 + t.getBbWidth() / 2 + 0.3));
+        int n = POUNCE_LANDS - POUNCE_CROUCH;
+        double v = dist * (1 - WATER_DRAG) / (1 - Math.pow(WATER_DRAG, n));
+        d.getNavigation().stop();
+        d.setDeltaMovement(len > 1e-4 ? to.scale(v / len) : Vec3.ZERO);
+        d.hasImpulse = true;
+    }
+
+    /** the share of its move a mob keeps each tick in water (LivingEntity.travel, getWaterSlowDown) */
+    static final double WATER_DRAG = 0.8;
 
     /** the Elemental breath: a cone ahead, 4 blocks, BREATH_HITS hits over its flame; the drekki stands and faces its
      *  target until it ends (CombatGoals: d.breathIn is the ticks left) */
