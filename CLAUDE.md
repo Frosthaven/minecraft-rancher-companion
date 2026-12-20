@@ -133,6 +133,10 @@ hatching, the roster, check in and out, the small carrier, petting, names, the t
   troughs with 1, 32 and 64 items at 2 blocks, and at 23 and 25 blocks from above and level, on both builds (2026-12-12:
   same look at 2 and 23 blocks; at 25 blocks from above 0.11.9 showed a few red pixels of food, 0.11.10 an empty bed).
 - `client/screen/ScreenSpots`: the hatchery screen's controls by name for the self tests (`press`, `spot`).
+- Sort icons on the drekki lists (spec "Sort icons on the drekki lists"): `client/screen/SortBar` is the one control (never a
+  second form), `ListSorts` the client store per world, place and list, `ScreenSort` the hatchery screen's two lists (the
+  roster's sort is put on the view's rows, so row indexes are the shown ones); rules in `look/ListSort` (`ListSortTest`).
+  Real game: `./gradlew runSelfTestSort`, then `-Prancher_sort_again` in a second game (checks the remembered sorts).
 - `client/SelfTest`: with `-Drancher_companion.selftest=true` the client plays the pup release's whole flow in the
   world it joins (single player, or a server where the player is an operator), through the game's own client
   interactions, and logs `[selftest] PASS|FAIL <step>` with a screenshot per step, then closes the game.

@@ -93,6 +93,14 @@ neoForge {
             jvmArgument '-Drancher_companion.selftest.sites=true'
             jvmArgument "-Drancher_companion.selftest.hold=${project.findProperty('rancher_hold') ?: '40'}"
         }
+        // the drekki lists' sort icons (client/SelfTestSort); -Prancher_sort_again: a second game checks the remembered sorts
+        selfTestSort {
+            client()
+            programArguments.addAll '--quickPlaySingleplayer', 'selftest'
+            jvmArgument '-Drancher_companion.selftest=true'
+            jvmArgument '-Drancher_companion.selftest.sort=true'
+            if (project.hasProperty('rancher_sort_again')) jvmArgument '-Drancher_companion.selftest.sort.again=true'
+        }
         // hatchery permissions and trough links (client/SelfTestPerms); -Prancher_hold=<ticks> for a watched run
         // the 0.11.8 fixes (client/SelfTestFixes): mail Reply and list layout, trough label, Add player, roster eye, courier
         selfTestFixes {

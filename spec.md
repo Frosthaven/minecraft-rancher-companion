@@ -3869,3 +3869,32 @@ the same with and without petting; a courier's round with the rancher walking to
 rancher walking to the courier 105 to 165, differences -35 to +55 ticks against a 200-tick hold); a sleeping
 drekki is left alone and petted once awake; a citizen's pet rests the drekki from the rancher and the rancher's from
 citizens.
+
+## Sort icons on the drekki lists (Shane, 2026-12-20)
+
+Shane: "instead of 'Your drekki' in the hatchery window it should have clickable sort icons for name, coat, or status line
+text. these icons should have a small caret next to them that show if its ascending or descending sort." Then: "sort order
+should be remembered for each hatchery"; "we should get these same controls in other areas where we show drekki list";
+"the control should always be the same ... i dont want multiple sort control uis".
+
+As built (`client/screen/SortBar`, `ScreenSort`, `ListSorts`; rules in `look/ListSort`, unit test `ListSortTest`):
+
+- One control, the same on every list it is on: a name tag (Name), a paw (Coat), a pin (Status), 8 x 8 glyphs in 18 px
+  slots (52 px in all), at the list header's left. The active icon is bright with the drop-downs' caret beside it (up: A to
+  Z, down: Z to A); the others are dim with no caret; the one under the pointer glows. Hover: "Sort by name" (and "A to Z"
+  or "Z to A" on the active one).
+- A click on another icon sorts by it A to Z; a click on the active icon turns it round. No third state: a list never sorted
+  shows the server's order, which is name A to Z (shown as Name active, caret up), and a click on Name gives it back.
+- Name: the shown name, case and formatting codes ignored (an unnamed drekki by its coat's name, as the row shows it). Coat:
+  the bloodline's name, then the name. Status: the roster's where line as shown ("Here", "Resting 4d", "@Sam"...), then the
+  name. Descending turns only the key round; rows that tie keep the server's order (name, then id).
+- Remembered on the client, per player, per world (server address or save folder), per place and per list:
+  `rancher_companion/list_sorts.txt` in the game folder, the 256 most recently used lists (older ones drop, so broken or
+  moved hatcheries do not pile up). Nothing goes to the server.
+- Where: the hatchery roster (this hatchery, another one shown by the picker: that hatchery's own sort; No hatchery: one
+  key per world; a Drekki Stable's hatchery is the same screen) in the old "Your drekki" header's place (another owner's
+  hatchery: "<owner>'s drekki" moved to the count's hover), and the Breeding tab's pick list (its own sort per hatchery, in
+  the old "Pick a parent" header's place; its rows show name and coat only, the Status key reads the same where line).
+- Not yet: the MineColonies windows' lists (a guard tower's or warehouse's hired drekki, the town hall's Drekki list, the
+  Drekki Stable tab). Their rows carry no coat, so the same control needs a coat in three synced formats (`ColonyRoster`,
+  the hut module view, `StableRows`) and a BlockUI pane that draws `SortBar`.

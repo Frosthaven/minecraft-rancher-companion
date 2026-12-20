@@ -64,12 +64,12 @@ final class BreedTab {
         return out;
     }
 
-    /** the list a picker shows: the fit drekki, without the other parent */
+    /** the list a picker shows: the fit drekki, without the other parent, in this list's own sort (ListSorts.BREED) */
     private List<Row> choices() {
         UUID other = picking == 1 ? b : a;
         List<Row> out = fit();
         out.removeIf(r -> r.id().equals(other));
-        return out;
+        return s.sort.sorted(out, s.sort.of(ListSorts.BREED));
     }
 
     /** a new view: a parent that is no longer fit (it paired and rests, it left) is unpicked */
@@ -185,7 +185,8 @@ final class BreedTab {
 
     private void picker(GuiGraphics g, Font font, int mx, int my) {
         int L = s.getGuiLeft(), T = s.getGuiTop();
-        g.drawString(font, Component.translatable("screen.rancher_companion.breed.picking"), L + C_X + 4, T + 25, Art.THREAD, false);
+        var sortTip = SortBar.draw(g, L + ScreenSort.BREED_X, T + ScreenSort.Y, s.sort.of(ListSorts.BREED), mx, my);  /* the roster's sort icons (Shane, 2026-12-20) */
+        if (sortTip != null) s.tip = sortTip;
         List<Row> rows = choices();
         if (rows.isEmpty()) {
             var lines = font.split(Component.translatable("screen.rancher_companion.breed.none_fit"), C_W - 10);
@@ -388,6 +389,8 @@ final class BreedTab {
         }
         if (Art.in(mx, my, L + GEAR_X, T + GEAR_Y, GEAR_W, Art.BTN_H) && gearWhy() == null) { picking = picking == 3 ? 0 : 3; traitScroll = 0; HatcheryScreen.click(); return true; }
         if (picking != 0) {
+            var key = SortBar.hit(mx, my, L + ScreenSort.BREED_X, T + ScreenSort.Y);
+            if (key != null) { s.sort.click(ListSorts.BREED, key); return true; }
             List<Row> rows = choices();
             for (int i = 0; i < HatcheryScreen.ROWS && i + scroll < rows.size(); i++)
                 if (Art.in(mx, my, L + PICK_X, T + HatcheryScreen.LIST_Y + i * HatcheryScreen.ROW_H, PICK_W, HatcheryScreen.ROW_H - 1)) {

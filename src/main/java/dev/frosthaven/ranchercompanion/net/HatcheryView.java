@@ -69,6 +69,11 @@ public record HatcheryView(BlockPos pos, Component title, boolean named, ItemSta
 
     public boolean breeding() { return breedA != null; }
 
+    /** the same view with its rows in another order (the client's sort icons) */
+    public HatcheryView withRows(List<Row> order) {
+        return new HatcheryView(pos, title, named, egg, ready, problems, here, order, pairBlock, breedA, breedB, breedStart, coats, breedTwin, raise);
+    }
+
     @Override
     public Type<? extends CustomPacketPayload> type() { return TYPE; }
 

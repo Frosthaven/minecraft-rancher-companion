@@ -237,12 +237,16 @@ final class RosterTab {
     private void roster(GuiGraphics g, int mx, int my) {
         Font font = Minecraft.getInstance().font;
         int L = s.getGuiLeft(), T = s.getGuiTop();
-        Component whose = s.access.isOwner() ? Component.translatable("screen.rancher_companion.your_drekki") : Component.translatable("screen.rancher_companion.their_drekki", s.access.ownerName());
-        g.drawString(font, font.plainSubstrByWidth(whose.getString(), 90), L + 81, T + 25, Art.THREAD, false);
+        /* the sort icons in the old "Your drekki" header's place (Shane, 2026-12-20); another owner's hatchery names its
+           owner on the count's hover */
+        var sortTip = SortBar.draw(g, L + ScreenSort.ROSTER_X, T + ScreenSort.Y, s.sort.of(ListSorts.ROSTER), mx, my);
+        if (sortTip != null) s.tip = sortTip;
         boolean none = s.remote() && s.sites.shownPlace().none();
         if (!none) {
             Component here = Component.translatable(s.remote() ? "screen.rancher_companion.there_count" : "screen.rancher_companion.here_count", view().here(), 20);
             g.drawString(font, here, L + 214 - font.width(here), T + 25, Art.DIM, false);
+            if (!s.access.isOwner() && Art.in(mx, my, L + 214 - font.width(here), T + 24, font.width(here), 10))
+                s.tip = List.of(Component.translatable("screen.rancher_companion.their_drekki", s.access.ownerName()));
         }
         List<Row> rows = view().rows();
         if (rows.isEmpty()) {
@@ -367,7 +371,7 @@ final class RosterTab {
     }
 
     /** the roster column: breeding, or how long it rests after a pairing, else where it is */
-    private Component where(Row r) {
+    Component where(Row r) {
         if (r.breeding()) return Component.translatable("screen.rancher_companion.where.breeding");
         if (r.rest() > 0) return Component.translatable("screen.rancher_companion.where.resting", r.rest());
         if (r.mentoring()) return Component.translatable("screen.rancher_companion.where.mentoring");
@@ -387,6 +391,8 @@ final class RosterTab {
 
     boolean click(double mx, double my) {
         int L = s.getGuiLeft(), T = s.getGuiTop();
+        var key = SortBar.hit(mx, my, L + ScreenSort.ROSTER_X, T + ScreenSort.Y);
+        if (key != null) { s.sort.click(ListSorts.ROSTER, key); return true; }
         List<Row> rows = view().rows();
         for (int i = 0; i < ROWS && i + scroll < rows.size(); i++) {
             int x = L + LIST_X, y = T + LIST_Y + i * ROW_H;
