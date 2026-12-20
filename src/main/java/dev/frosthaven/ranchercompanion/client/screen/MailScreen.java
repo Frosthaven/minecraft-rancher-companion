@@ -21,7 +21,7 @@ import net.neoforged.neoforge.network.PacketDistributor;
  * The mail window (spec, Mail), over the player's inventory, in the hatchery screen's frame: the title, the view drop-down
  * (Inbox, Sent, Quest; the hatchery's header drop-down), one well that shows the list, an open letter or the compose view
  * ({@link MailViews}, {@link MailCompose}), and the bar under it (Write, the courier with Hire or Dismiss; in a letter Back,
- * its action and View). Labels only: every explanation is hover text. The list is the server's (MailSync); every action
+ * its action and Reply at the right; the courier, here or in a letter, opens its details). Labels only: every explanation is hover text. The list is the server's (MailSync); every action
  * goes to the server (MailAct), which checks it again.
  */
 public final class MailScreen extends AbstractContainerScreen<MailMenu> implements DrekkiInfo.Host {
@@ -198,8 +198,7 @@ public final class MailScreen extends AbstractContainerScreen<MailMenu> implemen
     /** a drekki model in a box, when nothing covers it (models draw above the GUI) */
     void model(GuiGraphics g, String key, CompoundTag look, int x, int y, int w, int h, float k) {
         if (look == null || look.isEmpty() || views.covers(leftPos, topPos, View.values().length, x, y, w, h) || naming != null || info != null) return;
-        ModelView.draw(g, key, look.getInt("Stage"), look.getInt("Line"), look.getInt("Diet"), look.getInt("Horn"), look.getInt("Hat"), false,
-            look.contains("Astral") ? look.getInt("Astral") : 1, look.getInt("Astral2"), x, y, w, h, k);
+        ModelView.drawLook(g, key, look, x, y, w, h, k);
     }
 
     // ---- the courier's details (DrekkiInfo.Host): "Delivered by" and the bar's portrait ----
@@ -225,7 +224,7 @@ public final class MailScreen extends AbstractContainerScreen<MailMenu> implemen
     @Override public int[] infoRanks(HatcheryView.Row r) { return infoLook == null || !infoLook.contains("Ranks") ? null : dev.frosthaven.ranchercompanion.life.Ranks.valid(infoLook.getIntArray("Ranks")); }
     @Override public boolean infoBlood(HatcheryView.Row r) { return infoLook != null && infoLook.getBoolean("RareBlood"); }
     @Override public void infoModel(GuiGraphics g, HatcheryView.Row r, int x, int y, int w, int h, float k) {
-        ModelView.draw(g, r.id() + "/mailinfo", r.stage(), r.line(), r.diet(), r.horn(), r.hat(), false, r.astral(), r.astral2(), x, y, w, h, k);
+        ModelView.drawLook(g, r.id() + "/mailinfo", infoLook, x, y, w, h, k);  /* with its gear, as the letter keeps it */
     }
 
     // ---- input ----

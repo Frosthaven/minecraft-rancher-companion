@@ -79,6 +79,8 @@ public record Lineage(int index, String name, int fur, int trim, int sheenHex, f
 
     /** the Bakeneko line's index: every pairing with a ghost parent gives it (spec, Breeding) */
     public static final int BAKENEKO = indexOf("Bakeneko");
+    /** the Glitch line's index (the mail system's own courier wears it, mail/Lucy) */
+    public static final int GLITCH = indexOf("Glitch");
 
     private static int indexOf(String name) {
         for (int i = 0; i < SPECIAL.length; i++) if (SPECIAL[i][0].equals(name)) return BLOODLINES + i;

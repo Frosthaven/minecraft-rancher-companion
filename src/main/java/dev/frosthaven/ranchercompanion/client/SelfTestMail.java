@@ -75,36 +75,8 @@ final class SelfTestMail {
     static void stand() { cmd("gamemode creative"); calm(); cam(mb.getX() + 0.5, mb.getY(), mb.getZ() + 2.5, 180, 80); }
 
     static void steps(BlockPos o, BlockPos hatch) {
-        mb = o.offset(-2, 0, -4);
+        setup(o);
         double mx = mb.getX() + 0.5, my = mb.getY(), mz = mb.getZ() + 0.5;
-        quiet("mail_setup", 40, () -> {
-            close();
-            cmd("time set 1000");
-            cmd("tp @s " + (o.getX() + 6.5) + " " + o.getY() + " " + (o.getZ() + 6.5) + " 0 20");
-            server(p -> {
-                if (p.server.getProfileCache() != null) p.server.getProfileCache().add(new GameProfile(ALEX, "Alex"));
-                dev.frosthaven.ranchercompanion.mail.MailData.get(p.server).known(ALEX, "Alex");  /* as Alex's login would: mail names come from the mod's own map */
-                try {  /* Alex has joined this world (a playerdata file): mail may go to Alex */
-                    var dir = p.server.getWorldPath(net.minecraft.world.level.storage.LevelResource.PLAYER_DATA_DIR);
-                    java.nio.file.Files.createDirectories(dir);
-                    net.minecraft.nbt.NbtIo.writeCompressed(new net.minecraft.nbt.CompoundTag(), dir.resolve(ALEX + ".dat"));
-                } catch (java.io.IOException e) { dev.frosthaven.ranchercompanion.RancherCompanion.LOG.warn("[selftest] no Alex", e); }
-            });
-            /* the pup a Fledgling with a satchel: a courier to hire later */
-            SelfTest.life(d -> {
-                d.setCustomName(Component.literal("Biscuit"));
-                d.setLook(2, 4 + 2, 1, dev.frosthaven.ranchercompanion.look.Astral.SOLAR, 1);
-                d.setAccessory(new ItemStack(dev.frosthaven.ranchercompanion.item.DrekkiItems.BAGS.get(0).get()));
-                d.life.ranks = new int[]{2, 3, 2, 2};
-                d.ranksChanged();
-                d.applyStageHealth(true);
-                Ranch.touch(d);
-            });
-        });
-        quiet("mail_pup_stays", 30, () -> server(p -> dev.frosthaven.ranchercompanion.ranch.Follow.setStay(p, true)));
-        quiet("mail_face_north", 20, () -> cam(o.getX() + 0.5 - 2, o.getY(), o.getZ() + 0.5 - 2, 180, 50));
-        step("mail_place", 30, () -> { hotbar(0, "rancher_companion:mailbox"); select(0); useOn(mb.below(), Direction.UP); },
-            () -> mc().level.getBlockState(mb).is(DrekkiBlocks.MAILBOX.get()));
         stepFlag("mail_welcome_flag_up", true);
         /* the mailbox with new mail: flag up, the marker, from three sides and at night */
         world("mailbox_flag_up_front", () -> cam(mx, my, mz + 2.6, 180, 22), true);
@@ -233,6 +205,40 @@ final class SelfTestMail {
         }, () -> mc().screen instanceof net.minecraft.client.gui.screens.inventory.InventoryScreen);
         quiet("mail_inventory_close", 10, () -> { SelfTest.close(); cmd("gamemode creative"); });
         SelfTestMailMore.steps(o, hatch);
+    }
+
+    /** Alex known to this world, the pup Biscuit (a Fledgling with a satchel, Speed A) told to stay, the mailbox placed by
+     *  the real use (the welcome comes): every mail self test starts here */
+    static void setup(BlockPos o) {
+        mb = o.offset(-2, 0, -4);
+        quiet("mail_setup", 40, () -> {
+            close();
+            cmd("time set 1000");
+            cmd("tp @s " + (o.getX() + 6.5) + " " + o.getY() + " " + (o.getZ() + 6.5) + " 0 20");
+            server(p -> {
+                if (p.server.getProfileCache() != null) p.server.getProfileCache().add(new GameProfile(ALEX, "Alex"));
+                dev.frosthaven.ranchercompanion.mail.MailData.get(p.server).known(ALEX, "Alex");  /* as Alex's login would: mail names come from the mod's own map */
+                try {  /* Alex has joined this world (a playerdata file): mail may go to Alex */
+                    var dir = p.server.getWorldPath(net.minecraft.world.level.storage.LevelResource.PLAYER_DATA_DIR);
+                    java.nio.file.Files.createDirectories(dir);
+                    net.minecraft.nbt.NbtIo.writeCompressed(new net.minecraft.nbt.CompoundTag(), dir.resolve(ALEX + ".dat"));
+                } catch (java.io.IOException e) { dev.frosthaven.ranchercompanion.RancherCompanion.LOG.warn("[selftest] no Alex", e); }
+            });
+            /* the pup a Fledgling with a satchel: a courier to hire later */
+            SelfTest.life(d -> {
+                d.setCustomName(Component.literal("Biscuit"));
+                d.setLook(2, 4 + 2, 1, dev.frosthaven.ranchercompanion.look.Astral.SOLAR, 1);
+                d.setAccessory(new ItemStack(dev.frosthaven.ranchercompanion.item.DrekkiItems.BAGS.get(0).get()));
+                d.life.ranks = new int[]{2, 3, 2, 2};
+                d.ranksChanged();
+                d.applyStageHealth(true);
+                Ranch.touch(d);
+            });
+        });
+        quiet("mail_pup_stays", 30, () -> server(p -> dev.frosthaven.ranchercompanion.ranch.Follow.setStay(p, true)));
+        quiet("mail_face_north", 20, () -> cam(o.getX() + 0.5 - 2, o.getY(), o.getZ() + 0.5 - 2, 180, 50));
+        step("mail_place", 30, () -> { hotbar(0, "rancher_companion:mailbox"); select(0); useOn(mb.below(), Direction.UP); },
+            () -> mc().level.getBlockState(mb).is(DrekkiBlocks.MAILBOX.get()));
     }
 
     /** a picture of the world with the HUD hidden; checks the flag */

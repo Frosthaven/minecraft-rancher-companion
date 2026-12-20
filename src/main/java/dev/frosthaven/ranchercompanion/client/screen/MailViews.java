@@ -18,7 +18,8 @@ import net.minecraft.world.item.ItemStack;
  * The mail window's list and open letter (spec, Mail). A list row: its state glyph (new, opened, returned, in flight, lore),
  * who it is from (or to, in Sent), its attachments small, and its state word at the right; in Sent an unopened letter's
  * row has a Recall word (as the permissions grid's All and None). An open letter: who, its text, its three attachment
- * cells (a click takes one, in the Inbox), "Delivered by" its courier; the bar has Back, its action and View.
+ * cells (a click takes one, in the Inbox), "Delivered by" and its courier's mini model (its name and "Click to view"
+ * on hover; a click opens the courier's details); the bar has Back, then its action and Reply at the right.
  */
 final class MailViews {
     static final int ROW = 13, ROWS = 7, LIST_Y = 25, ROW_X = 11, ROW_W = 200, TEXT_Y = 38, TEXT_LINES = 7, CELL_X = MailMenu.SLOT_X, CELL_Y = MailMenu.SLOT_Y;
@@ -140,22 +141,45 @@ final class MailViews {
         Font font = font();
         MailSync v = s.sync;
         s.bar(g, mx, my, 10, 50, Component.translatable("screen.rancher_companion.mail.write"), writeWhy(), false);
-        int px = s.getGuiLeft() + 66, py = s.getGuiTop() + MailScreen.BAR_Y;
+        int px = s.getGuiLeft() + COURIER_X, py = s.getGuiTop() + MailScreen.BAR_Y;
         if (v.courierState() == MailSync.NONE) {
             g.drawString(font, Component.translatable("screen.rancher_companion.mail.no_courier_label"), px, py + 4, Art.DIM, false);
             if (Art.in(mx, my, px, py, 90, 16)) s.tip = List.of(Component.translatable("screen.rancher_companion.mail.no_courier.tip").withStyle(ChatFormatting.GRAY));
             s.bar(g, mx, my, 162, 60, Component.translatable("screen.rancher_companion.mail.hire"), why(v.hireWhy()), false);
             return;
         }
-        g.fill(px, py, px + 16, py + 16, Art.SUNK);
-        g.renderOutline(px, py, 16, 16, Art.EDGE);
-        s.model(g, "mail/courier", v.courierLook(), px, py, 16, 16, v.courierLook().getInt("Stage") == 1 ? 14 : v.courierLook().getInt("Stage") == 2 ? 10 : 7);
-        Art.nameCut(g, font, v.courierName(), px + 20, py, 72, Art.THREAD);
+        boolean over = Art.in(mx, my, px, py, COURIER_W, 16), inspect = inspectable(v);
+        courierBox(g, "mail/courier", v.courierLook(), px, py, over && inspect);
+        Art.nameCut(g, font, v.courierName(), px + 20, py, 72, over && inspect ? Art.GLOW : Art.THREAD);
         boolean away = v.courierState() == MailSync.AWAY;
         Art.small(g, font, Component.translatable(away ? "screen.rancher_companion.mail.away" : "screen.rancher_companion.mail.here"), px + 20, py + 10, 72, away ? Art.DIM : Art.ON);
-        if (Art.in(mx, my, px, py, 92, 16)) { List<Component> tp = new java.util.ArrayList<>(); tp.add(v.courierName()); tp.addAll(delivery(v.courierSpeed())); s.tip = tp; }
+        if (over) {
+            List<Component> tp = new java.util.ArrayList<>(); tp.add(v.courierName()); tp.addAll(delivery(v.courierSpeed()));
+            if (inspect) tp.add(clickToView());
+            s.tip = tp;
+        }
         s.bar(g, mx, my, 162, 60, Component.translatable("screen.rancher_companion.mail.dismiss"), why(v.dismissWhy()), true);
     }
+
+    /** a courier's mini model: a sunk 16 px box, its model following the pointer (ModelView, its line's effect too), the
+     *  outline lit while the pointer is on it and a click opens its details. The bar's courier and a letter's "Delivered by" */
+    void courierBox(GuiGraphics g, String key, net.minecraft.nbt.CompoundTag look, int x, int y, boolean lit) {
+        g.fill(x, y, x + 16, y + 16, Art.SUNK);
+        g.renderOutline(x, y, 16, 16, lit ? Art.GLOW : Art.EDGE);
+        s.model(g, key, look, x, y, 16, 16, look.getInt("Stage") == 1 ? 14 : look.getInt("Stage") == 2 ? 10 : 7);
+    }
+
+    /** the hint under a clickable courier's name */
+    static Component clickToView() { return Component.translatable("screen.rancher_companion.mail.click_to_view").withStyle(ChatFormatting.GRAY); }
+
+    /** the bar's courier (portrait, name, state word): one click target, as wide as the hover */
+    static final int COURIER_X = 66, COURIER_W = 92;
+
+    /** the viewer may open the mailbox courier's details: the server sent its whole look (MailSyncs.INSPECT) */
+    /** the hired courier's details popup key (its model's cache key) */
+    static final java.util.UUID COURIER_KEY = java.util.UUID.nameUUIDFromBytes("rancher_companion:mail/courier".getBytes(java.nio.charset.StandardCharsets.UTF_8));
+
+    static boolean inspectable(MailSync v) { return v.courierState() != MailSync.NONE && v.courierLook().getBoolean(dev.frosthaven.ranchercompanion.mail.MailSyncs.INSPECT); }
 
     /** the delivery time in two short lines: "Delivers a letter in N minutes", then dim "Speed:" and the rank letter in
      *  its rank's color (the stats' own colors) */
@@ -183,6 +207,10 @@ final class MailViews {
             MailSync v = s.sync;
             if (v.courierState() == MailSync.NONE) { if (why(v.hireWhy()) == null) s.act(MailAct.HIRE, null, 0); }
             else if (why(v.dismissWhy()) == null) s.act(MailAct.DISMISS, null, 0);
+            return true;
+        }
+        if (inspectable(s.sync) && Art.in(mx, my, s.getGuiLeft() + COURIER_X, s.getGuiTop() + MailScreen.BAR_Y, COURIER_W, 16)) {
+            s.details(COURIER_KEY, s.sync.courierLook());
             return true;
         }
         List<MailSync.Mail> rows = s.shown();
@@ -227,8 +255,8 @@ final class MailViews {
         if (Art.in(mx, my, l + 218 - font.width(st), t + 24, font.width(st), 11)) { var tp = statusTip(m, sentView); if (tp != null) s.tip = tp; }
         /* the text at the small size, the mod's own (TickGrid's scope); the wheel scrolls a long one */
         List<FormattedCharSequence> lines = font.split(body(m), (int) ((MailScreen.WELL_W - 12) / 0.75f));
-        boolean bare = m.has(MailSync.Mail.LORE) && !m.hasItems();  /* lore without items: the text takes the cells' room */
-        int shown = bare ? TEXT_LINES + 3 : TEXT_LINES;
+        boolean bare = bare(m);  /* lore without items: the text takes the cells' room, but for the "Delivered by" line */
+        int shown = bare && m.courier().isEmpty() ? TEXT_LINES + 3 : TEXT_LINES;
         textScroll = Math.max(0, Math.min(textScroll, Math.max(0, lines.size() - shown)));
         g.pose().pushPose();
         g.pose().translate(l + 14, t + TEXT_Y, 0);
@@ -251,13 +279,32 @@ final class MailViews {
                 s.tip = tp;
             }
         }
-        if (!m.courier().isEmpty()) {  /* "Delivered by <name>": the View button opens its details */
-            Component by = Component.translatable(m.has(MailSync.Mail.IN_FLIGHT) ? "screen.rancher_companion.mail.carried_by" : "screen.rancher_companion.mail.delivered_by");
-            int bx = l + CELL_X + 3 * 20 + 6;
-            g.drawString(font, by, bx, t + CELL_Y + 4, Art.DIM, false);
-            Art.nameCut(g, font, MailLook.name(m.courier(), Minecraft.getInstance().level.registryAccess()), bx + font.width(by) + 4, t + CELL_Y + 4, l + 218 - bx - font.width(by) - 4, Art.THREAD);
+        int[] c = courierRect(m);
+        if (c != null) {  /* "Delivered by", then the courier's mini model: its name and "Click to view" on hover, a click opens its details */
+            boolean over = Art.in(mx, my, c[0], c[1], c[2], c[3]);
+            g.drawString(font, byLabel(m), byX(m), t + CELL_Y + 4, Art.DIM, false);
+            courierBox(g, "mail/letter", m.courier(), c[0], c[1], over);
+            if (over) s.tip = List.of(courierName(m), clickToView());
         }
         letterBar(g, m, mx, my);
+    }
+
+    /** lore without items: no attachment cells */
+    private static boolean bare(MailSync.Mail m) { return m.has(MailSync.Mail.LORE) && !m.hasItems(); }
+
+    private static Component byLabel(MailSync.Mail m) {
+        return Component.translatable(m.has(MailSync.Mail.IN_FLIGHT) ? "screen.rancher_companion.mail.carried_by" : "screen.rancher_companion.mail.delivered_by");
+    }
+
+    private static Component courierName(MailSync.Mail m) { return MailLook.name(m.courier(), Minecraft.getInstance().level.registryAccess()); }
+
+    /** where "Delivered by" starts: after the three cells, or at the text's left without them */
+    private int byX(MailSync.Mail m) { return s.getGuiLeft() + (bare(m) ? 14 : CELL_X + 3 * 20 + 6); }
+
+    /** the courier's mini model after "Delivered by", the click target (x, y, w, h), or null without a courier */
+    int[] courierRect(MailSync.Mail m) {
+        if (m == null || m.courier().isEmpty()) return null;
+        return new int[]{byX(m) + font().width(byLabel(m)) + 4, s.getGuiTop() + CELL_Y, 16, 16};
     }
 
     /** the letter's one action: Archive (lore), Recall (sent, not opened), Delete (no items left), or none */
@@ -272,30 +319,29 @@ final class MailViews {
         return null;
     }
 
-    /** the letter bar: Back 10..60, the action 64..124 (64..114 beside Reply), Reply 118..158, View 162..222: 4 px apart */
-    static final int ACTION_X = 64, REPLY_X = 118, REPLY_W = 40;
+    /** the letter bar: Back 10..60 at the left; the action and Reply at the right edge (222), as Hire and Dismiss: the
+     *  action 162..222 alone, or 128..178 beside Reply 182..222, 4 px apart */
+    static final int RIGHT = 222, REPLY_W = 40, REPLY_X = RIGHT - REPLY_W;
 
     /** a letter from a player in this viewer's Inbox: Reply. Lore and Benefactor letters (signed), returned ones, Sent: none */
     static boolean replies(MailSync.Mail m, MailScreen.View view) {
         return view != MailScreen.View.SENT && m.in(MailSync.Mail.INBOX) && m.lore().isEmpty() && !m.has(MailSync.Mail.RETURNED) && !m.from().isBlank();
     }
 
-    private int actionW(MailSync.Mail m) { return replies(m, s.view) ? REPLY_X - 4 - ACTION_X : 60; }
+    private int actionW(MailSync.Mail m) { return replies(m, s.view) ? 50 : 60; }
+
+    int actionX(MailSync.Mail m) { return replies(m, s.view) ? REPLY_X - 4 - actionW(m) : RIGHT - actionW(m); }
 
     private void letterBar(GuiGraphics g, MailSync.Mail m, int mx, int my) {
         s.bar(g, mx, my, 10, 50, Component.translatable("screen.rancher_companion.mail.back"), null, false);
         String a = action(m);
         if (a != null) {
-            boolean hover = s.bar(g, mx, my, ACTION_X, actionW(m), Component.translatable("screen.rancher_companion.mail." + a), actionWhy(m, a), a.equals("delete"));
+            boolean hover = s.bar(g, mx, my, actionX(m), actionW(m), Component.translatable("screen.rancher_companion.mail." + a), actionWhy(m, a), a.equals("delete"));
             if (hover && actionWhy(m, a) == null) s.tip = List.of(Component.translatable("screen.rancher_companion.mail." + a + ".tip").withStyle(ChatFormatting.GRAY));
         }
         if (replies(m, s.view)) {  /* grayed at a mailbox that is not the viewer's, as Write */
             boolean hover = s.bar(g, mx, my, REPLY_X, REPLY_W, Component.translatable("screen.rancher_companion.mail.reply"), writeWhy(), false);
             if (hover && writeWhy() == null) s.tip = List.of(Component.translatable("screen.rancher_companion.mail.reply.tip", m.from()).withStyle(ChatFormatting.GRAY));
-        }
-        if (!m.courier().isEmpty()) {
-            boolean hover = s.bar(g, mx, my, 162, 60, Component.translatable("screen.rancher_companion.mail.view"), null, false);
-            if (hover) s.tip = List.of(Component.translatable("screen.rancher_companion.mail.view.courier_tip").withStyle(ChatFormatting.GRAY));
         }
     }
 
@@ -308,7 +354,7 @@ final class MailViews {
             return true;
         }
         String a = action(m);
-        if (a != null && s.inBar(mx, my, ACTION_X, actionW(m))) {
+        if (a != null && s.inBar(mx, my, actionX(m), actionW(m))) {
             if (actionWhy(m, a) != null) return true;
             switch (a) {
                 case "archive" -> s.act(MailAct.ARCHIVE, m.id(), 0);
@@ -317,8 +363,9 @@ final class MailViews {
             }
             return true;
         }
-        if (!m.courier().isEmpty() && s.inBar(mx, my, 162, 60)) { s.details(m.id(), m.courier()); return true; }
-        for (int i = 0; i < MailRules.ATTACH; i++)
+        int[] c = courierRect(m);
+        if (c != null && Art.in(mx, my, c[0], c[1], c[2], c[3])) { s.details(m.id(), m.courier()); return true; }
+        for (int i = 0; i < MailRules.ATTACH && !bare(m); i++)
             if (Art.in(mx, my, s.getGuiLeft() + CELL_X + i * 20, s.getGuiTop() + CELL_Y, 16, 16)) {
                 if (takeable(m) && i < m.items().size() && !m.items().get(i).isEmpty()) s.act(MailAct.TAKE, m.id(), i);
                 return true;

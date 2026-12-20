@@ -13,7 +13,8 @@ import net.minecraft.client.gui.screens.inventory.InventoryScreen;
  * A drekki model drawn in a screen (the drekki screen's portrait, the hatchery's rows, breeding panels and popups, the
  * tombstone's info): one display entity per key, set to the look asked for, its body by its diet (spec, Stages), in a
  * w x h box. Every one follows the pointer as the inventory's player does (Shane, 2026-12-08): head and body turn toward
- * it from the box's own center, vanilla's turn limits ({@link #follow}).
+ * it from the box's own center, vanilla's turn limits ({@link #follow}). A line with an effect shows it around the model
+ * (ScreenSparks), in every screen that draws one here.
  */
 final class ModelView {
     private ModelView() {}
@@ -44,6 +45,34 @@ final class ModelView {
         if (d.hat() != hat) d.setGear(hat, 0, -1);
         if (d.ghost() != ghost) d.setGhostView(ghost);
         d.tickCount = (int) (mc.level.getGameTime() % 100000);
+        drawWithEffect(g, key, d, x, y, w, h, k);
+    }
+
+    /** the model and its line's effect (ScreenSparks): the cubes behind it, the model, the cubes before it */
+    static void drawWithEffect(GuiGraphics g, String key, DrekkiEntity d, int x, int y, int w, int h, float k) {
+        ScreenSparks.draw(g, key, d, x, y, w, h, k, false);
         follow(g, x, y, x + w, y + h, k, d);
+        ScreenSparks.draw(g, key, d, x, y, w, h, k, true);
+    }
+
+    private static final Map<String, net.minecraft.nbt.CompoundTag> LOOKS = new HashMap<>();
+
+    /** a drekki as a saved look holds it (a courier on a letter, MailLook's keys): its gear too (barding, bag and their
+     *  dyes, the hat), loaded as a mail run's display copy is */
+    static void drawLook(GuiGraphics g, String key, net.minecraft.nbt.CompoundTag look, int x, int y, int w, int h, float k) {
+        Minecraft mc = Minecraft.getInstance();
+        if (mc.level == null || look == null || look.isEmpty()) return;
+        DrekkiEntity d = MODELS.get(key);
+        if (d == null || d.level() != mc.level || !look.equals(LOOKS.get(key))) {
+            d = RancherCompanion.DREKKI.get().create(mc.level);
+            if (d == null) return;
+            net.minecraft.nbt.CompoundTag t = look.copy();
+            t.putBoolean("NoAI", true);
+            d.load(t);
+            MODELS.put(key, d);
+            LOOKS.put(key, look.copy());
+        }
+        d.tickCount = (int) (mc.level.getGameTime() % 100000);
+        drawWithEffect(g, key, d, x, y, w, h, k);
     }
 }

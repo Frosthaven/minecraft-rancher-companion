@@ -35,6 +35,8 @@ hatching, the roster, check in and out, the small carrier, petting, names, the t
   `Baked` copies node poses onto the parts each frame (page space to vanilla is a half turn about x: flip y and z,
   flip a rotation's axis the same way, then ZYX Euler). `Hats` and `BardingRig` are the page's hats and barding plates
   (no node scale here, so hats scale their own cubes); `BardingTex` paints each barding material's texture.
+- `client/screen/ScreenSparks` (0.11.18): a line's effect (the rare lines' sparkle) around every model `ModelView` draws, from
+  `DrekkiParticles.sparks` and `DrekkiCube.envelope` (the world's numbers; nothing kept for a line without one).
 - `client/DrekkiAnimations`: the page's loops verbatim, by loop time in seconds. Change a loop on the page first,
   then port the numbers here. `DrekkiParticles` does the page's particle effects per client tick as `DrekkiCube`, the page's unlit see-through cube with its size modes (its own particle render type, position and color only).
 - `DrekkiSounds` + `assets/rancher_companion/sounds.json`: the drekki's sound events, over the game's own files
@@ -238,7 +240,10 @@ hatching, the roster, check in and out, the small carrier, petting, names, the t
   `run/mods-soph/` (Sophisticated Backpacks and Core, the pack's versions, from the Gradle cache) in `run/mods`; fake
   players, as Sophisticated's login payloads fail on a mock player); real game
   `./gradlew runSelfTestMail` (`-PwithPonder` adds the Ponder scenes; `client/SelfTestMail`, `SelfTestMailMore`;
-  `-Prancher_mailnames` only the pictures showing the News Cap's name). Rollback to 0.10.1: a drekki wearing the News Cap
+  `-Prancher_mailnames` only the pictures showing the News Cap's name; `-Prancher_mailview` only the letter's courier link,
+  the window's own courier's details and Lucy, `client/SelfTestMailView`). `mail/Lucy` (0.11.18): the Benefactor's courier, one
+  fixed look made at sync time (`Lucy.courierOf`), never kept on a letter, never an entity; GameTests `test/LucyTests`.
+  The window's own courier's details go only to a viewer the hatchery screen lists it to (`MailSyncs.inspectable`). Rollback to 0.10.1: a drekki wearing the News Cap
   item may fail there and Mail grants are dropped (spec, Mail as built). Group bit 6 (the old Mail group) is reserved:
   never give it to a new group.
 - `compat/journeymap/DrekkiMap` (the magenta death marker; JourneyMap finds it by its annotation),

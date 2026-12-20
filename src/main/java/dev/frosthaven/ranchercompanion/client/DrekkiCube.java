@@ -21,9 +21,9 @@ import net.minecraft.world.phys.Vec3;
  * stop, and its size follows the page's envelope over its life. The cube is squared to the drekki it came from, so
  * the glitch bars and the tall drips lie along the drekki's side and up, as on the page.
  */
-final class DrekkiCube extends Particle {
+public final class DrekkiCube extends Particle {
     /** the page's size envelopes: the loop emitter's shrink, and the sparkle modes */
-    enum Mode { SHRINK, FADE, SMOKE, BURST, EMBER, TWINKLE, GLITCH }
+    public enum Mode { SHRINK, FADE, SMOKE, BURST, EMBER, TWINKLE, GLITCH }
 
     /** flat color, alpha blended, no texture, no lighting, no depth write; culls the back faces so a cube is not doubled */
     static final ParticleRenderType CUBES = new ParticleRenderType() {
@@ -79,7 +79,11 @@ final class DrekkiCube extends Particle {
     }
 
     /** the page's scale over life f (0..1) at page time t seconds */
-    private double envelope(double f, double t) {
+    private double envelope(double f, double t) { return envelope(mode, f, t, seed); }
+
+    /** a mode's scale over life f (0..1) at page time t seconds, for a cube with this seed (0..2 pi): the world's cubes and
+     *  the screens' (ScreenSparks) */
+    public static double envelope(Mode mode, double f, double t, double seed) {
         return switch (mode) {
             case SHRINK -> 1 - f * 0.7;
             case SMOKE -> Math.sin(Math.PI * f) * (0.5 + f * 1.2);

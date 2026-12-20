@@ -112,6 +112,12 @@ public final class MailPuppets {
             boolean pause = run.r.kind() == MailRun.VISIT && run.t >= run.leg && run.t < run.leg + MailRun.PAUSE;
             Anim want = pause ? Anim.IDLE : Anim.RUN;
             if (run.d.anim() != want) run.d.setAnim(want, 0);
+            if (run.d.lineage().sparkle() != null) {  /* its line's effect, where it runs now (render sets the same each frame) */
+                Vec3 p = pos(run, 0);
+                float yaw = (leaving(run, run.t) ? run.r.direction() : run.r.direction().getOpposite()).toYRot();
+                run.d.setPos(p); run.d.yBodyRot = yaw;
+                DrekkiParticles.puppet(run.d, alpha(run, 0));
+            }
             if (run.t >= run.length()) {
                 if (run.r.kind() != MailRun.IN) poof(run, 0);
                 it.remove();

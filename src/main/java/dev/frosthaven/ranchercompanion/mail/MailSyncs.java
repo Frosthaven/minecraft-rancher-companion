@@ -54,6 +54,18 @@ public final class MailSyncs {
     /** a view's newest letters, at most SYNC_PER_VIEW: a list of any size still opens */
     private static List<Letter> first(List<Letter> l) { return l.size() <= dev.frosthaven.ranchercompanion.mail.MailRules.SYNC_PER_VIEW ? l : l.subList(0, dev.frosthaven.ranchercompanion.mail.MailRules.SYNC_PER_VIEW); }
 
+    /** the key a hired courier's look carries when this viewer may open its details (the bar's portrait and name) */
+    public static final String INSPECT = "Inspect";
+
+    /** the mailbox courier's look for this viewer: whole, marked INSPECT, for a player the hatchery screen lists it to
+     *  (Access.anyOn: its owner, a borrower, a player with any group at its home); else only what the bar draws (no ranks,
+     *  rare blood or traits) */
+    static CompoundTag inspectable(ServerPlayer p, Entry c, CompoundTag look) {
+        if (!dev.frosthaven.ranchercompanion.ranch.Access.anyOn(p, c)) return MailLook.forRun(look);
+        look.putBoolean(INSPECT, true);
+        return look;
+    }
+
     public static MailSync build(ServerPlayer p) {
         if (!(p.containerMenu instanceof MailMenu m) || m.listOwner == null || !(p.level().getBlockEntity(m.pos) instanceof MailboxBlockEntity be)) return null;
         MinecraftServer s = p.server;
@@ -62,7 +74,7 @@ public final class MailSyncs {
         Entry c = MailCourier.hired(be);
         int state = c == null ? MailSync.NONE : MailCourier.away(s, c) ? MailSync.AWAY : MailSync.HOME;
         Component name = c == null ? Component.empty() : Ranch.label(c.save);
-        CompoundTag look = c == null ? new CompoundTag() : MailLook.of(s, c.save);
+        CompoundTag look = c == null ? new CompoundTag() : inspectable(p, c, MailLook.of(s, c.save));
         Component hire = MailCourier.whyNotHire(p, be), dismiss = MailCourier.whyNotDismiss(p, be), send = Mail.whyNotSend(p, be);
         Map<UUID, int[]> views = new LinkedHashMap<>();
         Map<UUID, Letter> byId = new LinkedHashMap<>();
@@ -76,7 +88,7 @@ public final class MailSyncs {
             int flags = (l.opened ? MailSync.Mail.OPENED : 0) | (l.returned ? MailSync.Mail.RETURNED : 0) | (l.archived ? MailSync.Mail.ARCHIVED : 0)
                 | (l.inFlight() ? MailSync.Mail.IN_FLIGHT : 0) | (l.isLore() ? MailSync.Mail.LORE : 0);
             int left = l.inFlight() ? (int) Math.max(0, (l.arriveTick - now + 19) / 20) : 0;
-            out.add(new MailSync.Mail(l.id, views.get(l.id)[0], l.fromName, l.toName, l.text, l.lore, l.loreLetter, l.items.stream().map(ItemStack::copy).toList(), flags, left, l.courier));
+            out.add(new MailSync.Mail(l.id, views.get(l.id)[0], l.fromName, l.toName, l.text, l.lore, l.loreLetter, l.items.stream().map(ItemStack::copy).toList(), flags, left, Lucy.courierOf(s, l)));
         }
         Object[] look2 = LOOKS.getOrDefault(p.getUUID(), new Object[]{"", LOOK_NONE});
         return new MailSync(m.pos, GrantEdits.name(s, owner), state, name, look, c == null ? 0 : MailCourier.speed(c),

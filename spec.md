@@ -3466,6 +3466,9 @@ Shane's decisions:
 - Sender's view: the courier runs off, fades to nothing, ends in a poof. Receiver's view: the sender's courier poofs in
   at the same distance, fades in while running to the mailbox, stays a moment, runs back and fades out.
 - A received letter shows "Delivered by <drekki>" and a View button: the read-only details popup (tombstones' one).
+  Since 0.11.18 (Shane, 2026-12-20) no View button: "Delivered by" and the courier's mini model (the bar's own courier
+  box, following the pointer); on hover its name and "Click to view", a click opens the popup. Delete and Reply sit at the
+  bar's right edge.
 - Lore: "The Benefactor" (who supplied the traders with eggs) writes once, when the player first places a mailbox. It is
   the only lore mail for now; the data keeps a sender id and a letter id (text from lang) for more later. Since 0.11.6 the Benefactor also writes the repopulation letters (see "The Benefactor's repopulation letters").
 - Three views: **Inbox**, **Sent**, **Quest** (a filter: lore mail only). Inbox and Sent mail can be deleted once it
@@ -3527,6 +3530,15 @@ Decided by Claude where the design was silent (for Shane to confirm):
 - A mail courier cannot be checked out or recalled onto its owner (Check out, Recall from job say "dismiss it at its
   mailbox first"); a call back to a hatchery (the roster's Check in) ends the job like Dismiss. Its death or a missing
   record frees the mailbox (the next look finds no courier).
+- The mail window's own hired courier (portrait, name, Here or Away: one click target, "Click to view" on hover) opens the
+  same details popup on a click (0.11.18),
+  for a viewer the hatchery screen lists it to (`Access.anyOn`); other viewers get no ranks, rare blood or traits.
+- Benefactor letters (0.11.18, Shane): delivered by Lucy, one fixed drekki (`mail/Lucy`): a Mature Glitch named Lucy in
+  Diamond Drekki Barding and Diamond Saddlebags dyed full black, awake rare blood, ranks Power B, Speed S, Toughness A,
+  Stamina S. Never an entity, never on a roster, nobody's. Every Benefactor letter shows her (also letters saved before,
+  with or without items: the letter keeps no copy), and she runs the visit to the mailbox as a player's courier does.
+- A line's effect (the rare lines' sparkle) shows around the model in every screen that draws one (0.11.18,
+  `client/screen/ScreenSparks`, the world's spawn math and envelopes), and around a mail run's display copy.
 - "Delivered by" View shows the courier in full (coat, rare blood's star, ranks) even when the reader never had that
   coat: they saw it at their mailbox. Viewing marks no coat as discovered.
 - The window always opens on the Inbox; a letter keeps the view it was opened from; writing shows "New letter" in the

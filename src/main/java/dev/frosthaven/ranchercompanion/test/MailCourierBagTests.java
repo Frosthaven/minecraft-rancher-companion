@@ -59,6 +59,11 @@ public final class MailCourierBagTests {
                 k[2] + " left the bag on (worn " + d.accessory() + ")");
             t.assertFalse(!m.getCarried().isEmpty() && k[0] != ClickType.PICKUP_ALL, k[2] + " put nothing on the cursor");
         }
+        m.setCarried(new ItemStack(bag.getItem()));  /* a drag of another bag across the slot: start, the slot, end */
+        m.clicked(-999, net.minecraft.world.inventory.AbstractContainerMenu.getQuickcraftMask(0, 0), ClickType.QUICK_CRAFT, p);
+        m.clicked(2, net.minecraft.world.inventory.AbstractContainerMenu.getQuickcraftMask(1, 0), ClickType.QUICK_CRAFT, p);
+        m.clicked(-999, net.minecraft.world.inventory.AbstractContainerMenu.getQuickcraftMask(2, 0), ClickType.QUICK_CRAFT, p);
+        t.assertTrue(ItemStack.matches(d.accessory(), bag) && m.getCarried().is(bag.getItem()), "a drag across the slot changes nothing");
         m.setCarried(new ItemStack(bag.getItem()));
         m.clicked(2, 0, ClickType.PICKUP, p);
         t.assertTrue(ItemStack.matches(d.accessory(), bag) && m.getCarried().is(bag.getItem()), "a click with another bag swaps nothing");

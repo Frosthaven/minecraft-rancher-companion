@@ -16,10 +16,11 @@ final class MailSpots {
         return switch (what) {
             case "views" -> s.views.buttonSpot(l, t);
             case "write", "back" -> new int[]{l + 35, bar};
-            case "action" -> new int[]{l + 94, bar};
+            case "action" -> { var m = s.letter(s.open); yield m == null ? null : new int[]{l + s.list.actionX(m) + 20, bar}; }
             case "reply" -> new int[]{l + MailViews.REPLY_X + MailViews.REPLY_W / 2, bar};
-            case "hire", "dismiss", "view", "send" -> new int[]{l + 192, bar};
-            case "courier" -> new int[]{l + 74, bar};
+            case "hire", "dismiss", "send" -> new int[]{l + 192, bar};
+            case "view" -> { var c = s.list.courierRect(s.letter(s.open)); yield c == null ? null : new int[]{c[0] + c[2] / 2, c[1] + c[3] / 2}; }  /* the letter's courier mini model */
+            case "courier" -> new int[]{l + MailViews.COURIER_X + 30, bar};
             case "to" -> new int[]{l + MailCompose.TO_X + 20, t + MailCompose.TO_Y + 6};
             case "minutes" -> new int[]{l + dev.frosthaven.ranchercompanion.block.MailMenu.SLOT_X + 3 * 20 + 12, t + dev.frosthaven.ranchercompanion.block.MailMenu.SLOT_Y + 8};
             case "new" -> new int[]{l + 70, t + 9};

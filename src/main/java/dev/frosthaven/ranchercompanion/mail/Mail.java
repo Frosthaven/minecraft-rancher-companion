@@ -338,13 +338,13 @@ public final class Mail {
 
     // ---- lore ----
 
-    /** the Benefactor's welcome (spec, Mail): once per player (maybeWelcome). A Drekki Whistle, no courier */
+    /** the Benefactor's welcome (spec, Mail): once per player (maybeWelcome). A Drekki Whistle */
     static void welcome(MinecraftServer s, UUID p, String name) {
         fromBenefactor(s, p, name, WELCOME, new ItemStack(dev.frosthaven.ranchercompanion.item.DrekkiItems.WHISTLE.get()), false);  /* Shane: the first letter carries a plain whistle */
     }
 
-    /** a Benefactor letter straight into the player's Inbox (no courier; past the Inbox cap, as returns: items are never
-     *  lost), with the arrival line. Ordinary (Letter.ordinary): no quest letter, deleted as player mail; its sender and
+    /** a Benefactor letter straight into the player's Inbox (past the Inbox cap, as returns: items are never lost), with
+     *  the arrival line; her courier (Lucy, not kept on the letter) visits the mailbox a player's courier would. Ordinary (Letter.ordinary): no quest letter, deleted as player mail; its sender and
      *  text are also written out in the server's language, which is all a game a release behind shows of it */
     static Letter fromBenefactor(MinecraftServer s, UUID p, String name, String letter, ItemStack item, boolean ordinary) {
         Letter l = new Letter(UUID.randomUUID());
@@ -360,9 +360,16 @@ public final class Mail {
         l.sentWall = wall.getAsLong();
         l.delivered = true;
         MailData.get(s).add(l);
+        MailboxBlockEntity box = visitAt(s, p);  /* Lucy runs it to the mailbox, as a player's courier does */
+        if (box != null) MailCourier.visit(box, Lucy.look(s));
         tell(s, p, Component.translatable("message.rancher_companion.mail.arrived", Component.translatable("mail.rancher_companion.lore." + BENEFACTOR)));
         changed(s, p);
         return l;
+    }
+
+    /** the self test only: a Benefactor letter as the welcome writes one (Lucy's visit with it), whatever was sent before */
+    public static Letter testBenefactor(MinecraftServer s, ServerPlayer p, ItemStack item) {
+        return fromBenefactor(s, p.getUUID(), p.getGameProfile().getName(), WELCOME, item, false);
     }
 
     /** tests and the self test only: a letter from another player straight into the list (delivered, or in flight with

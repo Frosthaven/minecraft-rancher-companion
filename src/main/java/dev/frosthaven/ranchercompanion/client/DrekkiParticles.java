@@ -49,8 +49,8 @@ public final class DrekkiParticles {
     /** one of the page's cubes, with its opacity, size envelope and stretch (w along the drekki's side, h up) */
     private static void cube(Ctx c, double fw, double up, double sd, double vf, double vu, double vs, double life, double size, int rgb, double g, double age,
                              double opacity, DrekkiCube.Mode mode, double w, double h) {
-        Minecraft mc = Minecraft.getInstance(); ParticleStatus ps = mc.options.particles().get();
-        if (ps == ParticleStatus.MINIMAL || ps == ParticleStatus.DECREASED && R.nextInt(3) == 0) return;
+        Minecraft mc = Minecraft.getInstance();
+        if (!shown()) return;
         double[] F = c.F, Rt = c.Rt; vf += c.travel;
         double[] v = {F[0] * vf + Rt[0] * vs, vu, F[2] * vf + Rt[2] * vs};
         double x = c.x + F[0] * fw + Rt[0] * sd, y = c.y + up, z = c.z + F[2] * fw + Rt[2] * sd;
@@ -139,21 +139,50 @@ public final class DrekkiParticles {
     private static final java.util.Map<String, DrekkiCube.Mode> MODES = java.util.Map.of("fade", DrekkiCube.Mode.FADE, "smoke", DrekkiCube.Mode.SMOKE,
         "burst", DrekkiCube.Mode.BURST, "ember", DrekkiCube.Mode.EMBER, "twinkle", DrekkiCube.Mode.TWINKLE, "glitch", DrekkiCube.Mode.GLITCH);
 
+    /** a mail run's display copy (MailPuppets): its line's sparkle where it is drawn now, at its fade (a fading copy sheds fewer) */
+    public static void puppet(DrekkiEntity d, float alpha) {
+        Minecraft mc = Minecraft.getInstance();
+        if (mc.level == null || d.lineage().sparkle() == null || R.nextFloat() > alpha) return;
+        float yaw = d.yBodyRot;
+        sparkle(new Ctx(d, d.getX(), d.getY(), d.getZ(), Layout.forward(yaw), Layout.right(yaw), 0), d.lineage(), d.stage(), d.time(0));
+    }
+
+    /** one sparkle cube at its birth, in the drekki's frame (blocks: fw forward, up, sd its side; velocities per second),
+     *  with the page's life, size, color, opacity, envelope and stretch: the world's cubes and the screens' (ScreenSparks)
+     *  both come from {@link #sparks} */
+    public record Spark(double fw, double up, double sd, double vf, double vu, double vs, double life, double size, int rgb, double opacity,
+                        DrekkiCube.Mode mode, double w, double h) {}
+
     /** the page's sparkle() for the rare lines: cubes born in a box around the body, n of them alive at once, each living the config's life */
     private static void sparkle(Ctx c, Lineage L, int stage, double t) {
-        Lineage.Sparkle s = L.sparkle(); if (s == null) return;
-        double pk = PK[Math.max(1, Math.min(3, stage)) - 1] * Dims.of(stage).scale, px = pk / 16, rate = s.n() / s.life() / 20;  /* spawns per tick */
-        int n = (int) rate + (R.nextDouble() < rate - (int) rate ? 1 : 0); if (n == 0) return;
-        Baked b = DrekkiModels.get(c.e).baked; DrekkiAnimations.pose(b, c.e, t);
+        for (Spark p : sparks(c.e, L, stage, t, 1))
+            cube(c, p.fw, p.up, p.sd, p.vf, p.vu, p.vs, p.life, p.size, p.rgb, 0, R.nextDouble() * 0.05, p.opacity, p.mode, p.w, p.h);
+    }
+
+    /** the sparkle cubes born in `ticks` client ticks (none for a line without a sparkle; at most a second's worth), posed
+     *  on this drekki's root at time t */
+    public static List<Spark> sparks(DrekkiEntity e, Lineage L, int stage, double t, int ticks) {
+        Lineage.Sparkle s = L.sparkle(); if (s == null || ticks <= 0) return List.of();
+        double pk = PK[Math.max(1, Math.min(3, stage)) - 1] * Dims.of(stage).scale, px = pk / 16, rate = s.n() / s.life() / 20 * Math.min(20, ticks);  /* spawns per tick */
+        int n = (int) rate + (R.nextDouble() < rate - (int) rate ? 1 : 0); if (n == 0) return List.of();
+        Baked b = DrekkiModels.get(e).baked; DrekkiAnimations.pose(b, e, t);
         double lift = b.rig.root.y / 16.0 * b.rig.D.scale, fwd = b.rig.root.z / 16.0 * b.rig.D.scale;  /* the page parents the cubes to the root: they ride its lift and forward offset */
         float[] box = s.box(); List<Integer> col = L.particles();
+        List<Spark> out = new java.util.ArrayList<>(n);
         for (int i = 0; i < n; i++) {
             double x = (R.nextDouble() * 2 - 1) * box[0] * px, y = (box[1] + R.nextDouble() * box[2]) * px, z = (R.nextDouble() * 2 - 1) * box[3] * px, bu = s.burst() * px, wn = s.wander() * px;
             double vx = (R.nextDouble() - 0.5) * wn + Math.signum(x) * bu, vy = s.rise() * px * (0.6 + R.nextDouble() * 0.8) + bu * (R.nextDouble() - 0.3), vz = (R.nextDouble() - 0.5) * wn + Math.signum(z) * bu * 0.6;
             int rgb = s.blend() ? Palette.mix(col.get(0), col.get(1), R.nextDouble()) : col.get(R.nextInt(col.size()));
             double w = s.bars() && R.nextDouble() < 0.3 ? (R.nextDouble() < 0.3 ? 6 : 3) : 1, h = s.tall() && R.nextDouble() < 0.25 ? 3 : 1;
-            cube(c, fwd + z, lift + y, -x, vz, vy, -vx, s.life(), s.size() * px, rgb, 0, R.nextDouble() * 0.05, s.opacity(), MODES.get(s.mode()), w, h);
+            out.add(new Spark(fwd + z, lift + y, -x, vz, vy, -vx, s.life(), s.size() * px, rgb, s.opacity(), MODES.get(s.mode()), w, h));
         }
+        return out;
+    }
+
+    /** the particle setting lets this many of the page's cubes show (the world's rule, for the screens too) */
+    public static boolean shown() {
+        ParticleStatus ps = Minecraft.getInstance().options.particles().get();
+        return ps != ParticleStatus.MINIMAL && !(ps == ParticleStatus.DECREASED && R.nextInt(3) == 0);
     }
 
     private static double ease(double u) { return u <= 0 ? 0 : u >= 1 ? 1 : 0.5 - 0.5 * Math.cos(u * Math.PI); }

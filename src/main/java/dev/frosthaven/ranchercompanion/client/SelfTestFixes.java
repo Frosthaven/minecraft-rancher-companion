@@ -57,7 +57,7 @@ final class SelfTestFixes {
     private static HatcheryScreen hs() { return mc().screen instanceof HatcheryScreen s ? s : null; }
 
     /** a click on the drekki as the game makes it: INTERACT_AT, then INTERACT when the first did nothing */
-    private static void click(DrekkiEntity d, boolean sneak) {
+    static void click(DrekkiEntity d, boolean sneak) {
         var p = mc().player;
         boolean was = p.input.shiftKeyDown;
         p.input.shiftKeyDown = sneak;  /* a LocalPlayer's sneak is its input's (the packet's secondary action reads it) */
@@ -216,7 +216,7 @@ final class SelfTestFixes {
             mc().player.lookAt(net.minecraft.commands.arguments.EntityAnchorArgument.Anchor.EYES, d.position().add(0, d.getBbHeight() / 2, 0));
             click(d, false);
         }, () -> SelfTest.ds() != null && SelfTest.ds().getMenu().drekki != null && SelfTest.ds().getMenu().courierBag());
-        step("fix_courier_bag_hover", 15, () -> SelfTest.hoverSpot("gear_slot2"), () -> SelfTest.ds() != null && SelfTest.ds().shownTip() != null);
+        step("fix_courier_bag_hover", 15, () -> SelfTest.hoverSpot("gear_slot2"), () -> SelfTest.ds() != null && SelfTest.ds().shownTip() == null);  /* the bag's own tooltip (0.11.18) */
         step("fix_courier_bag_stays", 20, () -> {
             var sc = SelfTest.ds();
             mc().gameMode.handleInventoryMouseClick(sc.getMenu().containerId, 2, 0, ClickType.PICKUP, mc().player);

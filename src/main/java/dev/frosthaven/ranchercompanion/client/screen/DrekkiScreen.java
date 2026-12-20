@@ -112,7 +112,7 @@ public final class DrekkiScreen extends AbstractContainerScreen<DrekkiMenu> {
         }
         if (d == null) return;
         int k = d.stage() == 1 ? 42 : d.stage() == 2 ? 35 : 21;  /* the frame as before: the model is at 75% from stage 2 (Dims.scale) */
-        ModelView.follow(g, leftPos + 29, topPos + 23, leftPos + 79, topPos + 121, k, d);
+        ModelView.drawWithEffect(g, "drekki/" + d.getId(), d, leftPos + 29, topPos + 23, 50, 98, k);
     }
 
     private void ghost(GuiGraphics g, int slot, net.minecraft.world.item.ItemStack item, int sy) {
@@ -129,11 +129,11 @@ public final class DrekkiScreen extends AbstractContainerScreen<DrekkiMenu> {
     private void lockedGear(GuiGraphics g, int rx, int ry) {
         var me = net.minecraft.client.Minecraft.getInstance().player;
         if (me == null || menu.locked()) return;
-        if (menu.gear && menu.courierBag() && menu.slots.get(2).hasItem() && !menu.gearLocked(me)) {  /* a mail courier's bag: held while hired */
+        if (menu.gear && menu.courierBag() && menu.slots.get(2).hasItem() && !menu.gearLocked(me)) {  /* a mail courier's bag: held while hired,
+            dimmed; the bag's own tooltip shows over the whole slot (Shane, 2026-12-20: a reason tip hid it) */
             var sl = menu.slots.get(2);
             g.fill(sl.x, sl.y, sl.x + 16, sl.y + 16, 0x99170e1b);
             spot("gear_slot2", sl.x, sl.y, 16, 16);
-            if (Art.in(rx, ry, sl.x, sl.y, 16, 16)) tip = DrekkiTips.courierBag();
         }
         if (!menu.gearLocked(me)) return;
         for (int i = 0; i < menu.gearSlots(); i++) {
