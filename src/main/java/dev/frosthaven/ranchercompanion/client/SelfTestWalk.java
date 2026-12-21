@@ -5,6 +5,7 @@ import static dev.frosthaven.ranchercompanion.client.SelfTest.cmd;
 import static dev.frosthaven.ranchercompanion.client.SelfTest.mc;
 import static dev.frosthaven.ranchercompanion.client.SelfTest.quiet;
 import static dev.frosthaven.ranchercompanion.client.SelfTest.step;
+import static dev.frosthaven.ranchercompanion.client.SelfTest.stepSeen;
 import static dev.frosthaven.ranchercompanion.client.SelfTest.stepUntil;
 import static dev.frosthaven.ranchercompanion.client.SelfTest.useOn;
 
@@ -124,28 +125,41 @@ final class SelfTestWalk {
         quiet("walk_guard_end", 10, () -> { SelfTest.hover(new int[]{2, 2}); close(); });
     }
 
-    /** a 3-high stone room (open above, for the camera) round a home, its one way in a closed oak door on the west */
+    /** the room's walls stand this far from the home (its door's wall one further): a courier hands over within
+     *  CourierWork.WORK (5) blocks, so from outside it cannot reach the home and must come in through the door */
+    private static final int ROOM = 5;
+
+    /** a 3-high stone room (open above, for the camera) round a home, its one way in a closed oak door in the north wall */
     private static void room(BlockPos mid) {
         ServerLevel l = level();
-        for (int i = -2; i <= 2; i++) for (int y = 0; y < 3; y++)
-            for (BlockPos p : new BlockPos[]{mid.offset(i, y, -2), mid.offset(i, y, 2), mid.offset(-2, y, i), mid.offset(2, y, i)}) l.setBlock(p, Blocks.STONE.defaultBlockState(), 3);
-        BlockState lower = Blocks.OAK_DOOR.defaultBlockState().setValue(DoorBlock.FACING, Direction.EAST).setValue(DoorBlock.OPEN, false);
-        l.setBlock(mid.offset(-2, 0, 0), lower.setValue(DoorBlock.HALF, DoubleBlockHalf.LOWER), 3);
-        l.setBlock(mid.offset(-2, 1, 0), lower.setValue(DoorBlock.HALF, DoubleBlockHalf.UPPER), 3);
+        int n = -ROOM - 1;
+        for (int y = 0; y < 3; y++) {
+            for (int x = -ROOM; x <= ROOM; x++) for (int z : new int[]{n, ROOM}) l.setBlock(mid.offset(x, y, z), Blocks.STONE.defaultBlockState(), 3);
+            for (int z = n; z <= ROOM; z++) for (int x : new int[]{-ROOM, ROOM}) l.setBlock(mid.offset(x, y, z), Blocks.STONE.defaultBlockState(), 3);
+        }
+        BlockState lower = Blocks.OAK_DOOR.defaultBlockState().setValue(DoorBlock.FACING, Direction.SOUTH).setValue(DoorBlock.OPEN, false);
+        l.setBlock(mid.offset(0, 0, n), lower.setValue(DoorBlock.HALF, DoubleBlockHalf.LOWER), 3);
+        l.setBlock(mid.offset(0, 1, n), lower.setValue(DoorBlock.HALF, DoubleBlockHalf.UPPER), 3);
     }
 
     /** the courier's step, while it is hired at the warehouse: bread from the warehouse to a home behind a closed door */
     static void courier(BlockPos warehouse, BlockPos home, Supplier<Object> colony, Supplier<DrekkiEntity> courier) {
-        BlockPos door = home.offset(-2, 0, 0);
+        BlockPos door = home.offset(0, 0, -ROOM - 1);
         quiet("walk_door_setup", 20, () -> { close(); on(() -> { room(home); var col = (com.minecolonies.api.colony.IColony) colony.get();
             Object wh = ColonyTestKit.building(col, warehouse), h = ColonyTestKit.building(col, home);
             net.neoforged.neoforge.items.ItemHandlerHelper.insertItemStacked(ColonyTestKit.items(wh), new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.BREAD, 8), false);
             ColonyTestKit.deliver(col, (com.minecolonies.api.colony.buildings.IBuilding) wh, h, new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.BREAD, 8)); return null; });
-            cmd("gamemode spectator"); cmd("tp @s " + (door.getX() - 5.5) + " " + (door.getY() + 5) + " " + (door.getZ() + 4.5) + " facing " + (door.getX() + 0.5) + " " + door.getY() + " " + (door.getZ() + 0.5)); });
-        stepUntil("walk_courier_through_door", 2, 150, () -> {}, () -> { DrekkiEntity d = courier.get();  /* at most 150 s */
-            boolean open = mc().level.getBlockState(door).getValue(DoorBlock.OPEN);
-            log("door", d, "door open " + open + ", target " + on(() -> d == null ? null : WalkTestKit.courierTarget(d)));
-            return d != null && d.blockPosition().distSqr(door) <= 2 && open; });
+            cmd("gamemode spectator"); cmd("tp @s " + (door.getX() + 7.5) + " " + (door.getY() + 7) + " " + (door.getZ() - 4.5) + " facing " + (home.getX() + 0.5) + " " + home.getY() + " " + (home.getZ() - 1.5)); });
+        /* in the doorway or inside the walls, seen once: the walls are solid and 3 high, so the door is its only way there.
+           Tried every tick (at most 150 s): it may stand in the doorway for less than a second */
+        stepSeen("walk_courier_through_door", 2, 150, () -> {}, () -> { DrekkiEntity d = courier.get();
+            BlockPos at = d == null ? null : on(d::blockPosition);
+            boolean seen = at != null && Math.abs(at.getY() - home.getY()) <= 1 && Math.abs(at.getX() - home.getX()) < ROOM
+                && at.getZ() - home.getZ() < ROOM && at.getZ() - home.getZ() >= -ROOM - 1;
+            if (seen) dev.frosthaven.ranchercompanion.RancherCompanion.LOG.info("[selftest] walk door: courier at {}, {} (door {}, open {})", at,
+                at.equals(door) ? "in the doorway" : "inside the room", door, on(() -> level().getBlockState(door).getValue(DoorBlock.OPEN)));
+            else if (mc().level.getGameTime() % 20 == 0) log("door", d, "door open " + mc().level.getBlockState(door).getValue(DoorBlock.OPEN) + ", target " + on(() -> d == null ? null : WalkTestKit.courierTarget(d)));
+            return seen; });
         stepUntil("walk_courier_delivered", 20, 60, () -> {}, () -> Boolean.TRUE.equals(on(() -> ColonyTestKit.count(ColonyTestKit.building((com.minecolonies.api.colony.IColony) colony.get(), home), net.minecraft.world.item.Items.BREAD) == 8))
             && !mc().level.getBlockState(door).getValue(DoorBlock.OPEN));
         quiet("walk_courier_end", 10, () -> cmd("gamemode creative"));

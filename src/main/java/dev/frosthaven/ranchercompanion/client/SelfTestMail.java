@@ -194,7 +194,10 @@ final class SelfTestMail {
         world("news_cap_side_fledgling", () -> cam(row.getX() + 0.5 - 2.2, row.getY() - 1.0, rz, -90, 6), false);
         world("news_cap_side_mature", () -> cam(row.getX() + 0.5 + 3 * 1.6 + 3.2, row.getY() - 0.5, rz, 90, 6), false);
         world("news_cap_three_quarter", () -> cam(rx + 3.2, row.getY() - 0.4, rz + 3.6, 138, 8), false);
-        quiet("mail_hat_row_gone", 10, () -> server(p -> { for (var e : p.serverLevel().getAllEntities()) if (e.getTags().contains("mail_hat_row")) e.discard(); }));
+        quiet("mail_hat_row_gone", 10, () -> server(p -> {  /* listed first: a discard inside the entity iteration skips the next entity */
+            java.util.List<net.minecraft.world.entity.Entity> hats = new java.util.ArrayList<>();
+            for (var e : p.serverLevel().getAllEntities()) if (e.getTags().contains("mail_hat_row")) hats.add(e);
+            hats.forEach(net.minecraft.world.entity.Entity::discard); }));
         /* compose: To through the name popup, the text, three items through the real slots (number keys), Send */
         quiet("mail_items", 20, () -> { hotbar(1, "minecraft:bread 6"); hotbar(2, "minecraft:emerald 3"); hotbar(3, "rancher_companion:straw_hat"); stand(); });
         quiet("mail_open_compose", 30, SelfTestMail::openBox);

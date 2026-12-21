@@ -125,7 +125,6 @@ final class SelfTestSort {
             }
             cmd("time set 1000");
             if (!again) {
-                ListSorts.forgetWorld();  /* a fresh start: both hatcheries never sorted */
                 try {
                     java.nio.file.Files.createDirectories(sitesFile().getParent());
                     java.nio.file.Files.writeString(sitesFile(), hatch.getX() + "," + hatch.getY() + "," + hatch.getZ() + "," + barn.getX() + "," + barn.getY() + "," + barn.getZ());
