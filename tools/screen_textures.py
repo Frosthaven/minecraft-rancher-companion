@@ -401,7 +401,7 @@ def drekki(gear, saddle=False):
 # ---- the Drekki Adventure Board (spec, "Drekki Adventure Board"): 356 x 216 on a 512 x 256 sheet, the hatchery's frame and
 # header band, three wells: the quest list (left), the route and the party (middle), the rewards and the button (right).
 # BoardScreen uses the same numbers (W, H, LX, CX, RX, WY, WH, LW, CW, RW) ----
-BW_, BH_ = 356, 216
+BW_, BH_ = 468, 240
 
 
 def board():
@@ -411,12 +411,14 @@ def board():
     s.frame(0, 0, BW_, BH_)
     for x in range(3, BW_ - 3):
         s.put(x, 17, STEEL[0]); s.put(x, 18, STEEL[2])
-    s.well(9, 22, 108, 186)
-    s.well(121, 22, 140, 186)
-    s.well(265, 22, 82, 186)
-    for x in range(124, 258):  # a faint rule over the party row
-        if x % 2 == 0:
-            s.put(x, 150, WELL[2])
+    # the quest list, the routes with the stop list and party, the rewards (client/screen/BoardScreen: the same numbers)
+    s.well(9, 22, 108, 210)
+    s.well(121, 22, 252, 210)
+    s.well(377, 22, 82, 210)
+    for y in (109, 201):  # faint rules: under the routes, over the party
+        for x in range(124, 370):
+            if x % 2 == 0:
+                s.put(x, y, WELL[2])
     s.save("board")
 
 

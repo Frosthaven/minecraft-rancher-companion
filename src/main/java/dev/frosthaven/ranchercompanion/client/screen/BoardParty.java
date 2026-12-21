@@ -1,0 +1,120 @@
+package dev.frosthaven.ranchercompanion.client.screen;
+
+import static dev.frosthaven.ranchercompanion.client.screen.BoardScreen.CX;
+
+import dev.frosthaven.ranchercompanion.adventure.BoardData.DrekkiView;
+import dev.frosthaven.ranchercompanion.adventure.BoardData.PartyView;
+import dev.frosthaven.ranchercompanion.adventure.Risk;
+import dev.frosthaven.ranchercompanion.adventure.Route.Member;
+import java.util.ArrayList;
+import java.util.List;
+import net.minecraft.ChatFormatting;
+import net.minecraft.client.gui.Font;
+import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.network.chat.Component;
+
+/**
+ * The party row under the stop list (spec, "Drekki Adventure Board": the board screen): four slots, each a member's
+ * mini model with its name and one health bar beside it. Before a send the bar ends in red where the picked route is
+ * expected to take it (the loss under it, "KO" when it would be knocked out); a click opens the picker for the slot. On a
+ * party out the bar is its health now, with the knock-out and broken barding marks on the slot.
+ */
+final class BoardParty {
+    static final int PARTY_Y = 206, SLOT = 22, STEP = 62, BAR_X = 25, BAR_W = 33;
+
+    private final BoardScreen s;
+
+    BoardParty(BoardScreen s) { this.s = s; }
+
+    int slotX(int i) { return s.left + CX + 4 + i * STEP; }
+
+    void render(GuiGraphics g, Font font, PartyView p, int mx, int my) {
+        int y = s.top + PARTY_Y;
+        Risk.Report risk = p == null ? s.risk() : null;
+        int mi = 0;  /* the risk's member index: the filled slots in order */
+        for (int i = 0; i < 4; i++) {
+            int sx = slotX(i);
+            boolean hover = Art.in(mx, my, sx, y, SLOT, SLOT);
+            g.fill(sx, y, sx + SLOT, y + SLOT, Art.SUNK);
+            g.renderOutline(sx, y, SLOT, SLOT, hover && p == null ? Art.GLOW : Art.EDGE);
+            Member m = null;
+            float health = 0;
+            boolean ko = false, broke = false;
+            if (p != null) {
+                if (i < p.members().size()) {
+                    m = p.members().get(i);
+                    health = Math.max(0, p.revealed().health()[i]);
+                    ko = p.revealed().knockedOut()[i];
+                    broke = p.revealed().broke()[i];
+                }
+            } else if (s.party[i] != null) {
+                DrekkiView d = s.drekki(s.party[i]);
+                if (d != null) { m = d.member(); health = m.health(); }
+            }
+            if (m == null) {
+                if (p == null) {
+                    BoardIcons.plus(g, sx + 8, y + 8, hover ? Art.GLOW : Art.DIM);
+                    if (hover) s.tip = List.of(Component.translatable(BoardText.K + "slot_empty"), Component.translatable(BoardText.K + "slot_empty.tip").withStyle(ChatFormatting.GRAY));
+                }
+                continue;
+            }
+            int k = p != null ? i : mi++;
+            s.model(g, "slot" + i, s.drekki(m.id()), sx + 1, y + 1, SLOT - 2, SLOT - 2, 11, false);
+            Art.nameFit(g, font, Component.literal(m.name()), sx + BAR_X, y + 1, BAR_W + 3, Art.THREAD);
+            int bx = sx + BAR_X, by = y + 11;
+            float max = Math.max(1, m.maxHealth());
+            if (risk != null && k < risk.nodes().get(0).left().length) expected(g, font, risk, k, m, bx, by, max, mx, my);
+            else BoardText.healthBar(g, bx, by, BAR_W, 4, health / max);
+            g.pose().pushPose();
+            g.pose().translate(0, 0, 400);  /* over the mini model */
+            if (ko) { g.fill(sx + 1, y + 1, sx + SLOT - 1, y + SLOT - 1, 0x66300808); BoardIcons.cross(g, sx + SLOT - 7, y + 1, Art.WARN); }
+            if (broke) BoardIcons.plate(g, sx + 1, y + 1, true);
+            g.pose().popPose();
+            if (p != null && Art.in(mx, my, bx, by - 1, BAR_W, 6))
+                s.tip = List.of(Component.translatable(BoardText.K + "member_health", m.name(), Math.round(health), Math.round(m.maxHealth())));
+            if (hover) {
+                List<Component> t = new ArrayList<>(BoardText.member(m, health, broke));
+                if (ko) t.add(1, Component.translatable(BoardText.K + "knocked_out").withStyle(ChatFormatting.RED));
+                if (broke) t.add(1, Component.translatable(BoardText.K + "barding_lost").withStyle(ChatFormatting.RED));
+                if (p == null) t.add(Component.translatable(BoardText.K + "slot_change").withStyle(ChatFormatting.DARK_GRAY));
+                s.tip = t;
+            }
+        }
+    }
+
+    /** the bar before a send: the health it ends the route with in its color, the expected loss in red after it, the
+     *  loss under the bar ("KO" when it is expected to be knocked out) */
+    private void expected(GuiGraphics g, Font font, Risk.Report risk, int k, Member m, int bx, int by, float max, int mx, int my) {
+        float start = m.health(), end = Math.max(0, risk.nodes().get(risk.nodes().size() - 1).left()[k]), loss = Math.max(0, start - end);
+        boolean ko = risk.knockedOut()[k];
+        g.fill(bx, by, bx + BAR_W, by + 4, Art.SUNK);
+        int ew = Math.round(BAR_W * end / max), sw = Math.round(BAR_W * start / max);
+        if (ew > 0) g.fill(bx, by, bx + ew, by + 4, BoardText.healthColor(end / max));
+        if (sw > ew) g.fill(bx + ew, by, bx + sw, by + 4, 0xFFB03030);
+        Component under = ko ? Component.translatable(BoardText.K + "ko") : Component.literal("-" + Math.round(loss));
+        Art.small(g, font, under, bx, by + 6, BAR_W, ko || loss > start / 2 ? Art.WARN : Art.DIM);
+        if (!Art.in(mx, my, bx, by - 1, BAR_W, 13)) return;
+        List<Component> t = new ArrayList<>();
+        t.add(Component.translatable(BoardText.K + "expected_member", m.name(), Math.round(loss), Math.round(end)));
+        if (ko) t.add(Component.translatable(BoardText.K + "expected_ko").withStyle(ChatFormatting.RED));
+        t.add(Component.translatable(BoardText.K + "expected.tip").withStyle(ChatFormatting.GRAY));
+        s.tip = t;
+    }
+
+    boolean click(double mx, double my) {
+        if (s.shownParty() != null || s.quest() == null) return false;
+        int y = s.top + PARTY_Y;
+        for (int i = 0; i < 4; i++)
+            if (Art.in(mx, my, slotX(i), y, SLOT, SLOT)) { s.picker = new BoardPicker(s, i); HatcheryScreen.click(); return true; }
+        return false;
+    }
+
+    /** "slot<i>" a party slot, "bar<i>" its bar */
+    int[] spot(String what) {
+        try {
+            if (what.startsWith("slot")) return new int[]{slotX(Integer.parseInt(what.substring(4))) + SLOT / 2, s.top + PARTY_Y + SLOT / 2};
+            if (what.startsWith("bar")) return new int[]{slotX(Integer.parseInt(what.substring(3))) + BAR_X + BAR_W / 2, s.top + PARTY_Y + 13};
+        } catch (RuntimeException ignored) {}
+        return null;
+    }
+}

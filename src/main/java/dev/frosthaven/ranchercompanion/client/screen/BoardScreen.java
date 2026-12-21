@@ -7,6 +7,7 @@ import dev.frosthaven.ranchercompanion.adventure.BoardData.PartyView;
 import dev.frosthaven.ranchercompanion.adventure.BoardData.QuestView;
 import dev.frosthaven.ranchercompanion.adventure.Risk;
 import dev.frosthaven.ranchercompanion.adventure.Route.Member;
+import dev.frosthaven.ranchercompanion.adventure.Route.Quest;
 import dev.frosthaven.ranchercompanion.net.BoardNet;
 import dev.frosthaven.ranchercompanion.net.BoardNet.BoardAct;
 import java.util.ArrayList;
@@ -32,8 +33,8 @@ import net.neoforged.neoforge.network.PacketDistributor;
 public final class BoardScreen extends Screen {
     static final ResourceLocation TEX = ResourceLocation.fromNamespaceAndPath(RancherCompanion.ID, "textures/gui/board.png");
     /** the window and its three wells (tools/screen_textures.py board(): the same numbers) */
-    static final int W = 356, H = 216, TEX_W = 512, TEX_H = 256;
-    static final int LX = 9, CX = 121, RX = 265, WY = 22, WH = 186, LW = 108, CW = 140, RW = 82;
+    static final int W = 468, H = 240, TEX_W = 512, TEX_H = 256;
+    static final int LX = 9, CX = 121, RX = 377, WY = 22, WH = 210, LW = 108, CW = 252, RW = 82;
     /** a fresh view is asked this often (ticks) */
     static final int REFRESH = 40;
 
@@ -46,6 +47,8 @@ public final class BoardScreen extends Screen {
     boolean activeList;
     /** the selected quest's slot, or -1; the selected party's id, or null */
     int questSlot = -1;
+    /** the route picked for each quest (by slot); a quest not in it shows its first route */
+    final java.util.Map<Integer, Integer> routes = new java.util.HashMap<>();
     UUID partyId;
     /** the party being built: up to four drekki ids (null: an empty slot) */
     final UUID[] party = new UUID[4];
@@ -135,11 +138,28 @@ public final class BoardScreen extends Screen {
         return out;
     }
 
-    /** the risk of the selected quest for the party being built (Risk, the server's own formulas), or null */
-    Risk.Report risk() {
+    /** the route picked for the selected quest (an index it has) */
+    int route() {
         QuestView q = quest();
+        int r = routes.getOrDefault(questSlot, 0);
+        return q == null || r < 0 || r >= q.routes().size() ? 0 : r;
+    }
+
+    void pickRoute(int r) { if (questSlot >= 0) routes.put(questSlot, r); }
+
+    /** the selected quest's picked route, or null */
+    Quest shownRoute() { QuestView q = quest(); return q == null ? null : q.route(route()); }
+
+    /** the route a quest's row shows: its picked one */
+    Quest routeOf(QuestView q) { return q.route(routes.getOrDefault(q.quest().slot(), 0)); }
+
+    /** the risk of the picked route for the party being built (Risk, the server's own formulas), or null */
+    Risk.Report risk() { Quest q = shownRoute(); return q == null ? null : risk(q); }
+
+    /** the risk of a route for the party being built, or null when no drekki is picked */
+    Risk.Report risk(Quest q) {
         List<Member> m = members();
-        return q == null || m.isEmpty() ? null : Risk.of(q.quest(), m, data.dayTime() + age);
+        return m.isEmpty() ? null : Risk.of(q, m, data.dayTime() + age);
     }
 
     /** the game time now, moved on from the view's */
@@ -147,8 +167,8 @@ public final class BoardScreen extends Screen {
 
     // ---- actions ----
 
-    void act(int action, int slot, List<UUID> ids, net.minecraft.core.GlobalPos at) {
-        PacketDistributor.sendToServer(new BoardAct(pos, action, slot, 0, ids, at));
+    void act(int action, int slot, int route, List<UUID> ids, net.minecraft.core.GlobalPos at) {
+        PacketDistributor.sendToServer(new BoardAct(pos, action, slot, route, ids, at));
         HatcheryScreen.click();
     }
 
@@ -160,7 +180,7 @@ public final class BoardScreen extends Screen {
         if (q == null || ids.isEmpty()) return;
         sentSlot = q.quest().slot();
         partiesBefore = data.parties().stream().map(PartyView::id).toList();
-        act(BoardAct.SEND, q.quest().slot(), ids, null);
+        act(BoardAct.SEND, q.quest().slot(), route(), ids, null);
     }
 
     /** Recall: asks first, then the shown party comes home and its quest ends */
@@ -172,7 +192,7 @@ public final class BoardScreen extends Screen {
         lines.add(new ConfirmBox.Line(Component.translatable("screen.rancher_companion.recall.party",
             String.join(", ", p.members().stream().map(Member::name).toList())), Art.DIM));
         confirm = ConfirmBox.of(Component.translatable("screen.rancher_companion.board.recall_ask", p.name()), lines,
-            Component.translatable("screen.rancher_companion.recall"), () -> act(BoardAct.RECALL, 0, List.of(p.id()), null));
+            Component.translatable("screen.rancher_companion.recall"), () -> act(BoardAct.RECALL, 0, 0, List.of(p.id()), null));
         HatcheryScreen.click();
     }
 
@@ -280,7 +300,7 @@ public final class BoardScreen extends Screen {
         if (button != 0) return super.mouseClicked(mx, my, button);
         if (linkable()) {
             int v = link.click(mx, my, linkEntries(), left, top);
-            if (v >= 0) { act(BoardAct.LINK, 0, List.of(), data.hatcheries().get(v).pos()); return true; }
+            if (v >= 0) { act(BoardAct.LINK, 0, 0, List.of(), data.hatcheries().get(v).pos()); return true; }
             if (v == -1) { HatcheryScreen.click(); return true; }
         }
         return list.click(mx, my) || route.click(mx, my) || rewards.click(mx, my) || super.mouseClicked(mx, my, button);
@@ -314,6 +334,8 @@ public final class BoardScreen extends Screen {
     public boolean confirmOpen() { return confirm != null; }
     public boolean showsActive() { return activeList; }
     public int questSlot() { return questSlot; }
+    /** the picked route of the selected quest */
+    public int routeIndex() { return route(); }
     public UUID partyId() { return partyId; }
     public List<UUID> partyIds() { List<UUID> l = new ArrayList<>(); for (UUID u : party) if (u != null) l.add(u); return l; }
     public List<Component> shownTip() { return tip; }
@@ -322,8 +344,9 @@ public final class BoardScreen extends Screen {
     /** the index of a quest in the Quests list, or -1 */
     public int questRow(int slot) { for (int i = 0; i < data.quests().size(); i++) if (data.quests().get(i).quest().slot() == slot) return i; return -1; }
 
-    /** the spot of a named control: "tab_quests", "tab_active", "row<i>", "node<i>", "hazard<i>_<j>", "astral<i>",
-     *  "bar<i>", "event<i>_<j>", "slot<i>", "pick<i>" (a picker row), "reward<i>", "tier", "send", "recall", "link",
+    /** the spot of a named control: "tab_quests", "tab_active", "row<i>" (BoardList), "route<r>", "risk<r>",
+     *  "stop<r>_<k>", "line<k>", "hazard<k>_<j>", "astral<k>", "result<k>" (BoardRoute), "slot<i>", "bar<i>" (BoardParty),
+     *  "pick<i>" (a picker row), "reward<i>", "tier", "time", "risk", "finds", "send", "recall" (BoardRewards), "link",
      *  "link<i>", "yes", "no" */
     public int[] spot(String what) {
         if (what.equals("yes")) return confirm == null ? null : confirm.yesSpot(left, top, W, H);

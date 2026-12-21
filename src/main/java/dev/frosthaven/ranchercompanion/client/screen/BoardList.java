@@ -80,7 +80,7 @@ final class BoardList {
         boolean cut = Art.nameCut(g, font, q.name(), x + 19, y + 1, w - 21, Art.THREAD);
         int ly = y + 11;
         BoardIcons.tier(g, x + 19, ly + 2, q.quest().tier());
-        Component time = BoardText.time(q.quest().ticks());
+        Component time = BoardText.time(s.routeOf(q).ticks());  /* the route picked for it */
         Art.small(g, font, time, x + 35, ly + 1, 30, Art.DIM);
         Component reach = Component.translatable(q.quest().near() ? "screen.rancher_companion.board.near" : "screen.rancher_companion.board.far");
         int rx = x + w - 3 - Art.smallWidth(font, reach);
@@ -88,7 +88,7 @@ final class BoardList {
         if (q.supply() != null) BoardIcons.item(g, BoardIcons.supply(), rx - 11, ly - 1, 9);
         if (!hover) return;
         if (Art.in(mx, my, x + 18, ly, 15, 8)) s.tip = BoardText.tierTip(q.quest().tier());
-        else if (Art.in(mx, my, x + 34, ly, 30, 8)) s.tip = BoardText.timeTip(q.quest());
+        else if (Art.in(mx, my, x + 34, ly, 30, 8)) s.tip = BoardText.timeTip(s.routeOf(q));
         else if (Art.in(mx, my, rx, ly, w, 8)) s.tip = BoardText.reachTip(q.quest().near());
         else if (q.supply() != null && Art.in(mx, my, rx - 11, ly - 1, 10, 10)) s.tip = List.of(Component.translatable("screen.rancher_companion.board.colony_badge", q.supply().colonyName()));
         else if (Art.in(mx, my, x + 2, y + 2, 14, 14)) s.tip = BoardText.placeTip(q);

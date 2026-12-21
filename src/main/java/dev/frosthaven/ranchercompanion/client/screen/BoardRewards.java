@@ -18,11 +18,12 @@ import net.minecraft.world.item.Items;
 
 /**
  * The board's right column: the rewards as item cells (a supply run's exact list with counts; on a party out what it found
- * so far), then the time (there and back, or left), the tier and Near or Far, and the column's one button: Send (a lock
- * on it for a player outside the guild) or, on a party out, Recall (it asks first).
+ * so far), then the picked route's time (there and back, or left), the tier, Near or Far, its stops, its risk mark and
+ * its finds on the way, and the column's one button: Send (a lock on it for a player outside the guild) or, on a party
+ * out, Recall (it asks first).
  */
 final class BoardRewards {
-    static final int LABEL_Y = 25, GRID_Y = 36, CELL = 18, COLS = 4, ROWS = 3, INFO_Y = 96, BTN_Y = 188, BTN_W = 74;
+    static final int LABEL_Y = 25, GRID_Y = 36, CELL = 18, COLS = 4, ROWS = 3, INFO_Y = 96, INFO = 13, BTN_Y = 212, BTN_W = 74;
 
     private final BoardScreen s;
 
@@ -62,7 +63,7 @@ final class BoardRewards {
     }
 
     private void info(GuiGraphics g, Font font, int x, PartyView p, QuestView qv, int mx, int my) {
-        Quest q = p != null ? p.quest() : qv.quest();
+        Quest q = p != null ? p.quest() : s.shownRoute();
         int y = s.top + INFO_Y;
         BoardIcons.item(g, new ItemStack(Items.CLOCK), x, y - 1, 10);
         Component time;
@@ -79,20 +80,35 @@ final class BoardRewards {
         }
         g.drawString(font, time, x + 13, y, Art.THREAD, false);
         if (Art.in(mx, my, x, y - 2, RW - 8, 11)) s.tip = tip;
-        y += 13;
+        y += INFO;
         BoardIcons.tier(g, x + 1, y + 3, q.tier());
         Component tier = Component.translatable(BoardText.K + "tier", q.tier());
         g.drawString(font, tier, x + 18, y, BoardIcons.tierColor(q.tier()), false);
         if (Art.in(mx, my, x, y - 2, RW - 8, 11)) s.tip = BoardText.tierTip(q.tier());
-        y += 13;
+        y += INFO;
         Component reach = Component.translatable(BoardText.K + (q.near() ? "near" : "far"));
         g.drawString(font, reach, x, y, q.near() ? Art.GLOW : Art.DIM, false);
         if (Art.in(mx, my, x, y - 2, RW - 8, 11)) s.tip = BoardText.reachTip(q.near());
         int stops = q.nodes().size();
-        y += 13;
+        y += INFO;
         Component n = Component.translatable(BoardText.K + "stops", stops);
         g.drawString(font, n, x, y, Art.DIM, false);
         if (Art.in(mx, my, x, y - 2, RW - 8, 11)) s.tip = List.of(n, Component.translatable(BoardText.K + "stops.tip", q.legs(), stops - q.legs()).withStyle(ChatFormatting.GRAY));
+        if (p != null) return;
+        /* the picked route's risk mark and finds on the way (they follow the row picked in the middle) */
+        y += INFO;
+        int mark = s.route.marks(qv)[s.route()];
+        BoardRoute.riskPips(g, x + 1, y + 1, mark);
+        Component risk = Component.translatable(BoardText.K + BoardRoute.RISK[Math.max(0, Math.min(2, mark))]);
+        Art.nameFit(g, font, risk, x + 21, y, RW - 29, mark <= 0 ? Art.ON : mark == 1 ? 0xFFE0A84A : Art.WARN);
+        if (Art.in(mx, my, x, y - 2, RW - 8, 11)) s.tip = s.route.rowTip(qv, s.route(), s.risk(), mark);
+        y += INFO;
+        BoardIcons.sack(g, x + 2, y + 1, 0xFFE0B860);
+        Component finds = Component.translatable(BoardText.K + "finds_short", dev.frosthaven.ranchercompanion.adventure.Tuning.finds(q));
+        g.drawString(font, finds, x + 13, y, Art.THREAD, false);
+        if (Art.in(mx, my, x, y - 2, RW - 8, 11))
+            s.tip = List.of(Component.translatable(BoardText.K + "finds", dev.frosthaven.ranchercompanion.adventure.Tuning.finds(q)),
+                Component.translatable(BoardText.K + "finds.tip").withStyle(ChatFormatting.GRAY));
     }
 
     /** why Send cannot go now, or null */
@@ -129,8 +145,10 @@ final class BoardRewards {
     int[] spot(String what) {
         int x = s.left + RX + 4;
         if (what.equals("send") || what.equals("recall")) return new int[]{x + BTN_W / 2, s.top + BTN_Y + 8};
-        if (what.equals("tier")) return new int[]{x + 20, s.top + INFO_Y + 17};
+        if (what.equals("tier")) return new int[]{x + 20, s.top + INFO_Y + INFO + 4};
         if (what.equals("time")) return new int[]{x + 20, s.top + INFO_Y + 4};
+        if (what.equals("risk")) return new int[]{x + 20, s.top + INFO_Y + 4 * INFO + 4};
+        if (what.equals("finds")) return new int[]{x + 20, s.top + INFO_Y + 5 * INFO + 4};
         if (what.startsWith("reward")) {
             int i = Integer.parseInt(what.substring(6));
             return new int[]{x + (i % COLS) * CELL + 8, s.top + GRID_Y + (i / COLS) * CELL + 8};

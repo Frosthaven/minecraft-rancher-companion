@@ -159,6 +159,11 @@ final class BoardIcons {
 
     static void plus(GuiGraphics g, int x, int y, int color) { glyph(g, PLUS, x, y, color); }
 
+    /** finds: a small sack, 6 x 6 */
+    private static final String[] SACK = {".XXXX.", "..XX..", ".XXXX.", "XXXXXX", "XXXXXX", ".XXXX."};
+
+    static void sack(GuiGraphics g, int x, int y, int color) { glyph(g, SACK, x, y, color); }
+
     /** the party's place on the route: a small pointer, 4 x 7 */
     private static final String[] HERE = {"X...", "XX..", "XXX.", "XXXX", "XXX.", "XX..", "X..."};
 
