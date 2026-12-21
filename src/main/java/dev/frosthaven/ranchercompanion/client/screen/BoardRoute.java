@@ -32,7 +32,7 @@ import net.minecraft.network.chat.Component;
 final class BoardRoute {
     static final int TITLE_Y = 25, NODE_Y = 38, NODE = 14, PARTY_Y = 164, SLOT = 22, SLOT_STEP = 32;
     /** a node row's parts, from the column's left */
-    static final int TYPE_X = 11, HAZ_X = 26, HAZ_STEP = 12, EYE_X = 64, MORE_X = 76, BAR_W = 58;
+    static final int TYPE_X = 11, HAZ_X = 24, HAZ_STEP = 12, HAZARDS = 4, EYE_X = 74, MORE_X = 86, BAR_W = 50;
 
     private final BoardScreen s;
 
@@ -92,7 +92,7 @@ final class BoardRoute {
         }
         Risk.NodeRisk r = risk == null ? null : risk.nodes().get(k);
         List<Member> party = p != null ? p.members() : s.members();
-        for (int i = 0; i < n.hazards().size() && i < 3; i++) hazard(g, n.hazards().get(i), r == null ? null : r.threats().get(i), step, party, x + HAZ_X + i * HAZ_STEP, y, mx, my);
+        for (int i = 0; i < n.hazards().size() && i < HAZARDS; i++) hazard(g, n.hazards().get(i), r == null ? null : r.threats().get(i), step, party, x + HAZ_X + i * HAZ_STEP, y, mx, my);
         /* the astral place: by the step's own time once revealed, by the risk's for a preview, else by the time now */
         int astral = step != null ? step.astral() : r != null ? r.astral() : Tuning.astralAt(n, s.data.dayTime() + s.age);
         boolean[] home = step != null ? step.home() : r != null ? r.home() : new boolean[0];
@@ -230,8 +230,11 @@ final class BoardRoute {
             }
             s.model(g, "slot" + i, s.drekki(m.id()), sx + 1, y + 1, SLOT - 2, SLOT - 2, 11, false);
             BoardText.healthBar(g, sx, y + SLOT + 2, SLOT, 2, m.maxHealth() <= 0 ? 0 : health / m.maxHealth());
+            g.pose().pushPose();
+            g.pose().translate(0, 0, 400);  /* over the mini model */
             if (ko) { g.fill(sx + 1, y + 1, sx + SLOT - 1, y + SLOT - 1, 0x66300808); BoardIcons.cross(g, sx + SLOT - 7, y + 1, Art.WARN); }
             if (broke) BoardIcons.plate(g, sx + 1, y + 1, true);
+            g.pose().popPose();
             if (hover) {
                 List<Component> t = new ArrayList<>(BoardText.member(m, health));
                 if (ko) t.add(1, Component.translatable(BoardText.K + "knocked_out").withStyle(ChatFormatting.RED));

@@ -182,7 +182,8 @@ final class SelfTestBoard {
         quiet("bv_day", 10, () -> cmd("time set 1000"));
         quiet("b_open_end", 30, SelfTestBoard::open);
         quiet("b_use_end", 25, SelfTestBoard::use);
-        quiet("b_end_ff", 20, () -> { park(); cmd("drekki adventure fastforward @s 160"); });
+        quiet("b_end_tab", 10, () -> { park(); bs().press("tab_active"); bs().press("row0"); });
+        quiet("b_end_ff", 20, () -> { park(); cmd("drekki adventure fastforward @s 100"); });
         shot("board_active_end", "Active", "At the destination", "Every stop revealed, the finds so far on the right, the party on its way home.", 40, SelfTestBoard::park,
             () -> shown() != null && shown().revealed().steps().size() == shown().quest().nodes().size());
         quiet("b_close_end", 10, SelfTest::close);
