@@ -29,7 +29,7 @@ import net.minecraft.world.level.block.state.BlockState;
 /**
  * The Drekki Adventure Board in the real game (`./gradlew runSelfTestBoard`): the board placed by the item (it links to the
  * closest hatchery), seen idle and active from the front, at an angle, from the back, far off and at night, in three trim
- * colors; its item and the Guild Certificate; the screen as a non-member (Send locked) and as a member: the quest list,
+ * colors; its item and the Guild Invitation Certificate; the screen as a non-member (Send locked) and as a member: the quest list,
  * a near and a far quest, the drekki picker, a party of four against the route (counters, home astrals, expected
  * damage), every hover, the send, the active view at its start, middle and end, a knock-out with a broken barding.
  * SelfTestBoardMail goes on with the recalls, the link, the letters and the hatchery. Each step's caption goes to
@@ -125,10 +125,10 @@ final class SelfTestBoard {
         }
         /* the items: the board in the hotbar, the certificate's tooltip */
         quiet("bv_items", 20, () -> { close(); cmd("gamemode survival"); hotbar(0, "rancher_companion:drekki_adventure_board"); hotbar(1, "rancher_companion:guild_certificate"); hotbar(2, "minecraft:air"); select(0); });
-        shot("board_item_inventory", "Items", "Board and certificate items", "The board's item (the whole board, small) and the Guild Certificate in the hotbar.", 25,
+        shot("board_item_inventory", "Items", "Board and certificate items", "The board's item (the whole board, small) and the Guild Invitation Certificate in the hotbar.", 25,
             () -> { gui(true); SelfTestMail.calm(); gui(true); mc().setScreen(new net.minecraft.client.gui.screens.inventory.InventoryScreen(mc().player)); slotHover(36); },
             () -> mc().screen instanceof net.minecraft.client.gui.screens.inventory.InventoryScreen);
-        shot("board_certificate_tooltip", "Items", "Guild Certificate", "Its tooltip says what it does.", 10, () -> slotHover(37),
+        shot("board_certificate_tooltip", "Items", "Guild Invitation Certificate", "Its tooltip says what it does.", 10, () -> slotHover(37),
             () -> mc().screen instanceof net.minecraft.client.gui.screens.inventory.InventoryScreen);
         quiet("bv_items_done", 10, () -> { close(); cmd("clear @s rancher_companion:guild_certificate"); cmd("gamemode creative"); });
         /* not a member: the list, the routes and the stops show, Send is locked */

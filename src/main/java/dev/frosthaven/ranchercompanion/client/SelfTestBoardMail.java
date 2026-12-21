@@ -61,7 +61,7 @@ final class SelfTestBoardMail {
         quiet("bm_invite_wait", 80, () -> {});
         quiet("bm_invite_clear", 5, () -> { cmd("gamemode creative"); cmd("clear @s"); });
         openMail();
-        shot("dag_letter", "Guild", "The invite", "From D.A.G., delivered by Manj'o, signed by Catherine of the Drekki Adventurers Guild, with a Guild Certificate.", 20,
+        shot("dag_letter", "Guild", "The invite", "From D.A.G., delivered by Manj'o, signed by Catherine of the Drekki Adventurers Guild, with a Guild Invitation Certificate.", 20,
             () -> { var l = letter(null); if (l != null) ms().openLetter(l.id()); SelfTestMail.park(); }, () -> letterOpen() && letter(null) != null);
         shot("dag_letter_signed", "Guild", "The invite's signature", "Scrolled to the end: signed Catherine, Drekki Adventurers Guild.", 15,
             () -> { for (int i = 0; i < 30; i++) SelfTestMail.wheel(-1); }, SelfTestBoardMail::letterAtEnd);

@@ -4248,7 +4248,7 @@ once ever, by mail with a mailbox (checked each second and at login), when one h
 drekki with at least 2 pure coats (rare lines count; ghosts, tombs and No hatchery do not). Letter from "D.A.G.",
 carried by Manj'o (Mature, pure Clay, Solar eyes, undyed leather barding and saddlebag; Power A, Speed B, Toughness S,
 Stamina B; provoke, marked, stamp_out, patchwork, hearty), signed "Catherine," / "Drekki Adventurers Guild" (own lang
-lines), with a Guild Certificate. Using the certificate joins and spends it; a member keeps it. Not craftable.
+lines), with a Guild Invitation Certificate. Using the certificate joins and spends it; a member keeps it. Not craftable.
 `/drekki guild grant|revoke|certificate <player>`. Player text never states the invite's numbers.
 
 **Colony boards (MineColonies only).** A board inside a Drekki Stable's footprint (`IBuilding.isInBuilding`) is a

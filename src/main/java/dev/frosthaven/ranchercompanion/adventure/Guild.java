@@ -25,7 +25,7 @@ import net.minecraft.world.item.ItemStack;
  * parties; a board still opens and shows its quests to anyone with the right. The invite is a letter from the D.A.G.
  * (Catherine, its clerk), once per player ever, the first time one of their hatcheries holds {@link #MATURE} Mature
  * drekki of theirs, {@link #PURE} of them with a pure coat (Breeding.tier 3; rare lines count), and they have a mailbox.
- * It carries a Guild Certificate; using it makes the player a member (kept in the world's save: death, dimensions and
+ * It carries a Guild Invitation Certificate; using it makes the player a member (kept in the world's save: death, dimensions and
  * relogs change nothing). Its courier is Manj'o, a fixed house courier like the Benefactor's.
  */
 public final class Guild {

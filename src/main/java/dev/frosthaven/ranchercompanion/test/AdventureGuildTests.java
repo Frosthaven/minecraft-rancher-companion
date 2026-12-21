@@ -26,7 +26,7 @@ import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
 /** The Drekki Adventurers Guild (spec, "Drekki Adventure Board": the guild): the invite once ever, its letter and courier,
- *  the Guild Certificate. */
+ *  the Guild Invitation Certificate. */
 @GameTestHolder(RancherCompanion.ID)
 @PrefixGameTestTemplate(false)
 public final class AdventureGuildTests {

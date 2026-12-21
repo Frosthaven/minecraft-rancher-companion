@@ -20,7 +20,7 @@ import net.neoforged.neoforge.event.RegisterCommandsEvent;
  * {@code fastforward <player> <seconds>} moves every party of that owner on; {@code force <board pos> <structure or biome> <tier>}
  * puts a quest on a board's list (tier 0: the place's own); {@code lootmap [structure]} prints the structure loot map;
  * {@code danger} prints each destination's danger parts and tier. And {@code /drekki guild}
- * {@code grant|revoke|certificate <player>}: membership and a Guild Certificate.
+ * {@code grant|revoke|certificate <player>}: membership and a Guild Invitation Certificate.
  */
 public final class AdventureCommands {
     private AdventureCommands() {}
@@ -55,7 +55,7 @@ public final class AdventureCommands {
                 .then(Commands.literal("certificate").then(Commands.argument("player", EntityArgument.player()).executes(ctx -> {
                     ServerPlayer p = EntityArgument.getPlayer(ctx, "player");
                     p.getInventory().placeItemBackInInventory(new ItemStack(DrekkiItems.GUILD_CERTIFICATE.get()));
-                    ctx.getSource().sendSuccess(() -> Component.literal("Gave a Guild Certificate to " + p.getGameProfile().getName()), true);
+                    ctx.getSource().sendSuccess(() -> Component.literal("Gave a Guild Invitation Certificate to " + p.getGameProfile().getName()), true);
                     return 1;
                 })))));
     }

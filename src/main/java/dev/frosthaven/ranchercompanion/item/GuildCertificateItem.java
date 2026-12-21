@@ -14,7 +14,7 @@ import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.level.Level;
 
 /**
- * The Guild Certificate (spec, "Drekki Adventure Board": the guild): a use makes its holder a member of the Drekki
+ * The Guild Invitation Certificate (spec, "Drekki Adventure Board": the guild): a use makes its holder a member of the Drekki
  * Adventurers Guild and the certificate is spent; a member's use does nothing and keeps it. Not craftable; it can be
  * given or traded before it is used.
  */

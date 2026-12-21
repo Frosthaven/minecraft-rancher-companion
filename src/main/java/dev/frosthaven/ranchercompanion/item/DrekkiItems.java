@@ -91,7 +91,7 @@ public final class DrekkiItems {
         }));
     public static final DeferredItem<TonicItem> LOTUS_BLOSSOM = add(ITEMS.registerItem("drekki_lotus_blossom", TonicItem::new, new Item.Properties().stacksTo(16)));
 
-    /** the D.A.G.'s Guild Certificate (spec, "Drekki Adventure Board": the guild): used once, it makes the player a member */
+    /** the D.A.G.'s Guild Invitation Certificate (spec, "Drekki Adventure Board": the guild): used once, it makes the player a member */
     public static final DeferredItem<GuildCertificateItem> GUILD_CERTIFICATE = add(ITEMS.registerItem("guild_certificate", GuildCertificateItem::new,
         new Item.Properties().stacksTo(1).rarity(net.minecraft.world.item.Rarity.UNCOMMON)));
 
