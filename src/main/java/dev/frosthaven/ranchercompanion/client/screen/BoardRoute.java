@@ -236,7 +236,7 @@ final class BoardRoute {
             if (broke) BoardIcons.plate(g, sx + 1, y + 1, true);
             g.pose().popPose();
             if (hover) {
-                List<Component> t = new ArrayList<>(BoardText.member(m, health));
+                List<Component> t = new ArrayList<>(BoardText.member(m, health, broke));
                 if (ko) t.add(1, Component.translatable(BoardText.K + "knocked_out").withStyle(ChatFormatting.RED));
                 if (broke) t.add(1, Component.translatable(BoardText.K + "barding_lost").withStyle(ChatFormatting.RED));
                 if (p == null) t.add(Component.translatable(BoardText.K + "slot_change").withStyle(ChatFormatting.DARK_GRAY));

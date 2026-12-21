@@ -93,12 +93,15 @@ final class BoardText {
     }
 
     /** a drekki's hover in the party slots and the picker: name, eyes, health, barding, stats, traits */
-    static List<Component> member(Member m, float health) {
+    static List<Component> member(Member m, float health) { return member(m, health, false); }
+
+    /** the same; a barding that broke on the way shows no wear line */
+    static List<Component> member(Member m, float health, boolean broke) {
         List<Component> t = new ArrayList<>();
         t.add(Component.literal(m.name()));
         t.add(Component.translatable(K + "eyes", eyes(m)).withStyle(ChatFormatting.GRAY));
         t.add(Component.translatable(K + "health", Math.round(health), Math.round(m.maxHealth())).withStyle(ChatFormatting.GRAY));
-        t.add(m.barding() == null ? Component.translatable(K + "no_barding").withStyle(ChatFormatting.GRAY)
+        if (!broke) t.add(m.barding() == null ? Component.translatable(K + "no_barding").withStyle(ChatFormatting.GRAY)
             : Component.translatable(K + "barding", Component.translatable("item.rancher_companion." + m.barding().id()), m.durability(), m.maxDurability()).withStyle(ChatFormatting.GRAY));
         MutableComponent ranks = Component.empty();
         for (var st : dev.frosthaven.ranchercompanion.life.Ranks.Stat.values()) {
