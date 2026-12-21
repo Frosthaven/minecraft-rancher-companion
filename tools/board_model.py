@@ -67,11 +67,11 @@ def frame():
 
 def lantern(lit):
     """hanging from the roof board in front of the west post: a chain, a cap, the glass (lit: full bright), a foot"""
-    x, z = -14.5, 8
-    e = [box((x + 0.75, 26.5, z + 0.75), (x + 1.25, 29, z + 1.25), "steel"),
-         box((x - 0.5, 25.5, z - 0.5), (x + 2.5, 26.5, z + 2.5), "steel"),
-         box((x, 22.5, z), (x + 2, 25.5, z + 2), "glow" if lit else "glass", glow=lit),
-         box((x - 0.5, 21.5, z - 0.5), (x + 2.5, 22.5, z + 2.5), "steel")]
+    x, z = -15, 7.5  # 3 x 4 x 3 of glass: a point of light from afar
+    e = [box((x + 1.25, 26.5, z + 1.25), (x + 1.75, 29, z + 1.75), "steel"),
+         box((x - 0.5, 25.5, z - 0.5), (x + 3.5, 26.5, z + 3.5), "steel"),
+         box((x, 21.5, z), (x + 3, 25.5, z + 3), "glow" if lit else "glass", glow=lit),
+         box((x - 0.5, 20.5, z - 0.5), (x + 3.5, 21.5, z + 3.5), "steel")]
     return e
 
 
