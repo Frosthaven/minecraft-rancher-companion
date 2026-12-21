@@ -105,14 +105,20 @@ public final class DrekkiItems {
     public static final List<DeferredItem<net.minecraft.world.item.BlockItem>> BLOCK_ITEMS =
         dev.frosthaven.ranchercompanion.block.DrekkiBlocks.ITEM_ORDER.stream().map(b -> add(ITEMS.registerSimpleBlockItem(b))).toList();
 
-    /** a drekki's tombstone: only a death makes one, so it is not in the tab */
+    /** a drekki's tombstone: a death makes one that keeps the drekki; a crafted one is decoration (no record), whole or
+     *  cracked (LookSwapRecipe), and only those two are in the tab */
     public static final DeferredItem<TombstoneItem> TOMBSTONE = ITEMS.registerItem("tombstone",
         p -> new TombstoneItem(dev.frosthaven.ranchercompanion.block.DrekkiBlocks.TOMBSTONE.get(), p), new Item.Properties().stacksTo(1));
 
     public static final DeferredHolder<CreativeModeTab, CreativeModeTab> TAB = TABS.register("drekki_rancher", () -> CreativeModeTab.builder()
         .title(Component.translatable("itemGroup." + RancherCompanion.ID))
         .icon(() -> INTRIGUING_EGG.get().getDefaultInstance())
-        .displayItems((params, out) -> ALL.forEach(item -> out.accept(item.get())))
+        .displayItems((params, out) -> {
+            ALL.forEach(item -> out.accept(item.get()));
+            var whole = new net.minecraft.world.item.ItemStack(TOMBSTONE.get());
+            out.accept(whole);
+            out.accept(LookSwapRecipe.other(whole, LookSwapRecipe.TOMBSTONE.property()));
+        })
         .build());
 
     /** the hat items by Gear.HATS index (index 0 is no hat) */

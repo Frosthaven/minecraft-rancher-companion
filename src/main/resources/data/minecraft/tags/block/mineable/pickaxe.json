@@ -3,6 +3,14 @@
   "rancher_companion:rancher_shingles",
   "rancher_companion:rancher_shingles_slab",
   "rancher_companion:rancher_shingles_stairs",
-  "rancher_companion:tombstone"
+  "rancher_companion:tombstone",
+  {
+   "id": "rancher_companion:colony_grave",
+   "required": false
+  },
+  {
+   "id": "rancher_companion:colony_named_grave",
+   "required": false
+  }
  ]
 }

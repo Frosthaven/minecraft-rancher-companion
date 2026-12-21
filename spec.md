@@ -1837,6 +1837,18 @@ The way back (Shane, 2026-11-26; replaces Phoenix Heart and the ghost roll):
   across the plinth's top and down its front, and right through to the back. Its candle is whole again: anyone may light
   it with flint and steel (a light source, light 3; no cyan, no day) and put it out with sneak + empty hand. Mined, its
   item places it cracked again.
+- Crafted tombstones (Shane, 2026-12-21: "JEI to show craftable version of the drekki tombstone (not active one, just
+  crafted) - you can craft it by itself too to swap between cracked or not cracked models"):
+  - Recipe (shaped, building): cobbled deepslate in the middle column's top two slots, any candle (`#minecraft:candles`)
+    right of the lower one, three cobbled deepslate slabs on the bottom row. It gives one decorative tombstone, whole: no
+    record, no name, no date, never usable for a rebirth (the inert state above; a blossom never goes in, by hand or by
+    automation, and soul soil changes nothing). A player placed it, so it never vanishes when empty.
+  - Crafted alone (one tombstone, nothing else in the grid) it comes out with the other look: whole to cracked, cracked to
+    whole. Only the look changes (a decorative message stays). The look is the item's BLOCK_STATE component (`cracked`),
+    as a used tombstone's: it places, mines and shows in the hand, the inventory and JEI the same (item model override
+    `rancher_companion:other_look`). A tombstone with a record, a name or a date is never an input (no record wiped or
+    copied). `item/LookSwapRecipe` (the recipe `look_swap`, one for every decorative block with two looks).
+  - The creative tab and JEI list both looks. JEI shows the stone recipe and the swap each way as crafting recipes.
 - One-time grace (life tag revision 2): every ghost and Phoenix egg that existed before this change comes back to life.
 
 Drekki Lotus:
@@ -1849,7 +1861,8 @@ Drekki Lotus:
   and a purple Drekki Lotus Blossom too when it was grown.
   A right-click harvest (RightClickHarvest replants it in place) starts its day again: the clock follows the stage the
   crop shows, so a stage set from outside (a replant, a found tombstone's lotus) is where it grows on from (2026-11-30).
-- JEI has an information page for the tombstone, the seeds and the blossom (no recipes); Ponder has a collection of
+- JEI has an information page for the tombstone, the seeds and the blossom (the tombstone's page also says a crafted
+  one is decoration and how to swap its look); Ponder has a collection of
   three scenes on the tombstone: the ghost and the candle, growing the lotus, and the reclaim.
 
 ### Ghost drekki
@@ -3272,6 +3285,38 @@ round MineColonies' Medieval Oak warehouse and on a hilly layout (stairs up a pl
 with a closed gate, a tower top only a ladder reaches), and a MineColonies citizen and a drekki guard sent to the same
 hill points. Every scene and every colony-suite test fails when a working drekki walks without MineColonies' navigation
 or the JobWalker fallback is used (`WalkTestKit.takeFallback`), except the tests of the fallback itself.
+
+### Decorative MineColonies graves (Shane, 2026-12-21: "the same for minecolony tombstones - craftable and in jei")
+
+MineColonies 1.1.1368 (read in its code) has two grave blocks, each with an item in its own creative tab (so in JEI) and no recipe:
+`minecolonies:blockminecoloniesgrave` (a block entity with 54 slots, block state `variant` default or decayed) and
+`minecolonies:blockminecoloniesnamedgrave` (a headstone whose block entity holds text lines, "Unknown Citizen" when none).
+Neither has a loot table: mined, both drop nothing (a grave drops what it holds). A citizen's death in its colony places
+a grave and lists it in the colony's grave manager; only listed graves decay (12000 per stage, 500 a colony tick: fresh,
+decayed, then gone with its items) and only listed graves get a gravedigger's work. One placed by hand is listed nowhere:
+it never decays and no gravedigger sees it, but it is a 54-slot storage, always fresh (placing sets the default look),
+lost when mined, and a hand-placed named grave reads "Unknown Citizen". So the pack's own items are not good decoration.
+
+As built (`compat/minecolonies/graves`, registered only with MineColonies loaded): our own blocks drawn with
+MineColonies' models (referenced, not copied; one item model of our own for the decayed look, MineColonies' display
+transforms over its decayed block model). No block entity and not MineColonies blocks, so no colony lists them, they
+never decay, no gravedigger works on them, they hold nothing and stand anywhere, in a colony or not. Real graves are
+untouched.
+- Decorative Grave (`rancher_companion:colony_grave`): polished andesite above the left end of a row of three polished
+  andesite slabs. Fresh or decayed (block state `decayed`, on the item as BLOCK_STATE), swapped by crafting it alone, as
+  the crafted tombstone. Underfoot only its low floor (MineColonies' grave has no collision at all).
+- Decorative Named Grave (`rancher_companion:colony_named_grave`): three polished andesite slabs, polished andesite in
+  the middle, three slabs. One look; its plaque is blank.
+- Mined, each drops itself with its look. Both in the creative tab and JEI, with the recipes and the swap.
+- GameTests `test/GraveTests` (namespace `rancher_graves`, `./gradlew runGameTestServer -PgraveTests` with the colony
+  jars in `run/mods`): recipes, swap, placing and mining, and three days of game ticks at sprint speed in a colony with a
+  graveyard and its undertaker beside a real grave from a citizen's death: ours stay as placed and are never listed.
+  A GameTest colony has no member near, so it is inactive: that test runs MineColonies' grave tick itself. The live
+  colony is `./gradlew runSelfTestCrafted` (`client/SelfTestCrafted`, JEI and the colony jars in `run/mods`): JEI's
+  recipe views, both tombstone looks placed, and the graves in a colony 300 blocks off with a player near, its
+  gravedigger and a real grave, through `tick sprint 72000` (three days on the clock). Measured 2026-12-21: 18 of 18
+  steps, ours as placed and never listed, the real grave gone; no burial seen (a level 1 graveyard with no built
+  structure).
 
 ### Colonists pet patrolling guards again (0.11.7, 2026-12-11)
 

@@ -1,0 +1,26 @@
+{
+  "neoforge:conditions": [
+    {
+      "type": "neoforge:mod_loaded",
+      "modid": "minecolonies"
+    }
+  ],
+  "type": "minecraft:crafting_shaped",
+  "category": "building",
+  "pattern": [
+    "P  ",
+    "SSS"
+  ],
+  "key": {
+    "P": {
+      "item": "minecraft:polished_andesite"
+    },
+    "S": {
+      "item": "minecraft:polished_andesite_slab"
+    }
+  },
+  "result": {
+    "id": "rancher_companion:colony_grave",
+    "count": 1
+  }
+}

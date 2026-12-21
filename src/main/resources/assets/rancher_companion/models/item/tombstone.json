@@ -1,3 +1,11 @@
 {
-  "parent": "rancher_companion:block/tombstone"
+  "parent": "rancher_companion:block/tombstone",
+  "overrides": [
+    {
+      "predicate": {
+        "rancher_companion:other_look": 1
+      },
+      "model": "rancher_companion:block/tombstone_cracked"
+    }
+  ]
 }

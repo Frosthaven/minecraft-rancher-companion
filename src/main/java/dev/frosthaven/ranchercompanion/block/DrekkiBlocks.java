@@ -103,7 +103,7 @@ public final class DrekkiBlocks {
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<LotusBlockEntity>> LOTUS_ENTITY = BLOCK_ENTITIES.register("drekki_lotus",
         () -> BlockEntityType.Builder.of(LotusBlockEntity::new, LOTUS.get()).build(null));
 
-    /** a drekki's tombstone (spec, Tombstone): a death places it; its item is made in DrekkiItems, outside the tab */
+    /** a drekki's tombstone (spec, Tombstone): a death places it, or a player places a crafted one (decoration); its item is made in DrekkiItems */
     public static final DeferredBlock<TombstoneBlock> TOMBSTONE = BLOCKS.register("tombstone",
         () -> new TombstoneBlock(BlockBehaviour.Properties.ofFullCopy(Blocks.COBBLED_DEEPSLATE).strength(2f, 3600000f).noOcclusion()
             .lightLevel(st -> st.getValue(TombstoneBlock.CANDLE) == TombstoneBlock.Candle.LIT ? 3 : 0)  /* a fifth of a torch's 14 (Shane, 2026-11-26) */
