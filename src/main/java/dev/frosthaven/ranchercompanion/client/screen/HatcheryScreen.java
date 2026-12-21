@@ -49,7 +49,8 @@ public final class HatcheryScreen extends AbstractContainerScreen<HatcheryMenu> 
     /** a list that came before its screen opened */
     private static HatcherySites pending;
     UUID selected;
-    boolean confirming;
+    /** the open confirm dialog (Release, a recall), or null */
+    ConfirmBox confirm;
     /** the name popup (a drekki's or a hatchery's name), or null */
     NameDialog naming;
     /** a roster row's info popup, or null */
@@ -131,7 +132,7 @@ public final class HatcheryScreen extends AbstractContainerScreen<HatcheryMenu> 
         /* another place: its own list, picks and parents */
         sort.resort();
         roster.scroll = 0;
-        confirming = false;
+        confirm = null;
         mentorSettings = null;
         breed.picking = 0;
         breed.a = null; breed.b = null;
@@ -163,7 +164,7 @@ public final class HatcheryScreen extends AbstractContainerScreen<HatcheryMenu> 
         sort.resort();
         menu.pairing = v.breeding();
         menu.readyEgg = v.ready();
-        confirming = false;
+        confirm = null;
         if (selected != null && row(selected) == null) selected = null;
         if (naming != null && naming.target instanceof UUID id && row(id) == null) naming = null;
         roster.scroll = Math.max(0, Math.min(roster.scroll, Math.max(0, v.rows().size() - ROWS)));
@@ -193,7 +194,7 @@ public final class HatcheryScreen extends AbstractContainerScreen<HatcheryMenu> 
     private void tab(boolean toBreeding) {
         if (menu.breeding == toBreeding || toBreeding && remote()) return;
         menu.breeding = toBreeding;
-        confirming = false;
+        confirm = null;
         breed.picking = 0;
         if (minecraft != null && minecraft.gameMode != null) minecraft.gameMode.handleInventoryButtonClick(menu.containerId, toBreeding ? 1 : 0);
         click();
@@ -231,9 +232,9 @@ public final class HatcheryScreen extends AbstractContainerScreen<HatcheryMenu> 
     @Override
     protected void renderBg(GuiGraphics g, float pt, int mx, int my) {
         g.blit(breeding() ? TEX_BREED : TEX, leftPos, topPos, 0, 0, imageWidth, imageHeight);
-        boolean shut = confirming || picker.open || views.open;
+        boolean shut = confirm != null || picker.open || views.open;
         int cx = shut ? -1 : mx, cy = shut ? -1 : my;
-        header(g, confirming ? -1 : mx, confirming ? -1 : my);
+        header(g, confirm != null ? -1 : mx, confirm != null ? -1 : my);
         if (breeding()) breed.render(g, cx, cy);
         else roster.render(g, cx, cy);
     }
@@ -269,7 +270,7 @@ public final class HatcheryScreen extends AbstractContainerScreen<HatcheryMenu> 
             if (tip != null) { g.pose().pushPose(); g.pose().translate(0, 0, 700); Art.tip(g, font, tip, true, mx, my); g.pose().popPose(); }  /* over the popup */
             return;
         }
-        if (confirming) confirm(g, mx, my, row(selected));
+        if (confirm != null) confirm.render(g, leftPos, topPos, imageWidth, imageHeight, mx, my);
         else if (tip != null) Art.tip(g, font, tip, false, mx, my);
         else renderTooltip(g, mx, my);
     }
@@ -341,7 +342,7 @@ public final class HatcheryScreen extends AbstractContainerScreen<HatcheryMenu> 
     void model(GuiGraphics g, String key, int stage, int line, int diet, int horn, int hat, boolean ghost, int x, int y, int w, int h, float k) {
         Minecraft mc = Minecraft.getInstance();
         /* models draw above the GUI: none under a box (the confirm box, the picker's list, a popup) */
-        if (mc.level == null || confirming && !breeding() || picker.covers(x, y, w, h) || views.covers(leftPos, topPos, viewEntries().size(), x, y, w, h) || naming != null || info != null || mentorSettings != null || permissions != null) return;
+        if (mc.level == null || confirm != null || picker.covers(x, y, w, h) || views.covers(leftPos, topPos, viewEntries().size(), x, y, w, h) || naming != null || info != null || mentorSettings != null || permissions != null) return;
         ModelView.draw(g, key, stage, line, diet, horn, hat, ghost, 0, 0, x, y, w, h, k);
     }
 
@@ -357,21 +358,13 @@ public final class HatcheryScreen extends AbstractContainerScreen<HatcheryMenu> 
         ModelView.draw(g, r.id() + "/info", r.stage(), r.line(), r.diet(), r.horn(), r.hat(), r.ghost(), r.astral(), r.astral2(), x, y, w, h, k);
     }
 
-    private void confirm(GuiGraphics g, int mx, int my, Row sel) {
-        g.pose().pushPose();
-        g.pose().translate(0, 0, 400);  /* over the slots' items */
-        g.fill(leftPos + 3, topPos + 3, leftPos + imageWidth - 3, topPos + imageHeight - 3, 0xC0100a12);
-        int px = leftPos + 26, py = topPos + 50, pw = imageWidth - 52, ph = 70;
-        g.fill(px, py, px + pw, py + ph, Art.PANEL);
-        g.renderOutline(px, py, pw, ph, Art.EDGE);
-        Component name = sel == null ? Component.empty() : sel.name();
-        List<net.minecraft.util.FormattedCharSequence> lines = font.split(Component.translatable("screen.rancher_companion.release_confirm", name), pw - 12);
-        for (int i = 0; i < lines.size(); i++) g.drawString(font, lines.get(i), px + 6, py + 6 + i * 10, Art.THREAD, false);
-        boolean hy = Art.in(mx, my, px + 8, py + ph - 22, BW, Art.BTN_H), hn = Art.in(mx, my, px + pw - 8 - BW, py + ph - 22, BW, Art.BTN_H);
-        Art.button(g, SPR, font, px + 8, py + ph - 22, BW, hy ? Art.Btn.DANGER : Art.Btn.NORMAL, Component.translatable("screen.rancher_companion.release"));
-        Art.button(g, SPR, font, px + pw - 8 - BW, py + ph - 22, BW, hn ? Art.Btn.HOVER : Art.Btn.NORMAL, Component.translatable("screen.rancher_companion.keep"));
-        g.pose().popPose();
-    }
+    /** a confirm dialog over this screen (ConfirmBox) */
+    void ask(ConfirmBox box) { confirm = box; click(); }
+
+    /** the open confirm dialog's buttons, for the self tests (screen coordinates), or null */
+    public int[] confirmYes() { return confirm == null ? null : confirm.yesSpot(leftPos, topPos, imageWidth, imageHeight); }
+    public int[] confirmNo() { return confirm == null ? null : confirm.noSpot(leftPos, topPos, imageWidth, imageHeight); }
+    public boolean confirmOpen() { return confirm != null; }
 
     // ---- for the self test (client/SelfTest): press a control by name, as a click on it would ----
 
@@ -500,11 +493,9 @@ public final class HatcheryScreen extends AbstractContainerScreen<HatcheryMenu> 
         if (info != null) { if (info.click(mx, my)) { info = null; click(); } return true; }
         if (mentorSettings != null) { if (mentorSettings.click(mx, my)) { mentorSettings = null; click(); } return true; }
         if (button != 0) return super.mouseClicked(mx, my, button);
-        Row sel = row(selected);
-        if (confirming) {
-            int px = leftPos + 26, py = topPos + 50, pw = imageWidth - 52, ph = 70;
-            if (Art.in(mx, my, px + 8, py + ph - 22, BW, Art.BTN_H) && sel != null) send(Ranch.Action.RELEASE, sel.id(), null);
-            if (Art.in(mx, my, px + 8, py + ph - 22, BW, Art.BTN_H) || Art.in(mx, my, px + pw - 8 - BW, py + ph - 22, BW, Art.BTN_H)) confirming = false;
+        if (confirm != null) {
+            ConfirmBox open = confirm;
+            if (open.click(mx, my, leftPos, topPos, imageWidth, imageHeight) && confirm == open) confirm = null;
             return true;
         }
         if (!picker.open) {
@@ -544,7 +535,7 @@ public final class HatcheryScreen extends AbstractContainerScreen<HatcheryMenu> 
             if (permissions != null) { permissions = null; return true; }
             if (info != null) { if (!info.closeList()) info = null; return true; }
             if (mentorSettings != null) { mentorSettings = null; return true; }
-            if (confirming) { confirming = false; return true; }
+            if (confirm != null) { confirm = null; return true; }
             if (breed.picking != 0) { breed.picking = 0; return true; }
         }
         return super.keyPressed(key, scan, mods);

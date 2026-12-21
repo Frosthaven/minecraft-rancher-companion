@@ -44,8 +44,9 @@ public record BoardData(UUID owner, String ownerName, GlobalPos hatchery, Compon
         public long left(long gameTime) { return Math.max(0, back - gameTime); }
     }
 
-    /** a drekki of the hatchery: as a party would take it, and why it cannot go (a message key's end), or null */
-    public record DrekkiView(Member member, String ineligible) {
+    /** a drekki of the hatchery: as a party would take it, why it cannot go (a message key's end) or null, and its look
+     *  (MailLook's keys, its own hat: the board's mini models; empty from an older server) */
+    public record DrekkiView(Member member, String ineligible, CompoundTag look) {
         public boolean eligible() { return ineligible == null; }
     }
 
@@ -84,7 +85,12 @@ public record BoardData(UUID owner, String ownerName, GlobalPos hatchery, Compon
         }
         t.put("parties", ps);
         ListTag ds = new ListTag();
-        for (DrekkiView d : drekki) { CompoundTag c = AdventureNbt.member(d.member); if (d.ineligible != null) c.putString("why", d.ineligible); ds.add(c); }
+        for (DrekkiView d : drekki) {
+            CompoundTag c = AdventureNbt.member(d.member);
+            if (d.ineligible != null) c.putString("why", d.ineligible);
+            if (d.look != null && !d.look.isEmpty()) c.put("look", d.look);
+            ds.add(c);
+        }
         t.put("drekki", ds);
         t.putString("colony", colony);
         return t;
@@ -109,7 +115,7 @@ public record BoardData(UUID owner, String ownerName, GlobalPos hatchery, Compon
         List<DrekkiView> ds = new ArrayList<>();
         for (Tag x : t.getList("drekki", Tag.TAG_COMPOUND)) {
             CompoundTag c = (CompoundTag) x;
-            ds.add(new DrekkiView(AdventureNbt.member(c), c.contains("why") ? c.getString("why") : null));
+            ds.add(new DrekkiView(AdventureNbt.member(c), c.contains("why") ? c.getString("why") : null, c.getCompound("look")));
         }
         return new BoardData(t.getUUID("owner"), t.getString("ownerName"), t.contains("hatchery") ? AdventureData.pos(t.getCompound("hatchery")) : null,
             text(t.getString("hatcheryName"), reg), List.copyOf(sites), t.getBoolean("mayLink"), t.getBoolean("member"), t.getBoolean("may"), t.getInt("status"),

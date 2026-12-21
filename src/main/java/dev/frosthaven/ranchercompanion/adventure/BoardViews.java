@@ -116,12 +116,19 @@ public final class BoardViews {
                 if (!owner.equals(e.owner) || e.save.getInt("Stage") < 3) continue;
                 String why = Adventures.ineligible(s, e, owner, link);
                 if (why == null && !Access.may(p, e, Access.Group.ADVENTURE)) why = "adventure.no_right";
-                drekki.add(new BoardData.DrekkiView(Adventures.member(s, e), why));
+                drekki.add(new BoardData.DrekkiView(Adventures.member(s, e), why, look(s, e)));
             }
         }
         return new BoardData(owner, GrantEdits.name(s, owner), link, link == null ? Component.empty() : Sites.hatcheryName(s, link), sites, isOwner,
             Guild.member(s, p.getUUID()), may(p, be, x), link == null ? 0 : Adventures.status(s, owner, link), Roster.now(s), now, quests, parties, drekki,
             x.colony() == null ? "" : x.colony().name());
+    }
+
+    /** a drekki's look for the board's mini models: MailLook's keys with its own hat (no courier cap) */
+    static net.minecraft.nbt.CompoundTag look(MinecraftServer s, Roster.Entry e) {
+        net.minecraft.nbt.CompoundTag t = dev.frosthaven.ranchercompanion.mail.MailLook.of(s, e.save);
+        t.putInt("Hat", e.save.getInt("Hat"));
+        return t;
     }
 
     /** a supply quest's name: what it fetches */

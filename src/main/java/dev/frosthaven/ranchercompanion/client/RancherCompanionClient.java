@@ -65,6 +65,9 @@ public final class RancherCompanionClient {
         dev.frosthaven.ranchercompanion.net.DrekkiNet.onStableMentor = m -> dev.frosthaven.ranchercompanion.client.screen.HatcheryScreen.stableMentor = m;
         dev.frosthaven.ranchercompanion.net.DrekkiNet.onPlayerNames = n -> dev.frosthaven.ranchercompanion.client.screen.MailScreen.names(n.names());
         dev.frosthaven.ranchercompanion.net.DrekkiNet.onMailFlag = m -> MailMarker.unread = m.unread();
+        /* the adventure board (spec, "Drekki Adventure Board"): its window, and the roster's adventuring rows for the recall's warning */
+        dev.frosthaven.ranchercompanion.adventure.BoardViews.onView = dev.frosthaven.ranchercompanion.client.screen.BoardScreen::show;
+        dev.frosthaven.ranchercompanion.net.DrekkiNet.onAdventureNotes = dev.frosthaven.ranchercompanion.client.screen.RecallAsk::accept;
         MailPuppets.register();
         NeoForge.EVENT_BUS.addListener(net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent.LoggingOut.class,
             e -> { dev.frosthaven.ranchercompanion.client.screen.HatcheryScreen.showGrants(new dev.frosthaven.ranchercompanion.net.GrantSync(java.util.List.of(), java.util.List.of())); MailMarker.unread = null; });

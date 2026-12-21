@@ -31,7 +31,8 @@ final class ScreenSpots {
             case "in" -> new int[]{L + IN_X + 5, T + BAR_Y + 5};
             case "release" -> new int[]{L + REL_X + 5, T + BAR_Y + 5};
             case "pair", "cancel" -> new int[]{L + BreedTab.PAIR_X + 5, T + BAR_Y + 5};
-            case "confirm" -> new int[]{L + 26 + 10, T + 50 + 70 - 20};
+            case "confirm" -> s.confirmYes();
+            case "keep" -> s.confirmNo();
             case "hatch" -> new int[]{L + HATCH_X + 5, T + HATCH_Y + 5};
             case "mentor" -> new int[]{L + HATCH_X + 5, T + RosterTab.MENTOR_BTN_Y + 5};
             case "mentor_gear" -> new int[]{L + RosterTab.gearX() + 4, T + RosterTab.MENTOR_TITLE_Y + 4};

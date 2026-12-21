@@ -419,7 +419,13 @@ final class RosterTab {
             if (Art.in(mx, my, L + OUT_X, by, IN_X + BW - OUT_X, Art.BTN_H) && transferWhy(sel) == null) { s.edit(HatcheryEdit.TRANSFER, null, sel.id(), ""); return true; }
         } else {
             if (Art.in(mx, my, L + OUT_X, by, BW, Art.BTN_H) && checkOutWhy(sel) == null) { s.send(Ranch.Action.CHECK_OUT, sel.id(), null); return true; }
-            if (Art.in(mx, my, L + IN_X, by, BW, Art.BTN_H) && checkInWhy() == null) { Row job = employed(); s.send(Ranch.Action.CHECK_IN, job == null ? null : job.id(), null); return true; }
+            if (Art.in(mx, my, L + IN_X, by, BW, Art.BTN_H) && checkInWhy() == null) {
+                Row job = employed();
+                Runnable in = () -> s.send(Ranch.Action.CHECK_IN, job == null ? null : job.id(), null);
+                ConfirmBox ask = job == null ? null : RecallAsk.of(s, job, in);  /* a recall from a job or a quest asks first */
+                if (ask != null) s.ask(ask); else in.run();
+                return true;
+            }
             boolean manage = s.access.need(MANAGE) == null;
             if (manage && view().ready() && view().problems().isEmpty() && Art.in(mx, my, L + HATCH_X, T + HATCH_Y, HATCH_W, Art.BTN_H)) { s.send(Ranch.Action.HATCH, null, null); return true; }
             if (manage && Art.in(mx, my, L + gearX() - 1, T + MENTOR_TITLE_Y - 1, 10, 10)) { s.mentorSettings = new MentorSettings(s); HatcheryScreen.click(); return true; }
@@ -429,7 +435,11 @@ final class RosterTab {
                 if (mentorWhy(sel) == null) { s.edit(HatcheryEdit.MENTOR, null, sel.id(), ""); return true; }
             }
         }
-        if (Art.in(mx, my, L + REL_X, by, BW, Art.BTN_H) && releaseWhy(sel) == null) { s.confirming = true; return true; }
+        if (Art.in(mx, my, L + REL_X, by, BW, Art.BTN_H) && releaseWhy(sel) == null) {
+            s.ask(ConfirmBox.of(Component.translatable("screen.rancher_companion.release_confirm", sel.name()), List.of(),
+                Component.translatable("screen.rancher_companion.release"), () -> s.send(Ranch.Action.RELEASE, sel.id(), null)));
+            return true;
+        }
         return false;
     }
 
