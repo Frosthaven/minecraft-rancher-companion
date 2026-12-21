@@ -103,6 +103,16 @@ final class BoardChain {
         g.pose().popPose();
     }
 
+    /** a stop where a member is at home (its astral ground): a small house on the frame's bottom left, in the astral's
+     *  iris color */
+    static void home(GuiGraphics g, int x, int y, int astral) {
+        g.pose().pushPose();
+        g.pose().translate(0, 0, 250);
+        g.fill(x - 2, y + CELL - 8, x + 8, y + CELL + 2, 0xFF0E0810);
+        Art.house(g, x - 1, y + CELL - 7, 0xFF000000 | dev.frosthaven.ranchercompanion.look.Astral.iris(astral));
+        g.pose().popPose();
+    }
+
     /** the party's place on the route: a pointer above the stop, 7 x 4 */
     private static final String[] HERE = {"XXXXXXX", ".XXXXX.", "..XXX..", "...X..."};
 

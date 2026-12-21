@@ -26,10 +26,10 @@ import net.minecraft.world.item.ItemStack;
  * The board's middle column (spec, "Drekki Adventure Board": the board screen). For a quest: its three routes as rows,
  * each a left-to-right chain of framed stops (BoardChain) ending at the destination under its flag, with its time and a
  * risk mark; a click picks a row (gold frame). Under them the picked route's stops as a numbered list, each named with
- * its kind's mark, its hazards (green: countered by the party, red: open) and its astral ground. For a party out: its
- * route's chain with a pointer where the party is, under each passed stop what happened there, and the list right
- * under it. The party row is
- * BoardParty's. Every explanation is a hover.
+ * its kind's mark and its hazards (green: countered by the party, red: open). A stop where a member is at home (its
+ * astral ground) carries a small house on its frame. For a party out: its route's chain with a pointer where the party
+ * is, under each passed stop what happened there, and the list right under it. The party row is BoardParty's. Every
+ * explanation is a hover.
  */
 final class BoardRoute {
     static final int TITLE_Y = 25, ROWS_Y = 36, ROW_H = 24, LIST_Y = 111, LINE = 10;
@@ -40,7 +40,7 @@ final class BoardRoute {
     /** the party out's chain: the pointer above it, results under each stop */
     static final int RUN_Y = ROWS_Y + 9;
     /** a list line's parts: the number, the kind's mark, the name; the hazard icons and the eye from the right */
-    static final int MARK_X = 14, NAME_X = 25, HAZ = 9, HAZ_STEP = 11, EYE_R = 14;
+    static final int MARK_X = 14, NAME_X = 25, HAZ = 9, HAZ_STEP = 11, HAZ_R = 4;
 
     /** the list's header line and its first stop line (screen y), lower before a send than for a party out */
     int listTop() { return s.top + (s.shownParty() != null ? RUN_LIST_Y : LIST_Y); }
@@ -142,6 +142,10 @@ final class BoardRoute {
             if (k < nodes.size() - 1) BoardChain.arrow(g, cx, y, p != null && k + 1 < shown ? Art.THREAD : Art.DIM);
             else BoardChain.flag(g, cx, y);
             BoardChain.badge(g, cx, y, BoardStops.badge(n, nr, step));
+            boolean[] home = step != null ? step.home() : nr != null ? nr.home() : new boolean[0];
+            boolean anyHome = false;
+            for (boolean h : home) anyHome |= h;
+            if (anyHome) BoardChain.home(g, cx, y, step != null ? step.astral() : nr.astral());
             if (p != null && k >= shown) BoardChain.dim(g, cx, y);
             if (Art.in(mx, my, cx, y, BoardChain.CELL, BoardChain.CELL)) s.tip = stopTip(q, k, members, nr, step, p, shown);
         }
@@ -233,14 +237,8 @@ final class BoardRoute {
         int kc = BoardChain.color(n.type());
         g.fill(x + MARK_X, y + 1, x + MARK_X + 7, y + 8, ahead ? Art.dim(kc) : kc);
         g.renderOutline(x + MARK_X, y + 1, 7, 7, 0xFF0E0810);
-        /* from the right: the eye (astral ground, lit when a member is at home), then the hazards */
-        int astral = step != null ? step.astral() : nr != null ? nr.astral() : Tuning.astralAt(n, s.data.dayTime() + s.age);
-        boolean[] home = step != null ? step.home() : nr != null ? nr.home() : new boolean[0];
-        boolean anyHome = false;
-        for (boolean h : home) anyHome |= h;
-        int ex = x + CW - EYE_R, hz0 = ex - 4 - n.hazards().size() * HAZ_STEP;
-        if (anyHome) g.fill(ex - 2, y - 1, ex + 11, y + 9, 0x557FF0DC);
-        if (astral != dev.frosthaven.ranchercompanion.look.Astral.DORMANT) Art.eye(g, ex, y + 1, astral, 0);
+        /* at the right: the hazards (the astral ground and who is at home there: the hover and the chain's house) */
+        int hz0 = hazX(x, n);
         for (int j = 0; j < n.hazards().size(); j++) {
             Hazard h = n.hazards().get(j);
             int hx = hz0 + j * HAZ_STEP + 4;
@@ -261,6 +259,9 @@ final class BoardRoute {
         }
         if (Art.in(mx, my, x + 2, y - 1, CW - 4, LINE)) s.tip = stopTip(q, k, members, nr, step, p, shown);
     }
+
+    /** where a line's hazard icons start (they end at the column's right edge) */
+    static int hazX(int x, Node n) { return x + CW - HAZ_R - 4 - n.hazards().size() * HAZ_STEP; }
 
     static List<Component> eventTip(Route.Event e, List<Member> party) {
         String who = e.member() >= 0 && e.member() < party.size() ? party.get(e.member()).name() : "";
@@ -288,7 +289,7 @@ final class BoardRoute {
     }
 
     /** "route<r>" a row, "risk<r>" its mark, "stop<r>_<k>" a stop of row r (a party out: its one chain, r 0),
-     *  "line<k>" a list line, "hazard<k>_<j>" a hazard on it, "astral<k>" its eye, "result<k>" under a passed stop;
+     *  "line<k>" a list line, "hazard<k>_<j>" a hazard on it, "result<k>" under a passed stop;
      *  the party's: BoardParty.spot */
     int[] spot(String what) {
         int x = s.left + CX;
@@ -306,13 +307,12 @@ final class BoardRoute {
                 return new int[]{x + CHAIN_X + k * BoardChain.STEP + BoardChain.CELL / 2, s.top + RUN_Y + BoardChain.CELL + 6};
             }
             if (what.startsWith("line")) return new int[]{x + NAME_X + 8, lineTop() + Integer.parseInt(what.substring(4)) * LINE + 4};
-            if (what.startsWith("astral")) return new int[]{x + CW - EYE_R + 4, lineTop() + Integer.parseInt(what.substring(6)) * LINE + 4};
             if (what.startsWith("hazard")) {
                 String[] kj = what.substring(6).split("_");
                 int k = Integer.parseInt(kj[0]), j = Integer.parseInt(kj[1]);
                 Quest q = listed();
                 if (q == null || k >= q.nodes().size() || j >= q.nodes().get(k).hazards().size()) return null;
-                int hz0 = x + CW - EYE_R - 4 - q.nodes().get(k).hazards().size() * HAZ_STEP;
+                int hz0 = hazX(x, q.nodes().get(k));
                 return new int[]{hz0 + j * HAZ_STEP + 4 + HAZ / 2, lineTop() + k * LINE + 4};
             }
         } catch (RuntimeException ignored) {}

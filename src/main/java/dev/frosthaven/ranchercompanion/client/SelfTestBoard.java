@@ -178,7 +178,8 @@ final class SelfTestBoard {
         shot("board_hover_stop_countered", "Hovers", "A stop with countered hazards", "The short cut's forest: Bramble counters the ambush and the webs (the green badge on the chain).", 10,
             () -> { park(); bs().press("route0"); hover("stop0_2"); }, () -> tipHas("counters"));
         shot("board_hover_line", "Hovers", "A stop in the list", "The same hover from the stop's line in the list.", 10, () -> hover("line1"), () -> tipHas("Creepers"));
-        shot("board_hover_astral", "Hovers", "Astral ground", "A line's eye: the stop's astral ground; lit when a member is at home there.", 10, () -> hover("astral0"), SelfTestBoard::tip);
+        shot("board_hover_home", "Hovers", "At home on a stop", "The small house on a frame: a member is at home on the stop's astral ground. The hover names who.", 10,
+            () -> hover("stop0_0"), () -> tipHas("At home"));
         shot("board_hover_damage", "Hovers", "Expected damage", "A member's bar: its expected loss on the picked route and the health left.", 10, () -> hover("bar1"), () -> tipHas("left"));
         shot("board_hover_member", "Hovers", "Party member", "A member's eyes, health, barding wear, stats and traits.", 10, () -> hover("slot1"), SelfTestBoard::tip);
         /* the send on the foraging trail: the Active list, the party's view */
