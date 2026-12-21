@@ -221,6 +221,13 @@ neoForge {
             jvmArgument '-Drancher_companion.selftest.tour=true'
             jvmArgument "-Drancher_companion.selftest.hold=${project.findProperty('rancher_hold') ?: '40'}"
         }
+        // the crafted tombstone and the decorative MineColonies graves (client/SelfTestCrafted; JEI, and the colony jars for the graves, in run/mods)
+        selfTestCrafted {
+            client()
+            programArguments.addAll '--quickPlaySingleplayer', 'selftest'
+            jvmArgument '-Drancher_companion.selftest=true'
+            jvmArgument '-Drancher_companion.selftest.crafted=true'
+        }
         selfTestGraves {
             client()
             programArguments.addAll '--quickPlaySingleplayer', 'selftest'

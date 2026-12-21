@@ -3311,6 +3311,12 @@ untouched.
 - GameTests `test/GraveTests` (namespace `rancher_graves`, `./gradlew runGameTestServer -PgraveTests` with the colony
   jars in `run/mods`): recipes, swap, placing and mining, and three days of game ticks at sprint speed in a colony with a
   graveyard and its undertaker beside a real grave from a citizen's death: ours stay as placed and are never listed.
+  A GameTest colony has no member near, so it is inactive: that test runs MineColonies' grave tick itself. The live
+  colony is `./gradlew runSelfTestCrafted` (`client/SelfTestCrafted`, JEI and the colony jars in `run/mods`): JEI's
+  recipe views, both tombstone looks placed, and the graves in a colony 300 blocks off with a player near, its
+  gravedigger and a real grave, through `tick sprint 72000` (three days on the clock). Measured 2026-12-21: 18 of 18
+  steps, ours as placed and never listed, the real grave gone; no burial seen (a level 1 graveyard with no built
+  structure).
 
 ### Colonists pet patrolling guards again (0.11.7, 2026-12-11)
 

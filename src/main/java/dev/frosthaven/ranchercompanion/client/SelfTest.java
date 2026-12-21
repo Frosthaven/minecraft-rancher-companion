@@ -273,6 +273,7 @@ public final class SelfTest {
             if (!Boolean.getBoolean("rancher_companion.selftest.sort.again")) dev.frosthaven.ranchercompanion.client.screen.ListSorts.forgetWorld();
         });
         if (BUILD_TOOL != null) { SelfTestBuildTool.steps(o, BUILD_TOOL); return; }
+        if (Boolean.getBoolean("rancher_companion.selftest.crafted")) { SelfTestCrafted.steps(o); return; }
         step("creative_egg_turns_into_egg", 30, () -> hotbar(0, "rancher_companion:creative_egg_day_1"), () -> {
             ItemStack s = mc().player.getInventory().getItem(0);
             return s.is(DrekkiItems.INTRIGUING_EGG.get()) && s.has(DrekkiData.INCUBATION.get());

@@ -27,13 +27,23 @@ public final class GraveTestKit {
     }
 
     /** a citizen dies here, as one does: MineColonies makes its grave; returns where, or null */
-    public static BlockPos citizenDies(ServerLevel l, Object colony, BlockPos at) {
+    public static BlockPos citizenDies(ServerLevel l, Object colony, BlockPos at) { return dies(l, colony, citizen(l, colony, at)); }
+
+    /** a citizen of the colony carrying bread, spawned here; its citizen data */
+    public static Object citizen(ServerLevel l, Object colony, BlockPos at) {
         IColony c = (IColony) colony;
         ICitizenData data = c.getCitizenManager().createAndRegisterCivilianData();
         data.getInventory().insertItem(0, new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.BREAD, 3), false);
         c.getCitizenManager().spawnOrCreateCitizen(data, l, at);
-        var e = data.getEntity().orElseThrow(() -> new IllegalStateException("the citizen did not spawn"));
+        return data;
+    }
+
+    /** that citizen dies, as one does: MineColonies makes its grave; returns where, or null */
+    public static BlockPos dies(ServerLevel l, Object colony, Object citizen) {
+        var e = ((ICitizenData) citizen).getEntity().orElseThrow(() -> new IllegalStateException("the citizen did not spawn"));
         var before = new java.util.HashSet<>(listed(colony));
+        org.slf4j.LoggerFactory.getLogger("grave tests").info("[grave test] citizen dies at {}, in its colony: {}, invisible: {}",
+            e.blockPosition().toShortString(), ((IColony) colony).isCoordInColony(l, e.blockPosition()), e.isInvisible());
         /* a lethal hit's end, as the game runs it (MineColonies' damage handling keeps a test's single hit from killing) */
         e.setHealth(0);
         e.die(l.damageSources().genericKill());
