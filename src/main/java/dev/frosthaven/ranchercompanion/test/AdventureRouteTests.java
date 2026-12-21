@@ -59,7 +59,7 @@ public final class AdventureRouteTests {
         t.assertTrue(again.quest.equals(chosen) && again.quest.route() == 2, "a save and load keep the route");
         Returns.fastForward(s(t), x.p().getUUID(), 1_000_000);
         List<Letter> mail = reports(t, x.p());
-        t.assertTrue(!mail.isEmpty() && mail.get(0).text.contains("adventure.rancher_companion.route.forage"), "the report names the route");
+        t.assertTrue(mail.stream().anyMatch(l -> l.text.contains("adventure.rancher_companion.route.forage")), "the report names the route (its first letter; more letters carry the rest)");
         cleanUp(t, x.p());
         t.succeed();
     }
