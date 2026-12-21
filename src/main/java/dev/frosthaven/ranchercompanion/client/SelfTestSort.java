@@ -214,7 +214,8 @@ final class SelfTestSort {
                 dev.frosthaven.ranchercompanion.ranch.GrantEdits.sync(server, me);
             });
         });
-        step("perms_bar_window", 20, () -> { away(); hs().press("perms"); }, () -> hs().permissionsOpen() && hs().permissionRows() == 7 && hs().knob() != null);
+        /* at least the seven: a reused self-test world keeps grants of earlier runs (Alex, Sam, ...) */
+        step("perms_bar_window", 20, () -> { away(); hs().press("perms"); }, () -> hs().permissionsOpen() && hs().permissionRows() >= 7 && hs().knob() != null);
         SelfTestScrollBars.steps("perms", BAR);
         SelfTestScrollBars.besides("perms_none_beside_bar", BAR, 2, () -> hs().permissionsOpen() && hs().knob()[2] == hs().knob()[3] && guestsWithNothing() == 1);
         quiet("perms_bar_close", 10, () -> {
