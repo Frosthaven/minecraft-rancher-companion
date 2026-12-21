@@ -62,7 +62,7 @@ final class SelfTestBoardColony {
         quiet("cb_open", 30, SelfTestBoard::open);
         shot("colony_board_quests", "Colony", "A board in a Drekki Stable", "The colony's name in the title. Seven quests: the usual five and two supply runs, marked by the colony's bell.", 30,
             SelfTestBoard::use, () -> bs() != null && bs().data().colonyBoard() && bs().data().quests().size() == 7);
-        shot("colony_supply_quest", "Colony", "A supply run", "Supplies: the colony's real needs with exact counts (here the builder's planks and cobblestone). The party brings exactly this.", 15,
+        shot("colony_supply_quest", "Colony", "A supply run", "Supplies: the colony's real needs with exact counts (here the builder's cobblestone). The party brings exactly this.", 15,
             () -> { park(); supplyRow = row(); if (supplyRow >= 0) bs().press("row" + supplyRow); },
             () -> supplyRow >= 0 && bs() != null && bs().data().quests().get(supplyRow).quest().slot() == bs().questSlot());
         shot("colony_badge_hover", "Colony", "The colony's bell", "Hover: whose supply run it is.", 10, () -> SelfTestBoard.hover("rowbadge" + supplyRow), () -> SelfTestBoard.tipHas("Supply run for"));
@@ -72,7 +72,7 @@ final class SelfTestBoardColony {
             () -> shown() != null && shown().supply() != null);
         quiet("cb_close", 10, SelfTest::close);
         quiet("cb_cam", 25, () -> SelfTestBoard.view(board.getX() + 3.5, board.getY() + 1.6, board.getZ() + 5.5, 150, 10));
-        shot("colony_board_active", "Colony", "The stable's board, active", "The board in the stable with the hatchery and the troughs: the route map up, the lantern lit.", 10, () -> {}, SelfTestBoard::active);
+        shot("colony_board_active", "Colony", "The stable's board, active", "The board in the stable beside its troughs: the route map up, the lantern lit.", 10, () -> {}, SelfTestBoard::active);
         quiet("cb_finish", 60, () -> cmd("drekki adventure fastforward @s 3000"));
         SelfTestBoardMail.openMail();
         SelfTestBoardMail.report("colony", "Saffron", "Rowan", null, null, "The supply run's report", "The supplies delivered to the colony, named in the letter.");
