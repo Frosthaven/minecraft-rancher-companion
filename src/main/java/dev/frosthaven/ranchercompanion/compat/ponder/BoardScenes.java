@@ -118,7 +118,7 @@ final class BoardScenes {
             .pointAt(face()).placeNearTarget().attachKeyFrame();
         scene.idle(110);
         scene.overlay().showControls(face(), Pointing.RIGHT, 70).withItem(new ItemStack(Items.WHEAT));
-        scene.overlay().showText(100).text("The Short cut is quick but fights more. The Safe road takes longer and meets fewer dangers. The Foraging trail stops to gather and finds more")
+        scene.overlay().showText(100).text("The Short cut is quick but fights more. The Safe road takes longer and meets fewer dangers. Foraging stops to gather and finds more")
             .pointAt(face()).placeNearTarget().attachKeyFrame();
         scene.idle(110);
         scene.overlay().showControls(face(), Pointing.LEFT, 70).withItem(new ItemStack(Items.COBWEB));

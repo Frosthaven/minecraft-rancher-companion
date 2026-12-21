@@ -4128,13 +4128,13 @@ time, the risk and the finds on the way. Each route has its own seed from the qu
 restart make the same three. Short cut (route 0): x0.7 time, the fewest site stops, middle stops weighted to fights
 and hazards (4:6), far journeys take the fewest legs and every leg after the first is rough ground with two
 hazards. Safe road (route 1): x1.35 time, the fewest site stops, few hazards (land hazards only half the time, one on
-a middle hazard stop), no fight at tier 1 and one at tier 2 and up, all legs plain travel. Foraging trail (route 2):
+a middle hazard stop), no fight at tier 1 and one at tier 2 and up, all legs plain travel. Foraging (route 2):
 x1.15 time, the most site stops, at least two gathering stops and one extra find roll at each (`Tuning.FORAGE_ROLLS`).
 Measured over 300 seeds near and far (one plain B member, uncapped): expected loss short / safe / forage tier 1 53 /
 34 / 41, tier 2 119 / 100 / 119, tier 3 244 / 180 / 215; finds on the way 1.0 / 0.3 / 4.0, 1.4 / 1.3 / 5.0, 1.9 / 1.6
 / 5.9. Send carries the route index (`BoardAct.route`); the server refuses an index the quest has not ("That quest
 has no such route."). The party, its saved quest (NBT `route`; old data without it reads as route 0) and the report
-letter ("Route: Foraging trail.") keep it.
+letter ("Route: Foraging.") keep it.
 
 **The board screen.** 468 x 240: quest list left (each row's time is its picked route's), middle the three route
 rows, the picked route's stop list and the party, right the rewards, time, tier, Near/Far, stops, risk and finds of the

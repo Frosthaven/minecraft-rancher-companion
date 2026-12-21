@@ -72,7 +72,7 @@ final class BoardChain {
 
     static void arrow(GuiGraphics g, int x, int y, int color) { glyph(g, ARROW, x + CELL + 1, y + (CELL - ARROW.length) / 2, color); }
 
-    /** the destination's flag, 7 x 7, standing on its frame's top right corner */
+    /** the destination's flag, 7 x 7, standing on its frame's top left corner (the hazard badge has the right one) */
     private static final String[] FLAG = {"XFFFF..", "XFFFFF.", "XFFFF..", "X......", "X......", "X......", "X......"};
 
     static void flag(GuiGraphics g, int x, int y) {
@@ -81,7 +81,7 @@ final class BoardChain {
         for (int r = 0; r < FLAG.length; r++)
             for (int c = 0; c < 7; c++) {
                 char ch = FLAG[r].charAt(c);
-                if (ch != '.') g.fill(x + CELL - 4 + c, y - 5 + r, x + CELL - 3 + c, y - 4 + r, ch == 'X' ? Art.THREAD : GOAL);
+                if (ch != '.') g.fill(x + 1 + c, y - 5 + r, x + 2 + c, y - 4 + r, ch == 'X' ? Art.THREAD : GOAL);
             }
         g.pose().popPose();
     }

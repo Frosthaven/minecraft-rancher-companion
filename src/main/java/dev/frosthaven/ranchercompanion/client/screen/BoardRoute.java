@@ -33,7 +33,7 @@ import net.minecraft.world.item.ItemStack;
 final class BoardRoute {
     static final int TITLE_Y = 25, ROWS_Y = 36, ROW_H = 24, LIST_Y = 111, LINE_Y = 121, LINE = 10;
     /** a row's chain from the column's left; its time and risk mark from the column's right */
-    static final int CHAIN_X = 6, INFO_W = 46;
+    static final int CHAIN_X = 6;
     /** the party out's chain: the pointer above it, results under each stop */
     static final int RUN_Y = ROWS_Y + 9;
     /** a list line's parts: the number, the kind's mark, the name; the hazard icons and the eye from the right */
@@ -83,13 +83,15 @@ final class BoardRoute {
         else if (hover) g.fill(x + 2, y, x + 2 + w, y + ROW_H - 1, Art.HOVER);
         Risk.Report risk = s.members().isEmpty() ? null : s.risk(q);
         chain(g, q, x + CHAIN_X, y + 2, risk, null, -1, mx, my, s.members());
-        /* the time and the risk mark, right-aligned */
-        int ix = x + CW - INFO_W - 2;
+        /* right-aligned after the chain: the route's name, under it the time and the risk mark */
+        int ix = x + CHAIN_X + q.nodes().size() * BoardChain.STEP, right = x + CW - 6;
+        Component name = BoardStops.route(r);
+        Art.smallCut(g, font, name, right - Math.min(right - ix, Art.smallWidth(font, name)), y + 3, right - ix, picked ? BoardChain.PICKED : Art.DIM);
         Component time = BoardText.time(risk != null ? risk.ticks() : q.ticks());
-        g.drawString(font, time, x + CW - 6 - font.width(time), y + 3, picked ? Art.THREAD : Art.DIM, false);
+        g.drawString(font, time, right - 20 - font.width(time), y + 12, picked ? Art.THREAD : Art.DIM, false);
         int mark = marks(qv)[r];
-        riskPips(g, x + CW - 6 - 17, y + 14, mark);
-        if (Art.in(mx, my, ix, y, INFO_W, ROW_H - 1)) s.tip = rowTip(qv, r, risk, mark);
+        riskPips(g, right - 17, y + 14, mark);
+        if (Art.in(mx, my, ix, y, right - ix + 4, ROW_H - 1)) s.tip = rowTip(qv, r, risk, mark);
     }
 
     /** three pips: as many lit as the risk (one low, three high), green, gold or red; 17 x 5 */
