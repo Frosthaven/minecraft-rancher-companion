@@ -57,24 +57,13 @@ public final class MailSyncs {
     /** tests: every list built (mock players take no payloads) */
     public static java.util.function.BiConsumer<ServerPlayer, MailList> SENT = (p, v) -> {};
 
-    /** the letter the viewer's window reads, whole, in its parts (MailLetter); nothing when it is gone from their views */
-    public static void sendLetter(ServerPlayer p) {
-        if (!(p.containerMenu instanceof MailMenu m) || m.reading == null || !Ranch.takes(p, MailLetter.TYPE)) return;
-        Letter l = MailData.get(p.server).get(m.reading);
-        if (!MailData.shows(m.listOwner, l)) { m.reading = null; return; }
-        for (MailLetter part : letter(p.server, m.pos, l)) PacketDistributor.sendToPlayer(p, part);
-    }
+    /** the letter the viewer's window reads, whole, in its parts (MailLetter), after a change to the list: prepared off
+     *  the server thread and not sent again when the window has it (LetterSends); nothing when it is gone from their views */
+    public static void sendLetter(ServerPlayer p) { LetterSends.request(p, false); }
 
-    /** a letter whole, in parts of at most MailWire.PART_BUDGET bytes of stacks (MailWire.parts) */
-    public static List<MailLetter> letter(MinecraftServer s, net.minecraft.core.BlockPos pos, Letter l) {
-        var reg = s.registryAccess();
-        String text = MailWire.text(l.text, MailWire.json(l), MailWire.LETTER_TEXT, reg);
-        CompoundTag courier = MailWire.courier(HouseCourier.courierOf(s, l), reg);
-        List<List<MailList.Icon>> parts = MailWire.parts(l.items, i -> MailWire.bytes(MailList.Icon.CODEC::encode, i, reg));
-        List<MailLetter> out = new ArrayList<>();
-        for (int i = 0; i < parts.size(); i++) out.add(new MailLetter(pos, l.id, i, parts.size(), l.items.size(), text, l.loreLetter, courier, parts.get(i)));
-        return out;
-    }
+    /** a letter whole, in parts of at most MailWire.PART_BUDGET bytes of stacks (MailWire.parts), built on the calling
+     *  thread: tests and MailHeavyServer's measure only (the window's letter goes through LetterSends) */
+    public static List<MailLetter> letter(MinecraftServer s, net.minecraft.core.BlockPos pos, Letter l) { return LetterSends.now(s, pos, l); }
 
     /** a view's newest letters, at most n: a list of any size still opens */
     private static List<Letter> first(List<Letter> l, int n) { return l.size() <= n ? l : l.subList(0, n); }

@@ -105,7 +105,8 @@ public final class RancherCompanion {
         dev.frosthaven.ranchercompanion.adventure.AdventureEvents.register();  /* the Drekki Adventure Board */
         NeoForge.EVENT_BUS.addListener(PlayerEvent.PlayerLoggedInEvent.class, Showcase::onLogin);
         if (RideTestServer.ON) NeoForge.EVENT_BUS.addListener(net.neoforged.neoforge.event.tick.ServerTickEvent.Post.class, RideTestServer::tick);
-        if (MailHeavyServer.ON) { NeoForge.EVENT_BUS.addListener(RegisterCommandsEvent.class, MailHeavyServer::register); NeoForge.EVENT_BUS.addListener(PlayerEvent.PlayerLoggedInEvent.class, MailHeavyServer::login); }
+        if (MailHeavyServer.ON) { NeoForge.EVENT_BUS.addListener(RegisterCommandsEvent.class, MailHeavyServer::register); NeoForge.EVENT_BUS.addListener(PlayerEvent.PlayerLoggedInEvent.class, MailHeavyServer::login);
+            NeoForge.EVENT_BUS.addListener(net.neoforged.neoforge.event.tick.ServerTickEvent.Pre.class, MailHeavyServer::tickStart); }
         NeoForge.EVENT_BUS.addListener(ServerTickEvent.Post.class, Showcase::onServerTick);
         NeoForge.EVENT_BUS.addListener(ServerStartedEvent.class, ShowcaseBuild::onStarted);
         /* the GameTest server's stat rolls are fixed (life/Ranks.pinned), before any roster loads */

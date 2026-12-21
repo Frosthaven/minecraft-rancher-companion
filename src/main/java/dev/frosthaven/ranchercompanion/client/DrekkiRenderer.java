@@ -20,7 +20,7 @@ public final class DrekkiRenderer extends MobRenderer<DrekkiEntity, DrekkiModel>
     public static boolean inScreen;
 
     @Override
-    protected boolean shouldShowName(DrekkiEntity d) { return !inScreen && super.shouldShowName(d); }
+    protected boolean shouldShowName(DrekkiEntity d) { return !inScreen && fade >= 1f && super.shouldShowName(d); }
 
     public DrekkiRenderer(EntityRendererProvider.Context ctx) {
         super(ctx, DrekkiModels.fallback(), 0.9f);
@@ -29,12 +29,20 @@ public final class DrekkiRenderer extends MobRenderer<DrekkiEntity, DrekkiModel>
         addLayer(new Glint(this));
     }
 
-    /** a mail courier's run (client/MailPuppets): how opaque the next drawn drekki is, 1 for every ordinary one */
+    /** a mail courier's run (client/MailPuppets): how opaque the next drawn drekki is, 1 for every ordinary one. It goes
+     *  through the model's color (DrekkiModel, the layers, the mood icon), never a wrapped vertex consumer: Sodium draws a
+     *  model part fast only into the game's own buffers, and logged the old wrapper (0.13.3) */
     public static float fade = 1f;
+
+    /** a color with its alpha scaled by fade */
+    static int faded(int argb) {
+        if (fade >= 1f) return argb;
+        int a = Math.round(((argb >>> 24) & 0xFF) * Math.max(0f, fade));
+        return (a << 24) | (argb & 0xFFFFFF);
+    }
 
     @Override
     public void render(DrekkiEntity e, float yaw, float partial, PoseStack ps, MultiBufferSource buf, int light) {
-        if (fade < 1f) { float a = Math.max(0f, fade); MultiBufferSource src = buf; buf = type -> new Faded(src.getBuffer(type), a); }
         model = DrekkiModels.get(e);
         DrekkiDebug.drawn(e);
         shadowRadius = Dims.of(e.stage()).shadow * Dims.of(e.stage()).scale;
@@ -64,7 +72,8 @@ public final class DrekkiRenderer extends MobRenderer<DrekkiEntity, DrekkiModel>
         VertexConsumer vc = buf.getBuffer(RenderType.entityCutoutNoCull(band == dev.frosthaven.ranchercompanion.life.Life.Band.UNEASY ? UNEASY : MISERABLE));
         var pose = ps.last();
         float[][] q = {{-0.5f, -0.5f, 0, 1}, {0.5f, -0.5f, 1, 1}, {0.5f, 0.5f, 1, 0}, {-0.5f, 0.5f, 0, 0}};
-        for (float[] v : q) vc.addVertex(pose, v[0], v[1], 0).setColor(255, 255, 255, 255).setUv(v[2], v[3])
+        int a = faded(-1) >>> 24;
+        for (float[] v : q) vc.addVertex(pose, v[0], v[1], 0).setColor(255, 255, 255, a).setUv(v[2], v[3])
             .setOverlay(OverlayTexture.NO_OVERLAY).setLight(LightTexture.FULL_BRIGHT).setNormal(pose, 0, 1, 0);
         ps.popPose();
     }
@@ -78,17 +87,6 @@ public final class DrekkiRenderer extends MobRenderer<DrekkiEntity, DrekkiModel>
     @Override
     public ResourceLocation getTextureLocation(DrekkiEntity e) {
         return DrekkiModels.get(e).baked.texture;
-    }
-
-    /** a vertex consumer that scales every vertex's alpha (a fading courier); the bulk vertex call is the interface's own
-     *  default, so it comes through setColor here */
-    private record Faded(VertexConsumer in, float a) implements VertexConsumer {
-        @Override public VertexConsumer addVertex(float x, float y, float z) { in.addVertex(x, y, z); return this; }
-        @Override public VertexConsumer setColor(int r, int g, int b, int al) { in.setColor(r, g, b, Math.round(al * a)); return this; }
-        @Override public VertexConsumer setUv(float u, float v) { in.setUv(u, v); return this; }
-        @Override public VertexConsumer setUv1(int u, int v) { in.setUv1(u, v); return this; }
-        @Override public VertexConsumer setUv2(int u, int v) { in.setUv2(u, v); return this; }
-        @Override public VertexConsumer setNormal(float x, float y, float z) { in.setNormal(x, y, z); return this; }
     }
 
     /** the eyes again, unlit, like spider eyes */
@@ -127,7 +125,7 @@ public final class DrekkiRenderer extends MobRenderer<DrekkiEntity, DrekkiModel>
         public void render(PoseStack ps, MultiBufferSource buf, int light, DrekkiEntity e, float limbSwing, float limbSwingAmount, float partial, float age, float yaw, float pitch) {
             DrekkiModel m = getParentModel();
             if (m.baked.glint == null || !e.bardingGlint() || e.isInvisible() || e.ghost() || ShadowPass.now()) return;
-            m.baked.glint.render(ps, buf.getBuffer(RenderType.entityGlintDirect()), light, OverlayTexture.NO_OVERLAY);
+            m.baked.glint.render(ps, buf.getBuffer(RenderType.entityGlintDirect()), light, OverlayTexture.NO_OVERLAY, faded(-1));
         }
     }
 }

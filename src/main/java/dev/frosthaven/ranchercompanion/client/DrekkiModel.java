@@ -19,7 +19,7 @@ public final class DrekkiModel extends EntityModel<DrekkiEntity> {
     @Override
     public void setupAnim(DrekkiEntity e, float limbSwing, float limbSwingAmount, float ageInTicks, float netHeadYaw, float headPitch) {
         DrekkiAnimations.pose(baked, e, ageInTicks / 20.0 + e.phase);
-        tint = e.ghost() ? GHOST : -1;
+        tint = DrekkiRenderer.faded(e.ghost() ? GHOST : -1);
     }
 
     /** a ghost: 65% see-through in its own fur (Shane, 2026-11-26); set per entity before it draws */
@@ -33,6 +33,6 @@ public final class DrekkiModel extends EntityModel<DrekkiEntity> {
 
     @Override
     public void renderToBuffer(PoseStack ps, VertexConsumer vc, int light, int overlay, int color) {
-        baked.root.render(ps, vc, light, overlay, color == -1 ? tint : color);
+        baked.root.render(ps, vc, light, overlay, color == -1 ? tint : DrekkiRenderer.faded(color));
     }
 }

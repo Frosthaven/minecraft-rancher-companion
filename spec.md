@@ -3617,6 +3617,13 @@ Decided by Claude where the design was silent (for Shane to confirm):
   glint, plain tooltips; taking gives the real item), a report's text over 512 characters as plain text. A placed bag and a
   tombstone send their bag without its contents to the clients near (a bag of 63 books did the same to every player who
   loaded its chunk).
+- **Letter read cost (0.13.3):** 0.13.2 encoded every stack of an opened letter on the server thread to split it into
+  parts: 831 to 922 ms a READ for 27 heavy stacks, 8 READs a second allowed. Now the server thread only copies the letter;
+  one worker thread measures each stack once (kept for that stack) and splits the parts, and the server sends them when
+  ready (`LetterSends`). Per window: one job at a time, no resend of the letter it already has, at most 8 MB a second of
+  stacks on average (32 MB saved up; only a letter of tens of MB from before 0.13.3 waits). A player's letter may carry
+  at most 1,000,000 encoded bytes (one part): Send refuses more with "Too heavy for one letter: send fewer books" and the
+  items stay. Six full shulker boxes of ordinary items pass; six boxes of 100-page books (about 50 MB) do not.
 - **Item safety:** the list is one per player in the server's saved data; every item move is a server transaction. The
   compose slots are a real menu (shift-click and number keys go through the menu's own rules; closing gives the items
   back); a letter's attachments are taken by a packet (letter id and slot) that empties the slot in the same tick and

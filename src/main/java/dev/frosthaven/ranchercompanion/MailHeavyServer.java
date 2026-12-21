@@ -30,7 +30,9 @@ import net.neoforged.neoforge.event.RegisterCommandsEvent;
  * runMailHeavyClient): the operator command /mailheavy fills the caller's mail with the heaviest letters (written books of
  * 100 pages of 1,024 random characters; shulker boxes of them in system letters), measures what the mail sends, and clears
  * it again. Every list a window gets is logged with its size ("[mailheavy] list"). A dedicated server compresses its
- * packets, as a real one does: single player hides the frame's limit.
+ * packets, as a real one does: single player hides the frame's limit. 0.13.3: the server's worst gap between two tick
+ * starts since the last fill or measure is logged at each measure and clear ("[mailheavy] worst tick gap"); the
+ * commands' own work is not counted.
  */
 final class MailHeavyServer {
     private MailHeavyServer() {}
@@ -42,6 +44,25 @@ final class MailHeavyServer {
     static void login(net.neoforged.neoforge.event.entity.player.PlayerEvent.PlayerLoggedInEvent e) {
         if (e.getEntity() instanceof ServerPlayer p && !p.server.getPlayerList().isOp(p.getGameProfile())) p.server.getPlayerList().op(p.getGameProfile());
     }
+
+    /** the last tick's start and the worst gap between two tick starts since the last reset, nanoseconds (server
+     *  thread). Packet handlers (a READ) run between ticks, so a stall shows in the gap, not in a tick's own body; with
+     *  nothing to do the gap is 50 ms */
+    private static long tickStart, worst, worstAt;
+
+    static void tickStart(net.neoforged.neoforge.event.tick.ServerTickEvent.Pre e) {
+        long now = System.nanoTime();
+        if (tickStart != 0 && now - tickStart > worst) { worst = now - tickStart; worstAt = e.getServer().getTickCount(); }
+        tickStart = now;
+    }
+
+    /** logs the worst tick since the last reset, then starts again after this tick (a command's own work is in it) */
+    private static void worstTick(net.minecraft.server.MinecraftServer s, String when) {
+        RancherCompanion.LOG.info("[mailheavy] worst tick gap {}: {} ms (tick {}; 50 is a free server)", when, String.format(java.util.Locale.ROOT, "%.1f", worst / 1e6), worstAt);
+        resetWorst(s);
+    }
+
+    private static void resetWorst(net.minecraft.server.MinecraftServer s) { s.execute(() -> { worst = 0; tickStart = 0; }); }
 
     static void register(RegisterCommandsEvent e) {
         MailSyncs.SENT = (p, v) -> { if (v != null) log(p, v); };
@@ -93,11 +114,13 @@ final class MailHeavyServer {
             else Mail.testLetter(p.server, SENDER, "Heavy", p.getUUID(), p.getGameProfile().getName(), "Six heavy books " + (i + 1), six, null, 0);
         }
         RancherCompanion.LOG.info("[mailheavy] filled {} {} letters for {}", n, system ? "system" : "player", p.getGameProfile().getName());
+        resetWorst(p.server);
         return n;
     }
 
     /** the caller's list and old list as they would go now, and the letter their window reads, part by part */
     private static int measure(ServerPlayer p) {
+        worstTick(p.server, "before this measure");
         var reg = p.server.registryAccess();
         MailList v = MailSyncs.list(p);
         if (v == null) { RancherCompanion.LOG.info("[mailheavy] measure: no mail window open"); return 0; }
@@ -122,6 +145,7 @@ final class MailHeavyServer {
 
     /** every letter to or from the caller forgotten (nothing heavy is saved) */
     private static int clear(ServerPlayer p) {
+        worstTick(p.server, "before this clear");
         MailData d = MailData.get(p.server);
         int n = 0;
         for (Letter l : new ArrayList<>(d.all())) if (p.getUUID().equals(l.to) || p.getUUID().equals(l.from)) { d.forgetForTest(l); n++; }

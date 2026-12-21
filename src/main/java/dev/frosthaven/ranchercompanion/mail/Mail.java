@@ -44,6 +44,7 @@ public final class Mail {
         bus.addListener(net.neoforged.neoforge.event.server.ServerStoppedEvent.class, e -> { MailCourier.clearForTest(); RATE.clear(); READS.clear(); CHAT.clear(); });
         bus.addListener(net.neoforged.neoforge.event.server.ServerStartedEvent.class, e -> seedNames(e.getServer()));
         bus.addListener(net.neoforged.neoforge.event.level.BlockEvent.BreakEvent.class, Mail::onBreak);
+        LetterSends.register(bus);
     }
 
     /** server game time: delivery timers run while the server runs */
@@ -165,7 +166,7 @@ public final class Mail {
                 m.reading = MailData.shows(me, l) ? l.id : null;
                 if (m.reading == null) break;
                 if (me.equals(l.box()) && !l.opened) { l.opened = true; d.changed(); changed(p.server, me); }
-                else if (readRate(p)) MailSyncs.sendLetter(p);
+                else if (readRate(p)) LetterSends.request(p, true);
             }
             default -> {}
         }
@@ -294,6 +295,10 @@ public final class Mail {
         if (courier == null) { p.displayClientMessage(Component.translatable("screen.rancher_companion.mail.send_no_courier"), true); return; }
         if (to.equals(owner)) { Ranch.say(p, "mail.self"); return; }
         if (text.isEmpty() && m.composeEmpty()) { Ranch.say(p, "mail.empty"); return; }
+        if (!MailWire.fits(m.composeItems(), p.server.registryAccess(), MailWire.PLAYER_LETTER_MAX)) {  /* 0.13.3: a letter opens in one part */
+            p.displayClientMessage(Component.translatableWithFallback("message.rancher_companion.mail.too_heavy", TOO_HEAVY), true);
+            return;
+        }
         MailData d = MailData.get(p.server);
         if (!MailRules.room(d.held(to))) { Ranch.say(p, "mail.full", prof.getName()); return; }
         if (d.unopenedFrom(owner, to) >= MailRules.UNOPENED_PER_SENDER) { Ranch.say(p, "mail.too_many", prof.getName(), MailRules.UNOPENED_PER_SENDER); return; }
@@ -314,6 +319,9 @@ public final class Mail {
         MailSyncs.list(p.server, owner);
         MailSyncs.list(p.server, to);
     }
+
+    /** the refusal of a letter over MailWire.PLAYER_LETTER_MAX, also for a game whose lang lacks it */
+    static final String TOO_HEAVY = "Too heavy for one letter: send fewer books";
 
     /** the Sent view keeps at most SENT_CAP: when full, the oldest copy that holds nothing the recipient may still want
      *  (no items, and opened or deleted by the recipient) is forgotten; false when none can be, and the send is refused */

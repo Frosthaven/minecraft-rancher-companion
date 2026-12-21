@@ -1084,6 +1084,7 @@
   "message.rancher_companion.mail.arrived_many": "%s letters from %s: read them at any mailbox.",
   "message.rancher_companion.mail.too_many": "%s has not opened your last %s letters yet",
   "message.rancher_companion.mail.sent_full": "Your Sent list is full: delete some letters first",
+  "message.rancher_companion.mail.too_heavy": "Too heavy for one letter: send fewer books",
   "screen.rancher_companion.mail.send_too_many": "They have not opened your last %s letters yet",
   "screen.rancher_companion.mail.send_sent_full": "Your Sent list is full: delete some letters first",
   "block.rancher_companion.drekki_adventure_board": "Drekki Adventure Board",

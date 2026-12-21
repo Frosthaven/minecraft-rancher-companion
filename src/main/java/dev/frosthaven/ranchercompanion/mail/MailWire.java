@@ -184,12 +184,43 @@ public final class MailWire {
         } finally { d.end(); }
     }
 
+    /** a player's letter (0.13.3): its attachments together encode to at most this as a letter part writes them, so it
+     *  always opens in one part (PART_BUDGET). Six full shulker boxes of ordinary items take tens of kB; six boxes of
+     *  100-page books take about 50 MB and are refused at Send (Mail.sendResolved) */
+    public static final int PLAYER_LETTER_MAX = PART_BUDGET;
+
+    /** one slot's stack as a letter part writes it: its encoded bytes, and whether it goes whole (else as its icon) */
+    public record Measure(int raw, boolean whole) {}
+
+    /** a stack measured: encoded as the packet writes it (MailList.Icon.CODEC); a stack over PART_BUDGET also deflated.
+     *  The slot's VarInt is one byte for every slot a letter has, so the measure holds in any slot. Costs a full encode:
+     *  LetterSends runs it off the server thread, once a stack */
+    public static Measure measure(int slot, ItemStack s, RegistryAccess reg) {
+        byte[] raw = bytes(Icon.CODEC::encode, new Icon(slot, s), reg);
+        return new Measure(raw.length, raw.length <= PART_BUDGET || raw.length <= ALONE_RAW_MAX && deflated(raw) <= ALONE_DEFLATED_MAX);
+    }
+
+    /** true when these stacks, each with its slot as a letter part writes it, encode to at most max bytes together. The
+     *  encoding stops at max (a buffer that cannot grow past it), so it costs about max bytes of work at most, whatever
+     *  the stacks hold */
+    public static boolean fits(List<ItemStack> items, RegistryAccess reg, int max) {
+        io.netty.buffer.ByteBuf raw = Unpooled.buffer(Math.min(max, 4096), max);
+        RegistryFriendlyByteBuf b = new RegistryFriendlyByteBuf(raw, reg, net.neoforged.neoforge.network.connection.ConnectionType.NEOFORGE);
+        try {
+            for (int i = 0; i < items.size(); i++) if (!items.get(i).isEmpty()) Icon.CODEC.encode(b, new Icon(i, items.get(i)));
+            return true;
+        } catch (RuntimeException e) {
+            for (Throwable c = e; c != null; c = c.getCause()) if (c instanceof IndexOutOfBoundsException) return false;  /* past max */
+            throw e;
+        } finally { raw.release(); }
+    }
+
     /**
      * A letter's stacks in parts of at most PART_BUDGET encoded bytes each, in slot order: a stack too big for a part goes
      * alone when it fits ALONE_RAW_MAX and ALONE_DEFLATED_MAX, else as its icon. At least one part (it may be empty).
-     * encoded: one slot and stack as the packet writes it (MailList.Icon.CODEC).
+     * measured: each non-empty slot's Measure (measure).
      */
-    public static List<List<Icon>> parts(List<ItemStack> items, java.util.function.Function<Icon, byte[]> encoded) {
+    public static List<List<Icon>> parts(List<ItemStack> items, java.util.function.IntFunction<Measure> measured) {
         List<List<Icon>> out = new ArrayList<>();
         List<Icon> cur = new ArrayList<>();
         int used = 0;
@@ -197,9 +228,10 @@ public final class MailWire {
             ItemStack s = items.get(i);
             if (s.isEmpty()) continue;
             Icon x = new Icon(i, s);
-            byte[] raw = encoded.apply(x);
-            if (raw.length > PART_BUDGET) {
-                Icon alone = raw.length <= ALONE_RAW_MAX && deflated(raw) <= ALONE_DEFLATED_MAX ? x : new Icon(i, icon(s));
+            Measure ms = measured.apply(i);
+            int raw = ms.raw();
+            if (raw > PART_BUDGET) {
+                Icon alone = ms.whole() ? x : new Icon(i, icon(s));
                 if (alone.stack() != s) { /* its icon is small: it joins the current part */
                     if (used + SLOT_ICON_MAX > PART_BUDGET) { out.add(cur); cur = new ArrayList<>(); used = 0; }
                     cur.add(alone); used += SLOT_ICON_MAX;
@@ -209,9 +241,9 @@ public final class MailWire {
                 out.add(List.of(alone));
                 continue;
             }
-            if (used + raw.length > PART_BUDGET) { out.add(cur); cur = new ArrayList<>(); used = 0; }
+            if (used + raw > PART_BUDGET) { out.add(cur); cur = new ArrayList<>(); used = 0; }
             cur.add(x);
-            used += raw.length;
+            used += raw;
         }
         if (!cur.isEmpty() || out.isEmpty()) out.add(cur);
         return out;

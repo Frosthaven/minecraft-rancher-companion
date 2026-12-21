@@ -82,6 +82,9 @@ public final class MailMenu extends AbstractContainerMenu {
 
     public boolean composeEmpty() { return compose.isEmpty(); }
 
+    /** the compose slots' items as they lie (not copies: read only) */
+    public java.util.List<ItemStack> composeItems() { return compose.getItems(); }
+
     @Override
     public boolean clickMenuButton(Player p, int id) {
         if (id != 0 && id != 1) return false;
