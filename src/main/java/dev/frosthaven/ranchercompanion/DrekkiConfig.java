@@ -21,7 +21,7 @@ public final class DrekkiConfig {
     public static final ModConfigSpec.IntValue CONFIG_VERSION;
     public static final ModConfigSpec.BooleanValue AGE_AT_WORK, AGE_AT_HOME;
     /** the defaults' version: a file below it has each value still at an older default moved to the new one (upgrade) */
-    public static final int VERSION = 1;
+    public static final int VERSION = 2;
 
     /** the spec's lists (design page, Diet tab), every vanilla food, crop and seed by its rules (2026-11-16 review), then
         the convention tags for raw and cooked meat and fish, so modded meat feeds too; the plant tags are left out, as they
@@ -75,14 +75,15 @@ public final class DrekkiConfig {
         b.pop();
         b.comment("Adventures (spec, Drekki Adventure Board): a quest's time in real minutes, before the party's Speed (an S party",
             "takes 25 % off): the journey (there and back; near when the destination's biome is close to the hatchery) plus the",
-            "site by tier. Defaults: near tier 1 20, near tier 3 50, far tier 1 35, far tier 3 77 minutes.").push("adventure");
+            "site by tier. Defaults (an hour on average): near 35, 45, 55 and far 60, 75, 90 minutes for tiers 1, 2, 3; then the",
+            "route's share (Short cut 0.7, Safe road 1.35, Foraging 1.15).").push("adventure");
         TRAVEL_NEAR_MINUTES = b.defineInRange("travel_near_minutes", 5.0, 0.0, 1440.0);
         TRAVEL_FAR_MINUTES = new ModConfigSpec.DoubleValue[]{
-            b.defineInRange("travel_far_tier1_minutes", 20.0, 0.0, 1440.0), b.defineInRange("travel_far_tier2_minutes", 26.0, 0.0, 1440.0),
-            b.defineInRange("travel_far_tier3_minutes", 32.0, 0.0, 1440.0)};
+            b.defineInRange("travel_far_tier1_minutes", 30.0, 0.0, 1440.0), b.defineInRange("travel_far_tier2_minutes", 35.0, 0.0, 1440.0),
+            b.defineInRange("travel_far_tier3_minutes", 40.0, 0.0, 1440.0)};
         SITE_MINUTES = new ModConfigSpec.DoubleValue[]{
-            b.defineInRange("site_tier1_minutes", 15.0, 0.05, 1440.0), b.defineInRange("site_tier2_minutes", 30.0, 0.05, 1440.0),
-            b.defineInRange("site_tier3_minutes", 45.0, 0.05, 1440.0)};
+            b.defineInRange("site_tier1_minutes", 30.0, 0.05, 1440.0), b.defineInRange("site_tier2_minutes", 40.0, 0.05, 1440.0),
+            b.defineInRange("site_tier3_minutes", 50.0, 0.05, 1440.0)};
         QUESTS_PER_DAY = b.comment("Quests a board offers per Minecraft day.").defineInRange("quests_per_day", 5, 1, 10);
         b.pop();
         SPEC = b.build();
@@ -100,6 +101,10 @@ public final class DrekkiConfig {
         if (from < 1) {   /* 0.8.1: hunger 1.5x */
             moved(HUNGER_PER_DAY, 0.5, 0.75);
             moved(TRAVEL_HUNGER_PER_DAY, 1.0, 1.5);
+        }
+        if (from < 2) {   /* quests an hour on average (Shane, 2026-12-21): near 35/45/55, far 60/75/90 minutes */
+            double[] farOld = {20, 26, 32}, farNew = {30, 35, 40}, siteOld = {15, 30, 45}, siteNew = {30, 40, 50};
+            for (int t = 0; t < 3; t++) { moved(TRAVEL_FAR_MINUTES[t], farOld[t], farNew[t]); moved(SITE_MINUTES[t], siteOld[t], siteNew[t]); }
         }
         CONFIG_VERSION.set(VERSION);
         SPEC.save();

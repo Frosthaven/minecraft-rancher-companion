@@ -240,4 +240,40 @@ class AdventureSimTest {
         assertEquals(30000, s[4], "home at the whole time");
         assertEquals(Math.round(30000 * 0.75), Tuning.schedule(q, 0.75, 1f)[4], "Speed shortens the whole");
     }
+    /** the mean health a strong party (four Solar-eyed S-rank drekki in diamond barding) loses on each route, over seeds and start times across the day,
+     *  with these journey and site minutes by tier (day or night decides a surface stop's astral, so time could move it) */
+    static double[] lossWith(int tier, boolean near, double travelMin, double siteMin) {
+        double[] out = new double[Route.ROUTES];
+        int n = 0;
+        for (long seed = 0; seed < 120; seed++) {
+            List<Quest> rs = RouteGen.routes(0, tier, OUTPOST, "minecraft:plains", PLACES::get, List.of("minecraft:forest"), "minecraft:overworld",
+                Math.round(travelMin * 1200), Math.round(siteMin * 1200), near, seed);
+            for (long day = 0; day < 24000; day += 3000) {
+                n++;
+                for (int r = 0; r < rs.size(); r++) {
+                    List<Route.Member> party = new java.util.ArrayList<>();
+                    for (int m = 0; m < 4; m++) party.add(drekki(50, List.of(), Barding.DIAMOND, Barding.DIAMOND.durability(3), 4, 4, 4, 4));
+                    Timeline t = Sim.run(rs.get(r), party, seed * 31 + day, day);
+                    for (float h : t.health()) out[r] += 50 - h;
+                }
+            }
+        }
+        for (int r = 0; r < out.length; r++) out[r] /= n;
+        return out;
+    }
+
+    /** the hour-long quests (2026-12-21) are no deadlier than the old times: the same seeds lose about the same health on
+     *  every route (damage and wear come per stop, not per minute) */
+    @Test
+    void longerQuestsAreNoDeadlier() {
+        double[][] old = {{5, 15}, {5, 30}, {5, 45}, {20, 15}, {26, 30}, {32, 45}}, now = {{5, 30}, {5, 40}, {5, 50}, {30, 30}, {35, 40}, {40, 50}};
+        for (int k = 0; k < 6; k++) {
+            int tier = k % 3 + 1;
+            boolean near = k < 3;
+            double[] a = lossWith(tier, near, old[k][0], old[k][1]), b = lossWith(tier, near, now[k][0], now[k][1]);
+            System.out.printf("[routes loss] tier %d %s: old short %.2f safe %.2f forage %.2f; new short %.2f safe %.2f forage %.2f%n",
+                tier, near ? "near" : "far", a[0], a[1], a[2], b[0], b[1], b[2]);
+            for (int r = 0; r < a.length; r++) assertTrue(Math.abs(b[r] - a[r]) <= Math.max(0.5, a[r] * 0.10), "route " + r + " tier " + tier + (near ? " near" : " far") + ": " + a[r] + " -> " + b[r]);
+        }
+    }
 }

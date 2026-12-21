@@ -7,6 +7,8 @@ import dev.frosthaven.ranchercompanion.RancherCompanion;
 import dev.frosthaven.ranchercompanion.adventure.AdventureRules;
 import dev.frosthaven.ranchercompanion.adventure.Danger;
 import dev.frosthaven.ranchercompanion.adventure.QuestGen;
+import dev.frosthaven.ranchercompanion.adventure.Route;
+import dev.frosthaven.ranchercompanion.adventure.Tuning;
 import java.util.List;
 import java.util.Map;
 import net.minecraft.gametest.framework.GameTest;
@@ -65,11 +67,22 @@ public final class AdventureDangerTests {
         t.succeed();
     }
 
+    /** the default base minutes (an hour on average, near below and far above), tiers 1 to 3 */
+    static final int[] NEAR_MINUTES = {35, 45, 55}, FAR_MINUTES = {60, 75, 90};
+
     @GameTest(template = "field", batch = "adventure")
     public static void aQuestIsTheJourneyPlusTheSite(GameTestHelper t) {
-        long near1 = QuestGen.ticks(1, true), near3 = QuestGen.ticks(3, true), far1 = QuestGen.ticks(1, false), far3 = QuestGen.ticks(3, false);
-        t.assertTrue(near3 > near1 && near3 < far3 && far1 > near1, "near 1 < near 3 < far 3, far 1 > near 1");
-        t.assertTrue(near1 == 20 * 60 * 20 && near3 == 50 * 60 * 20 && far1 == 35 * 60 * 20 && far3 == 77 * 60 * 20, "the default minutes: 20, 50, 35, 77");
+        double sum = 0;
+        for (int tier = 1; tier <= 3; tier++) for (boolean near : new boolean[]{true, false}) {
+            long base = QuestGen.ticks(tier, near), want = (near ? NEAR_MINUTES : FAR_MINUTES)[tier - 1] * 1200L;
+            t.assertTrue(base == want, "tier " + tier + (near ? " near " : " far ") + base / 1200.0 + " minutes, want " + want / 1200);
+            sum += base;
+            StringBuilder line = new StringBuilder();
+            for (Route.Style st : Route.Style.values())
+                line.append(st).append(' ').append((Tuning.routeTime(QuestGen.travel(tier, near), st) + Tuning.routeTime(QuestGen.site(tier), st)) / 1200.0).append(" min  ");
+            RancherCompanion.LOG.info("[adventure times] tier {} {}: base {} min; {}", tier, near ? "near" : "far", base / 1200.0, line);
+        }
+        t.assertTrue(Math.abs(sum / 6 - 60 * 1200) < 1200, "an hour on average: " + sum / 6 / 1200);
         t.succeed();
     }
 }

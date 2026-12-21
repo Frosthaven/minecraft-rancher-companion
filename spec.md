@@ -4151,8 +4151,11 @@ expected loss, "-N" or "KO" under it). A party out shows its route's chain with 
 each passed stop the loss there and marks for a knock-out, broken barding and finds, the stop list right under them;
 the slots show health now.
 
-**Time.** Journey (there and back) plus site, in real minutes, before Speed: near 5; far 20 / 26 / 32 by tier; site
-15 / 30 / 45. So near tier 1 = 20, near tier 3 = 50, far tier 1 = 35, far tier 3 = 77 minutes. The journey's legs take
+**Time.** Journey (there and back) plus site, in real minutes, before Speed: near 5; far 30 / 35 / 40 by tier; site
+30 / 40 / 50. So the base time is near 35 / 45 / 55 and far 60 / 75 / 90 minutes by tier, an hour on average (Shane,
+2026-12-21; config version 2 moves a file still at the old defaults, 20 / 35 / 50 and 35 / 56 / 77). Then the route's
+share: Short cut x0.7, Safe road x1.35, Foraging x1.15. Supply runs take the same times. Damage and barding wear come per
+stop, not per minute, so the longer times leave each route's risk where it was (unit test, within 1.5 %). The journey's legs take
 60 % of the journey time, the walk home 40 %. Fights take Power's share of time. Party Speed cuts up to 25 % of the
 whole. Config `adventure.travel_near_minutes`, `travel_far_tier1..3_minutes`, `site_tier1..3_minutes`.
 
