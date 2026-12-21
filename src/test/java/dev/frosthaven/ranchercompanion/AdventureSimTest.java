@@ -276,4 +276,42 @@ class AdventureSimTest {
             for (int r = 0; r < a.length; r++) assertTrue(Math.abs(b[r] - a[r]) <= Math.max(0.5, a[r] * 0.10), "route " + r + " tier " + tier + (near ? " near" : " far") + ": " + a[r] + " -> " + b[r]);
         }
     }
+    /** one rank of each stat for a four-member party (diamond barding, every stat B, then one stat A for all four), over
+     *  seeds and start times: mean health lost (party total), knock-outs and minutes, by tier, near (40 min) and far (75) */
+    static double[][] statValue(int tier, boolean near) {
+        double[][] out = new double[5][3];  /* B, then +1 Power, Speed, Toughness, Stamina; loss, KOs, minutes */
+        int n = 0;
+        for (long seed = 0; seed < 150; seed++) {
+            List<Quest> rs = RouteGen.routes(0, tier, OUTPOST, "minecraft:plains", PLACES::get, List.of("minecraft:forest"), "minecraft:overworld",
+                near ? 6000 : 36000, near ? 42000 : 54000, near, seed);
+            for (long day = 0; day < 24000; day += 6000) for (Quest q : rs) {
+                n++;
+                for (int v = 0; v < 5; v++) {
+                    int[] ranks = {2, 2, 2, 2};
+                    if (v > 0) ranks[v - 1] = 3;
+                    List<Route.Member> party = new java.util.ArrayList<>();
+                    for (int m = 0; m < 4; m++) party.add(drekki(50, List.of(), Barding.DIAMOND, Barding.DIAMOND.durability(3), ranks));
+                    Timeline t = Sim.run(q, party, seed * 31 + day, day);
+                    for (int m = 0; m < 4; m++) { out[v][0] += 50 - t.health()[m]; if (t.knockedOut()[m]) out[v][1]++; }
+                    out[v][2] += t.returnAt() / 1200.0;
+                }
+            }
+        }
+        for (double[] row : out) for (int k = 0; k < 3; k++) row[k] /= n;
+        return out;
+    }
+
+    /** one Toughness rank saves about what one Power rank saves on the party's loss, at most three times as much (2026-12-21) */
+    @Test
+    void toughnessCompetesWithPower() {
+        String[] names = {"B", "Power", "Speed", "Toughness", "Stamina"};
+        for (int tier = 1; tier <= 3; tier++) for (boolean near : new boolean[]{true, false}) {
+            double[][] v = statValue(tier, near);
+            StringBuilder line = new StringBuilder(String.format("[stat value] tier %d %s: B loss %.2f KO %.3f %.1f min;", tier, near ? "near" : "far", v[0][0], v[0][1], v[0][2]));
+            for (int k = 1; k < 5; k++) line.append(String.format(" %s loss %+.2f KO %+.3f time %+.1f;", names[k], v[k][0] - v[0][0], v[k][1] - v[0][1], v[k][2] - v[0][2]));
+            System.out.println(line);
+            double power = v[0][0] - v[1][0], tough = v[0][0] - v[3][0];
+            assertTrue(tough >= 0.75 * power && tough <= 3 * power, "Toughness " + tough + " against Power " + power + ", tier " + tier + (near ? " near" : " far"));
+        }
+    }
 }

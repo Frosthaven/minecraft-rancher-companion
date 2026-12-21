@@ -4183,7 +4183,11 @@ destinations than slots, and the list and the title then number it ("Village Pla
 
 **Simulation (`Sim`, `Tuning`).** Per node: hazard damage by tier 5 / 9 / 14 x the hazard's weight, countered (no
 damage) when a member has a counter trait; fights 8 / 14 / 22 x the Power factor (each rank above B 10 % easier, 0.6 to
-1.4), gathers 1 / 2 / 4; the destination fights at 0.75; ±15 % jitter. Toughness lowers a member's share; after 3 +
+1.4), gathers 1 / 2 / 4; the destination fights at 0.75; ±15 % jitter. Toughness lowers a member's share of every
+node's damage by `Tuning.TOUGH_STEP` a rank (5 %: S 10 % less, D 10 % more, B neutral; quests' own constant). Measured
+2026-12-21 for four members in diamond barding: one Toughness rank saves 1.4 to 2.6 times what one Power rank saves (Power
+acts on fights only), about what one Stamina rank saves; at 10 % a rank it would be 3 to 5 times Power and the strongest
+stat everywhere, so 5 % stays (`AdventureSimTest.toughnessCompetesWithPower` keeps it between 0.75 and 3 times Power). After 3 +
 Stamina nodes a member is tired (x1.5). Barding absorbs damage and wears; it breaks at 0 (Patchwork keeps it once at
 25 %). A member at 0 health is knocked out (never dies), leaves the quest and comes home at 1 health. A node is
 cleared when a member who started it ends it standing; the quest fails when a node is not cleared or nobody is left

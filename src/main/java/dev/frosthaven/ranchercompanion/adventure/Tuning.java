@@ -163,10 +163,17 @@ public final class Tuning {
     /** one uncountered hazard's damage */
     public static float hazardDamage(int tier, Hazard h) { return HAZARD_DAMAGE[tierIndex(tier)] * h.weight; }
 
-    /** a member's share of a node's damage: Toughness (S 10% less, D 10% more), tired, home ground, jitter (0 for the
-     *  expected value) */
+    /** quests only: each Toughness rank above B takes this share off a member's damage, below B adds it (Ranks.less, the
+     *  other systems' rule, stays 0.05) */
+    public static final double TOUGH_STEP = 0.05;
+
+    /** a member's damage factor from its Toughness: B 1, linear over the ranks (TOUGH_STEP a rank) */
+    public static double toughness(Member m) { return 1 - TOUGH_STEP * (m.rank(Ranks.Stat.TOUGHNESS) - Ranks.B); }
+
+    /** a member's share of a node's damage: Toughness (toughness), tired, home ground, jitter (0 for the expected value).
+     *  The board's preview (Risk) and the quest (Sim) both use it */
     public static float memberDamage(float base, Member m, boolean tired, boolean home, double jitter) {
-        double d = base * Ranks.less(m.rank(Ranks.Stat.TOUGHNESS)) * (tired ? TIRED : 1) * (home ? HOME_GROUND : 1) * (1 + jitter);
+        double d = base * toughness(m) * (tired ? TIRED : 1) * (home ? HOME_GROUND : 1) * (1 + jitter);
         return (float) Math.max(0, d);
     }
 
