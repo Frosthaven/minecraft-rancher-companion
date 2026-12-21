@@ -44,6 +44,7 @@ public final class ColonyCompat {
             for (var b : List.of(ModBuildings.guardTower, ModBuildings.barracksTower, ModBuildings.wareHouse)) b.get().getModuleProducers().add(producer);
             DREKKI = producer;
             dev.frosthaven.ranchercompanion.ranch.AccessModes.register(dev.frosthaven.ranchercompanion.ranch.AccessModes.COLONY, new ColonyMode());
+            dev.frosthaven.ranchercompanion.ranch.BuildRights.refuse(ColonyMode::refusesBuilding);  /* the named grave's text (0.13.3) */
             dev.frosthaven.ranchercompanion.compat.minecolonies.stable.StableCompat.setup();
             ColonyRules.onChanged = ColonyJobs::changed;
             ColonyRules.onWork = ColonyJobs::work;

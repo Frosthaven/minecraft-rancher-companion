@@ -70,7 +70,10 @@ final class MailHeavyServer {
             .then(Commands.literal("player").then(Commands.argument("n", IntegerArgumentType.integer(1, 200)).executes(c -> fill(c.getSource().getPlayerOrException(), IntegerArgumentType.getInteger(c, "n"), false))))
             .then(Commands.literal("system").then(Commands.argument("n", IntegerArgumentType.integer(1, 400)).executes(c -> fill(c.getSource().getPlayerOrException(), IntegerArgumentType.getInteger(c, "n"), true))))
             .then(Commands.literal("measure").executes(c -> measure(c.getSource().getPlayerOrException())))
-            .then(Commands.literal("clear").executes(c -> clear(c.getSource().getPlayerOrException()))));
+            .then(Commands.literal("clear").executes(c -> clear(c.getSource().getPlayerOrException())))
+            .then(Commands.literal("drekki").then(Commands.argument("at", net.minecraft.commands.arguments.coordinates.BlockPosArgument.blockPos())
+                .executes(c -> drekki(c.getSource().getPlayerOrException(), net.minecraft.commands.arguments.coordinates.BlockPosArgument.getLoadedBlockPos(c, "at")))))
+            .then(Commands.literal("saddle").executes(c -> saddle(c.getSource().getPlayerOrException()))));
     }
 
     private static String heavy(RandomSource r, int n) {
@@ -151,5 +154,54 @@ final class MailHeavyServer {
         for (Letter l : new ArrayList<>(d.all())) if (p.getUUID().equals(l.to) || p.getUUID().equals(l.from)) { d.forgetForTest(l); n++; }
         RancherCompanion.LOG.info("[mailheavy] cleared {} letters", n);
         return n;
+    }
+
+    /** the drekki of the last /mailheavy drekki */
+    private static UUID heavyDrekki;
+
+    /** a hatchery at this spot and a drekki of the caller out beside it (stage 2, staying), wearing the biggest bag full:
+     *  62 books of 100 heavy pages and a bundle of 16 more (0.13.3, the bag's light sync) */
+    private static int drekki(ServerPlayer p, net.minecraft.core.BlockPos h) {
+        var l = p.serverLevel();
+        for (int x = -6; x <= 6; x++) for (int z = -6; z <= 6; z++) l.setBlockAndUpdate(h.offset(x, -1, z), net.minecraft.world.level.block.Blocks.STONE.defaultBlockState());
+        l.setBlockAndUpdate(h, dev.frosthaven.ranchercompanion.block.DrekkiBlocks.HATCHERY.get().defaultBlockState());
+        for (int dx = -1; dx <= 1; dx++) for (int dz = -1; dz <= 1; dz++) l.setBlockAndUpdate(h.offset(dx, 4, dz), net.minecraft.world.level.block.Blocks.OAK_PLANKS.defaultBlockState());
+        dev.frosthaven.ranchercompanion.ranch.Nest.putEgg(p, h, dev.frosthaven.ranchercompanion.item.CreativeEggItem.egg(4));
+        dev.frosthaven.ranchercompanion.ranch.Nest.hatch(p, h);
+        var mine = dev.frosthaven.ranchercompanion.ranch.Ranch.roster(p.server).of(p.getUUID());
+        var e = mine.get(mine.size() - 1);
+        dev.frosthaven.ranchercompanion.ranch.Ranch.act(p, h, dev.frosthaven.ranchercompanion.ranch.Ranch.Action.CHECK_OUT, e.id);
+        var d = dev.frosthaven.ranchercompanion.ranch.Ranch.liveOf(e.id);
+        if (d == null) { RancherCompanion.LOG.info("[mailheavy] drekki: none came out"); return 0; }
+        d.setLook(2, d.line(), d.diet(), d.astral(), d.horn());
+        d.setStaying(true);
+        d.teleportTo(h.getX() - 2.5, h.getY(), h.getZ() + 0.5);
+        List<ItemStack> in = new ArrayList<>(), bundled = new ArrayList<>();
+        for (int i = 0; i < 16; i++) bundled.add(books().get(i % books().size()).copy());
+        ItemStack bundle = new ItemStack(Items.BUNDLE);
+        bundle.set(DataComponents.BUNDLE_CONTENTS, new net.minecraft.world.item.component.BundleContents(bundled));
+        for (int i = 0; i < 62; i++) in.add(books().get(i % books().size()).copy());
+        in.add(bundle);
+        var bags = dev.frosthaven.ranchercompanion.item.DrekkiItems.BAGS;
+        ItemStack bag = new ItemStack(bags.get(bags.size() - 1).get());
+        bag.set(DataComponents.CONTAINER, ItemContainerContents.fromItems(in));
+        d.setAccessory(bag);
+        dev.frosthaven.ranchercompanion.ranch.Ranch.touch(d);
+        heavyDrekki = e.id;
+        int whole = MailWire.size((b, x) -> ItemStack.OPTIONAL_STREAM_CODEC.encode(b, x), bag, p.server.registryAccess());
+        RancherCompanion.LOG.info("[mailheavy] drekki {} out at {} wearing a bag of 63 stacks: {} B whole", e.id, d.blockPosition().toShortString(), whole);
+        resetWorst(p.server);
+        return 1;
+    }
+
+    /** that drekki grown to a saddled Mature, so the player can ride it */
+    private static int saddle(ServerPlayer p) {
+        var d = heavyDrekki == null ? null : dev.frosthaven.ranchercompanion.ranch.Ranch.liveOf(heavyDrekki);
+        if (d == null) return 0;
+        d.setLook(3, d.line(), d.diet(), d.astral(), d.horn());
+        d.setSaddle(new ItemStack(Items.SADDLE));
+        dev.frosthaven.ranchercompanion.ranch.Ranch.touch(d);
+        worstTick(p.server, "before the saddle (the drekki screen, its bag and the roster)");
+        return 1;
     }
 }

@@ -140,6 +140,24 @@ public final class FtbModeTests {
         t.succeed();
     }
 
+    /** who may build on a claimed chunk (ranch/BuildRights; 0.13.3, a named grave's text): FTB Chunks' own answer, asked
+     *  directly; the team's member may, a stranger may not; on the chunk unclaimed the stranger may */
+    @GameTest(template = "field", timeoutTicks = 100)
+    public static void buildRightsFollowTheClaim(GameTestHelper t) {
+        if (!ModList.get().isLoaded("ftbchunks") || !FtbTestKit.on()) { t.succeed(); return; }
+        ServerPlayer p = player(t, "BuildClaimOwner");
+        ServerPlayer stranger = MailKit.plain(t, "BuildClaimStranger", new BlockPos(14, 1, 14));
+        BlockPos at = t.absolutePos(new BlockPos(16, 1, 16));
+        t.assertTrue(dev.frosthaven.ranchercompanion.ranch.BuildRights.may(stranger, at), "unclaimed: the stranger may build");
+        t.assertTrue(FtbTestKit.claim(p, at) == null, "the owner's team claims the chunk");
+        t.assertTrue(dev.frosthaven.ranchercompanion.ranch.BuildRights.may(p, at), "claimed: its owner may build");
+        t.assertFalse(dev.frosthaven.ranchercompanion.ranch.BuildRights.may(stranger, at), "claimed: the stranger may not");
+        FtbTestKit.unclaim(p, at);
+        t.assertTrue(dev.frosthaven.ranchercompanion.ranch.BuildRights.may(stranger, at), "unclaimed again: the stranger may");
+        MailKit.cleanUp(t, stranger);
+        t.succeed();
+    }
+
     /** the Drekki Adventure Board on a hatchery that follows the claim (AdventureModeCheck): the team's tier with
      *  Adventure opens, sends and recalls; an ally's without it and a stranger are refused */
     @GameTest(template = "field", timeoutTicks = 300, batch = "ftb_board")  /* alone: its unclaim must not reach a neighbor plot's claim */

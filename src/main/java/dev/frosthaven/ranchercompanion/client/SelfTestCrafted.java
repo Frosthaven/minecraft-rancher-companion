@@ -113,6 +113,7 @@ final class SelfTestCrafted {
             () -> mc().level.getBlockState(ours[2]).getBlock().getDescriptionId().contains("colony_named_grave"));
         step("cr_graves_placed", 30, () -> { hotbar(0, "air"); SelfTestMail.gui(false); cam(c.getX() + 5.5, c.getY() + 1.2, c.getZ() + 1.0, 0, 28); }, () -> true);
         quiet("cr_hud_back2", 5, () -> SelfTestMail.gui(true));
+        plaque(c, ours[2]);
         /* three days of game ticks at sprint speed, the player in the colony (so it is active and its gravedigger works) */
         long[] day0 = {0};
         quiet("cr_sprint", 20, () -> { day0[0] = mc().level.getDayTime() / 24000; cmd("tick sprint 72000"); });
@@ -127,5 +128,36 @@ final class SelfTestCrafted {
                 for (BlockPos p : ours) if (l.contains(p)) return true; return false; })));
         step("cr_graves_after_three_days", 30, () -> { SelfTestMail.gui(false); cam(c.getX() + 5.5, c.getY() + 1.2, c.getZ() + 1.0, 0, 28); }, () -> true);
         quiet("cr_end", 5, () -> SelfTestMail.gui(true));
+    }
+
+    /** the named grave's plaque on the client (0.13.3), or an empty list */
+    private static java.util.List<String> lines(BlockPos p) {
+        return mc().level.getBlockEntity(p) instanceof dev.frosthaven.ranchercompanion.compat.minecolonies.graves.NamedGraveBlockEntity be ? be.lines() : java.util.List.of();
+    }
+
+    private static dev.frosthaven.ranchercompanion.client.screen.GraveScreen graveScreen() {
+        return mc().screen instanceof dev.frosthaven.ranchercompanion.client.screen.GraveScreen g ? g : null;
+    }
+
+    /** the named grave's text (0.13.3): an anvil-named one places with its name; facing the placed one, the hotbar mod's
+     *  hint says Edit name; a click opens the window, typed lines are kept on Done; one placed from its west side (facing
+     *  west) shows its text on its own plaque */
+    private static void plaque(BlockPos c, BlockPos grave) {
+        BlockPos named = c.offset(9, 0, 4), east = c.offset(11, 0, 4);
+        step("cr_grave_anvil_named", 20, () -> { hotbar(0, "rancher_companion:colony_named_grave[minecraft:custom_name='\"Here lies Old Brindle\"']"); select(0); useOn(named.below(), Direction.UP); },
+            () -> lines(named).equals(java.util.List.of("Here lies Old", "Brindle")));
+        quiet("cr_grave_turn", 10, () -> cam(east.getX() - 1.5, east.getY(), east.getZ() + 0.5, -90, 45));
+        step("cr_grave_east", 20, () -> { hotbar(0, "rancher_companion:colony_named_grave[minecraft:custom_name='\"Wisp\"']"); select(0); useOn(east.below(), Direction.UP); },
+            () -> lines(east).equals(java.util.List.of("Wisp")));
+        step("cr_grave_hint", 30, () -> {
+            hotbar(0, "air"); select(0);
+            cam(grave.getX() + 0.5, grave.getY(), grave.getZ() - 1.5, 0, 35);
+        }, () -> !net.neoforged.fml.ModList.get().isLoaded("haven_create_ui_ux") || SelfTestFixes.hintRows().contains("Edit name[key.use]"));
+        step("cr_grave_window", 20, () -> useOn(grave, Direction.NORTH), () -> graveScreen() != null);
+        step("cr_grave_typed", 20, () -> { graveScreen().set(0, "Old Brindle"); graveScreen().set(1, "Rest well"); }, () -> graveScreen() != null);
+        step("cr_grave_kept", 20, () -> graveScreen().keep(), () -> graveScreen() == null && lines(grave).equals(java.util.List.of("Old Brindle", "Rest well")));
+        step("cr_grave_plaques", 30, () -> { SelfTestMail.gui(false); cam(c.getX() + 7.5, c.getY() + 0.6, c.getZ() + 1.6, -20, 12); }, () -> true);
+        step("cr_grave_plaque_east", 30, () -> cam(east.getX() - 1.7, east.getY() + 0.6, east.getZ() + 0.5, -90, 12), () -> true);
+        quiet("cr_hud_back3", 5, () -> SelfTestMail.gui(true));
     }
 }

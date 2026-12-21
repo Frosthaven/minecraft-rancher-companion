@@ -39,6 +39,28 @@ public class BagItem extends Item implements DrekkiBag {
         return c;
     }
 
+    /** a stack as a menu shows it without its contents' data (0.13.3, LightSync): the items it holds (a bag's, a bundle's)
+     *  as item and count only, so its tooltip still counts them; never a book's pages. At most a few bytes an item */
+    public static ItemStack light(ItemStack s) {
+        if (s.isEmpty() || !s.has(DataComponents.CONTAINER) && !s.has(DataComponents.BUNDLE_CONTENTS)) return s;
+        ItemStack c = s.copy();
+        ItemContainerContents in = c.get(DataComponents.CONTAINER);
+        if (in != null) {
+            List<ItemStack> out = new java.util.ArrayList<>();
+            for (ItemStack x : in.stream().toList()) out.add(plain(x));  /* stream() keeps the slots, empty ones too */
+            c.set(DataComponents.CONTAINER, ItemContainerContents.fromItems(out));
+        }
+        var bundle = c.get(DataComponents.BUNDLE_CONTENTS);
+        if (bundle != null) {
+            List<ItemStack> out = new java.util.ArrayList<>();
+            for (ItemStack x : bundle.items()) out.add(plain(x));
+            c.set(DataComponents.BUNDLE_CONTENTS, new net.minecraft.world.item.component.BundleContents(out));
+        }
+        return c;
+    }
+
+    private static ItemStack plain(ItemStack s) { return s.isEmpty() ? ItemStack.EMPTY : new ItemStack(s.getItemHolder(), s.getCount()); }
+
     /** the first stage that wears it */
     public int stage() { return Gear.BAG_STAGE[kind]; }
 

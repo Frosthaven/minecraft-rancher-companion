@@ -45,6 +45,9 @@ public final class SophBagMenu extends StorageContainerMenuBase<IBackpackWrapper
             buf -> { buf.writeVarInt(d.getId()); ItemStack.STREAM_CODEC.encode(buf, bag); });
     }
 
+    /** the menu open() makes on the server (a fake player opens none; test/SophGearTests) */
+    public static SophBagMenu forTest(ServerPlayer p, DrekkiEntity d) { return new SophBagMenu(0, p, d, BackpackWrapper.fromStack(d.accessory())); }
+
     @Override public Optional<BlockPos> getBlockPosition() { return Optional.empty(); }
     @Override public Optional<Entity> getEntity() { return Optional.ofNullable(drekki); }
 

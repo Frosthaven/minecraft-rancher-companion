@@ -594,6 +594,8 @@
   "screen.rancher_companion.name.preview": "Shows as:",
   "screen.rancher_companion.name.none": "(no name)",
   "screen.rancher_companion.name.done": "Done",
+  "screen.rancher_companion.grave.title": "Grave name",
+  "screen.rancher_companion.grave.line": "Line %s",
   "screen.rancher_companion.name.cancel": "Cancel",
   "message.rancher_companion.pair.remote": "Pair them at that hatchery.",
   "screen.rancher_companion.tombstone.born": "Born %s",

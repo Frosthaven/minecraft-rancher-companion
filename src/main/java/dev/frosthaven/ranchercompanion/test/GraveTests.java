@@ -2,7 +2,13 @@ package dev.frosthaven.ranchercompanion.test;
 
 import dev.frosthaven.ranchercompanion.compat.minecolonies.graves.ColonyGraves;
 import dev.frosthaven.ranchercompanion.compat.minecolonies.graves.DecayGraveBlock;
+import dev.frosthaven.ranchercompanion.compat.minecolonies.graves.GraveEdit;
 import dev.frosthaven.ranchercompanion.compat.minecolonies.graves.GraveTestKit;
+import dev.frosthaven.ranchercompanion.compat.minecolonies.graves.NamedGraveBlockEntity;
+import dev.frosthaven.ranchercompanion.item.DrekkiData;
+import dev.frosthaven.ranchercompanion.net.GraveText;
+import net.minecraft.core.component.DataComponents;
+import net.minecraft.network.chat.Component;
 import dev.frosthaven.ranchercompanion.item.LookSwapRecipe;
 import java.util.List;
 import net.minecraft.core.BlockPos;
@@ -49,14 +55,16 @@ public final class GraveTests {
         t.assertTrue(decayed.is(ColonyGraves.GRAVE_ITEM.get()) && LookSwapRecipe.swapped(decayed, DecayGraveBlock.DECAYED), "fresh to decayed");
         t.assertTrue(ItemStack.isSameItemSameComponents(CraftedTombTests.swap(t, decayed), fresh), "decayed to fresh: the same item as before");
         t.assertTrue(CraftedTombTests.alone(t, new ItemStack(ColonyGraves.NAMED_GRAVE_ITEM.get())).isEmpty(), "the named grave has one look: no recipe alone");
-        /* placed outside any colony and mined: the same look back; no block entity, so nothing of MineColonies holds it */
+        /* placed outside any colony and mined: the same look back; no MineColonies block entity, so nothing of MineColonies
+           holds it (the named grave's plaque is ours, 0.13.3) */
         BlockPos a = new BlockPos(1, 0, 2), b = new BlockPos(4, 0, 2), c = new BlockPos(7, 0, 2);
         CraftedTombTests.place(t, CraftedTombTests.miner(t), fresh.copy(), a);
         CraftedTombTests.place(t, CraftedTombTests.miner(t), decayed.copy(), b);
         CraftedTombTests.place(t, CraftedTombTests.miner(t), new ItemStack(ColonyGraves.NAMED_GRAVE_ITEM.get()), c);
         t.assertTrue(!t.getLevel().getBlockState(t.absolutePos(a)).getValue(DecayGraveBlock.DECAYED) && t.getLevel().getBlockState(t.absolutePos(b)).getValue(DecayGraveBlock.DECAYED),
             "each places with its look");
-        for (BlockPos r : new BlockPos[]{a, b, c}) t.assertTrue(t.getLevel().getBlockEntity(t.absolutePos(r)) == null, "no block entity at " + r);
+        for (BlockPos r : new BlockPos[]{a, b}) t.assertTrue(t.getLevel().getBlockEntity(t.absolutePos(r)) == null, "no block entity at " + r);
+        t.assertTrue(t.getLevel().getBlockEntity(t.absolutePos(c)) instanceof NamedGraveBlockEntity, "the named grave's plaque only");
         t.assertTrue(ItemStack.isSameItemSameComponents(CraftedTombTests.mine(t, a, ColonyGraves.GRAVE_ITEM.get()), fresh), "mined fresh: fresh");
         t.assertTrue(ItemStack.isSameItemSameComponents(CraftedTombTests.mine(t, b, ColonyGraves.GRAVE_ITEM.get()), decayed), "mined decayed: decayed");
         t.assertTrue(CraftedTombTests.mine(t, c, ColonyGraves.NAMED_GRAVE_ITEM.get()).getCount() == 1, "mined named grave: itself");
@@ -106,5 +114,101 @@ public final class GraveTests {
             dev.frosthaven.ranchercompanion.compat.minecolonies.ColonyTestKit.deleteIn(t.getLevel(), t.getBounds().inflate(1));
             t.succeed();
         });
+    }
+
+    static NamedGraveBlockEntity plaque(GameTestHelper t, BlockPos rel) {
+        return t.getLevel().getBlockEntity(t.absolutePos(rel)) instanceof NamedGraveBlockEntity be ? be : null;
+    }
+
+    /** the named grave's text (0.13.3): an anvil name places it, wrapped onto two lines; mined, the item keeps it and places
+     *  it again; renamed at an anvil, the new name wins; the window's text is cleaned (codes, control characters, 20 a
+     *  line, 2 lines) and the payload refuses more; the text survives a save and load; a grave placed before 0.13.3 (no
+     *  block entity) gets its plaque on first use; pistons leave it where it stands */
+    @GameTest(template = "floor", timeoutTicks = 60)
+    public static void aNamedGraveKeepsItsText(GameTestHelper t) {
+        if (skip(t)) return;
+        ServerPlayer placer = CraftedTombTests.miner(t);
+        placer.moveTo(t.absoluteVec(new BlockPos(4, 1, 4).getCenter()));
+        ItemStack named = new ItemStack(ColonyGraves.NAMED_GRAVE_ITEM.get());
+        named.set(DataComponents.CUSTOM_NAME, Component.literal("Here lies Old Brindle the Brave"));
+        BlockPos a = new BlockPos(2, 0, 2), b = new BlockPos(5, 0, 2), c = new BlockPos(8, 0, 2);
+        CraftedTombTests.place(t, placer, named, a);
+        NamedGraveBlockEntity be = plaque(t, a);
+        t.assertTrue(be != null && be.lines().equals(List.of("Here lies Old", "Brindle the Brave")), "the anvil name, on two lines: " + (be == null ? null : be.lines()));
+        t.assertTrue(placer.getUUID().equals(be.placer()), "its placer is kept");
+
+        ItemStack mined = CraftedTombTests.mine(t, a, ColonyGraves.NAMED_GRAVE_ITEM.get());
+        t.assertTrue(List.of("Here lies Old", "Brindle the Brave").equals(mined.get(DrekkiData.GRAVE_TEXT.get()))
+            && mined.getHoverName().getString().equals("Here lies Old Brindle the Brave"), "mined: the item keeps the text and shows it as its name");
+        CraftedTombTests.place(t, placer, mined.copy(), b);
+        t.assertTrue(plaque(t, b).lines().equals(List.of("Here lies Old", "Brindle the Brave")), "placed again: the same lines");
+        ItemStack renamed = mined.copy();
+        renamed.set(DataComponents.CUSTOM_NAME, Component.literal("Pip"));
+        CraftedTombTests.place(t, placer, renamed, c);
+        t.assertTrue(plaque(t, c).lines().equals(List.of("Pip")), "renamed at an anvil: the new name");
+
+        /* the window's text, from its placer */
+        t.assertTrue(GraveEdit.receive(placer, new GraveText(t.absolutePos(b), List.of("\u00a7cRed and much too long a line", "bell\u0007 \u00a7ltwo"))), "its placer may edit");
+        t.assertTrue(plaque(t, b).lines().equals(List.of("Red and much too lon", "bell two")), "cleaned: " + plaque(t, b).lines());
+        GraveEdit.receive(placer, new GraveText(t.absolutePos(b), List.of("", "")));
+        t.assertTrue(plaque(t, b).lines().isEmpty(), "two empty lines clear it");
+        GraveEdit.receive(placer, new GraveText(t.absolutePos(b), List.of("Mossy", "")));
+        t.assertTrue(plaque(t, b).lines().equals(List.of("Mossy")), "an empty last line goes");
+        var reg = t.getLevel().registryAccess();
+        boolean refused = false;
+        try { GearSizeTests.encodeForTest(GraveText.CODEC, new GraveText(BlockPos.ZERO, List.of("x".repeat(GraveText.CHARS + 1))), reg); }
+        catch (RuntimeException e) { refused = true; }
+        t.assertTrue(refused, "the payload refuses a line over " + GraveText.CHARS + " characters");
+        refused = false;
+        try { GearSizeTests.encodeForTest(GraveText.CODEC, new GraveText(BlockPos.ZERO, List.of("a", "b", "c")), reg); }
+        catch (RuntimeException e) { refused = true; }
+        t.assertTrue(refused, "the payload refuses a third line");
+        int sync = dev.frosthaven.ranchercompanion.mail.MailWire.size((x, v) -> net.minecraft.network.codec.ByteBufCodecs.COMPOUND_TAG.encode(x, v), plaque(t, b).getUpdateTag(reg), reg);
+        LOG.info("[grave test] a plaque's sync: {} B", sync);
+        t.assertTrue(sync < 256, "its sync is small: " + sync);
+
+        /* saved and loaded (a chunk save, Carry On, a Create contraption carry the same tag) */
+        var tag = plaque(t, c).saveWithFullMetadata(reg);
+        var back = net.minecraft.world.level.block.entity.BlockEntity.loadStatic(t.absolutePos(c), t.getLevel().getBlockState(t.absolutePos(c)), tag, reg);
+        t.assertTrue(back instanceof NamedGraveBlockEntity n && n.lines().equals(List.of("Pip")) && placer.getUUID().equals(n.placer()), "saved and loaded: text and placer");
+
+        /* a grave from before 0.13.3: the block with no block entity saved */
+        t.getLevel().removeBlockEntity(t.absolutePos(c));
+        NamedGraveBlockEntity fresh = plaque(t, c);
+        t.assertTrue(fresh != null && fresh.lines().isEmpty() && fresh.placer() == null, "an old grave gets an empty plaque, no placer");
+        t.assertTrue(GraveEdit.receive(placer, new GraveText(t.absolutePos(c), List.of("Wisp"))) && plaque(t, c).lines().equals(List.of("Wisp")), "and takes a name (here anyone may build)");
+
+        t.assertFalse(net.minecraft.world.level.block.piston.PistonBaseBlock.isPushable(t.getLevel().getBlockState(t.absolutePos(b)), t.getLevel(), t.absolutePos(b),
+            net.minecraft.core.Direction.NORTH, true, net.minecraft.core.Direction.NORTH), "a piston leaves it in place, text and all");
+        t.succeed();
+    }
+
+    /** who may change the text (0.13.3): its placer anywhere; anyone else only where they may build. In the wild any
+     *  player may; in a colony (protection on) a visitor may not, an officer may; a player in adventure mode never; and a
+     *  player out of reach never */
+    @GameTest(template = "floor", timeoutTicks = 100)
+    public static void onlyItsPlacerOrABuilderEditsANamedGrave(GameTestHelper t) {
+        if (skip(t)) return;
+        ServerPlayer owner = ColonyJobTests.player(t, "GraveOwner"), visitor = ColonyJobTests.player(t, "GraveVisitor"), placer = ColonyJobTests.player(t, "GravePlacer");
+        for (ServerPlayer p : List.of(owner, visitor, placer)) p.moveTo(t.absoluteVec(new BlockPos(4, 1, 4).getCenter()));
+        BlockPos g = new BlockPos(5, 0, 5);
+        CraftedTombTests.place(t, placer, new ItemStack(ColonyGraves.NAMED_GRAVE_ITEM.get()), g);
+        BlockPos at = t.absolutePos(g);
+        t.assertTrue(plaque(t, g).mayEdit(visitor), "in the wild anyone may");
+        Object colony = GraveTestKit.colony(t.getLevel(), t.absolutePos(new BlockPos(1, 1, 1)), owner);
+        t.assertTrue(plaque(t, g).mayEdit(owner), "the colony's owner may");
+        t.assertTrue(plaque(t, g).mayEdit(placer), "its placer may, a visitor in the colony now");
+        t.assertFalse(plaque(t, g).mayEdit(visitor), "a visitor may not");
+        t.assertFalse(GraveEdit.receive(visitor, new GraveText(at, List.of("Vandal"))), "the visitor's text is refused");
+        t.assertTrue(plaque(t, g).lines().isEmpty(), "and the plaque is unchanged");
+        GraveTestKit.officer(colony, visitor);
+        t.assertTrue(plaque(t, g).mayEdit(visitor) && GraveEdit.receive(visitor, new GraveText(at, List.of("Brindle"))), "made an officer, the visitor may");
+        owner.setGameMode(net.minecraft.world.level.GameType.ADVENTURE);
+        t.assertFalse(plaque(t, g).mayEdit(owner), "adventure mode: never (not its placer)");
+        placer.moveTo(t.absoluteVec(new BlockPos(4, 1, 4).getCenter()).add(20, 0, 0));
+        t.assertFalse(GraveEdit.receive(placer, new GraveText(at, List.of("Far"))), "out of reach: refused");
+        t.assertTrue(plaque(t, g).lines().equals(List.of("Brindle")), "the text stays");
+        dev.frosthaven.ranchercompanion.compat.minecolonies.ColonyTestKit.deleteIn(t.getLevel(), t.getBounds().inflate(1));
+        t.succeed();
     }
 }

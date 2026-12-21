@@ -290,7 +290,7 @@ final class SelfTestFixes {
     }
 
     /** the hotbar mod's contextual hints now as "label[key+key]" (KeyRules.prompts, by reflection: package-private) */
-    private static List<String> hintRows() {
+    static List<String> hintRows() {
         try {
             var m = Class.forName("dev.frosthaven.havencreateuiux.hud.KeyRules").getDeclaredMethod("prompts", net.minecraft.client.Minecraft.class, net.minecraft.client.player.LocalPlayer.class);
             m.setAccessible(true);

@@ -172,6 +172,12 @@ public final class DrekkiMenu extends AbstractContainerMenu {
         super.clicked(slotId, button, type, player);
     }
 
+    /** the bag slot goes to the client with its contents as item and count only (0.13.3, item/LightSync) */
+    @Override
+    public void setSynchronizer(net.minecraft.world.inventory.ContainerSynchronizer s) {
+        super.setSynchronizer(new dev.frosthaven.ranchercompanion.item.LightSync(s, i -> slots.get(i).container == accessory, i -> false));
+    }
+
     @Override
     public ItemStack quickMoveStack(Player player, int index) {
         Slot slot = slots.get(index);

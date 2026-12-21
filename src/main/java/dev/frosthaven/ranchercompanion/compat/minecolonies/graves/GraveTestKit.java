@@ -68,4 +68,13 @@ public final class GraveTestKit {
         for (BlockPos p : BlockPos.betweenClosed(yard.offset(-16, -4, -16), yard.offset(16, 6, 16))) if (l.getBlockState(p).is(ModBlocks.blockNamedGrave)) n++;
         return n;
     }
+
+    /** a colony of this owner, no huts but its town hall (the permission test) */
+    public static Object colony(ServerLevel l, BlockPos hall, ServerPlayer owner) { return dev.frosthaven.ranchercompanion.compat.minecolonies.ColonyTestKit.colony(l, hall, owner); }
+
+    /** the player becomes an officer of the colony (may build there) */
+    public static void officer(Object colony, ServerPlayer p) {
+        IColony c = (IColony) colony;
+        c.getPermissions().addPlayer(p.getUUID(), p.getGameProfile().getName(), c.getPermissions().getRankOfficer());
+    }
 }

@@ -30,7 +30,10 @@ public final class ColonyGraves {
     }
 
     public static final DeferredBlock<DecayGraveBlock> GRAVE = BLOCKS.register("colony_grave", () -> new DecayGraveBlock(stone()));
-    public static final DeferredBlock<DecorGraveBlock> NAMED_GRAVE = BLOCKS.register("colony_named_grave", () -> new DecorGraveBlock(stone()));
+    public static final DeferredBlock<NamedGraveBlock> NAMED_GRAVE = BLOCKS.register("colony_named_grave", () -> new NamedGraveBlock(stone()));
+    static final DeferredRegister<net.minecraft.world.level.block.entity.BlockEntityType<?>> BLOCK_ENTITIES = DeferredRegister.create(net.minecraft.core.registries.Registries.BLOCK_ENTITY_TYPE, RancherCompanion.ID);
+    public static final java.util.function.Supplier<net.minecraft.world.level.block.entity.BlockEntityType<NamedGraveBlockEntity>> NAMED_GRAVE_ENTITY = BLOCK_ENTITIES.register("colony_named_grave",
+        () -> net.minecraft.world.level.block.entity.BlockEntityType.Builder.of(NamedGraveBlockEntity::new, NAMED_GRAVE.get()).build(null));
     public static final DeferredItem<BlockItem> GRAVE_ITEM = ITEMS.registerSimpleBlockItem(GRAVE);
     public static final DeferredItem<BlockItem> NAMED_GRAVE_ITEM = ITEMS.registerSimpleBlockItem(NAMED_GRAVE);
 
@@ -40,6 +43,7 @@ public final class ColonyGraves {
     public static void init(IEventBus modBus) {
         BLOCKS.register(modBus);
         ITEMS.register(modBus);
+        BLOCK_ENTITIES.register(modBus);
         LookSwapRecipe.add(LOOK);
         modBus.addListener(BuildCreativeModeTabContentsEvent.class, e -> {
             if (!e.getTabKey().equals(DrekkiItems.TAB.getKey())) return;

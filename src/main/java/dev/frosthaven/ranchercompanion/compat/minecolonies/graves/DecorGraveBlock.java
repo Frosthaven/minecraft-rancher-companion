@@ -21,7 +21,8 @@ import net.minecraft.world.phys.shapes.VoxelShape;
 /**
  * A decorative MineColonies named grave (Shane, 2026-12-21): MineColonies' own model, nothing else of it. No block entity
  * and not a MineColonies block, so no colony registers it, it never decays, no gravedigger works on it, it holds nothing
- * and stands anywhere. Mined, it drops itself. {@link DecayGraveBlock} is the plain grave, with MineColonies' two looks.
+ * and stands anywhere. Mined, it drops itself. {@link DecayGraveBlock} is the plain grave, with MineColonies' two looks;
+ * {@link NamedGraveBlock} the named one, with its plaque (0.13.3).
  */
 public class DecorGraveBlock extends HorizontalDirectionalBlock {
     public static final MapCodec<DecorGraveBlock> CODEC = simpleCodec(DecorGraveBlock::new);

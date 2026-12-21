@@ -41,6 +41,9 @@ public final class DrekkiData {
     /** a decorative tombstone's message (Shane, 2026-11-26): typed in its screen, shown by Jade and on the item */
     public static final DeferredHolder<DataComponentType<?>, DataComponentType<String>> TOMB_MESSAGE = COMPONENTS.registerComponentType("tomb_message",
         b -> b.persistent(Codec.STRING).networkSynchronized(ByteBufCodecs.STRING_UTF8));
+    /** a decorative named grave's plaque (0.13.3): its lines, as the item keeps them when mined (graves/NamedGraveBlockEntity) */
+    public static final DeferredHolder<DataComponentType<?>, DataComponentType<java.util.List<String>>> GRAVE_TEXT = COMPONENTS.registerComponentType("grave_text",
+        b -> b.persistent(Codec.STRING.listOf(0, 2)).networkSynchronized(ByteBufCodecs.stringUtf8(256).apply(ByteBufCodecs.list(2))));
     /** a tombstone's drekki record (its look, life and traits; not its gear, which is in the tombstone), kept for later
      *  and never shown (spec, Tombstone) */
     public static final DeferredHolder<DataComponentType<?>, DataComponentType<net.minecraft.nbt.CompoundTag>> TOMB_DREKKI = COMPONENTS.registerComponentType("tomb_drekki",

@@ -38,7 +38,7 @@ public record HatcheryView(BlockPos pos, Component title, boolean named, ItemSta
      *  note: the roster column's words in place of where it is ("@Sam" for a loan, "With Sam", another owner's), empty for none;
      *  mine: the viewer owns it; both sent in HatcheryModes (HatcheryModes.Extra), not with the row */
     public record Row(UUID id, Component name, int line, int horn, int hat, int stage, int where, Component place, int rest, boolean breeding, boolean fit, List<String> traits, int astral, int astral2, int band, boolean ghost, boolean horizons, int diet, boolean mentoring, Component note, boolean mine) {
-        static final StreamCodec<RegistryFriendlyByteBuf, Row> CODEC = StreamCodec.of((b, r) -> {
+        public static final StreamCodec<RegistryFriendlyByteBuf, Row> CODEC = StreamCodec.of((b, r) -> {
             UUIDUtil.STREAM_CODEC.encode(b, r.id); ComponentSerialization.STREAM_CODEC.encode(b, r.name);
             b.writeVarInt(r.line); b.writeVarInt(r.horn); b.writeVarInt(r.hat); b.writeVarInt(r.stage); b.writeVarInt(r.where);
             ComponentSerialization.STREAM_CODEC.encode(b, r.place);

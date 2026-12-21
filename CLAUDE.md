@@ -27,6 +27,12 @@ hatching, the roster, check in and out, the small carrier, petting, names, the t
   creative tab; recipes are JSON under `data/rancher_companion/recipe`; barding is dyeable (`#minecraft:dyeable`).
   Item icons come from `tools/item_icons.py` (`uv run --with pillow python -I tools/item_icons.py`); the 3D models
   (bags, carriers, tombstone) and their textures from `tools/item_models.py` (same command).
+  `item/LightSync` (0.13.3): the drekki screen, tombstone and bag menus send a bag's contents as item and count only, and
+  the bag window one slot a packet; a new menu or sync that carries gear needs it and a row in `test/GearSizeTests`.
+- `compat/minecolonies/graves/`: the decorative graves; `NamedGraveBlock` + `NamedGraveBlockEntity` (0.13.3, the plaque's
+  lines and placer), `GraveEdit` (the text window's server side, `net/GraveText`), `client/GraveRenderer` (MineColonies'
+  text placement), `client/screen/GraveScreen`; edit rights through `ranch/BuildRights` (FTB Chunks and MineColonies add
+  their refusal). Tests: `test/GraveTests` (`-PgraveTests`), `FtbModeTests.buildRightsFollowTheClaim`, `runSelfTestCrafted`.
   Showcase mobs are NoAi; the travelling loops move them down a lane on the server and cut back.
 - `client/rig/`: the design page's rig, ported one to one. `Rig` builds the same groups and cubes in the page's space
   (y up, z forward, pixels) with the page's pose helpers (`gait`, `legPose`, `legMix`, `mouth`, `flare`, `lift`,

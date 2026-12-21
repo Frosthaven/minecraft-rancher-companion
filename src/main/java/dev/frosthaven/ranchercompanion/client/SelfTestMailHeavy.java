@@ -91,6 +91,64 @@ final class SelfTestMailHeavy {
         quiet("heavy_back", 100, SelfTestMail::stand);
         stepUntil("heavy_relog_open", 40, 15, () -> { SelfTestMail.openBox(); park(); }, () -> online() && rows() == SHOWN);
         stepUntil("heavy_relog_report_whole", 20, 30, () -> { ms().openFirst(); park(); }, () -> whole(27));
+        /* a drekki wearing a bag of heavy books (it brings the welcome letter: after the mail checks), then a relog beside it */
+        drekki(o);
+        quiet("heavy_relog2", 20, () -> {
+            close();
+            SelfTest.rejoin = System.getProperty("rancher_companion.selftest.server", "localhost:25578");
+            mc().level.disconnect();
+            mc().disconnect();
+            mc().setScreen(new net.minecraft.client.gui.screens.TitleScreen());
+        });
+        stepUntil("heavy_relog_drekki", 100, 15, () -> {}, () -> online() && near() != null && light(near().accessory()));
         quiet("heavy_clear", 20, () -> { close(); cmd("mailheavy clear"); cmd("clear @s"); cmd("save-on"); });
+    }
+
+    /** the drekki the server's /mailheavy drekki put out, as this client sees it */
+    static dev.frosthaven.ranchercompanion.entity.DrekkiEntity near() {
+        for (var e : mc().level.entitiesForRendering()) if (e instanceof dev.frosthaven.ranchercompanion.entity.DrekkiEntity d && d.distanceTo(mc().player) < 24) return d;
+        return null;
+    }
+
+    /** a bag as a client may have it: empty, or its stacks as item and count only (no pages) */
+    static boolean light(ItemStack bag) {
+        var c = bag.get(DataComponents.CONTAINER);
+        return c == null || c.nonEmptyStream().allMatch(x -> x.getComponentsPatch().isEmpty());
+    }
+
+    private static dev.frosthaven.ranchercompanion.client.screen.HatcheryScreen hs() { return mc().screen instanceof dev.frosthaven.ranchercompanion.client.screen.HatcheryScreen h ? h : null; }
+
+    /** a drekki of this player wearing the biggest bag of 63 heavy stacks (0.13.3): near it, its screen (the bag slot as
+     *  item and count), its bag's own window (the books whole, one a packet), the roster and its details, then riding it.
+     *  A disconnect anywhere is a FAIL */
+    static void drekki(BlockPos o) {
+        BlockPos h = o.offset(8, 0, 4);
+        quiet("heavy_drekki_out", 60, () -> { close(); cmd("mailheavy drekki " + at(h)); });
+        stepUntil("heavy_drekki_near", 20, 15, () -> {}, () -> online() && near() != null);
+        quiet("heavy_drekki_stand", 10, () -> cmd("tp @s " + near().getX() + " " + near().getY() + " " + (near().getZ() - 2.0) + " facing entity " + near().getStringUUID()));
+        stepUntil("heavy_drekki_screen", 20, 10, () -> { if (!(mc().screen instanceof dev.frosthaven.ranchercompanion.client.screen.DrekkiScreen)) mc().gameMode.interact(mc().player, near(), net.minecraft.world.InteractionHand.MAIN_HAND); },
+            () -> online() && mc().player.containerMenu instanceof dev.frosthaven.ranchercompanion.entity.DrekkiMenu m && m.slots.stream().anyMatch(sl -> sl.getItem().has(DataComponents.CONTAINER)
+                && sl.getItem().get(DataComponents.CONTAINER).nonEmptyStream().count() == 63 && light(sl.getItem())));
+        stepUntil("heavy_bag_window", 20, 15, () -> {
+            if (!(mc().player.containerMenu instanceof dev.frosthaven.ranchercompanion.entity.BagMenu)) { close(); net.neoforged.neoforge.network.PacketDistributor.sendToServer(new dev.frosthaven.ranchercompanion.net.OpenBag(near().getId())); }
+        }, () -> {
+            if (!online() || !(mc().player.containerMenu instanceof dev.frosthaven.ranchercompanion.entity.BagMenu m)) return false;
+            long books = m.slots.stream().limit(63).filter(sl -> sl.getItem().has(DataComponents.WRITTEN_BOOK_CONTENT)).count();
+            RancherCompanion.LOG.info("[selftest] heavy bag window: {} books with their pages", books);
+            return books == 62;
+        });
+        quiet("heavy_hatchery_stand", 10, () -> { close(); cmd("tp @s " + (h.getX() + 0.5) + " " + h.getY() + " " + (h.getZ() - 2.5) + " 0 30"); });  /* a click waits for the teleport's confirmation */
+        stepUntil("heavy_roster_open", 20, 10, () -> SelfTest.useOn(h, net.minecraft.core.Direction.NORTH), () -> online() && hs() != null);
+        stepUntil("heavy_roster_details", 20, 10, () -> {
+            boolean tab = hs().press("tab_roster"), info = hs().press("info" + hs().showRow(0));
+            RancherCompanion.LOG.info("[selftest] heavy roster: tab {}, info {}", tab, info);
+        }, () -> online() && hs() != null && hs().infoOpen());
+        quiet("heavy_saddle", 20, () -> { close(); cmd("mailheavy saddle"); });
+        quiet("heavy_ride_stand", 10, () -> cmd("tp @s " + near().getX() + " " + near().getY() + " " + (near().getZ() - 2.0) + " facing entity " + near().getStringUUID()));
+        stepUntil("heavy_ride", 20, 15, () -> { if (mc().player.getVehicle() == null) mc().gameMode.interact(mc().player, near(), net.minecraft.world.InteractionHand.MAIN_HAND); },
+            () -> online() && mc().player.getVehicle() instanceof dev.frosthaven.ranchercompanion.entity.DrekkiEntity);
+        stepUntil("heavy_ride_on", 60, 3, () -> {}, () -> online() && mc().player.getVehicle() != null);
+        quiet("heavy_dismount", 20, () -> cmd("ride @s dismount"));
+        quiet("heavy_measure_drekki", 20, () -> cmd("mailheavy measure"));
     }
 }

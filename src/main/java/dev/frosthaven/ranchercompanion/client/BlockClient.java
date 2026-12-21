@@ -58,6 +58,8 @@ public final class BlockClient {
         e.registerBlockEntityRenderer(DrekkiBlocks.TROUGH_ENTITY.get(), TroughRenderer::new);
         e.registerBlockEntityRenderer(DrekkiBlocks.MAILBOX_ENTITY.get(), MailMarker::new);  /* the new-mail marker (spec, Mail) */
         e.registerBlockEntityRenderer(DrekkiBlocks.HATCHERY_ENTITY.get(), EggRenderer::new);
+        if (net.neoforged.fml.ModList.get().isLoaded("minecolonies"))  /* the decorative named grave's plaque (0.13.3) */
+            e.registerBlockEntityRenderer(dev.frosthaven.ranchercompanion.compat.minecolonies.graves.ColonyGraves.NAMED_GRAVE_ENTITY.get(), GraveRenderer::new);
         e.registerBlockEntityRenderer(DrekkiBlocks.TOMBSTONE_ENTITY.get(), TombLotusRenderer::new);  /* a blossom in it lies on its foot */
     }
 

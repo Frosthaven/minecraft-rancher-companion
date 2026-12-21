@@ -26,6 +26,11 @@ public final class ChunkMode implements AccessModes.Mode {
     public static void init() {
         try {
             AccessModes.register(AccessModes.CHUNK, new ChunkMode());
+            /* who may build in a claimed chunk (0.13.3, the named grave's text): FTB Chunks' own block-edit answer */
+            dev.frosthaven.ranchercompanion.ranch.BuildRights.refuse((p, pos) -> {
+                var api = FTBChunksAPI.api();
+                return api != null && api.isManagerLoaded() && api.getManager().shouldPreventInteraction(p, net.minecraft.world.InteractionHand.MAIN_HAND, pos, dev.ftb.mods.ftbchunks.api.Protection.EDIT_BLOCK, null);
+            });
             LoggerFactory.getLogger("rancher_companion/ftb").info("[permission modes] Follow chunk permissions on (FTB Chunks)");
         } catch (LinkageError | RuntimeException e) {
             LoggerFactory.getLogger("rancher_companion/ftb").warn("[permission modes] Follow chunk permissions off: this FTB Chunks does not fit ({})", e.toString());

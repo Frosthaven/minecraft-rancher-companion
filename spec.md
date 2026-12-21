@@ -3306,7 +3306,21 @@ untouched.
   andesite slabs. Fresh or decayed (block state `decayed`, on the item as BLOCK_STATE), swapped by crafting it alone, as
   the crafted tombstone. Underfoot only its low floor (MineColonies' grave has no collision at all).
 - Decorative Named Grave (`rancher_companion:colony_named_grave`): three polished andesite slabs, polished andesite in
-  the middle, three slabs. One look; its plaque is blank.
+  the middle, three slabs. One look. Its plaque (0.13.3, `NamedGraveBlock`, `NamedGraveBlockEntity`; our own block
+  entity, not MineColonies') holds up to 2 lines of 20 characters, drawn as MineColonies 1.1.1368 draws its named grave
+  (`client/GraveRenderer`: same offset per facing, scale, color 0xDCDCDC00, no shadow); an empty plaque stays blank. An
+  anvil-named item places with its name, wrapped onto the two lines; mined, the item keeps the lines and shows them as
+  its name (a new anvil name wins). A click by its placer, or by anyone the spot's claims let build there
+  (`ranch/BuildRights`: adventure mode and spawn protection, FTB Chunks' block-edit answer, MineColonies' Place blocks
+  right with colony protection on), opens a two-line text window in the name popup's look (`client/screen/GraveScreen`;
+  Enter or Done keeps, Escape or Cancel drops); anyone else's click does nothing. The server checks reach and the right
+  again, strips formatting codes and control characters and cuts each line (`GraveEdit`, `net/GraveText`: at most 2
+  lines of 64 characters on the wire, optional, so older games join). Saved with the block (a chunk, Carry On and Create
+  contraptions carry the tag); pistons leave it in place (a block entity); Create schematics print it without its text,
+  as every other block entity of this mod. A grave placed before 0.13.3 has no block entity saved: the game makes an
+  empty one, with no placer, on first use. Key hint: haven-create-ui-ux 1.7.11 shows Edit name where
+  `NamedGraveBlockEntity.editHint` says so (its placer; anyone able to build on a grave no one placed): the client
+  cannot see claims.
 - Mined, each drops itself with its look. Both in the creative tab and JEI, with the recipes and the swap.
 - GameTests `test/GraveTests` (namespace `rancher_graves`, `./gradlew runGameTestServer -PgraveTests` with the colony
   jars in `run/mods`): recipes, swap, placing and mining, and three days of game ticks at sprint speed in a colony with a
@@ -3624,6 +3638,14 @@ Decided by Claude where the design was silent (for Shane to confirm):
   stacks on average (32 MB saved up; only a letter of tens of MB from before 0.13.3 waits). A player's letter may carry
   at most 1,000,000 encoded bytes (one part): Send refuses more with "Too heavy for one letter: send fewer books" and the
   items stay. Six full shulker boxes of ordinary items pass; six boxes of 100-page books (about 50 MB) do not.
+- **A drekki's gear on the wire (0.13.3, `item/LightSync`):** the drekki screen's bag slot sent the whole bag (a bag of
+  63 books of 100 heavy pages: 24 MB, a disconnect). Now the drekki screen's bag slot and a tombstone window's gear slots
+  carry a bag with its contents as item and count only (`BagItem.light`; its tooltip still counts them); the bag's own
+  window sends its slots one a packet, a bundle in it as item and count, the books whole (at most one stack a packet:
+  about 310 kB for 100 pages a player signed). Entity data, equipment, roster rows, the board's and mail's drekki look and
+  carriers never carried the bag's contents. GameTests `test/GearSizeTests` and `test/SophGearTests` (`[gear size]`).
+  Not covered: a bag the player takes into their own inventory or cursor goes whole, as vanilla sends any held item
+  (a shulker box of books alike); Sophisticated's own window sends its slots its own way, as for a backpack in hand.
 - **Item safety:** the list is one per player in the server's saved data; every item move is a server transaction. The
   compose slots are a real menu (shift-click and number keys go through the menu's own rules; closing gives the items
   back); a letter's attachments are taken by a packet (letter id and slot) that empties the slot in the same tick and

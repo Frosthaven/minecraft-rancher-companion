@@ -47,6 +47,8 @@ public final class DrekkiNet {
     public static java.util.function.Consumer<AdventureFacts> onAdventureFacts = m -> {};
     /** client: the mentor panel at a Drekki Stable (set by the client) */
     public static java.util.function.Consumer<StableMentor> onStableMentor = m -> {};
+    /** the client: a named grave's text window (0.13.3) */
+    public static java.util.function.Consumer<GraveText> onGraveText = m -> {};
 
     public static void register(RegisterPayloadHandlersEvent e) {
         var r = e.registrar("2");  /* 2: the hatchery action carries a second drekki (pairing), its view the rest and pairing state */
@@ -98,6 +100,11 @@ public final class DrekkiNet {
         opt.playToClient(AdventureNotes.TYPE, AdventureNotes.CODEC, (m, ctx) -> ctx.enqueueWork(() -> onAdventureNotes.accept(m)));
         opt.playToClient(AdventureFacts.TYPE, AdventureFacts.CODEC, (m, ctx) -> ctx.enqueueWork(() -> onAdventureFacts.accept(m)));
         opt.playToClient(StableMentor.TYPE, StableMentor.CODEC, (m, ctx) -> ctx.enqueueWork(() -> onStableMentor.accept(m)));
+        /* a decorative named grave's text (0.13.3): the window to the client, its text back; optional, so 0.13.2 games join */
+        opt.playBidirectional(GraveText.TYPE, GraveText.CODEC, (m, ctx) -> ctx.enqueueWork(() -> {
+            if (ctx.player() instanceof ServerPlayer p) dev.frosthaven.ranchercompanion.compat.minecolonies.graves.GraveEdit.receive(p, m);
+            else onGraveText.accept(m);
+        }));
         /* a decorative tombstone's message, typed in its screen */
         r.playToServer(TombMessage.TYPE, TombMessage.CODEC, (m, ctx) -> ctx.enqueueWork(() -> {
             if (ctx.player() instanceof ServerPlayer p) dev.frosthaven.ranchercompanion.block.TombstoneBlockEntity.editMessage(p, m.pos(), m.text());

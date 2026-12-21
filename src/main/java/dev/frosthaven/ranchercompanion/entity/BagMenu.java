@@ -70,6 +70,13 @@ public final class BagMenu extends AbstractContainerMenu {
         }, be.bag().getHoverName()), buf -> { buf.writeVarInt(-1); buf.writeVarInt(storage.getSlots()); });
     }
 
+    /** the bag's slots go one a packet, a bundle in them with its contents as item and count only (0.13.3,
+     *  item/LightSync): the window's first packet held all 63 books of a full bag at once */
+    @Override
+    public void setSynchronizer(net.minecraft.world.inventory.ContainerSynchronizer s) {
+        super.setSynchronizer(new dev.frosthaven.ranchercompanion.item.LightSync(s, i -> false, i -> i < size));
+    }
+
     @Override
     public ItemStack quickMoveStack(Player player, int index) {
         Slot slot = slots.get(index);

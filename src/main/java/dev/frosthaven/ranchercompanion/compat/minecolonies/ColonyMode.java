@@ -59,4 +59,12 @@ public final class ColonyMode implements AccessModes.Mode {
         if (rank.isColonyManager() || rank.getId() == 0) return 0;
         return rank.getId() == IPermissions.FRIEND_RANK_ID ? 1 : 2;
     }
+
+    /** a colony's land with colony protection on refuses a player whose rank may not place blocks there, as MineColonies'
+     *  own block event check does (ranch/BuildRights; 0.13.3) */
+    public static boolean refusesBuilding(net.minecraft.server.level.ServerPlayer p, BlockPos pos) {
+        if (!com.minecolonies.api.IMinecoloniesAPI.getInstance().getConfig().getServer().enableColonyProtection.get()) return false;
+        IColony c = IColonyManager.getInstance().getColonyByPosFromWorld(p.level(), pos);
+        return c != null && c.isCoordInColony(p.level(), pos) && !c.getPermissions().hasPermission(p, com.minecolonies.api.colony.permissions.Action.PLACE_BLOCKS);
+    }
 }

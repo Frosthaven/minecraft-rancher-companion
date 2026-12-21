@@ -67,6 +67,12 @@ public final class TombstoneMenu extends AbstractContainerMenu {
             : Component.translatable("screen.rancher_companion.tombstone.title", dev.frosthaven.ranchercompanion.item.TombstoneItem.styled(be.name()));
     }
 
+    /** the gear slots go to the client with a bag's contents as item and count only (0.13.3, item/LightSync) */
+    @Override
+    public void setSynchronizer(net.minecraft.world.inventory.ContainerSynchronizer s) {
+        super.setSynchronizer(new dev.frosthaven.ranchercompanion.item.LightSync(s, i -> i < TombstoneBlockEntity.SLOTS, i -> false));
+    }
+
     @Override
     public ItemStack quickMoveStack(Player player, int index) {
         Slot slot = slots.get(index);
