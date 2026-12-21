@@ -31,6 +31,9 @@ public final class Mail {
 
     /** the only lore sender so far, and its one letter (text in lang: mail.rancher_companion.lore.benefactor.welcome) */
     public static final String BENEFACTOR = "benefactor", WELCOME = "welcome";
+    /** a party's quest report (spec, "Drekki Adventure Board"): signed by the drekki that carried it (its name in
+     *  fromName), no player sender, so no Reply and never returned */
+    public static final String PARTY = "party";
 
     /** wall-clock milliseconds (the 7 days); tests move it */
     public static LongSupplier wall = System::currentTimeMillis;
@@ -347,22 +350,54 @@ public final class Mail {
      *  the arrival line; her courier (Lucy, not kept on the letter) visits the mailbox a player's courier would. Ordinary (Letter.ordinary): no quest letter, deleted as player mail; its sender and
      *  text are also written out in the server's language, which is all a game a release behind shows of it */
     static Letter fromBenefactor(MinecraftServer s, UUID p, String name, String letter, ItemStack item, boolean ordinary) {
+        return fromHouse(s, p, name, BENEFACTOR, letter, item, ordinary);
+    }
+
+    /** a lore sender's letter (the Benefactor's, the D.A.G.'s) the same way; its house courier (HouseCourier.of) runs it */
+    public static Letter fromHouse(MinecraftServer s, UUID p, String name, String lore, String letter, ItemStack item, boolean ordinary) {
         Letter l = new Letter(UUID.randomUUID());
         l.to = p; l.toName = name;
-        l.lore = BENEFACTOR; l.loreLetter = letter; l.ordinary = ordinary;
+        l.lore = lore; l.loreLetter = letter; l.ordinary = ordinary;
         if (ordinary) {
             var lang = net.minecraft.locale.Language.getInstance();
-            l.fromName = lang.getOrDefault("mail.rancher_companion.lore." + BENEFACTOR);
-            l.text = lang.getOrDefault("mail.rancher_companion.lore." + BENEFACTOR + "." + letter);
+            l.fromName = lang.getOrDefault("mail.rancher_companion.lore." + lore);
+            l.text = lang.getOrDefault("mail.rancher_companion.lore." + lore + "." + letter);
         }
         l.items.set(0, item);
         l.sentTick = l.arriveTick = now(s);
         l.sentWall = wall.getAsLong();
         l.delivered = true;
         MailData.get(s).add(l);
-        MailboxBlockEntity box = visitAt(s, p);  /* Lucy runs it to the mailbox, as a player's courier does */
-        if (box != null) MailCourier.visit(box, Lucy.look(s));
-        tell(s, p, Component.translatable("message.rancher_companion.mail.arrived", Component.translatable("mail.rancher_companion.lore." + BENEFACTOR)));
+        MailboxBlockEntity box = visitAt(s, p);  /* the house courier runs it to the mailbox, as a player's courier does */
+        if (box != null) MailCourier.visit(box, HouseCourier.of(lore).look(s));
+        tell(s, p, Component.translatable("message.rancher_companion.mail.arrived", Component.translatable("mail.rancher_companion.lore." + lore)));
+        changed(s, p);
+        return l;
+    }
+
+    /**
+     * A lore sender's letter with its own text (a party's quest report, the D.A.G.'s invite): delivered at once into the player's Inbox,
+     * past the Inbox cap, never returned (no sender player), as every lore letter. textJson is a component's JSON (a
+     * translation with arguments, shown in the reader's language); loreLetter stays empty so the client shows that text.
+     * courier: the look shown as "Delivered by" (a party member's MailLook), or null for the sender's house courier,
+     * which then runs the visit to the mailbox. fromName: the sender's shown name (a drekki's for Mail.PARTY), or null for
+     * the lore sender's own (lang, in the server's language for the stored copy; the client shows its own translation).
+     */
+    public static Letter report(MinecraftServer s, UUID p, String name, String lore, String fromName, String textJson, List<ItemStack> items, net.minecraft.nbt.CompoundTag courier) {
+        Letter l = new Letter(UUID.randomUUID());
+        l.to = p; l.toName = name;
+        l.lore = lore; l.loreLetter = ""; l.ordinary = true;
+        l.fromName = fromName != null ? fromName : net.minecraft.locale.Language.getInstance().getOrDefault("mail.rancher_companion.lore." + lore);
+        l.text = textJson;
+        for (int i = 0; i < items.size() && i < l.items.size(); i++) l.items.set(i, items.get(i).copy());
+        if (courier != null) l.courier = courier;
+        l.sentTick = l.arriveTick = now(s);
+        l.sentWall = wall.getAsLong();
+        l.delivered = true;
+        MailData.get(s).add(l);
+        MailboxBlockEntity box = courier == null && HouseCourier.of(lore) != null ? visitAt(s, p) : null;
+        if (box != null) MailCourier.visit(box, HouseCourier.of(lore).look(s));
+        tell(s, p, Component.translatable("message.rancher_companion.mail.arrived", fromName != null ? Component.literal(fromName) : Component.translatable("mail.rancher_companion.lore." + lore)));
         changed(s, p);
         return l;
     }
@@ -401,7 +436,7 @@ public final class Mail {
     /** once a second: arrivals, then unopened mail past 7 days back to its sender */
     public static void tick(MinecraftServer s) {
         MailData d = MailData.get(s);
-        for (ServerPlayer p : s.getPlayerList().getPlayers()) { maybeWelcome(p); Repopulation.check(p); d.known(p.getUUID(), p.getGameProfile().getName()); }
+        for (ServerPlayer p : s.getPlayerList().getPlayers()) { maybeWelcome(p); Repopulation.check(p); dev.frosthaven.ranchercompanion.adventure.Guild.check(p); d.known(p.getUUID(), p.getGameProfile().getName()); }
         flushLines(s);
         if (s.getTickCount() % 100 == 0) sweep(s);
         long now = now(s), wallNow = wall.getAsLong();
@@ -507,6 +542,7 @@ public final class Mail {
         MailData.get(p.server).known(p.getUUID(), p.getGameProfile().getName());
         maybeWelcome(p);
         Repopulation.check(p);
+        dev.frosthaven.ranchercompanion.adventure.Guild.check(p);
         int n = MailData.get(p.server).unread(p.getUUID());
         flagTo(p);
         if (n > 0) p.sendSystemMessage(Component.translatable(n == 1 ? "message.rancher_companion.mail.login_one" : "message.rancher_companion.mail.login", n));

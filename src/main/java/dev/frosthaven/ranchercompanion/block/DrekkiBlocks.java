@@ -47,6 +47,9 @@ public final class DrekkiBlocks {
     /** the mailbox (spec, Mail): a player's mail list and its courier's post */
     public static final DeferredBlock<MailboxBlock> MAILBOX = add("mailbox", MailboxBlock::new,
         () -> BlockBehaviour.Properties.of().mapColor(MapColor.WOOD).strength(2f).sound(SoundType.WOOD).noOcclusion());
+    /** the Drekki Adventure Board (spec, "Drekki Adventure Board"): 3 wide, 2 high */
+    public static final DeferredBlock<AdventureBoardBlock> ADVENTURE_BOARD = add("drekki_adventure_board", AdventureBoardBlock::new,
+        () -> BlockBehaviour.Properties.of().mapColor(MapColor.WOOD).strength(2f).sound(SoundType.WOOD).noOcclusion());
 
     public static final DeferredBlock<Block> PLANKS = add("rancher_planks", Block::new, () -> copy(Blocks.DARK_OAK_PLANKS));
     public static final DeferredBlock<SlabBlock> PLANKS_SLAB = add("rancher_planks_slab", SlabBlock::new, () -> copy(Blocks.DARK_OAK_SLAB));
@@ -116,6 +119,8 @@ public final class DrekkiBlocks {
 
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<MailboxBlockEntity>> MAILBOX_ENTITY = BLOCK_ENTITIES.register("mailbox",
         () -> BlockEntityType.Builder.of(MailboxBlockEntity::new, MAILBOX.get()).build(null));
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<AdventureBoardBlockEntity>> ADVENTURE_BOARD_ENTITY = BLOCK_ENTITIES.register("drekki_adventure_board",
+        () -> BlockEntityType.Builder.of(AdventureBoardBlockEntity::new, ADVENTURE_BOARD.get()).build(null));
 
     private static BlockBehaviour.Properties copy(Block b) { return BlockBehaviour.Properties.ofFullCopy(b); }
 

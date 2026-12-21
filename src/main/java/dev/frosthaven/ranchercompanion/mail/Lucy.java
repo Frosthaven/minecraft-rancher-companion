@@ -9,9 +9,6 @@ import dev.frosthaven.ranchercompanion.look.Gear;
 import dev.frosthaven.ranchercompanion.look.Lineage;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
-import net.minecraft.nbt.ListTag;
-import net.minecraft.nbt.StringTag;
-import net.minecraft.network.chat.Component;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.world.item.DyeColor;
 import net.minecraft.world.item.ItemStack;
@@ -55,39 +52,18 @@ public final class Lucy {
         return s;
     }
 
+    /** she as a house courier (HouseCourier: the shared shape) */
+    public static final HouseCourier COURIER = new HouseCourier(NAME, STAGE, Lineage.GLITCH, ASTRAL, ASTRAL2, RANKS, TRAITS, Lucy::barding, Lucy::bag, true, true);
+
     /** her save, in a drekki's own keys (DrekkiEntity), so MailLook makes her letter look as for any courier */
-    public static CompoundTag save(HolderLookup.Provider reg) {
-        CompoundTag t = new CompoundTag();
-        t.putInt("Stage", STAGE);
-        t.putInt("Line", Lineage.GLITCH);
-        t.putInt("Diet", 0);
-        t.putInt("Astral", ASTRAL);
-        t.putInt("Astral2", ASTRAL2);
-        t.putInt("Horn", 0);
-        t.putInt("Hat", 0);
-        t.putInt("Barding", Barding.DIAMOND.gearIndex());
-        t.putInt("Dye", Dyeing.main(barding()));
-        t.putInt("Dye2", Dyeing.trim(barding()));
-        t.put("BardingItem", barding().save(reg));
-        t.put("Accessory", bag().save(reg));
-        CompoundTag life = new CompoundTag();
-        life.putIntArray("ranks", RANKS.clone());
-        life.putBoolean("rareBlood", true);
-        ListTag traits = new ListTag();
-        for (String id : TRAITS) traits.add(StringTag.valueOf(id));
-        life.put("traits", traits);
-        life.putBoolean("horizons", true);
-        t.put("Life", life);
-        t.putString("CustomName", Component.Serializer.toJson(Component.literal(NAME), reg));
-        return t;
-    }
+    public static CompoundTag save(HolderLookup.Provider reg) { return COURIER.save(reg); }
 
     /** her look on a letter (MailLook) */
-    public static CompoundTag look(MinecraftServer s) { return MailLook.of(s, save(s.registryAccess())); }
+    public static CompoundTag look(MinecraftServer s) { return COURIER.look(s); }
 
     /** she carries every Benefactor letter */
     public static boolean carries(Letter l) { return Mail.BENEFACTOR.equals(l.lore); }
 
-    /** the courier a letter shows: its own, or hers for a Benefactor letter (which keeps none) */
-    public static CompoundTag courierOf(MinecraftServer s, Letter l) { return l.courier.isEmpty() && carries(l) ? look(s) : l.courier; }
+    /** the courier a letter shows: its own, or its house courier's for a lore letter (which keeps none) */
+    public static CompoundTag courierOf(MinecraftServer s, Letter l) { return HouseCourier.courierOf(s, l); }
 }

@@ -34,6 +34,7 @@ public interface Seats {
             case ColonyRules.GUARD -> "role.rancher_companion.colony_guard";
             case ColonyRules.COURIER -> "role.rancher_companion.colony_courier";
             case dev.frosthaven.ranchercompanion.mail.MailCourier.ROLE -> "role.rancher_companion.mail_courier";
+            case dev.frosthaven.ranchercompanion.adventure.Adventures.ROLE -> "role.rancher_companion.adventuring";
             default -> "screen.rancher_companion.where.employed";
         });
     }

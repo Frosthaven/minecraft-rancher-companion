@@ -88,7 +88,7 @@ public final class MailSyncs {
             int flags = (l.opened ? MailSync.Mail.OPENED : 0) | (l.returned ? MailSync.Mail.RETURNED : 0) | (l.archived ? MailSync.Mail.ARCHIVED : 0)
                 | (l.inFlight() ? MailSync.Mail.IN_FLIGHT : 0) | (l.isLore() ? MailSync.Mail.LORE : 0);
             int left = l.inFlight() ? (int) Math.max(0, (l.arriveTick - now + 19) / 20) : 0;
-            out.add(new MailSync.Mail(l.id, views.get(l.id)[0], l.fromName, l.toName, l.text, l.lore, l.loreLetter, l.items.stream().map(ItemStack::copy).toList(), flags, left, Lucy.courierOf(s, l)));
+            out.add(new MailSync.Mail(l.id, views.get(l.id)[0], l.fromName, l.toName, l.text, l.lore, l.loreLetter, l.items.stream().map(ItemStack::copy).toList(), flags, left, HouseCourier.courierOf(s, l)));
         }
         Object[] look2 = LOOKS.getOrDefault(p.getUUID(), new Object[]{"", LOOK_NONE});
         return new MailSync(m.pos, GrantEdits.name(s, owner), state, name, look, c == null ? 0 : MailCourier.speed(c),

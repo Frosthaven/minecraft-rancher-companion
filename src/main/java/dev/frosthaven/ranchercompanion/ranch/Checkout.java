@@ -68,6 +68,7 @@ public final class Checkout {
         if (e.where == Where.NONE) { Ranch.msg(p, "checkout.no_hatchery", Ranch.label(e.save)); return; }
         if (e.where == Where.TOMB) return;
         if (e.where == Where.WORK && e.role == dev.frosthaven.ranchercompanion.mail.MailCourier.ROLE) { Ranch.msg(p, "mail.courier_busy", Ranch.label(e.save)); return; }  /* tied to its mailbox (spec, Mail) */
+        if (dev.frosthaven.ranchercompanion.adventure.Adventures.away(e)) { Ranch.msg(p, "adventure.away", Ranch.label(e.save)); return; }  /* on a quest: recall it (the whole party) first */
         if (Mentors.mentoring(p.server, e)) { Ranch.msg(p, "checkout.mentoring", Ranch.label(e.save)); return; }  /* it mentors: Cancel first */
         long now = Roster.now(p.server);
         if (e.breeding(now)) { Ranch.msg(p, "checkout.breeding", Ranch.label(e.save)); return; }  /* breeding, then resting after it: it stays home */
@@ -135,6 +136,7 @@ public final class Checkout {
         Entry e = r.get(id);
         if (e == null) return;
         if (!Keep.ownerRights(p, e)) { Ranch.denied(p, e.owner, Access.Group.OWNER); return; }
+        if (dev.frosthaven.ranchercompanion.adventure.Adventures.away(e)) { Ranch.msg(p, "adventure.away", Ranch.label(e.save)); return; }  /* on a quest: it is not here to release */
         Component name = Ranch.label(e.save);
         boolean ghost = Pairing.ghost(e);  /* asked of its live entity, before it is discarded */
         DrekkiEntity d = Ranch.live(id);
@@ -185,6 +187,7 @@ public final class Checkout {
     static boolean sendHome(ServerPlayer p, Entry e) {
         Roster r = Ranch.roster(p.server);
         if (e.where != Where.OUT && e.where != Where.CARRIED && e.where != Where.WORK) return false;
+        if (dev.frosthaven.ranchercompanion.adventure.Adventures.away(e)) return false;  /* a quest ends only by its time or a recall (Returns) */
         GlobalPos to = e.base;
         if (to != null && r.at(to).size() >= HatcheryBlockEntity.CAP) { Ranch.msg(p, "hatchery.full"); return false; }
         DrekkiEntity d = Ranch.live(e.id);
@@ -226,6 +229,8 @@ public final class Checkout {
         ServerLevel level = p.serverLevel();
         GlobalPos home = Roster.at(level, pos);
         if (!Keep.takeOut(p, e)) { Ranch.denied(p, e.owner, Access.Group.TAKE_OUT); return true; }
+        /* on a quest: the whole party comes home now and the quest ends (Returns.recall), to their own hatchery */
+        if (dev.frosthaven.ranchercompanion.adventure.Adventures.away(e)) { dev.frosthaven.ranchercompanion.adventure.Returns.recall(p.server, e); Ranch.msg(p, "adventure.recall_done", Ranch.label(e.save)); return true; }
         if (!Keep.mayFile(p, e, home, ownerAt(p.server, home))) { Keep.refuse(p, e); return true; }
         if (r.at(home).size() >= HatcheryBlockEntity.CAP) { Ranch.msg(p, "hatchery.full"); return true; }
         BlockPos at = new Ground(level).place(pos, Math.max(1, e.save.getInt("Stage")));

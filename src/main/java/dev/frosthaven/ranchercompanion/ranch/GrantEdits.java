@@ -100,6 +100,7 @@ public final class GrantEdits {
         if (p.containerMenu instanceof dev.frosthaven.ranchercompanion.block.HatcheryMenu hm && hm.pos.equals(be.getBlockPos()))
             place = hm.viewingNone ? null : hm.viewing != null ? hm.viewing : place;
         Mentors.sendPanel(p, be.getBlockPos(), place);  /* and the mentor panel at a Drekki Stable (its rancher) */
+        dev.frosthaven.ranchercompanion.net.AdventureNotes.send(p, be.getBlockPos(), shown);  /* and the parties of adventuring rows */
         if (!Ranch.takes(p, dev.frosthaven.ranchercompanion.net.HatcheryModes.TYPE)) return;
         GlobalPos at = Roster.at(p.level(), be.getBlockPos());
         int mode = AccessModes.mode(p.server, at);
@@ -120,7 +121,9 @@ public final class GrantEdits {
             boolean away = e.holder != null && !p.getUUID().equals(e.holder) && (e.where == Roster.Where.OUT || e.where == Roster.Where.CARRIED);
             int flags = (away ? dev.frosthaven.ranchercompanion.net.HatcheryModes.Extra.AWAY : 0) | (e.lent ? dev.frosthaven.ranchercompanion.net.HatcheryModes.Extra.LENT : 0)
                 | (e.lent && Keep.mayEndLoan(p, e) ? dev.frosthaven.ranchercompanion.net.HatcheryModes.Extra.LENDER : 0)
-                | Hidden.flags(e);
+                | Hidden.flags(e)
+                | (dev.frosthaven.ranchercompanion.adventure.Adventures.away(e) ? dev.frosthaven.ranchercompanion.net.HatcheryModes.Extra.ADVENTURING
+                    : e.where == Roster.Where.WORK ? dev.frosthaven.ranchercompanion.net.HatcheryModes.Extra.JOB : 0);
             out.add(new dev.frosthaven.ranchercompanion.net.HatcheryModes.Extra(row.id(), row.note(), row.mine(), groupsOn(p, e), flags));
         }
         return out;

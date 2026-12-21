@@ -71,6 +71,7 @@ public final class AdventureRules extends SimpleJsonResourceReloadListener {
         }
         rules = List.copyOf(out);
         dev.frosthaven.ranchercompanion.adventure.loot.StructureLoot.invalidate();
+        Destinations.invalidate();
         RancherCompanion.LOG.info("[adventure] {} datapack rules loaded", out.size());
     }
 
@@ -102,7 +103,7 @@ public final class AdventureRules extends SimpleJsonResourceReloadListener {
     private static JsonArray arr(JsonObject o, String k) { return o.has(k) && o.get(k).isJsonArray() ? o.getAsJsonArray(k) : new JsonArray(); }
 
     /** tests: rules set in place of the datapack's */
-    public static void setForTest(List<Rule> r) { rules = List.copyOf(r); dev.frosthaven.ranchercompanion.adventure.loot.StructureLoot.invalidate(); }
+    public static void setForTest(List<Rule> r) { rules = List.copyOf(r); dev.frosthaven.ranchercompanion.adventure.loot.StructureLoot.invalidate(); Destinations.invalidate(); }
 
     /** every rule covering a destination */
     public static List<Rule> of(ResourceLocation structure, Holder<Biome> biome) {

@@ -98,6 +98,7 @@ public final class RancherCompanion {
         modBus.addListener(EntityAttributeCreationEvent.class, e -> e.put(DREKKI.get(), DrekkiEntity.createAttributes().build()));
         modBus.addListener(EntityAttributeCreationEvent.class, e -> e.put(GUARDIAN.get(), DrekkiEntity.createAttributes().build()));
         NeoForge.EVENT_BUS.addListener(RegisterCommandsEvent.class, DrekkiCommands::register);
+        dev.frosthaven.ranchercompanion.adventure.AdventureEvents.register();  /* the Drekki Adventure Board */
         NeoForge.EVENT_BUS.addListener(PlayerEvent.PlayerLoggedInEvent.class, Showcase::onLogin);
         if (RideTestServer.ON) NeoForge.EVENT_BUS.addListener(net.neoforged.neoforge.event.tick.ServerTickEvent.Post.class, RideTestServer::tick);
         NeoForge.EVENT_BUS.addListener(ServerTickEvent.Post.class, Showcase::onServerTick);

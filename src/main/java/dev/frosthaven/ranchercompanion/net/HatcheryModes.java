@@ -34,6 +34,9 @@ public record HatcheryModes(BlockPos pos, int mode, boolean fixed, int offered, 
          *  ghost); HIDDEN, the toggle is off (hidden at home); AWAY_EYE, it is away now and always visible, so the eye is
          *  dim and takes no click. An older server sends none, so no eye shows; an older game ignores them */
         public static final int EYE = 8, HIDDEN = 16, AWAY_EYE = 32;
+        /** an employed row's kind (0.13.0; the recall's confirmation tells them apart): ADVENTURING, away on a quest with its
+         *  party (AdventureNotes names the party and the quest); JOB, any other job (a seat, a colony, the mail) */
+        public static final int ADVENTURING = 64, JOB = 128;
         static final StreamCodec<RegistryFriendlyByteBuf, Extra> CODEC = StreamCodec.of((b, x) -> {
             UUIDUtil.STREAM_CODEC.encode(b, x.id); ComponentSerialization.STREAM_CODEC.encode(b, x.note); b.writeBoolean(x.mine); b.writeVarInt(x.groups); b.writeVarInt(x.flags);
         }, b -> new Extra(UUIDUtil.STREAM_CODEC.decode(b), ComponentSerialization.STREAM_CODEC.decode(b), b.readBoolean(), b.readVarInt(), b.readVarInt()));

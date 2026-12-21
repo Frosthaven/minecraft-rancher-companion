@@ -47,6 +47,7 @@ final class MailViews {
 
     /** who a letter is from as a row and the letter say it: a lore sender's name (gold), a returned one "Returned", else the name */
     private Component who(MailSync.Mail m, boolean sentView) {
+        if (dev.frosthaven.ranchercompanion.mail.Mail.PARTY.equals(m.lore())) return Component.literal(m.from()).withColor(MailScreen.GOLD);  /* a party's report: the drekki that carried it */
         if (!m.lore().isEmpty()) return Component.translatable("mail.rancher_companion.lore." + m.lore()).withColor(MailScreen.GOLD);  /* a quest letter or a lore sender's ordinary one */
         if (sentView) return Component.literal(m.to());
         if (m.has(MailSync.Mail.RETURNED)) return Component.literal(m.to());
@@ -251,6 +252,11 @@ final class MailViews {
     private boolean takeable(MailSync.Mail m) { return m.in(MailSync.Mail.INBOX) && s.view != MailScreen.View.SENT; }
 
     private Component body(MailSync.Mail m) {
+        if (!m.lore().isEmpty() && m.loreLetter().isEmpty()) {  /* a lore sender's report (the D.A.G.'s quest reports): its text is a component */
+            Component c = null;
+            try { c = Component.Serializer.fromJson(m.text(), net.minecraft.client.Minecraft.getInstance().level.registryAccess()); } catch (RuntimeException ignored) {}
+            return c != null ? c : Component.literal(m.text());
+        }
         return !m.lore().isEmpty() ? Component.translatable("mail.rancher_companion.lore." + m.lore() + "." + m.loreLetter()) : Component.literal(m.text());
     }
 

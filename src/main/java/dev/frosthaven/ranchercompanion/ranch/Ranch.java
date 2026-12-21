@@ -83,7 +83,7 @@ public final class Ranch {
             : Component.literal(server.getProfileCache().get(d.owner()).map(com.mojang.authlib.GameProfile::getName).orElse("?"));
     }
 
-    static CompoundTag save(DrekkiEntity d) {
+    public static CompoundTag save(DrekkiEntity d) {
         CompoundTag t = new CompoundTag();
         d.saveWithoutId(t);
         return t;
@@ -132,7 +132,7 @@ public final class Ranch {
     static void poofAt(DrekkiEntity d) { poof((ServerLevel) d.level(), d.getX(), d.getY(), d.getZ()); }
     public static void say(Player p, String key, Object... args) { msg(p, key, args); }
 
-    static void poof(ServerLevel level, double x, double y, double z) {
+    public static void poof(ServerLevel level, double x, double y, double z) {
         level.sendParticles(ParticleTypes.POOF, x, y + 0.3, z, 12, 0.25, 0.25, 0.25, 0.02);
         level.playSound(null, x, y, z, SoundEvents.CHICKEN_EGG, SoundSource.NEUTRAL, 0.8f, 1.2f);
     }
@@ -356,6 +356,7 @@ public final class Ranch {
         if (ok && other != d && e.where == Where.WORK && ColonyRules.colonyRole(e.role) && (e.post == null || !e.post.dimension().equals(ev.getLevel().dimension()))) ok = false;
         /* a mail courier away on a trip is only its record: a chunk's old copy never comes back early (spec, Mail) */
         if (ok && e.where == Where.WORK && e.role == dev.frosthaven.ranchercompanion.mail.MailCourier.ROLE && dev.frosthaven.ranchercompanion.mail.MailCourier.away(ev.getLevel().getServer(), e)) ok = false;
+        if (ok && dev.frosthaven.ranchercompanion.adventure.Adventures.away(e)) ok = false;  /* away on a quest: only its record, never a chunk's old copy */
         if (!ok) { dev.frosthaven.ranchercompanion.Debug.log("server: refused a copy, {} (roster {}, live copy {})", dev.frosthaven.ranchercompanion.Debug.of(d), e == null ? "none" : e.where, other != null); ev.setCanceled(true); return; }
         d.setStaying(e.stay != null);
         d.setJob(e.where == Where.WORK ? e.role : 0);

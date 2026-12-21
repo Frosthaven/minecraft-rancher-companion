@@ -1,0 +1,130 @@
+package dev.frosthaven.ranchercompanion.adventure.loot;
+
+import dev.frosthaven.ranchercompanion.adventure.AdventureRules;
+import dev.frosthaven.ranchercompanion.adventure.Destinations;
+import dev.frosthaven.ranchercompanion.adventure.Route.NodeType;
+import dev.frosthaven.ranchercompanion.adventure.Route.Quest;
+import dev.frosthaven.ranchercompanion.adventure.Route.Step;
+import dev.frosthaven.ranchercompanion.adventure.Route.Timeline;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.SplittableRandom;
+import net.minecraft.core.Holder;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.MobCategory;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.biome.Biome;
+import net.minecraft.world.phys.Vec3;
+
+/**
+ * A quest's loot, rolled once at send time for every step of the timeline (spec, "Drekki Adventure Board": loot) and
+ * revealed with it. Only cleared steps yield. FIGHT: a monster of the node's biome, killed (its own table). GATHER: an
+ * animal of the biome. DESTINATION: the structure's chest tables, as many rolls as the tier (a plain biome: its mobs,
+ * tier + 1 rolls), the rules' tables and items, and the bonus pool. Each step's extra rolls (astral home ground) repeat
+ * its main roll. The balance rules (deny list, tier gate, stack cap) apply to everything.
+ */
+public final class QuestLoot {
+    private QuestLoot() {}
+
+    public static List<List<ItemStack>> roll(ServerLevel level, Vec3 at, Quest q, Timeline t, long seed) {
+        MinecraftServer s = level.getServer();
+        SplittableRandom r = new SplittableRandom(seed ^ 0x5DEECE66DL);
+        List<AdventureRules.Rule> rules = rules(level, q);
+        List<List<ItemStack>> out = new ArrayList<>();
+        int stacks = 0;
+        for (Step st : t.steps()) {
+            List<ItemStack> got = new ArrayList<>();
+            if (st.cleared()) {
+                var node = q.nodes().get(st.node());
+                Holder<Biome> b = Destinations.of(level).biomeHolders().get(node.biome());
+                int rolls = 1 + st.bonusRolls();
+                switch (node.type()) {
+                    case FIGHT -> { for (int i = 0; i < rolls; i++) got.addAll(mob(level, at, b, MobCategory.MONSTER, r)); }
+                    case GATHER -> { for (int i = 0; i < rolls; i++) got.addAll(mob(level, at, b, MobCategory.CREATURE, r)); }
+                    case DESTINATION -> got.addAll(destination(s, level, at, q, b, rules, rolls - 1, r));
+                    default -> {}
+                }
+            }
+            List<ItemStack> kept = Balance.filter(got, q.tier(), rules, stacks);
+            stacks += kept.size();
+            out.add(kept);
+        }
+        return out;
+    }
+
+    /** the datapack rules that cover this quest's destination */
+    public static List<AdventureRules.Rule> rules(ServerLevel level, Quest q) {
+        return AdventureRules.of(q.structure() == null ? null : ResourceLocation.tryParse(q.structure()), Destinations.of(level).biomeHolders().get(q.biome()));
+    }
+
+    private static List<ItemStack> mob(ServerLevel level, Vec3 at, Holder<Biome> b, MobCategory c, SplittableRandom r) {
+        if (b == null) return List.of();
+        var list = b.value().getMobSettings().getMobs(c).unwrap();
+        if (list.isEmpty()) return List.of();
+        EntityType<?> type = list.get(r.nextInt(list.size())).type;
+        return LootRolls.mob(level, at, type, r.nextLong());
+    }
+
+    private static List<ItemStack> destination(MinecraftServer s, ServerLevel level, Vec3 at, Quest q, Holder<Biome> b,
+                                               List<AdventureRules.Rule> rules, int extra, SplittableRandom r) {
+        List<ItemStack> got = new ArrayList<>();
+        List<AdventureRules.Weighted> tables = tables(s, q, rules);
+        int rolls = (q.structure() != null ? q.tier() : q.tier() + 1) + extra;
+        for (int i = 0; i < rolls; i++) {
+            if (!tables.isEmpty()) got.addAll(LootRolls.chest(level, at, weighted(tables, r).id(), r.nextLong()));
+            else got.addAll(mob(level, at, b, MobCategory.MONSTER, r));
+        }
+        List<AdventureRules.Weighted> items = new ArrayList<>();
+        for (AdventureRules.Rule rule : rules) items.addAll(rule.items);
+        if (!items.isEmpty() && r.nextInt(2) == 0) {
+            AdventureRules.Weighted w = weighted(items, r);
+            BuiltInRegistries.ITEM.getOptional(w.id()).ifPresent(it -> got.add(new ItemStack(it, w.count())));
+        }
+        got.addAll(BonusPool.roll(q.tier(), r));
+        return got;
+    }
+
+    /** the destination's chest tables: the structure's (weight 1 each) and the rules' */
+    public static List<AdventureRules.Weighted> tables(MinecraftServer s, Quest q, List<AdventureRules.Rule> rules) {
+        List<AdventureRules.Weighted> out = new ArrayList<>();
+        if (q.structure() != null) for (ResourceLocation id : StructureLoot.of(s, ResourceLocation.parse(q.structure())).tables()) out.add(new AdventureRules.Weighted(id, 1, 1));
+        for (AdventureRules.Rule rule : rules) for (AdventureRules.Weighted w : rule.tables) if (LootSafety.json(s, w.id()).isPresent()) out.add(w);
+        return out;
+    }
+
+    private static AdventureRules.Weighted weighted(List<AdventureRules.Weighted> l, SplittableRandom r) {
+        int sum = 0;
+        for (AdventureRules.Weighted w : l) sum += Math.max(1, w.weight());
+        int x = r.nextInt(sum);
+        for (AdventureRules.Weighted w : l) { x -= Math.max(1, w.weight()); if (x < 0) return w; }
+        return l.get(l.size() - 1);
+    }
+
+    /** the reward preview: what the destination can give (its tables, its mobs, the rules' items, the bonus pool), allowed
+     *  at the tier, at most cap different items. Global loot modifiers are not seen (they run only in real rolls) */
+    public static List<ItemStack> preview(ServerLevel level, Quest q, int cap) {
+        MinecraftServer s = level.getServer();
+        List<AdventureRules.Rule> rules = rules(level, q);
+        List<ResourceLocation> ids = new ArrayList<>();
+        for (AdventureRules.Weighted w : tables(s, q, rules)) ids.add(w.id());
+        if (ids.isEmpty()) {
+            Holder<Biome> b = Destinations.of(level).biomeHolders().get(q.biome());
+            if (b != null) for (var sp : b.value().getMobSettings().getMobs(MobCategory.MONSTER).unwrap()) ids.add(sp.type.getDefaultLootTable().location());
+        }
+        List<ItemStack> all = new ArrayList<>(LootRolls.preview(s, ids, cap * 2));
+        for (AdventureRules.Rule rule : rules) for (AdventureRules.Weighted w : rule.items) BuiltInRegistries.ITEM.getOptional(w.id()).ifPresent(it -> all.add(new ItemStack(it)));
+        all.addAll(BonusPool.possible(q.tier()));
+        List<ItemStack> out = new ArrayList<>();
+        for (ItemStack st : all) {
+            if (out.size() >= cap) break;
+            if (Balance.allowed(st, q.tier(), rules) && out.stream().noneMatch(o -> o.is(st.getItem()))) out.add(st);
+        }
+        return out;
+    }
+
+    static boolean yields(NodeType t) { return t == NodeType.FIGHT || t == NodeType.GATHER || t == NodeType.DESTINATION; }
+}

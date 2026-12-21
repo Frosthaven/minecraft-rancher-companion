@@ -301,6 +301,7 @@ public final class Sites {
         if (!Keep.mayFile(p, e, here, be.owner())) { Keep.refuse(p, e); return; }
         if (e.breeding(Roster.now(p.server))) { Ranch.say(p, "transfer.breeding", Ranch.label(e.save)); return; }
         if (Mentors.mentoring(p.server, e)) { Ranch.say(p, "transfer.mentoring", Ranch.label(e.save)); return; }
+        if (dev.frosthaven.ranchercompanion.adventure.Adventures.away(e)) { Ranch.say(p, "adventure.away", Ranch.label(e.save)); return; }  /* recall the party first */
         switch (e.where) {
             case TOMB -> { Ranch.say(p, "transfer.ghost", Ranch.label(e.save)); return; }
             /* one out, carried or employed: a call back (Take out); one out with someone else comes in only from them */

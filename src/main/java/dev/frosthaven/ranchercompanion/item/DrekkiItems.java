@@ -91,6 +91,10 @@ public final class DrekkiItems {
         }));
     public static final DeferredItem<TonicItem> LOTUS_BLOSSOM = add(ITEMS.registerItem("drekki_lotus_blossom", TonicItem::new, new Item.Properties().stacksTo(16)));
 
+    /** the D.A.G.'s Guild Certificate (spec, "Drekki Adventure Board": the guild): used once, it makes the player a member */
+    public static final DeferredItem<GuildCertificateItem> GUILD_CERTIFICATE = add(ITEMS.registerItem("guild_certificate", GuildCertificateItem::new,
+        new Item.Properties().stacksTo(1).rarity(net.minecraft.world.item.Rarity.UNCOMMON)));
+
     public static final DeferredItem<IntriguingEggItem> INTRIGUING_EGG =
         add(ITEMS.registerItem("intriguing_egg", IntriguingEggItem::new, new Item.Properties().stacksTo(1)));
     /** testing only (creative tab, JEI): each turns into the egg at the start of that incubation day once in an inventory */

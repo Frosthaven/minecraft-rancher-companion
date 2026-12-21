@@ -25,25 +25,27 @@ import net.minecraft.world.level.saveddata.SavedData;
 
 /**
  * Every adventure, in the world's save (spec, "Drekki Adventure Board": persistence), never in a board: a book per owner
- * and hatchery holds that day's taken quests, forced quests, the parties away and the loot waiting; plus the Drekki
+ * and hatchery holds that day's taken quests, forced quests, and the parties away (their loot comes by mail: AdventureMail); plus the Drekki
  * Adventurers Guild's invites and members. A board is only a window onto its owner's book for its linked hatchery, so
  * breaking one changes nothing.
  */
 public final class AdventureData extends SavedData {
     public static final String NAME = "rancher_companion_adventures";
 
-    /** a party away: its quest, members as they left, start (overworld game time), the day time it left, its seed and
-     *  the decided timeline, and the loot of each step (revealed with it) */
+    /** a party away: who sent it (the report letter goes to them), its quest, members as they left, start (overworld game
+     *  time), the day time it left, its seed and the decided timeline, and the loot of each step (revealed with it) */
     public static final class Party {
-        public final UUID id;
+        public final UUID id, sender;
+        public final String senderName;
         public final Quest quest;
         public final List<Member> members;
-        public final long start, startDay, seed;
+        public long start;
+        public final long startDay, seed;
         public final Timeline timeline;
         public final List<List<ItemStack>> loot;
 
-        public Party(UUID id, Quest quest, List<Member> members, long start, long startDay, long seed, Timeline timeline, List<List<ItemStack>> loot) {
-            this.id = id; this.quest = quest; this.members = members; this.start = start; this.startDay = startDay; this.seed = seed;
+        public Party(UUID id, UUID sender, String senderName, Quest quest, List<Member> members, long start, long startDay, long seed, Timeline timeline, List<List<ItemStack>> loot) {
+            this.id = id; this.sender = sender; this.senderName = senderName; this.quest = quest; this.members = members; this.start = start; this.startDay = startDay; this.seed = seed;
             this.timeline = timeline; this.loot = loot;
         }
 
@@ -57,7 +59,6 @@ public final class AdventureData extends SavedData {
         public final Set<Integer> taken = new HashSet<>();
         public final List<Quest> forced = new ArrayList<>();
         public final List<Party> parties = new ArrayList<>();
-        public final List<ItemStack> loot = new ArrayList<>();
 
         Book(UUID owner, GlobalPos hatchery) { this.owner = owner; this.hatchery = hatchery; }
     }
@@ -112,7 +113,7 @@ public final class AdventureData extends SavedData {
             ListTag parties = new ListTag();
             for (Party p : b.parties) {
                 CompoundTag c = new CompoundTag();
-                c.putUUID("id", p.id); c.put("quest", AdventureNbt.quest(p.quest));
+                c.putUUID("id", p.id); c.putUUID("sender", p.sender); c.putString("senderName", p.senderName); c.put("quest", AdventureNbt.quest(p.quest));
                 ListTag ms = new ListTag(); for (Member m : p.members) ms.add(AdventureNbt.member(m)); c.put("members", ms);
                 c.putLong("start", p.start); c.putLong("startDay", p.startDay); c.putLong("seed", p.seed);
                 c.put("timeline", AdventureNbt.timeline(p.timeline));
@@ -120,7 +121,6 @@ public final class AdventureData extends SavedData {
                 parties.add(c);
             }
             t.put("parties", parties);
-            t.put("loot", AdventureNbt.items(b.loot, reg));
             bl.add(t);
         }
         tag.put("books", bl);
@@ -145,10 +145,9 @@ public final class AdventureData extends SavedData {
                 for (Tag m : c.getList("members", Tag.TAG_COMPOUND)) ms.add(AdventureNbt.member((CompoundTag) m));
                 List<List<ItemStack>> loot = new ArrayList<>();
                 for (Tag l : c.getList("loot", Tag.TAG_LIST)) loot.add(AdventureNbt.items((ListTag) l, reg));
-                b.parties.add(new Party(c.getUUID("id"), AdventureNbt.quest(c.getCompound("quest")), List.copyOf(ms), c.getLong("start"),
+                b.parties.add(new Party(c.getUUID("id"), c.getUUID("sender"), c.getString("senderName"), AdventureNbt.quest(c.getCompound("quest")), List.copyOf(ms), c.getLong("start"),
                     c.getLong("startDay"), c.getLong("seed"), AdventureNbt.timeline(c.getCompound("timeline")), loot));
             }
-            b.loot.addAll(AdventureNbt.items(t.getList("loot", Tag.TAG_COMPOUND), reg));
             d.books.put(key(b.owner, b.hatchery), b);
         }
         for (Tag u : tag.getList("invited", Tag.TAG_INT_ARRAY)) d.invited.add(net.minecraft.nbt.NbtUtils.loadUUID(u));
