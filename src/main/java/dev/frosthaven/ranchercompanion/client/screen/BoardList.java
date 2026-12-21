@@ -78,12 +78,7 @@ final class BoardList {
         int w = rowW();
         highlight(g, x, y, q.quest().slot() == s.questSlot, hover);
         BoardIcons.item(g, q.supply() != null ? BoardIcons.supply() : BoardIcons.place(q.quest()), x + 2, y + 2, 14);
-        /* a repeated name carries its number at the right ("#2") */
-        int rep = s.repeat(q);
-        Component num = Component.literal("#" + rep);
-        int numW = rep > 0 ? font.width(num) + 3 : 0;
-        boolean cut = Art.nameCut(g, font, q.name(), x + 19, y + 1, w - 21 - numW, Art.THREAD);
-        if (rep > 0) g.drawString(font, num, x + w - 2 - font.width(num), y + 1, Art.GLOW, false);
+        boolean cut = Art.nameCut(g, font, q.name(), x + 19, y + 1, w - 21, Art.THREAD);
         int ly = y + 11;
         BoardIcons.tier(g, x + 19, ly + 2, q.quest().tier());
         Component time = BoardText.time(s.routeOf(q).ticks());  /* the route picked for it */
@@ -92,6 +87,12 @@ final class BoardList {
         int rx = x + w - 3 - Art.smallWidth(font, reach);
         Art.small(g, font, reach, rx, ly + 1, 30, q.quest().near() ? Art.GLOW : Art.DIM);
         if (q.supply() != null) BoardIcons.item(g, BoardIcons.supply(), rx - 11, ly - 1, 9);
+        /* a repeated name carries its number before Near or Far ("#2"), the name kept whole */
+        int rep = s.repeat(q);
+        if (rep > 0) {
+            Component num = Component.literal("#" + rep);
+            Art.small(g, font, num, rx - (q.supply() != null ? 13 : 3) - Art.smallWidth(font, num), ly + 1, 20, Art.THREAD);
+        }
         if (!hover) return;
         if (Art.in(mx, my, x + 18, ly, 15, 8)) s.tip = BoardText.tierTip(q.quest().tier());
         else if (Art.in(mx, my, x + 34, ly, 30, 8)) s.tip = BoardText.timeTip(s.routeOf(q));
