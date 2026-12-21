@@ -91,6 +91,7 @@ final class SelfTestBoard {
         o = o0; hatch = hatch0;
         board = o.offset(4, 0, -30);  /* away from the hatchery's drekki: the world shots see only the board */
         SelfTestMail.setup(o);  /* the mailbox (the letters come there), Alex, the pup Biscuit staying */
+        if (Boolean.getBoolean("rancher_companion.selftest.boardcolony")) { SelfTestBoardColony.steps(o); return; }
         quiet("board_setup", 40, () -> {
             close();
             cmd("time set 1000");

@@ -150,6 +150,13 @@ final class BoardList {
         if (what.equals("tab_quests")) return new int[]{x + TAB_W / 2, s.top + TAB_Y + 6};
         if (what.equals("tab_active")) return new int[]{x + TAB_W + TAB_W / 2, s.top + TAB_Y + 6};
         if (what.startsWith("rowbar")) { int[] r = spot("row" + what.substring(6)); return r == null ? null : new int[]{x + rowW() - 18, r[1] + 9}; }
+        if (what.startsWith("rowbadge")) {  /* a supply run's colony bell, left of Near / Far */
+            int[] r = spot("row" + what.substring(8));
+            if (r == null || s.activeList) return null;
+            QuestView q = s.data.quests().get(Integer.parseInt(what.substring(8)));
+            Component reach = Component.translatable(q.quest().near() ? "screen.rancher_companion.board.near" : "screen.rancher_companion.board.far");
+            return new int[]{x + rowW() - 3 - Art.smallWidth(Minecraft.getInstance().font, reach) - 6, r[1] + 9};
+        }
         if (what.startsWith("rowtier")) { int[] r = spot("row" + what.substring(7)); return r == null ? null : new int[]{x + 25, r[1] + 8}; }
         if (what.startsWith("row")) {
             int i = Integer.parseInt(what.substring(3));
