@@ -103,13 +103,18 @@ final class BoardChain {
         g.pose().popPose();
     }
 
-    /** a stop where a member is at home (its astral ground): a small house on the frame's bottom left, in the astral's
-     *  iris color */
+    /** a stop where a member is at home (its astral ground): a small house, 7 x 6, inside the frame's bottom left corner,
+     *  in the astral's iris color on a dark edge */
+    private static final String[] HOME = {"...X...", "..XXX..", ".XXXXX.", "XXXXXXX", ".XX.XX.", ".XX.XX."};
+
     static void home(GuiGraphics g, int x, int y, int astral) {
+        int c = 0xFF000000 | dev.frosthaven.ranchercompanion.look.Astral.iris(astral), hx = x + 1, hy = y + CELL - 7;
         g.pose().pushPose();
         g.pose().translate(0, 0, 250);
-        g.fill(x - 2, y + CELL - 8, x + 8, y + CELL + 2, 0xFF0E0810);
-        Art.house(g, x - 1, y + CELL - 7, 0xFF000000 | dev.frosthaven.ranchercompanion.look.Astral.iris(astral));
+        for (int r = 0; r < HOME.length; r++)
+            for (int k = 0; k < 7; k++)
+                if (HOME[r].charAt(k) == 'X') g.fill(hx + k - 1, hy + r - 1, hx + k + 2, hy + r + 2, 0xFF0E0810);
+        glyph(g, HOME, hx, hy, c);
         g.pose().popPose();
     }
 
