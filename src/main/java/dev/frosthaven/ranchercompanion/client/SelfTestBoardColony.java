@@ -62,7 +62,7 @@ final class SelfTestBoardColony {
         quiet("cb_open", 30, SelfTestBoard::open);
         shot("colony_board_quests", "Colony", "A board in a Drekki Stable", "The colony's name in the title. Seven quests: the usual five and two supply runs, marked by the colony's bell.", 30,
             SelfTestBoard::use, () -> bs() != null && bs().data().colonyBoard() && bs().data().quests().size() == 7);
-        shot("colony_supply_quest", "Colony", "A supply run", "Supplies: the colony's real needs with exact counts (here the builder's cobblestone). The party brings exactly this.", 15,
+        shot("colony_supply_quest", "Colony", "A supply run", "Supplies: the colony's real needs with exact counts (here the builder's cobblestone). Three routes to a village, as any quest. The party brings exactly this.", 15,
             () -> { park(); supplyRow = row(); if (supplyRow >= 0) bs().press("row" + supplyRow); },
             () -> supplyRow >= 0 && bs() != null && bs().data().quests().get(supplyRow).quest().slot() == bs().questSlot());
         shot("colony_badge_hover", "Colony", "The colony's bell", "Hover: whose supply run it is.", 10, () -> SelfTestBoard.hover("rowbadge" + supplyRow), () -> SelfTestBoard.tipHas("Supply run for"));

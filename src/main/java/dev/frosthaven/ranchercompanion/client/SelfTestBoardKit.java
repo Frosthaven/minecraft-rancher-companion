@@ -83,39 +83,57 @@ final class SelfTestBoardKit {
 
     static Route.Node node(Route.NodeType t, String biome, int astral, Hazard... hz) { return new Route.Node(t, biome, astral, List.of(hz)); }
 
+    /** a hand-built quest's three routes on the book (one forced entry per route): each route's time is the base time
+     *  times its share (Tuning.ROUTE_TIME), its first stop the one leg */
+    @SafeVarargs
+    static void three(AdventureData.Book b, int slot, String structure, String biome, int tier, boolean near, long ticks, long travel, List<Route.Node>... routes) {
+        for (int r = 0; r < routes.length; r++) {
+            var st = Route.Style.of(r);
+            long tr = dev.frosthaven.ranchercompanion.adventure.Tuning.routeTime(travel, st), all = tr + dev.frosthaven.ranchercompanion.adventure.Tuning.routeTime(ticks - travel, st);
+            b.forced.add(new Route.Quest(slot, "minecraft:overworld", structure, biome, tier, routes[r], all, near ? 1 : 2, tr, near, r));
+        }
+    }
+
     /** the hand-built quests on the board's book (old ones of this test gone first) */
     static void quests(MinecraftServer s, ServerPlayer p, GlobalPos h) {
         AdventureData.Book b = AdventureData.get(s).book(p.getUUID(), h);
         b.forced.removeIf(q -> q.slot() >= NEAR);
         b.parties.clear();
         int SF = Route.SURFACE;
-        b.forced.add(new Route.Quest(NEAR, "minecraft:overworld", "minecraft:village_plains", "minecraft:plains", 1, List.of(
-            node(Route.NodeType.TRAVEL, "minecraft:plains", SF),
-            node(Route.NodeType.HAZARD, "minecraft:forest", SF, Hazard.AMBUSH, Hazard.WEBS),
-            node(Route.NodeType.FIGHT, "minecraft:plains", SF, Hazard.CREEPERS),
-            node(Route.NodeType.GATHER, "minecraft:meadow", Astral.AERO),
-            node(Route.NodeType.DESTINATION, "minecraft:plains", SF, Hazard.FIRE)), 6000, 1, 2400, true));
-        b.forced.add(new Route.Quest(FAR, "minecraft:overworld", "minecraft:ancient_city", "minecraft:deep_dark", 3, List.of(
-            node(Route.NodeType.TRAVEL, "minecraft:taiga", SF, Hazard.LONG_ROAD),
-            node(Route.NodeType.HAZARD, "minecraft:snowy_slopes", SF, Hazard.COLD, Hazard.FALLS),
-            node(Route.NodeType.FIGHT, "minecraft:dark_forest", SF, Hazard.AMBUSH),
-            node(Route.NodeType.TRAVEL, "minecraft:dripstone_caves", Astral.DEEP, Hazard.DARKNESS),
-            node(Route.NodeType.HAZARD, "minecraft:lush_caves", Astral.DEEP, Hazard.DEEP_WATER),
-            node(Route.NodeType.FIGHT, "minecraft:deep_dark", Astral.DEEP, Hazard.DARKNESS, Hazard.WOUNDS),
-            node(Route.NodeType.GATHER, "minecraft:deep_dark", Astral.DEEP, Hazard.WEBS),
-            node(Route.NodeType.DESTINATION, "minecraft:deep_dark", Astral.DEEP, Hazard.DARKNESS, Hazard.AMBUSH)), 36000, 3, 18000, false));
-        b.forced.add(new Route.Quest(KO, "minecraft:overworld", "minecraft:desert_pyramid", "minecraft:desert", 2, List.of(
-            node(Route.NodeType.HAZARD, "minecraft:desert", SF, Hazard.CREEPERS, Hazard.AMBUSH, Hazard.WEBS, Hazard.WOUNDS),
-            node(Route.NodeType.FIGHT, "minecraft:desert", SF),
-            node(Route.NodeType.DESTINATION, "minecraft:desert", SF, Hazard.LAVA)), 4800));
-        b.forced.add(new Route.Quest(FAIL, "minecraft:overworld", "minecraft:stronghold", "minecraft:plains", 3, List.of(
-            node(Route.NodeType.FIGHT, "minecraft:plains", SF, Hazard.CREEPERS, Hazard.AMBUSH),
-            node(Route.NodeType.FIGHT, "minecraft:plains", SF),
-            node(Route.NodeType.DESTINATION, "minecraft:plains", SF, Hazard.VOID)), 4800));
-        b.forced.add(new Route.Quest(RECALL, "minecraft:overworld", "minecraft:pillager_outpost", "minecraft:savanna", 1, List.of(
-            node(Route.NodeType.TRAVEL, "minecraft:savanna", SF),
-            node(Route.NodeType.FIGHT, "minecraft:savanna", SF, Hazard.AMBUSH),
-            node(Route.NodeType.DESTINATION, "minecraft:savanna", SF)), 24000));
+        var T = Route.NodeType.TRAVEL; var HZ = Route.NodeType.HAZARD; var F = Route.NodeType.FIGHT; var G = Route.NodeType.GATHER; var DS = Route.NodeType.DESTINATION;
+        /* the near village: the short cut fights through the forest, the safe road walks the meadow, the foraging trail
+         * gathers and fords a river (deep water: nobody in the main party counters it) */
+        Route.Node villageEnd = node(DS, "minecraft:plains", SF, Hazard.FIRE);
+        three(b, NEAR, "minecraft:village_plains", "minecraft:plains", 1, true, 6000, 2400,
+            List.of(node(T, "minecraft:plains", SF), node(F, "minecraft:plains", SF, Hazard.WOUNDS, Hazard.CREEPERS), node(HZ, "minecraft:forest", SF, Hazard.AMBUSH, Hazard.WEBS), villageEnd),
+            List.of(node(T, "minecraft:plains", SF), node(T, "minecraft:meadow", Astral.AERO), node(G, "minecraft:meadow", Astral.AERO), villageEnd),
+            List.of(node(T, "minecraft:plains", SF), node(G, "minecraft:forest", SF), node(HZ, "minecraft:river", SF, Hazard.DEEP_WATER), node(G, "minecraft:meadow", Astral.AERO), villageEnd));
+        /* the far ancient city, eight stops on its foraging trail */
+        Route.Node cityEnd = node(DS, "minecraft:deep_dark", Astral.DEEP, Hazard.DARKNESS, Hazard.AMBUSH);
+        three(b, FAR, "minecraft:ancient_city", "minecraft:deep_dark", 3, false, 36000, 18000,
+            List.of(node(T, "minecraft:taiga", SF, Hazard.LONG_ROAD), node(HZ, "minecraft:snowy_slopes", SF, Hazard.COLD, Hazard.FALLS), node(F, "minecraft:dark_forest", SF, Hazard.WOUNDS, Hazard.AMBUSH),
+                node(HZ, "minecraft:dripstone_caves", Astral.DEEP, Hazard.DARKNESS, Hazard.WEBS), node(F, "minecraft:deep_dark", Astral.DEEP, Hazard.WOUNDS), cityEnd),
+            List.of(node(T, "minecraft:taiga", SF, Hazard.LONG_ROAD), node(T, "minecraft:plains", SF, Hazard.LONG_ROAD), node(T, "minecraft:dripstone_caves", Astral.DEEP, Hazard.DARKNESS),
+                node(F, "minecraft:deep_dark", Astral.DEEP, Hazard.WOUNDS), node(G, "minecraft:lush_caves", Astral.DEEP), cityEnd),
+            List.of(node(T, "minecraft:taiga", SF, Hazard.LONG_ROAD), node(HZ, "minecraft:snowy_slopes", SF, Hazard.COLD), node(T, "minecraft:dripstone_caves", Astral.DEEP, Hazard.DARKNESS),
+                node(G, "minecraft:lush_caves", Astral.DEEP), node(HZ, "minecraft:lush_caves", Astral.DEEP, Hazard.DEEP_WATER), node(F, "minecraft:deep_dark", Astral.DEEP, Hazard.WOUNDS, Hazard.DARKNESS),
+                node(G, "minecraft:deep_dark", Astral.DEEP, Hazard.WEBS), cityEnd));
+        /* the knock-out, the turned-back and the recall: the case is the short cut; the other two routes for the rows */
+        Route.Node pyramid = node(DS, "minecraft:desert", SF, Hazard.LAVA);
+        three(b, KO, "minecraft:desert_pyramid", "minecraft:desert", 2, true, 4800, 1200,
+            List.of(node(HZ, "minecraft:desert", SF, Hazard.CREEPERS, Hazard.AMBUSH, Hazard.WEBS, Hazard.WOUNDS), node(F, "minecraft:desert", SF), pyramid),
+            List.of(node(T, "minecraft:desert", SF), node(F, "minecraft:desert", SF, Hazard.WOUNDS), pyramid),
+            List.of(node(G, "minecraft:desert", SF), node(F, "minecraft:desert", SF, Hazard.WOUNDS), node(G, "minecraft:desert", SF), pyramid));
+        Route.Node hold = node(DS, "minecraft:plains", SF, Hazard.VOID);
+        three(b, FAIL, "minecraft:stronghold", "minecraft:plains", 3, true, 4800, 1200,
+            List.of(node(F, "minecraft:plains", SF, Hazard.CREEPERS, Hazard.AMBUSH), node(F, "minecraft:plains", SF), hold),
+            List.of(node(T, "minecraft:plains", SF), node(F, "minecraft:plains", SF), hold),
+            List.of(node(G, "minecraft:plains", SF), node(F, "minecraft:plains", SF), node(G, "minecraft:plains", SF), hold));
+        Route.Node outpost = node(DS, "minecraft:savanna", SF);
+        three(b, RECALL, "minecraft:pillager_outpost", "minecraft:savanna", 1, true, 24000, 6000,
+            List.of(node(T, "minecraft:savanna", SF), node(F, "minecraft:savanna", SF, Hazard.AMBUSH), outpost),
+            List.of(node(T, "minecraft:savanna", SF), node(T, "minecraft:savanna", SF), outpost),
+            List.of(node(T, "minecraft:savanna", SF), node(G, "minecraft:savanna", SF), node(G, "minecraft:savanna", SF), outpost));
         AdventureData.get(s).setDirty();
         dev.frosthaven.ranchercompanion.adventure.Adventures.onChanged.accept(s, p.getUUID());
     }

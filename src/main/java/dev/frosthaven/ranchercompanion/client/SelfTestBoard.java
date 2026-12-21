@@ -130,26 +130,29 @@ final class SelfTestBoard {
         shot("board_certificate_tooltip", "Items", "Guild Certificate", "Its tooltip says what it does.", 10, () -> slotHover(37),
             () -> mc().screen instanceof net.minecraft.client.gui.screens.inventory.InventoryScreen);
         quiet("bv_items_done", 10, () -> { close(); cmd("clear @s rancher_companion:guild_certificate"); cmd("gamemode creative"); });
-        /* not a member: the list and the route show, Send is locked */
+        /* not a member: the list, the routes and the stops show, Send is locked */
         quiet("b_open_nonmember", 30, () -> { open(); });
-        shot("board_nonmember", "Screen", "Not a member", "The board works for anyone: quests, routes and rewards show. Send carries a lock.", 25, SelfTestBoard::use,
-            () -> bs() != null && !bs().data().member());
+        shot("board_nonmember", "Screen", "Not a member", "The board works for anyone: quests, their three routes, the stops and the rewards show. Send carries a lock.", 25,
+            SelfTestBoard::use, () -> bs() != null && !bs().data().member());
         shot("board_nonmember_send_hover", "Screen", "Send locked", "Hover on the lock: quests are open to members of the guild.", 10, () -> hover("send"),
             () -> tipHas("Drekki Adventurers Guild"));
         quiet("b_close_nonmember", 10, () -> { close(); });
         SelfTestBoardMail.invite();  /* the D.A.G. letter, its certificate taken and used: a member now */
         /* a member: the list, a near and a far quest */
         quiet("b_open_member", 30, SelfTestBoard::open);
-        shot("board_quests", "Screen", "The quest list", "Today's quests: a picture of the place, its name, the tier's pips, the time and Near or Far.", 25,
+        shot("board_quests", "Screen", "The quest list", "Today's quests: a picture of the place, its name, the tier's pips, the picked route's time and Near or Far.", 25,
             SelfTestBoard::use, () -> bs() != null && bs().data().member() && bs().questRow(SelfTestBoardKit.NEAR) >= 0);
-        shot("board_tier1_near", "Screen", "A tier 1 quest, near", "The route in the middle: each stop's type, hazards and astral place. Rewards, time and tier on the right.", 15,
-            () -> { park(); bs().press("row" + bs().questRow(SelfTestBoardKit.NEAR)); }, () -> bs() != null && bs().questSlot() == SelfTestBoardKit.NEAR);
+        shot("board_tier1_near", "Routes", "A tier 1 quest, no party yet", "Three routes to the village, each a row of framed stops (red fight, green gathering, orange hazard, slate travel; the flag the destination). The first is picked (gold frame). Without a party the risk pips compare the three routes.", 15,
+            () -> { park(); bs().press("row" + bs().questRow(SelfTestBoardKit.NEAR)); }, () -> bs() != null && bs().questSlot() == SelfTestBoardKit.NEAR && bs().data().quests().get(bs().questRow(SelfTestBoardKit.NEAR)).routes().size() == 3);
+        shot("board_hover_route", "Hovers", "Route hover", "A row's time and risk pips: the route's name, what it is like, its time, risk and finds.", 10, () -> hover("risk1"), () -> tipHas("Safe road"));
         shot("board_hover_tier", "Hovers", "Tier hover", "The tier's pips explained.", 10, () -> hover("rowtier" + bs().questRow(SelfTestBoardKit.NEAR)), SelfTestBoard::tip);
         shot("board_hover_reward", "Hovers", "Reward hover", "A reward cell shows the item's own tooltip.", 10, () -> hover("reward0"), () -> bs() != null);
-        shot("board_hover_time", "Hovers", "Time hover", "There and back: the way and the time at the place.", 10, () -> hover("time"), SelfTestBoard::tip);
-        shot("board_tier3_far", "Screen", "A tier 3 quest, far", "Eight stops through other lands to an ancient city; the deep stops are Deep astral ground.", 15,
+        shot("board_hover_time", "Hovers", "Time hover", "There and back on the picked route: the way and the time at the place.", 10, () -> hover("time"), SelfTestBoard::tip);
+        shot("board_tier3_far", "Routes", "A tier 3 quest, far", "Three routes through other lands to an ancient city.", 15,
             () -> { park(); bs().press("row" + bs().questRow(SelfTestBoardKit.FAR)); }, () -> bs() != null && bs().questSlot() == SelfTestBoardKit.FAR);
-        shot("board_hover_hazard_open", "Hovers", "Hazard hover, no party", "A hazard: its name and the traits that counter it.", 10, () -> hover("hazard1_0"), SelfTestBoard::tip);
+        shot("board_far_forage", "Routes", "The far quest's Foraging route", "Eight stops: the longest chain fits the row. The list names every stop.", 10,
+            () -> { park(); bs().press("route2"); }, () -> bs() != null && bs().routeIndex() == 2);
+        shot("board_hover_stop_noparty", "Hovers", "Stop hover, no party", "A stop: its kind and land, its astral ground, each hazard with the traits that counter it.", 10, () -> hover("stop2_1"), () -> tipHas("Countered by"));
         /* the party: the picker, then four drekki */
         quiet("b_back_near", 10, () -> { park(); bs().press("row" + bs().questRow(SelfTestBoardKit.NEAR)); });
         shot("board_picker", "Party", "The drekki picker", "The linked hatchery's drekki as roster rows with sort icons. Those that cannot go are dimmed, the reason on hover.", 15,
@@ -160,20 +163,31 @@ final class SelfTestBoard {
             quiet("b_pick_" + four[i], 12, () -> { if (!bs().pickerOpen()) bs().press("slot" + slot); });
             quiet("b_pick_row_" + four[i], 12, () -> { int k = bs().pickIndex(id(four[slot])); if (k >= 0) bs().press("pick" + k); park(); });
         }
-        shot("board_party_four", "Party", "A party of four", "Green frames: a member counters the hazard. Lit eyes: a member is at home there. The bars: expected health after each stop.", 15,
-            SelfTestBoard::park, () -> bs() != null && bs().partyIds().size() == 4);
-        shot("board_hover_hazard_countered", "Hovers", "Countered hazard", "Who counters it, with which trait.", 10, () -> hover("hazard1_0"), () -> tipHas("counters"));
-        shot("board_hover_astral", "Hovers", "Astral hover", "The stop's astral ground and who is at home there.", 10, () -> hover("astral0"), SelfTestBoard::tip);
-        shot("board_hover_damage", "Hovers", "Expected damage", "Each member's expected loss at that stop and the health left.", 10, () -> hover("bar2"), SelfTestBoard::tip);
+        shot("board_party_four", "Party", "A party of four", "Each drekki's bar at its slot: green what it should have left at the end of the picked route, red the expected loss. The badges on the stops: green, every hazard there countered; red, one is open.", 15,
+            () -> { park(); bs().press("route0"); park(); }, () -> bs() != null && bs().partyIds().size() == 4 && bs().routeIndex() == 0);
+        for (int r = 0; r < 3; r++) {
+            int route = r;
+            String[] what = {"The short cut picked: quick, but a fight and rough ground. The pips: this party's risk on each route.",
+                "The safe road picked: slower, gentler stops; the bars lose less.", "Foraging picked: two gathering stops and a river nobody in the party can cross safely (red badge)."};
+            shot("board_route_" + new String[]{"short", "safe", "forage"}[r], "Routes", new String[]{"Short cut", "Safe road", "Foraging"}[r] + " picked", what[r], 10,
+                () -> { park(); bs().press("route" + route); park(); }, () -> bs() != null && bs().routeIndex() == route);
+        }
+        shot("board_hover_stop_open", "Hovers", "A stop with an open hazard", "Deep water at the river: nobody in the party counters it; the traits that would are named.", 10,
+            () -> hover("stop2_2"), () -> tipHas("open"));
+        shot("board_hover_stop_countered", "Hovers", "A stop with countered hazards", "The short cut's forest: Bramble counters the ambush and the webs (the green badge on the chain).", 10,
+            () -> { park(); bs().press("route0"); hover("stop0_2"); }, () -> tipHas("counters"));
+        shot("board_hover_line", "Hovers", "A stop in the list", "The same hover from the stop's line in the list.", 10, () -> hover("line1"), () -> tipHas("Creepers"));
+        shot("board_hover_astral", "Hovers", "Astral ground", "A line's eye: the stop's astral ground; lit when a member is at home there.", 10, () -> hover("astral0"), SelfTestBoard::tip);
+        shot("board_hover_damage", "Hovers", "Expected damage", "A member's bar: its expected loss on the picked route and the health left.", 10, () -> hover("bar1"), () -> tipHas("left"));
         shot("board_hover_member", "Hovers", "Party member", "A member's eyes, health, barding wear, stats and traits.", 10, () -> hover("slot1"), SelfTestBoard::tip);
-        /* the send: the Active list, the party's view */
-        shot("board_sent", "Active", "Sent", "After Send the Active tab opens on the party: the route with its current stop, the members' health, the time left.", 30,
-            () -> { park(); bs().press("send"); }, () -> bs() != null && bs().showsActive() && bs().partyId() != null);
+        /* the send on the foraging trail: the Active list, the party's view */
+        shot("board_sent", "Active", "Sent on Foraging", "After Send the Active tab opens on the party: its route's chain with a pointer where it is, the members' health, the time left.", 30,
+            () -> { park(); bs().press("route2"); bs().press("send"); }, () -> bs() != null && bs().showsActive() && shown() != null && shown().quest().route() == 2);
         shot("board_active_list_hover", "Active", "Party health hover", "The active row's bar: the party's health.", 10, () -> hover("rowbar0"), SelfTestBoard::tip);
         quiet("b_mid_ff", 20, () -> { park(); cmd("drekki adventure fastforward @s 110"); });
-        shot("board_active_mid", "Active", "Midway", "Cleared stops carry a tick and their events: counters, at home.", 60, SelfTestBoard::park,
+        shot("board_active_mid", "Active", "Midway", "Passed stops are bright, those ahead dim; under each passed stop the health lost there and marks for finds.", 60, SelfTestBoard::park,
             () -> shown() != null && shown().revealed().steps().size() >= 2);
-        shot("board_hover_event", "Hovers", "Event hover", "An event icon: what happened there.", 10, () -> hover("event1_0"), SelfTestBoard::tip);
+        shot("board_hover_result", "Hovers", "A passed stop", "Its hover: what happened there, who lost what, what it found.", 10, () -> hover("result1"), () -> tipHas("Cleared"));
         world("active", "Active board", "Active: the route map pinned up, the lantern lit.");
         quiet("bv_night", 20, () -> cmd("time set 18000"));
         quiet("bv_night_cam", 25, () -> view(board.getX() + 3.5, board.getY() + 3, board.getZ() + 16.5, 170, 8));
@@ -184,7 +198,9 @@ final class SelfTestBoard {
         quiet("b_open_end", 30, SelfTestBoard::open);
         quiet("b_use_end", 25, SelfTestBoard::use);
         quiet("b_end_tab", 10, () -> { park(); bs().press("tab_active"); bs().press("row0"); });
-        quiet("b_end_ff", 20, () -> { park(); cmd("drekki adventure fastforward @s 100"); });
+        /* to the destination in small hops: the party is home under a minute after it (the foraging trail's walk back) */
+        for (int i = 0; i < 24; i++) quiet("b_end_ff_" + i, 8, () -> { park();
+            if (shown() != null && shown().revealed().steps().size() < shown().quest().nodes().size()) cmd("drekki adventure fastforward @s 15"); });
         shot("board_active_end", "Active", "At the destination", "Every stop revealed, the finds so far on the right, the party on its way home.", 40, SelfTestBoard::park,
             () -> shown() != null && shown().revealed().steps().size() == shown().quest().nodes().size());
         quiet("b_close_end", 10, SelfTest::close);
@@ -194,12 +210,14 @@ final class SelfTestBoard {
         quiet("b_quests_ko", 10, () -> { park(); bs().press("tab_quests"); });
         quiet("b_row_ko", 10, () -> bs().press("row" + bs().questRow(SelfTestBoardKit.KO)));
         party("ko", "Thistle", "Wisp");
-        shot("board_ko_preview", "Party", "A risky party", "Wisp's bar runs out: it will be knocked out on the way.", 10, SelfTestBoard::park, () -> bs() != null && bs().partyIds().size() == 2);
+        shot("board_ko_preview", "Party", "A risky party", "Wisp's bar is all red with KO under it: it will be knocked out on this route. Every row's pips are red.", 10, SelfTestBoard::park,
+            () -> bs() != null && bs().partyIds().size() == 2);
         shot("board_ko_sent", "Active", "Sent: Thistle and Wisp", "The party in the Active list.", 30, () -> { park(); bs().press("send"); },
             () -> shown() != null && shown().quest().slot() == SelfTestBoardKit.KO);
         quiet("b_ko_ff", 20, () -> cmd("drekki adventure fastforward @s 60"));
-        shot("board_active_ko", "Active", "Knocked out, barding broken", "The events: Wisp's barding broke and Wisp was knocked out; its slot shows both.", 60, SelfTestBoard::park,
+        shot("board_active_ko", "Active", "Knocked out, barding broken", "Under the first stop: the loss, a knock-out cross and a broken plate. Wisp's slot shows both.", 60, SelfTestBoard::park,
             () -> shown() != null && shown().revealed().knockedOut().length > 1 && shown().revealed().knockedOut()[1] && !shown().revealed().steps().isEmpty());
+        shot("board_hover_ko_result", "Hovers", "What happened at the stop", "The stop's hover names the knock-out and the broken barding.", 10, () -> hover("result0"), () -> tipHas("knocked out"));
         shot("board_hover_ko_slot", "Hovers", "Knocked-out member", "The slot's hover names what happened.", 10, () -> hover("slot1"), SelfTestBoard::tip);
         quiet("b_close_ko", 10, SelfTest::close);
         SelfTestBoardMail.steps();

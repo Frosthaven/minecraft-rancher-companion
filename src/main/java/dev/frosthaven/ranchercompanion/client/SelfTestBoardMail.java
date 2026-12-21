@@ -155,17 +155,18 @@ final class SelfTestBoardMail {
         quiet("board_end", 10, () -> { close(); SelfTestMail.gui(true); SelfTestBoardKit.writeCaptions(); });
     }
 
-    /** the board's four Ponder scenes (with -PwithPonder), three pictures each */
+    /** the board's four Ponder scenes (with -PwithPonder): three pictures each, six of Reading a quest (its route texts) */
     static void ponder() {
         if (!net.neoforged.fml.ModList.get().isLoaded("ponder")) return;
         String[][] scenes = {{"board_place", "Placing the board"}, {"board_quests", "Reading a quest"}, {"board_party", "Building a party"}, {"board_send", "Sending a party"}};
-        int[] at = {60, 260, 520};
+        int[][] times = {{60, 260, 520}, {285, 395, 505, 615, 725, 825}, {60, 260, 520}, {60, 260, 520}};  /* Reading a quest: each route text */
         quiet("bm_ponder_open", 30, () -> { close(); dev.frosthaven.ranchercompanion.compat.ponder.DrekkiPonder.open(net.minecraft.resources.ResourceLocation.parse("rancher_companion:drekki_adventure_board")); });
         for (int i = 0; i < scenes.length; i++) {
             if (i > 0) quiet("bm_ponder_next_" + i, 3, dev.frosthaven.ranchercompanion.compat.ponder.DrekkiPonder::next);
             int last = 0;
+            int[] at = times[i];
             for (int k = 0; k < at.length; k++) {
-                shot("ponder_" + scenes[i][0] + "_" + (k + 1), "Ponder", "Ponder: " + scenes[i][1] + " (" + (k + 1) + "/3)", "", at[k] - last, () -> {},
+                shot("ponder_" + scenes[i][0] + "_" + (k + 1), "Ponder", "Ponder: " + scenes[i][1] + " (" + (k + 1) + "/" + at.length + ")", "", at[k] - last, () -> {},
                     () -> mc().screen != null && mc().screen.getClass().getSimpleName().equals("PonderUI"));
                 last = at[k];
             }
