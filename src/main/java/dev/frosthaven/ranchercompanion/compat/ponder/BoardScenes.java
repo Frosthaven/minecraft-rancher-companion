@@ -114,7 +114,7 @@ final class BoardScenes {
             .pointAt(face()).placeNearTarget().attachKeyFrame();
         scene.idle(110);
         scene.overlay().showControls(face(), Pointing.RIGHT, 70).withItem(new ItemStack(Items.IRON_SWORD));
-        scene.overlay().showText(100).text("A route is a row of stops from left to right. Red frames are fights, green ones gathering, orange ones hazards. The flag is the destination")
+        scene.overlay().showText(100).text("A route is a row of stops from left to right. Red frames are fights, green ones gathering, orange ones hazards, blue ones travel. The flag is the destination")
             .pointAt(face()).placeNearTarget().attachKeyFrame();
         scene.idle(110);
         scene.overlay().showControls(face(), Pointing.RIGHT, 70).withItem(new ItemStack(Items.WHEAT));

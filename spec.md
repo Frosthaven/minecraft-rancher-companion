@@ -4139,14 +4139,17 @@ letter ("Route: Foraging.") keep it.
 **The board screen.** 468 x 240: quest list left (each row's time is its picked route's), middle the three route
 rows, the picked route's stop list and the party, right the rewards, time, tier, Near/Far, stops, risk and finds of the
 picked route, Send. A route row is a chain of framed stop icons (20 px frames, 16 px icons) with arrows, the
-destination flagged; frame colors by kind: fight red, gathering green, hazard orange, travel slate, destination gold.
+destination flagged; frame colors by kind: fight red, gathering green, hazard orange, travel blue (boots), destination
+teal. A small house on a frame (in the astral's color): a member is at home on that stop's astral ground.
 A click picks it (gold frame); each row shows its time and risk pips (with a party, `Risk.level` of that party; else
 `Risk.ranks` compares the three routes). A badge on a stop: green when every hazard there is countered by the party,
 red when one is open. Under the rows the picked route's stops by number and name with a kind mark, hazard icons
-(green underline countered, red open) and the astral eye; hovers name the hazards and their counter traits. The party
+(green underline countered, red open); hovers name the astral ground, who is at home, the hazards and their counter
+traits. The party
 row: four slots, each with its model, name and one bar (the health left at the end of the picked route, red for the
 expected loss, "-N" or "KO" under it). A party out shows its route's chain with a pointer at the current stop; under
-each passed stop the loss there and marks for a knock-out, broken barding and finds; the slots show health now.
+each passed stop the loss there and marks for a knock-out, broken barding and finds, the stop list right under them;
+the slots show health now.
 
 **Time.** Journey (there and back) plus site, in real minutes, before Speed: near 5; far 20 / 26 / 32 by tier; site
 15 / 30 / 45. So near tier 1 = 20, near tier 3 = 50, far tier 1 = 35, far tier 3 = 77 minutes. The journey's legs take
