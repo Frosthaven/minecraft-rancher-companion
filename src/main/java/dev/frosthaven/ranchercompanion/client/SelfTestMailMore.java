@@ -31,7 +31,7 @@ import net.minecraft.world.item.Items;
  * The rest of the mail's pictures (SelfTestMail first): the recalled letter and the courier's run back in (frames), a send
  * and the run off (frames), a letter arriving at the player's own mailbox (the visit's frames and the chat line), the
  * "Delivered by" details with the model following the pointer, the roster row of the courier, the Permissions grid's
- * Mail column, a full Inbox, a returned letter, the trader's capped hats, the hire's reason after Dismiss, the Ponder
+ * Mail column, a full Inbox, a returned letter, the trader with no hats, the hire's reason after Dismiss, the Ponder
  * scenes (with -PwithPonder), and the login line after a relog.
  */
 final class SelfTestMailMore {
@@ -128,7 +128,7 @@ final class SelfTestMailMore {
         step("mail_window_dismissed_hire_reason", 30, () -> { ms().press("dismiss"); hover("hire"); },
             () -> ms() != null && ms().sync().courierState() == MailSync.NONE && ms().shownTip() != null);
         quiet("mail_dismiss_close", 10, SelfTest::close);
-        /* the wandering trader with the cap in stock, 2 at most (an old trader's 3 capped) */
+        /* an old wandering trader's hat offer is gone once opened (hats come from adventures now) */
         quiet("mail_trader", 30, () -> {
             cmd("summon wandering_trader " + (mx + 3) + " " + my + " " + (mz + 3) + " {NoAI:1b,Tags:[\"mail_trader\"]}");
             server(p -> { for (var e : p.serverLevel().getAllEntities()) if (e instanceof net.minecraft.world.entity.npc.WanderingTrader w && w.getTags().contains("mail_trader"))
@@ -139,8 +139,9 @@ final class SelfTestMailMore {
         step("trader_offers_cap", 30, () -> {
             for (var e : mc().level.entitiesForRendering()) if (e instanceof net.minecraft.world.entity.npc.WanderingTrader w) { mc().gameMode.interact(mc().player, w, net.minecraft.world.InteractionHand.MAIN_HAND); break; }
             SelfTestMail.calm();
-        }, () -> mc().screen instanceof net.minecraft.client.gui.screens.inventory.MerchantScreen);
-        step("trader_offers_cap_scrolled", 10, () -> {  /* the hats sit at the list's end */
+        }, () -> mc().screen instanceof net.minecraft.client.gui.screens.inventory.MerchantScreen m && m.getMenu().getOffers().stream()
+            .noneMatch(of -> dev.frosthaven.ranchercompanion.item.DrekkiItems.hatIndex(of.getResult()) > 0));
+        step("trader_offers_cap_scrolled", 10, () -> {  /* the list's end, where hats once sat */
             if (mc().screen instanceof net.minecraft.client.gui.screens.inventory.MerchantScreen m) m.mouseScrolled(m.getGuiLeft() + 50, m.getGuiTop() + 60, 0, -20);
         }, () -> mc().screen instanceof net.minecraft.client.gui.screens.inventory.MerchantScreen);
         quiet("mail_trader_gone", 10, () -> { SelfTest.close(); cmd("kill @e[tag=mail_trader]"); });

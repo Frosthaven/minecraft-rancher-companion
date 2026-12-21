@@ -66,7 +66,7 @@ public final class DrekkiItems {
 
     public static final List<DeferredItem<Item>> CRAFTED_HATS = List.of("straw_hat", "cowboy_hat", "chef_toque", "flower_crown",
         "miner_helmet", "viking_helmet", "party_cone", "bucket_hat", "drinking_hat").stream().map(DrekkiItems::single).toList();
-    /** Sold only by the wandering trader, one at random per offer. */
+    /** Hats with no recipe: from adventures only (BonusPool). */
     public static final List<DeferredItem<Item>> TRADER_HATS = List.of("crown", "top_hat", "wizard_hat", "pirate_tricorne",
         "jester_cap", "propeller_beanie", "conductor_cap", "stock_keeper_cap", "aviator_cap", "satellite_hat", "news_cap").stream().map(DrekkiItems::single).toList();
 
@@ -130,7 +130,14 @@ public final class DrekkiItems {
             net.minecraft.resources.ResourceLocation.fromNamespaceAndPath(RancherCompanion.ID, HAT_IDS[index])));
     }
 
-    /** every hat, crafted and trader: the trader sells them all now (spec, Pup release) */
+    /** every hat a player can get from an adventure: all of them, Create's caps (conductor, stock keeper) only with Create */
+    public static List<DeferredItem<Item>> obtainableHats() {
+        List<DeferredItem<Item>> all = allHats();
+        if (!net.neoforged.fml.ModList.get().isLoaded("create")) all.removeIf(h -> h.getId().getPath().equals("conductor_cap") || h.getId().getPath().equals("stock_keeper_cap"));
+        return all;
+    }
+
+    /** every hat item */
     public static List<DeferredItem<Item>> allHats() {
         List<DeferredItem<Item>> all = new ArrayList<>(CRAFTED_HATS);
         all.addAll(TRADER_HATS);
@@ -152,8 +159,8 @@ public final class DrekkiItems {
         DrekkiData.COMPONENTS.register(modBus);
         TABS.register(modBus);
         modBus.addListener(FMLCommonSetupEvent.class, e -> e.enqueueWork(ItemHooks::registerCauldronWash));
-        /* hats come only from the wandering trader (ItemHooks.ensureHats); the tonics and
-           the hats have no recipe (their recipe files carry neoforge:false) */
+        /* hats come only from adventures (adventure/loot/BonusPool); the tonics and the hats have no recipe (their recipe
+           files carry neoforge:false); the trader's old hat offers are removed (ItemHooks.dropHats) */
         NeoForge.EVENT_BUS.addListener(net.neoforged.neoforge.event.entity.player.PlayerInteractEvent.EntityInteract.class, ItemHooks::addTraderEgg);
         NeoForge.EVENT_BUS.addListener(net.neoforged.neoforge.event.entity.player.PlayerEvent.ItemCraftedEvent.class, CarrierItem::onCrafted);
     }

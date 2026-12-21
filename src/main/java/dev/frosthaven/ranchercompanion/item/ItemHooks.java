@@ -6,11 +6,11 @@ import net.minecraft.world.item.Items;
 import net.minecraft.world.item.trading.ItemCost;
 import net.minecraft.world.item.trading.MerchantOffer;
 
-/** Vanilla hooks for the items: a water cauldron washes dye off barding, bags, hatcheries and troughs, and the wandering trader sells hats and the egg (both added when a player opens it). */
+/** Vanilla hooks for the items: a water cauldron washes dye off barding, bags, hatcheries and troughs, and the wandering trader sells the egg and lotus seeds (added when a player opens it; old hat offers removed). */
 public final class ItemHooks {
     private ItemHooks() {}
 
-    static final int HAT_PRICE = 12, EGG_PRICE = 6;
+    static final int EGG_PRICE = 6;
 
     static void registerCauldronWash() {
         /* one named action for every dyeable item, so the Haven pack's bleach recognizes them all (LeatherWash) */
@@ -21,34 +21,13 @@ public final class ItemHooks {
         CauldronInteraction.WATER.map().put(dev.frosthaven.ranchercompanion.block.DrekkiBlocks.MAILBOX.get().asItem(), LeatherWash.INSTANCE);
     }
 
-    /** hats per visit, and how many of each the trader has (at most 2 of each hat item since 0.11.0; was 3) */
-    static final int HAT_OFFERS = 2;
-    public static final int HAT_STOCK = 2;
-
     /**
-     * Every wandering trader sells two different hats, picked at random from all of them, three of each (spec, Pup
-     * release). Added with the egg when a player first opens the trader; a trader that already has hat offers keeps them.
+     * The wandering trader no longer sells hats (spec, "Drekki Adventure Board": the board is their only new source). A
+     * trader stocked before keeps nothing of them: its hat offers are taken off when a player opens it. Hats players own
+     * are not touched.
      */
-    public static void ensureHats(net.minecraft.world.entity.npc.WanderingTrader trader) {
-        var offers = trader.getOffers();
-        boolean has = false;
-        for (int i = 0; i < offers.size(); i++) {
-            MerchantOffer o = offers.get(i);
-            if (DrekkiItems.hatIndex(o.getResult()) <= 0) continue;
-            has = true;
-            /* a trader stocked before the cap (3 of a hat): the same offer with at most HAT_STOCK, its sales kept */
-            if (o.getMaxUses() > HAT_STOCK) {
-                MerchantOffer capped = new MerchantOffer(o.getItemCostA(), o.getItemCostB(), o.getResult(), Math.min(o.getUses(), HAT_STOCK), HAT_STOCK, o.getXp(), o.getPriceMultiplier());
-                offers.set(i, capped);
-            }
-        }
-        if (has) return;
-        var hats = new java.util.ArrayList<>(DrekkiItems.allHats());
-        /* the conductor's and stock keeper's caps are Create's models: offered only with Create */
-        if (!net.neoforged.fml.ModList.get().isLoaded("create")) hats.removeIf(h -> DrekkiItems.hatIndex(new ItemStack(h.get())) >= 16 && DrekkiItems.hatIndex(new ItemStack(h.get())) <= 17);
-        java.util.Collections.shuffle(hats, new java.util.Random(trader.getRandom().nextLong()));
-        for (int i = 0; i < HAT_OFFERS && i < hats.size(); i++)
-            offers.add(new MerchantOffer(new ItemCost(Items.EMERALD, HAT_PRICE), new ItemStack(hats.get(i).get()), HAT_STOCK, 1, 0.05f));
+    public static void dropHats(net.minecraft.world.entity.npc.WanderingTrader trader) {
+        trader.getOffers().removeIf(o -> DrekkiItems.hatIndex(o.getResult()) > 0);
     }
 
     /**
@@ -57,7 +36,7 @@ public final class ItemHooks {
      * one yet; one use, so each trader sells one egg. Works with the trade_rebalance feature flag too.
      */
     static void addTraderEgg(net.neoforged.neoforge.event.entity.player.PlayerInteractEvent.EntityInteract event) {
-        if (!event.getLevel().isClientSide && event.getTarget() instanceof net.minecraft.world.entity.npc.WanderingTrader trader) { ensureEgg(trader); ensureHats(trader); ensureLotus(trader); }
+        if (!event.getLevel().isClientSide && event.getTarget() instanceof net.minecraft.world.entity.npc.WanderingTrader trader) { ensureEgg(trader); dropHats(trader); ensureLotus(trader); }
     }
 
     /**

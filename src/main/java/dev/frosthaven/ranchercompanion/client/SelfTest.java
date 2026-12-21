@@ -456,10 +456,10 @@ public final class SelfTest {
             if (mc().screen instanceof TroughScreen t) mc().gameMode.handleInventoryMouseClick(t.getMenu().containerId, 4 + 27 + 4, 0, ClickType.QUICK_MOVE, mc().player);
         }, () -> mc().screen instanceof TroughScreen t && t.getMenu().slots.get(0).getItem().is(net.minecraft.world.item.Items.WHEAT));
         quiet("trader", 30, () -> { close(); cmd("summon wandering_trader " + (o.getX() + 0.5) + " " + o.getY() + " " + (o.getZ() - 2.5) + " {NoAI:1b}"); });
-        step("trader_two_hats_three_each", 25, () -> {
+        step("trader_sells_no_hats", 25, () -> {
             for (var e : mc().level.entitiesForRendering()) if (e instanceof net.minecraft.world.entity.npc.WanderingTrader w) { select(8); mc().gameMode.interact(mc().player, w, InteractionHand.MAIN_HAND); break; }
-        }, () -> mc().screen instanceof MerchantScreen m && m.getMenu().getOffers().stream()
-            .filter(of -> DrekkiItems.hatIndex(of.getResult()) > 0 && of.getMaxUses() == 3).count() == 2);
+        }, () -> mc().screen instanceof MerchantScreen m && !m.getMenu().getOffers().isEmpty() && m.getMenu().getOffers().stream()
+            .noneMatch(of -> DrekkiItems.hatIndex(of.getResult()) > 0));
         step("drekki_hat_subtext", 5, () -> close(), () -> {
             var lines = DrekkiItems.hatStack(5).getTooltipLines(net.minecraft.world.item.Item.TooltipContext.of(mc().level), mc().player, TooltipFlag.NORMAL);
             return lines.size() > 1 && lines.get(1).getString().equals("Drekki Hat");

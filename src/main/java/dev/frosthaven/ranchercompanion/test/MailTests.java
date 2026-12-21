@@ -345,19 +345,16 @@ public final class MailTests {
     }
 
     @GameTest(template = "field", timeoutTicks = 40, batch = "mail")
-    public static void theTraderStocksAtMostTwoOfEachHat(GameTestHelper t) {
+    public static void theTraderSellsNoHats(GameTestHelper t) {
         var trader = net.minecraft.world.entity.EntityType.WANDERING_TRADER.create(t.getLevel());
         trader.getOffers().add(new net.minecraft.world.item.trading.MerchantOffer(new net.minecraft.world.item.trading.ItemCost(Items.EMERALD, 12),
             new ItemStack(dev.frosthaven.ranchercompanion.item.DrekkiItems.hatStack(Gear.NEWS_CAP).getItem()), 3, 1, 0.05f));
-        dev.frosthaven.ranchercompanion.item.ItemHooks.ensureHats(trader);
-        for (var o : trader.getOffers()) if (dev.frosthaven.ranchercompanion.item.DrekkiItems.hatIndex(o.getResult()) > 0)
-            t.assertTrue(o.getMaxUses() <= 2, "a hat offer stocks at most 2: " + o.getMaxUses());
-        var fresh = net.minecraft.world.entity.EntityType.WANDERING_TRADER.create(t.getLevel());
-        dev.frosthaven.ranchercompanion.item.ItemHooks.ensureHats(fresh);
-        long hats = fresh.getOffers().stream().filter(o -> dev.frosthaven.ranchercompanion.item.DrekkiItems.hatIndex(o.getResult()) > 0).peek(o ->
-            t.assertTrue(o.getMaxUses() == 2, "a new hat offer stocks 2")).count();
-        t.assertTrue(hats == 2, "two hats a trader");
-        t.assertTrue(dev.frosthaven.ranchercompanion.item.DrekkiItems.allHats().stream().anyMatch(i -> i.getId().getPath().equals("news_cap")), "the News Cap is in the trader's pool");
+        dev.frosthaven.ranchercompanion.item.ItemHooks.dropHats(trader);
+        dev.frosthaven.ranchercompanion.item.ItemHooks.ensureEgg(trader);
+        dev.frosthaven.ranchercompanion.item.ItemHooks.ensureLotus(trader);
+        t.assertTrue(trader.getOffers().stream().noneMatch(o -> dev.frosthaven.ranchercompanion.item.DrekkiItems.hatIndex(o.getResult()) > 0), "an old hat offer is removed");
+        t.assertTrue(trader.getOffers().stream().anyMatch(o -> o.getResult().is(dev.frosthaven.ranchercompanion.item.DrekkiItems.INTRIGUING_EGG.get())), "the egg stays");
+        t.assertTrue(dev.frosthaven.ranchercompanion.item.DrekkiItems.obtainableHats().stream().anyMatch(i -> i.getId().getPath().equals("news_cap")), "the News Cap comes from adventures");
         t.succeed();
     }
 }
