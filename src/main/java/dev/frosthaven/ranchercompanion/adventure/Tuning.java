@@ -56,7 +56,7 @@ public final class Tuning {
     /** party size */
     public static final int PARTY_MIN = 1, PARTY_MAX = 4;
 
-    // ---- the three routes (spec "Routes"; by Route.Style order: short cut, safe road, foraging trail) ----
+    // ---- the three routes (spec "Routes"; by Route.Style order: shortcut, safe road, foraging trail) ----
 
     /** each route's time against the quest's base time (journey and site alike) */
     public static final double[] ROUTE_TIME = {0.7, 1.35, 1.15};

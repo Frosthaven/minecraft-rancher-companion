@@ -168,14 +168,14 @@ final class SelfTestBoard {
             () -> { park(); bs().press("route0"); park(); }, () -> bs() != null && bs().partyIds().size() == 4 && bs().routeIndex() == 0);
         for (int r = 0; r < 3; r++) {
             int route = r;
-            String[] what = {"The short cut picked: quick, but a fight and rough ground. The pips: this party's risk on each route.",
+            String[] what = {"The shortcut picked: quick, but a fight and rough ground. The pips: this party's risk on each route.",
                 "The safe road picked: slower, gentler stops; the bars lose less.", "Foraging picked: two gathering stops and a river nobody in the party can cross safely (red badge)."};
-            shot("board_route_" + new String[]{"short", "safe", "forage"}[r], "Routes", new String[]{"Short cut", "Safe road", "Foraging"}[r] + " picked", what[r], 10,
+            shot("board_route_" + new String[]{"short", "safe", "forage"}[r], "Routes", new String[]{"Shortcut", "Safe road", "Foraging"}[r] + " picked", what[r], 10,
                 () -> { park(); bs().press("route" + route); park(); }, () -> bs() != null && bs().routeIndex() == route);
         }
         shot("board_hover_stop_open", "Hovers", "A stop with an open hazard", "Deep water at the river: nobody in the party counters it; the traits that would are named.", 10,
             () -> hover("stop2_2"), () -> tipHas("open"));
-        shot("board_hover_stop_countered", "Hovers", "A stop with countered hazards", "The short cut's forest: Bramble counters the ambush and the webs (the green badge on the chain).", 10,
+        shot("board_hover_stop_countered", "Hovers", "A stop with countered hazards", "The shortcut's forest: Bramble counters the ambush and the webs (the green badge on the chain).", 10,
             () -> { park(); bs().press("route0"); hover("stop0_2"); }, () -> tipHas("counters"));
         shot("board_hover_line", "Hovers", "A stop in the list", "The same hover from the stop's line in the list.", 10, () -> hover("line1"), () -> tipHas("Creepers"));
         shot("board_hover_home", "Hovers", "At home on a stop", "The small house on a frame: a member is at home on the stop's astral ground. The hover names who.", 10,

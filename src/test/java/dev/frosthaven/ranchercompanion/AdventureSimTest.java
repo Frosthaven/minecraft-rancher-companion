@@ -172,10 +172,10 @@ class AdventureSimTest {
                 assertTrue(q.nodes().size() <= 8, "at most eight stops: the board's chain fits");
                 assertEquals(near, q.nodes().stream().noneMatch(n -> n.hazards().contains(Hazard.LONG_ROAD)), "only a far journey is a long road");
                 assertTrue(q.nodes().stream().noneMatch(n -> n.hazards().contains(Hazard.ENDERMEN)), "a removed hazard never shows");
-                if (tier >= 2 || q.style() == Route.Style.SHORT) assertTrue(q.nodes().stream().anyMatch(n -> n.type() == NodeType.FIGHT), "a fight on the short cut and from tier 2");
+                if (tier >= 2 || q.style() == Route.Style.SHORT) assertTrue(q.nodes().stream().anyMatch(n -> n.type() == NodeType.FIGHT), "a fight on the shortcut and from tier 2");
                 assertEquals(Tuning.routeTime(6000, q.style()) + Tuning.routeTime(18000, q.style()), q.ticks());
             }
-            assertTrue(a.get(0).ticks() < a.get(2).ticks() && a.get(2).ticks() < a.get(1).ticks(), "short cut, foraging trail, safe road: shortest to longest");
+            assertTrue(a.get(0).ticks() < a.get(2).ticks() && a.get(2).ticks() < a.get(1).ticks(), "shortcut, foraging trail, safe road: shortest to longest");
             assertNotEquals(a.get(0).nodes(), a.get(1).nodes());
             assertNotEquals(a.get(1).nodes(), a.get(2).nodes());
             assertNotEquals(a.get(0).nodes(), a.get(2).nodes());

@@ -48,7 +48,7 @@ public final class RouteGen {
 
     /**
      * A quest's three routes to one destination (spec, "Routes"), in Route.Style order, all from one seed: the
-     * destination stop is decided once and is the same on every route, the rest by each route's style. The short cut: the
+     * destination stop is decided once and is the same on every route, the rest by each route's style. The shortcut: the
      * fewest legs and site stops, mostly fights and hazards, always one fight. The safe road: the usual legs without
      * hazard legs, few hazards, a fight only from tier 2. The foraging trail: the most site stops, at least two of them
      * gathering, whose finds roll more. Each route's time is the base time (journey and site) times its share.

@@ -76,7 +76,7 @@ public final class DrekkiConfig {
         b.comment("Adventures (spec, Drekki Adventure Board): a quest's time in real minutes, before the party's Speed (an S party",
             "takes 25 % off): the journey (there and back; near when the destination's biome is close to the hatchery) plus the",
             "site by tier. Defaults (an hour on average): near 35, 45, 55 and far 60, 75, 90 minutes for tiers 1, 2, 3; then the",
-            "route's share (Short cut 0.7, Safe road 1.35, Foraging 1.15).").push("adventure");
+            "route's share (Shortcut 0.7, Safe road 1.35, Foraging 1.15).").push("adventure");
         TRAVEL_NEAR_MINUTES = b.defineInRange("travel_near_minutes", 5.0, 0.0, 1440.0);
         TRAVEL_FAR_MINUTES = new ModConfigSpec.DoubleValue[]{
             b.defineInRange("travel_far_tier1_minutes", 30.0, 0.0, 1440.0), b.defineInRange("travel_far_tier2_minutes", 35.0, 0.0, 1440.0),

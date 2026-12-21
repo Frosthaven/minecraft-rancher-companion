@@ -116,7 +116,7 @@ final class SelfTestBoardKit {
         b.taken.clear();  /* the day is the same each run (time set 1000): last run's sends must not hide quests */
         int SF = Route.SURFACE;
         var T = Route.NodeType.TRAVEL; var HZ = Route.NodeType.HAZARD; var F = Route.NodeType.FIGHT; var G = Route.NodeType.GATHER; var DS = Route.NodeType.DESTINATION;
-        /* the near village: the short cut fights through the forest, the safe road walks the meadow, the foraging trail
+        /* the near village: the shortcut fights through the forest, the safe road walks the meadow, the foraging trail
          * gathers and fords a river (deep water: nobody in the main party counters it) */
         Route.Node villageEnd = node(DS, "minecraft:plains", SF, Hazard.FIRE);
         three(b, NEAR, "minecraft:village_plains", "minecraft:plains", 1, true, 6000, 2400,
@@ -133,7 +133,7 @@ final class SelfTestBoardKit {
             List.of(node(T, "minecraft:taiga", SF, Hazard.LONG_ROAD), node(HZ, "minecraft:snowy_slopes", SF, Hazard.COLD), node(T, "minecraft:dripstone_caves", Astral.DEEP, Hazard.DARKNESS),
                 node(G, "minecraft:lush_caves", Astral.DEEP), node(HZ, "minecraft:lush_caves", Astral.DEEP, Hazard.DEEP_WATER), node(F, "minecraft:deep_dark", Astral.DEEP, Hazard.WOUNDS, Hazard.DARKNESS),
                 node(G, "minecraft:deep_dark", Astral.DEEP, Hazard.WEBS), cityEnd));
-        /* the knock-out, the turned-back and the recall: the case is the short cut; the other two routes for the rows */
+        /* the knock-out, the turned-back and the recall: the case is the shortcut; the other two routes for the rows */
         Route.Node pyramid = node(DS, "minecraft:desert", SF, Hazard.LAVA);
         three(b, KO, "minecraft:desert_pyramid", "minecraft:desert", 2, true, 4800, 1200,
             List.of(node(HZ, "minecraft:desert", SF, Hazard.CREEPERS, Hazard.AMBUSH, Hazard.WEBS, Hazard.WOUNDS), node(F, "minecraft:desert", SF), pyramid),

@@ -14,7 +14,7 @@ public final class Route {
     public enum NodeType { TRAVEL, HAZARD, FIGHT, GATHER, DESTINATION }
 
     /**
-     * A quest's three routes to the same destination (spec, "Routes"), by their index: the short cut (fast, more fights),
+     * A quest's three routes to the same destination (spec, "Routes"), by their index: the shortcut (fast, more fights),
      * the safe road (slow, few fights and hazards) and the foraging trail (more gathering stops, more finds). The numbers
      * of each are in Tuning.
      */

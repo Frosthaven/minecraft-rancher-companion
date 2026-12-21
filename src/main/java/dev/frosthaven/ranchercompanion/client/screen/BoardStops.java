@@ -29,7 +29,7 @@ final class BoardStops {
 
     static final String K = BoardText.K + "stop.";
 
-    /** a route's name: Short cut, Safe road, Foraging */
+    /** a route's name: Shortcut, Safe road, Foraging */
     static Component route(int r) { return Component.translatable(AdventureMail.routeKey(r)); }
 
     static Component routeTip(int r) { return Component.translatable(AdventureMail.routeKey(r) + ".tip"); }
