@@ -175,10 +175,10 @@ final class BoardRoute {
      *  not cleared its turned-back arrow */
     private void result(GuiGraphics g, Font font, PartyView p, int k, int x, int y, int mx, int my) {
         Step st = p.revealed().steps().get(k);
-        float lost = 0;
-        for (float d : st.damage()) lost += d;
-        Component dmg = Component.literal(lost >= 0.5f ? "-" + Math.round(lost) : "0");
-        Art.small(g, font, dmg, x + (BoardChain.CELL - Art.smallWidth(font, dmg)) / 2, y, BoardChain.CELL, lost >= 0.5f ? Art.WARN : Art.DIM);
+        int lost = 0;  /* the members' losses as the hover names them (each rounded) */
+        for (float d : st.damage()) if (d > 0.5f) lost += Math.round(d);
+        Component dmg = Component.literal(lost > 0 ? "-" + lost : "0");
+        Art.small(g, font, dmg, x + (BoardChain.CELL - Art.smallWidth(font, dmg)) / 2, y, BoardChain.CELL, lost > 0 ? Art.WARN : Art.DIM);
         int ix = x, iy = y + 8;
         boolean ko = false, broke = false;
         for (Route.Event e : st.events()) { ko |= e.kind() == Route.Kind.KNOCKED_OUT; broke |= e.kind() == Route.Kind.BARDING_BROKE; }
