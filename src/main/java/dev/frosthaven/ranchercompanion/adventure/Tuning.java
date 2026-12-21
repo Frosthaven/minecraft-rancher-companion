@@ -36,8 +36,11 @@ public final class Tuning {
     public static final float JITTER = 0.15f;
     /** fresh nodes before a member tires: this plus its Stamina rank (D 0 .. S 4) */
     public static final int FRESH = 3;
-    /** tired nodes before it is exhausted and stops (it keeps its health) */
+    /** tired nodes before it is worn out */
     public static final int TIRED_NODES = 2;
+    /** a worn out member goes on and takes this much more (2026-12-21: it stopped there, so a long route failed a healthy
+     *  party whatever its strength; Need) */
+    public static final float WORN_OUT = 2.0f;
     /** the party's mean Speed shortens the quest by up to this share (S: the whole of it, D: none) */
     public static final double SPEED_CUT = 0.25;
     /** each Power rank above B eases a fight by this share (damage and time); below B, harder */
@@ -138,6 +141,11 @@ public final class Tuning {
     /** nodes a member does fresh */
     public static int fresh(Member m) { return FRESH + m.rank(Ranks.Stat.STAMINA); }
 
+    /** a member's damage factor after this many nodes: fresh 1, tired TIRED, worn out WORN_OUT */
+    public static float fatigue(Member m, int done) {
+        return done < fresh(m) ? 1f : done < fresh(m) + TIRED_NODES ? TIRED : WORN_OUT;
+    }
+
     /** night by the overworld's day time (the sky's dark part) */
     public static boolean night(long dayTime) { long t = Math.floorMod(dayTime, 24000L); return t >= 13000 && t < 23000; }
 
@@ -170,10 +178,10 @@ public final class Tuning {
     /** a member's damage factor from its Toughness: B 1, linear over the ranks (TOUGH_STEP a rank) */
     public static double toughness(Member m) { return 1 - TOUGH_STEP * (m.rank(Ranks.Stat.TOUGHNESS) - Ranks.B); }
 
-    /** a member's share of a node's damage: Toughness (toughness), tired, home ground, jitter (0 for the expected value).
+    /** a member's share of a node's damage: Toughness (toughness), fatigue, home ground, jitter (0 for the expected value).
      *  The board's preview (Risk) and the quest (Sim) both use it */
-    public static float memberDamage(float base, Member m, boolean tired, boolean home, double jitter) {
-        double d = base * toughness(m) * (tired ? TIRED : 1) * (home ? HOME_GROUND : 1) * (1 + jitter);
+    public static float memberDamage(float base, Member m, float fatigue, boolean home, double jitter) {
+        double d = base * toughness(m) * fatigue * (home ? HOME_GROUND : 1) * (1 + jitter);
         return (float) Math.max(0, d);
     }
 

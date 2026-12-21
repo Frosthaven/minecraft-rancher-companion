@@ -23,39 +23,45 @@ public final class Risk {
      *  its threats, each member's expected health loss and health left after it (members out show 0 loss) */
     public record NodeRisk(int node, long at, int astral, boolean[] home, List<Threat> threats, float[] loss, float[] left) {}
 
-    /** the whole route: per node, the expected time home, and the members expected to be knocked out on the way */
-    public record Report(List<NodeRisk> nodes, long ticks, boolean[] knockedOut) {}
+    /** the whole route: per node, the expected time home, the members expected to be knocked out on the way, and the
+     *  party's strength over the route's requirement (Need: 1 meets it, Need.HALF and up arrives) */
+    public record Report(List<NodeRisk> nodes, long ticks, boolean[] knockedOut, float ratio) {}
 
-    /** a route's risk mark: below LOW of the party's health expected lost is low, below HIGH some, else high */
-    public static final float LOW = 0.25f, HIGH = 0.55f;
+    /** a party exactly at a line (four plain Matures in iron on a tier 3 shortcut) is on it, not below it by rounding */
+    static final float EPS = 1e-4f;
 
-    /** the party's expected share of its health lost on the route (0 for no party) */
-    public static float share(Report r, List<Member> party) {
-        float health = 0, lost = 0;
-        for (int i = 0; i < party.size(); i++) health += party.get(i).health();
-        for (NodeRisk n : r.nodes()) for (float l : n.loss()) lost += l;
-        return health <= 0 ? 0 : lost / health;
-    }
+    /** the ratio shown for a party that takes no damage at all */
+    static final float RATIO_MAX = 9.99f;
 
-    /** the risk mark: 0 low, 1 some, 2 high (any member expected to be knocked out is high) */
+    /** the risk mark: 2 high below half the requirement (the party may turn back), 1 some below the whole of it or with a
+     *  member expected to be knocked out, else 0 low */
     public static int level(Report r, List<Member> party) {
-        for (boolean k : r.knockedOut()) if (k) return 2;
-        float s = share(r, party);
-        return s < LOW ? 0 : s < HIGH ? 1 : 2;
+        if (r.ratio() < Need.HALF - EPS) return 2;
+        for (boolean k : r.knockedOut()) if (k) return 1;
+        return r.ratio() < 1 - EPS ? 1 : 0;
     }
 
     /** the health of the plain Mature a route's own risk is measured with: more than any route takes, so nothing caps it */
     static final float PLAIN_HEALTH = 10000;
 
+    static Member plainMature() {
+        return new Member(new java.util.UUID(0, 0), "", 3, PLAIN_HEALTH, PLAIN_HEALTH, dev.frosthaven.ranchercompanion.life.Ranks.average(),
+            List.of(), dev.frosthaven.ranchercompanion.look.Astral.DORMANT, dev.frosthaven.ranchercompanion.look.Astral.DORMANT, null, 0, 0);
+    }
+
+    /** the health one plain Mature (B ranks, no traits, no barding, no astral eyes) is expected to lose on a route by its
+     *  own hazards and fights, uncapped and before Need.scale */
+    static float plainRaw(Quest q) { return lost(walk(q, List.of(plainMature()), 1000, 1f), 0); }
+
     /**
-     * A route's own risk, before a party is picked: the health one plain Mature (B ranks, no traits, no barding, no
-     * astral eyes) is expected to lose on it, uncapped. The board ranks a quest's routes by it.
+     * A route's own risk, before a party is picked: the health one plain Mature is expected to lose on it, uncapped, after
+     * Need.scale (so at most its requirement over Need.MARGIN). The board ranks a quest's routes by it.
      */
-    public static float plain(Quest q) {
-        List<Member> one = List.of(new Member(new java.util.UUID(0, 0), "", 3, PLAIN_HEALTH, PLAIN_HEALTH, dev.frosthaven.ranchercompanion.life.Ranks.average(),
-            List.of(), dev.frosthaven.ranchercompanion.look.Astral.DORMANT, dev.frosthaven.ranchercompanion.look.Astral.DORMANT, null, 0, 0));
+    public static float plain(Quest q) { return plainRaw(q) * Need.scale(q); }
+
+    private static float lost(Report r, int member) {
         float lost = 0;
-        for (NodeRisk n : of(q, one, 1000).nodes()) lost += n.loss()[0];
+        for (NodeRisk n : r.nodes()) lost += n.loss()[member];
         return lost;
     }
 
@@ -69,7 +75,33 @@ public final class Risk {
         return out;
     }
 
+    /** the expected route for this party (the dice left out), with its strength over the route's requirement */
     public static Report of(Quest q, List<Member> party, long startDayTime) {
+        float scale = Need.scale(q);
+        Report r = walk(q, party, startDayTime, scale);
+        return new Report(r.nodes(), r.ticks(), r.knockedOut(), Need.ratio(q, strength(q, party, startDayTime, scale)));
+    }
+
+    /**
+     * The party's strength on a route (Need): its strongest member's health times the plain Mature's expected loss over
+     * the member's own, each member measured with nothing to cap its loss while the others keep their real health (a
+     * partner knocked out takes its counters with it).
+     */
+    static float strength(Quest q, List<Member> party, long startDayTime, float scale) {
+        float plain = plainRaw(q) * scale, best = 0;
+        for (int i = 0; i < party.size(); i++) {
+            Member m = party.get(i);
+            if (m.health() <= 0) continue;
+            List<Member> p = new ArrayList<>(party);
+            p.set(i, new Member(m.id(), m.name(), m.stage(), PLAIN_HEALTH, PLAIN_HEALTH, m.ranks(), m.traits(), m.astral(), m.astral2(), m.barding(), m.durability(), m.maxDurability()));
+            float own = lost(walk(q, p, startDayTime, scale), i);
+            best = Math.max(best, own <= 0 ? Float.MAX_VALUE : m.health() * plain / own);
+        }
+        return Math.min(best, RATIO_MAX * Need.requirement(q));
+    }
+
+    /** the route played with the expected values: every hit times scale, no jitter; ratio left 0 */
+    static Report walk(Quest q, List<Member> party, long startDayTime, float scale) {
         int n = party.size();
         float[] health = new float[n];
         int[] dur = new int[n], done = new int[n];
@@ -90,21 +122,21 @@ public final class Risk {
                 threats.add(by != null ? new Threat(h, by[0], t[0]) : new Threat(h, -1, null));
                 if (by == null) base += Tuning.hazardDamage(q.tier(), h);
             }
+            base *= scale;
             float[] loss = new float[n];
             for (int i = 0; i < n; i++) {
                 if (out[i]) continue;
                 Member m = party.get(i);
-                float d = Tuning.memberDamage(base, m, done[i] >= Tuning.fresh(m), homeAt[i], 0);
+                float d = Tuning.memberDamage(base, m, Tuning.fatigue(m, done[i]), homeAt[i], 0);
                 float absorbed = Tuning.absorbed(m, dur[i], d);
                 if (absorbed > 0) dur[i] = Math.max(0, dur[i] - Math.round(m.barding().wear(absorbed, 0, m.stage())));
                 loss[i] = Math.min(health[i], d - absorbed);
                 health[i] -= loss[i];
                 done[i]++;
                 if (health[i] <= 0) { health[i] = 0; ko[i] = true; out[i] = true; }
-                else if (done[i] >= Tuning.fresh(m) + Tuning.TIRED_NODES) out[i] = true;
             }
             nodes.add(new NodeRisk(k, at[k], astral, homeAt, threats, loss, health.clone()));
         }
-        return new Report(nodes, at[q.nodes().size()], ko);
+        return new Report(nodes, at[q.nodes().size()], ko, 0);
     }
 }

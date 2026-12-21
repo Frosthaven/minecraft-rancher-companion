@@ -122,6 +122,10 @@ final class BoardRoute {
         int c = (mark <= 0 ? Art.ON : mark == 1 ? 0xFFE0A84A : Art.WARN) & 0xFFFFFF;
         t.add(Component.translatable(BoardText.K + RISK[Math.max(0, Math.min(2, mark))]).withColor(c));
         t.add(Component.translatable(BoardText.K + (risk != null ? "risk.party" : "risk.compare")).withStyle(ChatFormatting.GRAY));
+        if (risk != null) {
+            t.add(Component.translatable(BoardText.K + "risk.need", Math.round(risk.ratio() * 100)).withColor(c));
+            t.add(Component.translatable(BoardText.K + (mark >= 2 ? "risk.need.below" : "risk.need.half")).withStyle(ChatFormatting.GRAY));
+        }
         t.add(Component.translatable(BoardText.K + "finds", Tuning.finds(q, qv.supply() != null)).withStyle(ChatFormatting.GOLD));
         if (r != s.route()) t.add(Component.translatable(BoardText.K + "route.pick").withStyle(ChatFormatting.DARK_GRAY));
         return t;

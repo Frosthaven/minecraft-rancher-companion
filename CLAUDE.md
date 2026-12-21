@@ -314,7 +314,9 @@ hatching, the roster, check in and out, the small carrier, petting, names, the t
 
 ## Adventure board (`adventure/`, spec "Drekki Adventure Board")
 
-Server side of quests: `Route`/`RouteGen`/`Sim`/`Risk`/`Tuning` are pure (unit tested in `AdventureSimTest`);
+Server side of quests: `Route`/`RouteGen`/`Sim`/`Risk`/`Tuning`/`Need` are pure (unit tested in `AdventureSimTest`;
+`AdventureNeedTest` holds the 0.13.1 promise: a party at half of `Need.requirement` arrives in 95 % of 1000 seeded runs
+on every tier, near and far, and route, and prints `[need]` lines; a damage change must keep it);
 `QuestGen`, `Destinations`, `Danger` (tiers from game data), `Adventures` (send), `Returns` (end and recall),
 `AdventureMail` (report letters), `Guild`, `BoardViews` (the view and every action, server checked), `AdventureData`
 (saved data). `loot/`: the structure loot map, `LootValue`, rolls, balance. Colony boards: `ColonyBoards` (common, a hook)

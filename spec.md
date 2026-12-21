@@ -4243,11 +4243,24 @@ node's damage by `Tuning.TOUGH_STEP` a rank (5 %: S 10 % less, D 10 % more, B ne
 2026-12-21 for four members in diamond barding: one Toughness rank saves 1.4 to 2.6 times what one Power rank saves (Power
 acts on fights only), about what one Stamina rank saves; at 10 % a rank it would be 3 to 5 times Power and the strongest
 stat everywhere, so 5 % stays (`AdventureSimTest.toughnessCompetesWithPower` keeps it between 0.75 and 3 times Power). After 3 +
-Stamina nodes a member is tired (x1.5). Barding absorbs damage and wears; it breaks at 0 (Patchwork keeps it once at
+Stamina nodes a member is tired (x1.5), after 3 more worn out (x2, 0.13.1; before, a worn-out member left the quest, which
+failed healthy parties on long routes whatever their strength). Barding absorbs damage and wears; it breaks at 0 (Patchwork keeps it once at
 25 %). A member at 0 health is knocked out (never dies), leaves the quest and comes home at 1 health. A node is
 cleared when a member who started it ends it standing; the quest fails when a node is not cleared or nobody is left
 before the last; a failed party turns back and is home after 1.5x the time travelled. Rest: everyone after a failure,
 the knocked out after any quest: one Minecraft day.
+**Requirement (`Need`, 0.13.1; Shane: "As long as healthy drekki can reach the end by meeting at least half of the req
+should succeed").** A member's strength on a route is its effective health there: health x a plain Mature's expected loss
+(B ranks, no barding, no counters, not at home) / its own expected loss (`Risk`: barding and its wear, Toughness, Power,
+Stamina, home ground, counters). The party's strength is its strongest member's (every member takes the whole route's
+damage, so strength does not add up). The requirement is the effective health of a plain Mature (50) in wood, iron or
+netherite barding by tier (100 / 167 / 333) times the route's share (Shortcut 1.0, Safe road 0.7, Foraging 0.9). Route
+damage is scaled down where needed so a plain Mature loses at most requirement / 2.5 (`Need.MARGIN`): at half the
+requirement the strongest member loses at most 0.8 of its health, at the full requirement 0.4. Measured
+(`AdventureNeedTest`, 1000 seeded runs each, random parties of 1 to 4, ranks D to S, barding, eyes and counters, every
+tier, near and far, three routes): a party at half arrives in 995 to 1000 runs, at full with less loss and fewer
+knock-outs. Board pips: High below half, Some from half to full (or a knock-out expected), Low at full; the row's hover
+shows "Strength: N%".
 **Astral.** Every node has an astral from its terrain (`Places` rules; underground Deep, heights Aero, Nether
 Underworld, End End, else Solar or Lunar by the time it is reached); routes mix them. A member whose astral (either
 eye; Dormant never) matches is at home: 15 % less damage, +1 Power rank in fights, a 50 % chance of an extra loot roll;

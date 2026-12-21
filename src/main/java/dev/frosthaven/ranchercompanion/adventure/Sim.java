@@ -35,9 +35,10 @@ public final class Sim {
         int n = party.size();
         float[] health = new float[n];
         int[] dur = new int[n], done = new int[n];
-        boolean[] out = new boolean[n], ko = new boolean[n], broke = new boolean[n], tiredSaid = new boolean[n];
+        boolean[] out = new boolean[n], ko = new boolean[n], broke = new boolean[n];
         for (int i = 0; i < n; i++) { health[i] = party.get(i).health(); dur[i] = party.get(i).wears() ? party.get(i).durability() : 0; }
         long[] at = Tuning.schedule(q, Tuning.speedFactor(party), Tuning.fightScale(party));
+        float scale = Need.scale(q);
         boolean patchUsed = false;
         List<Step> steps = new ArrayList<>();
         boolean success = false;
@@ -58,6 +59,7 @@ public final class Sim {
                 if (by != null) { ev.add(new Event(Kind.COUNTERED, by[0], h, t[0])); if (homeAt[by[0]]) rolls += Tuning.HOME_COUNTER_ROLLS; }
                 else base += Tuning.hazardDamage(q.tier(), h);
             }
+            base *= scale;
             if (node.type() == NodeType.GATHER) rolls += Tuning.gatherRolls(q.style());
             boolean yields = node.type() == NodeType.FIGHT || node.type() == NodeType.GATHER || node.type() == NodeType.DESTINATION;
             for (int i = 0; i < n; i++) {
@@ -70,9 +72,8 @@ public final class Sim {
             for (int i = 0; i < n; i++) {
                 if (out[i]) continue;
                 Member m = party.get(i);
-                boolean tired = done[i] >= Tuning.fresh(m), home = homeAt[i];
                 double jitter = (rng.nextDouble() * 2 - 1) * Tuning.JITTER;
-                float d = Tuning.memberDamage(base, m, tired, home, jitter);
+                float d = Tuning.memberDamage(base, m, Tuning.fatigue(m, done[i]), homeAt[i], jitter);
                 float absorbed = Tuning.absorbed(m, dur[i], d);
                 if (absorbed > 0) {
                     float raw = m.barding().wear(absorbed, 0, m.stage());
@@ -94,14 +95,15 @@ public final class Sim {
                 dmg[i] = lost;
                 done[i]++;
                 if (health[i] <= 0) { health[i] = 0; ko[i] = true; out[i] = true; ev.add(new Event(Kind.KNOCKED_OUT, i, null, null)); continue; }
-                if (done[i] >= Tuning.fresh(m) + Tuning.TIRED_NODES) { out[i] = true; ev.add(new Event(Kind.EXHAUSTED, i, null, null)); }
-                else if (done[i] >= Tuning.fresh(m) && !tiredSaid[i]) { tiredSaid[i] = true; ev.add(new Event(Kind.TIRED, i, null, null)); }
+                /* worn out goes on (Tuning.WORN_OUT); the event says so once, when it starts */
+                if (done[i] == Tuning.fresh(m) + Tuning.TIRED_NODES) ev.add(new Event(Kind.EXHAUSTED, i, null, null));
+                else if (done[i] == Tuning.fresh(m)) ev.add(new Event(Kind.TIRED, i, null, null));
             }
-            /* cleared: a member who started it came through standing (one exhausted at its end still did it) */
+            /* cleared: a member who started it came through standing */
             boolean cleared = false, anyActive = false;
             for (int i = 0; i < n; i++) { if (startActive[i] && !ko[i]) cleared = true; if (!out[i]) anyActive = true; }
             boolean last = k == q.nodes().size() - 1;
-            if (!cleared || !anyActive && !last) {  /* everyone down or worn out before the destination is cleared */
+            if (!cleared || !anyActive && !last) {  /* everyone down before the destination is cleared */
                 ev.add(new Event(Kind.FAILED, -1, null, null));
                 steps.add(new Step(k, at[k], cleared, astral, homeAt, dmg, wear, rolls, ev));
                 failAt = at[k];

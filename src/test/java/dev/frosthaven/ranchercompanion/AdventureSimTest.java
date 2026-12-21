@@ -125,14 +125,18 @@ class AdventureSimTest {
     }
 
     @Test
-    void lowStaminaTiresAndStopsTheParty() {
-        NodeType[] many = {NodeType.TRAVEL, NodeType.TRAVEL, NodeType.TRAVEL, NodeType.TRAVEL, NodeType.TRAVEL, NodeType.DESTINATION};
-        Quest q = new Quest(0, "minecraft:overworld", null, "minecraft:plains", 1,
-            java.util.Arrays.stream(many).map(t -> new Node(t, "minecraft:plains", Route.SURFACE, List.of())).toList(), 24000);
-        Timeline t = Sim.run(q, List.of(drekki(50, List.of(), null, 0, Ranks.B, Ranks.B, Ranks.B, Ranks.D)), 1, 1000);
-        assertFalse(t.success(), "3 fresh + 2 tired nodes, then out before the sixth");
+    void lowStaminaTiresThenWearsOutAndGoesOn() {
+        Quest q = quest(1, NodeType.TRAVEL, NodeType.HAZARD, NodeType.HAZARD, NodeType.HAZARD, NodeType.HAZARD, NodeType.HAZARD, NodeType.HAZARD, NodeType.DESTINATION);
+        Member low = drekki(500, List.of(), null, 0, Ranks.B, Ranks.B, Ranks.B, Ranks.D);
+        var nodes = Risk.of(q, List.of(low), 1000).nodes();
+        float fresh = nodes.get(1).loss()[0];
+        assertEquals(fresh * Tuning.TIRED, nodes.get(3).loss()[0], 1e-3, "3 fresh nodes, then tired");
+        assertEquals(fresh * Tuning.WORN_OUT, nodes.get(5).loss()[0], 1e-3, "2 tired nodes, then worn out");
+        Timeline t = Sim.run(q, List.of(low), 1, 1000);
+        assertTrue(t.success(), "worn out goes on to the end (it stopped there before 0.13.1)");
         assertTrue(t.steps().stream().flatMap(s -> s.events().stream()).anyMatch(e -> e.kind() == Kind.EXHAUSTED));
-        assertTrue(Sim.run(q, List.of(drekki(50, List.of(), null, 0, Ranks.B, Ranks.B, Ranks.B, Ranks.S)), 1, 1000).success());
+        assertTrue(Risk.of(q, List.of(drekki(500, List.of(), null, 0, Ranks.B, Ranks.B, Ranks.B, Ranks.S)), 1000).nodes().get(5).loss()[0] < nodes.get(5).loss()[0],
+            "Stamina still saves health");
     }
 
     @Test

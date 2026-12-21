@@ -175,6 +175,8 @@ final class SelfTestBoard {
             shot("board_route_" + new String[]{"short", "safe", "forage"}[r], "Routes", new String[]{"Shortcut", "Safe road", "Foraging"}[r] + " picked", what[r], 10,
                 () -> { park(); bs().press("route" + route); park(); }, () -> bs() != null && bs().routeIndex() == route);
         }
+        shot("board_hover_route_strength", "Hovers", "A route's risk", "The row's hover: this party's strength against what the route calls for. Half or more gets there.", 10,
+            () -> { park(); hover("risk1"); }, () -> tipHas("Strength"));
         shot("board_hover_stop_open", "Hovers", "A stop with an open hazard", "Deep water at the river: nobody in the party counters it; the traits that would are named.", 10,
             () -> hover("stop2_2"), () -> tipHas("open"));
         shot("board_hover_stop_countered", "Hovers", "A stop with countered hazards", "The shortcut's forest: Bramble counters the ambush and the webs (the green badge on the chain).", 10,
