@@ -423,8 +423,9 @@ Integrations with other mods are optional and stay that way, as in arachnowhat's
   same order on both sides; `[drekki stable] registered (modules ...)` in the log), `StableBuilding` keeps the stable's
   state, `StableSite` (claim, tags, restore), `StableTick` (colony tick, the index by hatchery, raids), `StableHooks`
   (the `ranch/Stables` answers, once a second the border and raid hold), `StablePlacement` (Structurize's rule for our
-  hatchery, troughs and tufted leather inside a stable: never replaced, no blueprint block entity data), `StableColor`
-  (the Settings tab's color), `StableFood` + `RancherAI`/`RancherJob` (the rancher's chores and requests), `StableJobs`
+  hatchery, troughs, tufted leather, mailbox and board inside a stable: never replaced, matched whatever their color, no
+  blueprint block entity data; the board anywhere costs one item, for its master), `StableColor`
+  (the Settings tab's color, also the mailbox's and board's trim), `StableFood` + `RancherAI`/`RancherJob` (the rancher's chores and requests), `StableJobs`
   (job slots, replaces the old colony limit), `StableRemoval`, `StableModule`/`StableModuleView`/`client/StableWindow`
   (`gui/layoutdrekkistable.xml`). The hut block's model (a rancher's work table) comes from `tools/hut_model.py`
   (`python3 -I tools/hut_model.py`; pictures: `./gradlew runSelfTestStable -Prancher_hutonly`, client/SelfTestHut). Blueprints: `uv run --with nbtlib python -I tools/stable_blueprints.py` writes
@@ -441,13 +442,18 @@ Integrations with other mods are optional and stay that way, as in arachnowhat's
   and logs every cell as `stable light`, to compare with the model after a change), and (`upgrades`) on a lantern, straw
   bedding or footprints of level N whose support is not the same block in level N+1 (an upgrade removes a changed block
   before it places the new one, so the lantern dropped as an item; spec "Upgrades drop nothing"; the same GameTest fails
-  on any item in the building after each level). Put a new lantern only on a block every later level keeps. Levels 3 to 5 stay 22 wide; a change to a level's depth or yard moves the way in, so
+  on any item in the building after each level). Put a new lantern only on a block every later level keeps. `fixtures` and `fronts`: one mailbox from level 3 and one
+whole board from level 4 (the post corner inside the yard's east fence, spec "The stable's mailbox and Drekki Adventure
+Board"), tagged `mailbox` and `adventure_board`, unchanged at every later level, the board's front clear; GameTests
+`test/StableBoardTests` (colony run: owners, 7 quests, upgrades, an old level 3 upgraded or repaired, a mirrored build). Levels 3 to 5 stay 22 wide; a change to a level's depth or yard moves the way in, so
   update `StableSelfKit.depth`/`gate` (the path test and probe read them). GameTests `test/StableTests` (colony run; builds levels 1 to 5 through
   Structurize's placer with `StableTestKit.build`; a hand-made test stable gets corners 3 blocks round its hut, hatchery
   and troughs) and `test/StableBuilderTests` (the rancher's real AI after levels 1 to 5; and,
   opt-in with `-PrealBuilder`, a real builder citizen with work orders and racks of the blueprint's materials: it does
-  not pass yet, the builder's job AI stays in INIT in the GameTest world (2026-12-06), and its colony beside the border
-  test's takes that colony's claims, so run it to work on it, not as a gate). In-game: `./gradlew runSelfTestStable` (`client/SelfTestStable`,
+  not pass yet, the builder's job AI stays in INIT in the GameTest world (2026-12-06; again 2026-12-20 with
+  `-PrealBuilderFrom=3 -PrealBuilderTo=4 -Psprint`, which place the levels below 3 at once and build 3 to 4: the
+  citizen's own AI never leaves IDLE, so its job never starts), and its colony beside the border test's takes that
+  colony's claims, so run it to work on it, not as a gate; the real builder's proof is `runSelfTestStableLive`). In-game: `./gradlew runSelfTestStable` (`client/SelfTestStable`,
   the MineColonies jars in `run/mods`): every level outside and inside, the window's tabs, two colors, a refused and a
   made hire, the rancher filling a trough. Crafter recipes (Blacksmith, Fletcher) in `data/rancher_companion/crafterrecipes`.
   Hover text inside a BlockUI window goes through `compat/minecolonies/client/PaneTip` (BlockUI's own tooltip), never the
@@ -494,7 +500,9 @@ Integrations with other mods are optional and stay that way, as in arachnowhat's
   BuilderUnstick` moves a builder that cannot reach its work spot while its citizen is at work (the first move of a
   work order logs `[drekki stable] ... moved to`, then one `... was moved N times` line; the scene cures random sickness).
   Its status line every 10 s names the work order's spot in the blueprint and its stage, the world's block there, the
-  layer's blocks not placed yet and the builder's inventory. About 30 minutes; `-Prancher_from=N` builds the levels below N at once, `-Prancher_extras` builds all five at once and
+  layer's blocks not placed yet and the builder's inventory. About 30 minutes; `-Prancher_post` adds the builder's resource list showing the mailbox (level 3) and the board (level 4)
+  and their close ups and owner check after each real build (`client/SelfTestStablePost`, also the placer-built pictures
+  of `runSelfTestStable` from level 3); `-Prancher_from=N` builds the levels below N at once, `-Prancher_extras` builds all five at once and
   runs Part 3 only, `-Prancher_extras -Prancher_crafters` only the crafter windows. Colony GameTests run side by side and their colonies' claims overlap: a test that
   fails before deleting its colony makes its neighbours fail too; fix the first failure.
 - After a MineColonies or Structurize update: check `PlacementHandlers` still caches one handler per block

@@ -11,8 +11,14 @@ any failure stops the run).
 - upgrades: from each level to the next, no lantern, straw bedding or footprints loses the block it hangs or stands on
   (the builder removed it and the block dropped as an item in the new level: level 3's front eave lanterns lay inside
   the level 4 barn, 2026-12-07)
-- reach: a walk from outside the footprint (flat ground all round) to a spot beside the hut, each rack and each trough,
-  and to each marked spot (the loft); every floor spot at y 0 inside the footprint reachable (no closed pocket)
+- reach: a walk from outside the footprint (flat ground all round) to a spot beside the hut, each rack, each trough, the
+  mailbox and the board, and to each marked spot (the loft, the board's reading spots); every floor spot at y 0 inside
+  the footprint reachable (no closed pocket)
+- fixtures: from level 3 one mailbox (tagged "mailbox"), from level 4 one Drekki Adventure Board (six parts whose
+  numbers fit their cells, the master tagged "adventure_board"); each stays in the same cells with the same state at
+  every later level (an upgrade that changes one removes it: the mailbox's owner and courier, the board's links)
+- fronts: the cells in front of a board, 1 to 3 blocks out across its width and up to 3 high, let a player through (a
+  reader stands 2 to 3 blocks back)
 
 The walk is a simple model of a citizen: a spot is walkable when its block and the one above let an entity through and
 the block below holds it (a fence, gate or lantern does not); a step goes to a side neighbor on the same level, one up
@@ -25,7 +31,9 @@ AIR = "minecraft:air"
 KEEP = "structurize:blocksubstitution"
 ALLOWED = {"minecolonies:blockminecoloniesrack", KEEP}
 THROUGH = {AIR, f"{NS}:drekki_footprints", f"{NS}:straw_bedding"}  # an entity walks through (carpet, prints)
-NO_FLOOR = {f"{NS}:rancher_fence", f"{NS}:rancher_fence_gate", "minecraft:lantern"}  # too tall or too small to stand on
+MAILBOX, BOARD = f"{NS}:mailbox", f"{NS}:drekki_adventure_board"
+# too tall or too small to stand on (a mailbox's box and a board's panel have no full top: nothing spawns there)
+NO_FLOOR = {f"{NS}:rancher_fence", f"{NS}:rancher_fence_gate", "minecraft:lantern", MAILBOX, BOARD}
 
 
 def palette(level, blocks):
@@ -113,6 +121,7 @@ def reach(level, blocks, targets, spots):
 EMITS = {"minecraft:lantern": 15}
 CLEAR = THROUGH | NO_FLOOR | {f"{NS}:hatchery", f"{NS}:trough", "minecraft:water_cauldron", "minecraft:composter",
                               "minecolonies:blockminecoloniesrack", f"{NS}:blockhutdrekkistable"}  # not full: light passes
+# (MAILBOX and BOARD are in NO_FLOOR, so in CLEAR: both are noOcclusion)
 SIDES = {"north": (0, 0, -1), "south": (0, 0, 1), "east": (1, 0, 0), "west": (-1, 0, 0)}
 DIRS = list(SIDES.values()) + [(0, 1, 0), (0, -1, 0)]
 
@@ -272,3 +281,73 @@ def roofed(blocks):
     """the walkable cells with a block above them (the roof's rule: any block up to the blueprint's top)"""
     hi = max(q[1] for q in blocks)
     return [q for q in walkable(blocks) if any(blocks.get((q[0], y, q[2]), (AIR,))[0] != AIR for y in range(q[1] + 1, hi + 1))]
+
+
+# ---- the post corner: the mailbox and the Drekki Adventure Board ----
+
+SIDES_XZ = {"north": (0, -1), "south": (0, 1), "east": (1, 0), "west": (-1, 0)}
+CLOCKWISE = {"north": "east", "east": "south", "south": "west", "west": "north"}
+
+
+def board_part(master, facing, part):
+    """the cell of a board's part (AdventureBoardBlock.part: dx along facing's clockwise turn, dy up)"""
+    sx, sz = SIDES_XZ[CLOCKWISE[facing]]
+    d = part % 3 - 1
+    return (master[0] + sx * d, master[1] + part // 3, master[2] + sz * d)
+
+
+def readers(boards):
+    """the spots a player reads each board from: 2 and 3 blocks in front of its master, on the ground row"""
+    out = []
+    for master, facing in boards:
+        fx, fz = SIDES_XZ[facing]
+        out += [(f"board reading spot {k} out", (master[0] + fx * k, master[1], master[2] + fz * k)) for k in (2, 3)]
+    return out
+
+
+def fronts(level, blocks, boards):
+    """a board whose front (1 to 3 blocks out, across its width, rows 0 to 2 over its base) holds a block a player cannot
+    pass through"""
+    out = []
+    for master, facing in boards:
+        fx, fz = SIDES_XZ[facing]
+        for part in (0, 1, 2):
+            x, y, z = board_part(master, facing, part)
+            for k in (1, 2, 3):
+                for dy in (0, 1, 2):
+                    q = (x + fx * k, y + dy, z + fz * k)
+                    n = blocks.get(q, (AIR,))[0]
+                    if n not in THROUGH:
+                        out.append(f"level {level}: the board at {master} has {n} in front of it at {q}")
+    return out
+
+
+def fixtures(levels):
+    """levels: [(level, blocks, tags)] in order. One mailbox from level 3 and one board from level 4, whole, tagged, each
+    kept in the same cells with the same state at every later level; none below those levels"""
+    out = []
+    for n, blocks, tags in levels:
+        mail = sorted(q for q, s in blocks.items() if s[0] == MAILBOX)
+        parts = {q: dict(s[1]) for q, s in blocks.items() if s[0] == BOARD}
+        masters = sorted(q for q, pr in parts.items() if pr["part"] == "1")
+        if len(mail) != (1 if n >= 3 else 0):
+            out.append(f"level {n}: {len(mail)} mailboxes at {mail} ({1 if n >= 3 else 0} wanted)")
+        if len(masters) != (1 if n >= 4 else 0) or len(parts) != 6 * len(masters):
+            out.append(f"level {n}: {len(masters)} boards of {len(parts)} parts ({1 if n >= 4 else 0} wanted, six parts each)")
+        for q in mail:
+            if "mailbox" not in tags.get(q, []):
+                out.append(f"level {n}: the mailbox at {q} has no \"mailbox\" tag")
+        for m in masters:
+            facing = parts[m]["facing"]
+            for part in range(6):
+                c = board_part(m, facing, part)
+                pr = parts.get(c)
+                if pr is None or pr["part"] != str(part) or pr["facing"] != facing:
+                    out.append(f"level {n}: the board at {m} lacks part {part} at {c} (has {pr})")
+            if "adventure_board" not in tags.get(m, []):
+                out.append(f"level {n}: the board's master at {m} has no \"adventure_board\" tag")
+    for (n, a, _), (_, b, _) in zip(levels, levels[1:]):
+        for q, s in sorted(a.items()):
+            if s[0] in (MAILBOX, BOARD) and b.get(q) != s:
+                out.append(f"level {n} to {n + 1}: the {s[0]} at {q} becomes {b.get(q, (AIR,))[0]} (it must stay as it is)")
+    return out

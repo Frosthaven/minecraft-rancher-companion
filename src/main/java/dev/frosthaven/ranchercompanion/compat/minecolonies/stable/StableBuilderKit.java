@@ -41,6 +41,7 @@ public final class StableBuilderKit {
         for (var info : bp.getBlockInfoAsList()) {
             var st = info.getState();
             if (st.isAir() || st.getBlock() == StableCompat.HUT.get() || BuiltInRegistries.BLOCK.getKey(st.getBlock()).getNamespace().equals("structurize")) continue;  /* the ground placeholder */
+            if (StablePlacement.boardPart(st)) continue;  /* one board item for its six parts */
             Item i = st.getBlock().asItem();
             if (i != Items.AIR) out.merge(i, 1, Integer::sum);
         }

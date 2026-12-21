@@ -2901,6 +2901,36 @@ An adversarial review of Part 2 found 16 problems; all are fixed (commits "Revie
   breaks its blocks when they load (12); an abandoned colony's stable keeps its last real owner (13); the Stable tab lists
   a viewer's own drekki and a count of all, with no owner names (16).
 
+### The stable's mailbox and Drekki Adventure Board (Shane, 2026-12-20: "we can include the mailbox at level 3 and quest board at level 4 stables")
+
+- **Where:** a post corner on the inside of the yard's east fence, the same cells at every level that has it, facing
+  west into the yard: the mailbox from level 3 at (6, 0, 10) from the hatchery, beside the fence lantern; the board
+  from level 4 just south of it, its master at (6, 0, 12) (parts at z 11 to 13, rows 0 and 1), against the fence. A
+  visitor coming in at the gate turns right along the fence; the yard's open middle is the board's reading room (a
+  player stands 2 to 3 blocks back on grass). Nothing in front of either: the dirt path, the troughs, the hatchery, the
+  stall, the barns' ways in and the gate stay clear. Rows z 9 to 11 are yard at levels 3, 4 and 5 (the yard grows south
+  with the gate), and level 3's gate hay at (6, 0, 11) gives way to the board at level 4, as the gate hay moves anyway.
+- **Owners:** the blueprint carries no owner. After each build, upgrade and repair (StableSite.settle) the tagged
+  mailbox becomes the colony owner's (on their mail list; a mailbox another player owns there is left alone) and the
+  tagged board an ownerless colony board (7 quests for a member).
+- **Trim color:** the stable's color (Settings tab) also dyes the mailbox's leather and the board's trim (the same COLOR
+  property as the hatchery's and troughs'); a mailbox another player owns, or a board with an owner, keeps its own.
+- **Builder:** the resource list asks for one mailbox and one board (StablePlacement: the board's master costs the item,
+  the other five parts are placed from their own states for nothing; Structurize's own rule asked for six boards and
+  called the board's setPlacedBy for every part, which set parts over the mailbox). Inside a stable both match by shape
+  and facing, whatever their color, a mailbox's flag or a board's status: an upgrade never removes and re-places them
+  (their owner, courier and links stay). A mirrored stable's board swaps its left and right parts (AdventureBoardBlock.
+  mirror), so every part still finds its master.
+- **Stables built before this:** nothing changes by itself (no block is placed without the builder). The next upgrade
+  places what the new level's blueprint has: a level 3 stable going to 4 gets the mailbox and the board, a level 4 going
+  to 5 gets both. A repair (the hut window's Repair button, at any level, also 5) places the missing ones and settles
+  them the same way (MineColonies calls onUpgradeComplete only for a higher level; the construction event of a REPAIR
+  work order runs StableSite.settle). A level 1 or 2 stable gets nothing until it reaches 3.
+- **Checks:** `tools/stable_checks.py` `fixtures` (one mailbox from level 3, one whole board from 4, tagged, kept the same
+  at every later level), `fronts` (the board's front clear 1 to 3 blocks out) and the reach walk to both and to the
+  reading spots. GameTests `test/StableBoardTests` (colony run): levels 3 to 5, an old level 3 upgraded, an old level 3
+  repaired, a mirrored level 4.
+
 ### Part 3 as built (2026-12-06)
 
 - **Crafters (pre-taught `crafterrecipes`):** MineColonies' Blacksmith refuses a *taught* recipe with leather, but
@@ -4200,7 +4230,8 @@ Never denied or creative-only items. The reward is fixed and frozen at the send,
 step (not on a failure or an early recall), with node loot at half rate and no chest rolls. The quest goes to a near
 village (else a near biome, any village, any biome) and is named "Supply run: builder materials" and the like.
 Blueprint blocks (for the stable's level 3 and 4 blueprints): tag the board's master `adventure_board` and the mailbox
-`mailbox`; after a build the board is made ownerless and the mailbox becomes the colony owner's.
+`mailbox`; after a build the board is made ownerless and the mailbox becomes the colony owner's (as built: "The
+stable's mailbox and Drekki Adventure Board").
 
 **Debug commands** (permission 2): `/drekki adventure fastforward <player> <seconds>`, `force <board pos> <structure
 or biome> <tier, 0 = its own>`, `lootmap [structure]`, `danger`.

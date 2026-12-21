@@ -84,11 +84,13 @@ final class SelfTestStable {
             quiet("stable_build" + lv, 40, () -> { close(); String err = on(() -> StableTestKit.build(stable, lv));
                 if (err != null) dev.frosthaven.ranchercompanion.RancherCompanion.LOG.warn("[selftest] level {}: {}", lv, err);
                 Caption.show("Level " + lv, lv == 1 ? "The stall: hatchery, four troughs, straw, hay, a fenced yard with a water cauldron." : lv == 2 ? "Closed sides of tufted leather, racks, a barrel, a composter."
-                    : lv == 3 ? "A tack room to the west with a tack rail, footprints in the yard." : lv == 4 ? "A barn roof with a hay loft, a bedding barn beside the yard." : "A cupola, a gate arch, more hay."); });
+                    : lv == 3 ? "A tack room to the west with a tack rail, footprints in the yard, a mailbox by the yard's east fence."
+                    : lv == 4 ? "A barn roof with a hay loft, a bedding barn beside the yard, the Drekki Adventure Board beside the mailbox." : "A cupola, a gate arch, more hay."); });
             step("stable_level" + lv + "_exterior", 40, () -> { Caption.hide(); wideShot(h); },
                 () -> Integer.valueOf(lv).equals(on(() -> StableSelfKit.level(stable))) && mc().level.getBlockEntity(h) instanceof dev.frosthaven.ranchercompanion.block.HatcheryBlockEntity);
             hold("stable_level" + lv + "_exterior");
             step("stable_level" + lv + "_interior", 30, () -> { Caption.hide(); insideShot(h, lv); }, () -> true);
+            if (lv >= 3) SelfTestStablePost.shots(h, lv, () -> stable, "stable");  /* the mailbox from level 3, the board from 4 */
             if (lv == 1 || lv == 5) {  /* the lanterns at midnight (spec, Lighting) */
                 step("stable_level" + lv + "_interior_night", 40, () -> cmd("time set 18000"), () -> true);
                 quiet("stable_level" + lv + "_day", 20, () -> cmd("time set 1000"));

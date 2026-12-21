@@ -137,6 +137,70 @@ public final class StableSelfKit {
             + " safe " + (m.getSafeDestination() == null ? "none" : m.getSafeDestination().toShortString());
     }
 
+    /** the stable's mailbox and board as the server holds them: null when the mailbox (from level 3) is the colony
+     *  owner's and the board (from level 4) a whole, ownerless colony board offering 7 quests to this member; else why not */
+    public static String postCorner(Object stable, ServerPlayer member) {
+        StableBuilding b = (StableBuilding) stable;
+        ServerLevel l = (ServerLevel) b.getColony().getWorld();
+        int lv = b.getBuildingLevel();
+        var mail = b.getLocationsFromTag("mailbox");
+        if (lv >= 3) {
+            if (mail.size() != 1 || !(l.getBlockEntity(mail.get(0)) instanceof dev.frosthaven.ranchercompanion.block.MailboxBlockEntity mb)) return "no mailbox at " + mail;
+            if (!java.util.Objects.equals(mb.owner(), StableSite.realOwner(b))) return "the mailbox is " + mb.owner() + "'s";
+        }
+        var boards = b.getLocationsFromTag("adventure_board");
+        if (lv >= 4) {
+            if (boards.size() != 1 || !(l.getBlockEntity(boards.get(0)) instanceof dev.frosthaven.ranchercompanion.block.AdventureBoardBlockEntity be)) return "no board at " + boards;
+            if (be.owner() != null) return "the board is " + be.owner() + "'s";
+            if (dev.frosthaven.ranchercompanion.adventure.ColonyBoards.at(l, be.getBlockPos()) == null) return "not a colony board";
+            int n = dev.frosthaven.ranchercompanion.adventure.BoardViews.of(member, be).quests().size();
+            if (n != 7) return n + " quests";
+        }
+        return null;
+    }
+
+    /** the builder's resource list (its hut's resources module, as the client's view has it) names this item */
+    public static boolean builderNeeds(BlockPos builderHut, net.minecraft.world.item.Item item) {
+        var v = view(builderHut);
+        var m = v == null ? null : v.getModuleViews(com.minecolonies.core.colony.buildings.moduleviews.BuildingResourcesModuleView.class).stream().findFirst().orElse(null);
+        return m != null && m.getResources().values().stream().anyMatch(r -> r.getItemStack().is(item));
+    }
+
+    /** the builder's resource window opened (its hut's resources tab) */
+    public static boolean openBuilderResources(BlockPos builderHut) {
+        var v = view(builderHut);
+        var m = v == null ? null : v.getModuleViews(com.minecolonies.core.colony.buildings.moduleviews.BuildingResourcesModuleView.class).stream().findFirst().orElse(null);
+        dev.frosthaven.ranchercompanion.RancherCompanion.LOG.info("[selftest] builder hut {}: view {}, resources view {}, {} resources", builderHut,
+            v == null ? null : v.getClass().getSimpleName(), m == null ? null : m.getClass().getSimpleName(), m == null ? -1 : m.getResources().size());
+        if (m == null) return false;
+        m.getWindow().open();
+        return true;
+    }
+
+    /** the open resource window scrolled so this item's row shows; true when the window lists it */
+    public static boolean scrollResourcesTo(net.minecraft.world.item.Item item) {
+        if (!(window() instanceof com.minecolonies.core.client.gui.modules.building.WindowBuilderResModule w)) {
+            dev.frosthaven.ranchercompanion.RancherCompanion.LOG.info("[selftest] builder resources: the screen is {}", Minecraft.getInstance().screen);
+            return false;
+        }
+        try {
+            var f = com.minecolonies.core.client.gui.modules.building.WindowBuilderResModule.class.getDeclaredField("resources");
+            f.setAccessible(true);
+            @SuppressWarnings("unchecked") var rows = (java.util.List<com.minecolonies.core.colony.buildings.utils.BuildingBuilderResource>) f.get(w);
+            int i = 0;
+            while (i < rows.size() && !rows.get(i).getItemStack().is(item)) i++;
+            if (i == rows.size()) return false;
+            var list = w.findPaneOfTypeByID("resources", com.ldtteam.blockui.views.ScrollingList.class);
+            list.refreshElementPanes();
+            var box = list.getContainer();
+            box.computeContentHeight();
+            int rowH = rows.isEmpty() ? 0 : box.getContentHeight() / rows.size();
+            box.setScrollY(Math.max(0, Math.min(box.getMaxScrollY(), (i - 1) * rowH)));
+            dev.frosthaven.ranchercompanion.RancherCompanion.LOG.info("[selftest] builder resources: {} rows, {} at row {}", rows.size(), item, i);
+            return true;
+        } catch (ReflectiveOperationException ex) { return false; }
+    }
+
     // ---- the client: the hut window and its tabs ----
 
     static Object window() { return Minecraft.getInstance().screen instanceof BOScreen s ? s.getWindow() : null; }

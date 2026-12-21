@@ -44,6 +44,9 @@ final class SelfTestStableLive {
         cmd("tp @s " + (from.getX() + 0.5) + " " + from.getY() + " " + (from.getZ() + 0.5) + " facing " + (to.getX() + 0.5) + " " + to.getY() + " " + (to.getZ() + 0.5));
     }
 
+    /** -Prancher_post: the post corner (mailbox and board) in the builder's resource list and after each real build */
+    private static final boolean POST = Boolean.getBoolean("rancher_companion.selftest.post");
+
     private static java.util.UUID drekki;
     private static int waits;
 
@@ -117,6 +120,7 @@ final class SelfTestStableLive {
         for (int level = from; level <= to; level++) {
             int lv = level;
             quiet("live_order" + lv, 20, () -> { on(() -> { StableLiveKit.requestLevel(sp().serverLevel(), sp(), racks.offset(0, 0, 2 * lv), lv); return null; }); cmd("tick rate 100"); });
+            if (POST && (lv == 3 || lv == 4)) SelfTestStablePost.resources(lv);  /* -Prancher_post: the mailbox, then the board, in the builder's list */
             if (lv == from || lv == 3)  /* the builder at work, mid-build */
                 stepUntil("live_builder_mid_l" + lv, 20, 3000, () -> look(c.offset(-8, 9, 18), h.offset(0, 0, 4)),
                     () -> { on(() -> { StableLiveKit.feed(); return null; }); log("building " + lv);
@@ -131,6 +135,7 @@ final class SelfTestStableLive {
                 RancherCompanion.LOG.info("[selftest] live level {} items in the stable: {}", lv, k[0]); return k[1] == null; });
             quiet("live_level" + lv + "_rate", 20, () -> { cmd("tick rate 20"); SelfTestStable.wideShot(h); });
             step("live_level" + lv + "_exterior", 30, () -> {}, () -> true);
+            if (POST && lv >= 3) SelfTestStablePost.shots(h, lv, () -> StableLiveKit.live().stable(), "live");
             quiet("live_level" + lv + "_creative", 5, () -> cmd("gamemode creative"));
             if (lv == from) {
                 /* the stable at work: a Root drekki at home, carrots only in the warehouse, the rancher arriving from behind */

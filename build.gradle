@@ -204,6 +204,7 @@ neoForge {
             if (project.hasProperty('rancher_from')) jvmArgument "-Drancher_companion.selftest.from=${project.property('rancher_from')}"
             if (project.hasProperty('rancher_to')) jvmArgument "-Drancher_companion.selftest.to=${project.property('rancher_to')}"
             if (project.hasProperty('rancher_nopart3')) jvmArgument '-Drancher_companion.selftest.nopart3=true'
+            if (project.hasProperty('rancher_post')) jvmArgument '-Drancher_companion.selftest.post=true'  // the mailbox and board in the builder's list and after each build
         }
         // Drekki tonics and potions in Lootr chests (client/SelfTestLootr; Lootr in run/mods)
         selfTestLootr {
@@ -270,6 +271,8 @@ neoForge {
             /* -PrealBuilder: the colony run also lets a real builder citizen build the Drekki Stable to level 5 (minutes) */
             if (project.hasProperty('realBuilder')) systemProperty 'rancher_companion.test.real_builder', 'true'
             if (project.hasProperty('sprint')) systemProperty 'rancher_companion.test.sprint', 'true'
+            if (project.hasProperty('realBuilderFrom')) systemProperty 'rancher_companion.test.real_builder_from', project.property('realBuilderFrom')
+            if (project.hasProperty('realBuilderTo')) systemProperty 'rancher_companion.test.real_builder_to', project.property('realBuilderTo')
             if (project.hasProperty('havenOnly')) systemProperty 'rancher_companion.test.haven_only', project.property('havenOnly')
             if (project.hasProperty('stableLevel')) systemProperty 'rancher_companion.test.stable_level', project.property('stableLevel')
             systemProperty "neoforge.enabledGameTestNamespaces", project.hasProperty('havenTests') ? 'rancher_haven' : project.hasProperty('colonyTests') ? 'rancher_colonies' : project.hasProperty('ftbTests') ? 'rancher_ftb' : project.hasProperty('sophTests') ? 'rancher_soph' : project.mod_id
