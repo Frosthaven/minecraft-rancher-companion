@@ -208,12 +208,8 @@ public final class MailScreen extends AbstractContainerScreen<MailMenu> implemen
     /** the read-only details of a courier as a letter keeps it */
     void details(UUID key, CompoundTag look) {
         if (look == null || look.isEmpty()) return;
-        Component name = dev.frosthaven.ranchercompanion.mail.MailLook.name(look, Minecraft.getInstance().level.registryAccess());
-        HatcheryView.Row row = new HatcheryView.Row(key, name, look.getInt("Line"), look.getInt("Horn"), look.getInt("Hat"), look.getInt("Stage"), 0, Component.empty(),
-            0, false, false, dev.frosthaven.ranchercompanion.mail.MailLook.traits(look), look.contains("Astral") ? look.getInt("Astral") : 1, look.getInt("Astral2"),
-            0, false, dev.frosthaven.ranchercompanion.mail.MailLook.horizons(look), look.getInt("Diet"), false, Component.empty(), false);
         infoLook = look;
-        info = new DrekkiInfo(this, row);
+        info = new DrekkiInfo(this, DrekkiInfo.row(key, look));
         HatcheryScreen.click();
     }
 
@@ -223,8 +219,8 @@ public final class MailScreen extends AbstractContainerScreen<MailMenu> implemen
     @Override public int infoTop() { return topPos; }
     @Override public int infoWidth() { return MailMenu.W; }
     @Override public void infoTip(List<Component> t) { tip = t; }
-    @Override public int[] infoRanks(HatcheryView.Row r) { return infoLook == null || !infoLook.contains("Ranks") ? null : dev.frosthaven.ranchercompanion.life.Ranks.valid(infoLook.getIntArray("Ranks")); }
-    @Override public boolean infoBlood(HatcheryView.Row r) { return infoLook != null && infoLook.getBoolean("RareBlood"); }
+    @Override public int[] infoRanks(HatcheryView.Row r) { return DrekkiInfo.ranks(infoLook); }
+    @Override public boolean infoBlood(HatcheryView.Row r) { return DrekkiInfo.blood(infoLook); }
     @Override public void infoModel(GuiGraphics g, HatcheryView.Row r, int x, int y, int w, int h, float k) {
         ModelView.drawLook(g, r.id() + "/mailinfo", infoLook, x, y, w, h, k);  /* with its gear, as the letter keeps it */
     }

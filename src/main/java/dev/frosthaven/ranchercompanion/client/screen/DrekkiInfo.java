@@ -56,6 +56,27 @@ final class DrekkiInfo {
         y = s.infoTop() + 8;
     }
 
+    /** a read-only row from a drekki's look as mail and the board keep it (MailLook: name, coat, traits, astral); its ranks and
+     *  rare blood come through the host's infoRanks and infoBlood (ranks, blood) */
+    static Row row(java.util.UUID key, net.minecraft.nbt.CompoundTag look) {
+        Component name = dev.frosthaven.ranchercompanion.mail.MailLook.name(look, Minecraft.getInstance().level.registryAccess());
+        return new Row(key, name, look.getInt("Line"), look.getInt("Horn"), look.getInt("Hat"), look.getInt("Stage"), 0, Component.empty(),
+            0, false, false, dev.frosthaven.ranchercompanion.mail.MailLook.traits(look), look.contains("Astral") ? look.getInt("Astral") : 1, look.getInt("Astral2"),
+            0, false, dev.frosthaven.ranchercompanion.mail.MailLook.horizons(look), look.getInt("Diet"), false, Component.empty(), false);
+    }
+
+    /** a look's ranks, or null (dashes) */
+    static int[] ranks(net.minecraft.nbt.CompoundTag look) {
+        return look == null || !look.contains("Ranks") ? null : dev.frosthaven.ranchercompanion.life.Ranks.valid(look.getIntArray("Ranks"));
+    }
+
+    static boolean blood(net.minecraft.nbt.CompoundTag look) { return look != null && look.getBoolean("RareBlood"); }
+
+    /** the hint under a drekki's name in a hover whose click opens this popup */
+    static Component clickToView() {
+        return Component.translatable("screen.rancher_companion.mail.click_to_view").withStyle(net.minecraft.ChatFormatting.GRAY);
+    }
+
     private int closeX() { return x + W - BW - 8; }
     private int closeY() { return y + h - 22; }
 

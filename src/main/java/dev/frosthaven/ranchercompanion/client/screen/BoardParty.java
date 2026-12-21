@@ -16,8 +16,10 @@ import net.minecraft.network.chat.Component;
 /**
  * The party row under the stop list (spec, "Drekki Adventure Board": the board screen): four slots, each a member's
  * mini model with its name and one health bar beside it. Before a send the bar ends in red where the picked route is
- * expected to take it (the loss under it, "KO" when it would be knocked out); a click opens the picker for the slot. On a
- * party out the bar is its health now, with the knock-out and broken barding marks on the slot.
+ * expected to take it (the loss under it, "KO" when it would be knocked out). The mini model is the mod's standard drekki
+ * target: its hover the drekki's name and "Click to view", a click the shared details popup (DrekkiInfo). Before a send a
+ * click on an empty slot, or on a filled slot's name, opens the picker for the slot. On a party out the bar is its health
+ * now, with the knock-out and broken barding marks on the slot.
  */
 final class BoardParty {
     static final int PARTY_Y = 206, SLOT = 22, STEP = 62, BAR_X = 25, BAR_W = 33;
@@ -35,8 +37,9 @@ final class BoardParty {
         for (int i = 0; i < 4; i++) {
             int sx = slotX(i);
             boolean hover = Art.in(mx, my, sx, y, SLOT, SLOT);
+            DrekkiView dv = member(p, i);
             g.fill(sx, y, sx + SLOT, y + SLOT, Art.SUNK);
-            g.renderOutline(sx, y, SLOT, SLOT, hover && p == null ? Art.GLOW : Art.EDGE);
+            g.renderOutline(sx, y, SLOT, SLOT, hover && (dv != null ? BoardText.viewable(dv) : p == null) ? Art.GLOW : Art.EDGE);
             Member m = null;
             float health = 0;
             boolean ko = false, broke = false;
@@ -60,7 +63,9 @@ final class BoardParty {
             }
             int k = p != null ? i : mi++;
             s.model(g, "slot" + i, s.drekki(m.id()), sx + 1, y + 1, SLOT - 2, SLOT - 2, 11, false);
-            Art.nameFit(g, font, Component.literal(m.name()), sx + BAR_X, y + 1, BAR_W + 3, Art.THREAD);
+            boolean change = p == null && Art.in(mx, my, sx + SLOT, y, STEP - SLOT - 4, 10);
+            Art.nameFit(g, font, Component.literal(m.name()), sx + BAR_X, y + 1, BAR_W + 3, change ? Art.GLOW : Art.THREAD);
+            if (change) s.tip = List.of(BoardText.name(dv, m), Component.translatable(BoardText.K + "slot_change").withStyle(ChatFormatting.GRAY));
             int bx = sx + BAR_X, by = y + 11;
             float max = Math.max(1, m.maxHealth());
             if (risk != null && k < risk.nodes().get(0).left().length) expected(g, font, risk, k, m, bx, by, max, mx, my);
@@ -73,10 +78,9 @@ final class BoardParty {
             if (p != null && Art.in(mx, my, bx, by - 1, BAR_W, 6))
                 s.tip = List.of(Component.translatable(BoardText.K + "member_health", m.name(), Math.round(health), Math.round(m.maxHealth())));
             if (hover) {
-                List<Component> t = new ArrayList<>(BoardText.member(m, health, broke));
+                List<Component> t = new ArrayList<>(BoardText.member(dv, m, health, broke));
                 if (ko) t.add(1, Component.translatable(BoardText.K + "knocked_out").withStyle(ChatFormatting.RED));
                 if (broke) t.add(1, Component.translatable(BoardText.K + "barding_lost").withStyle(ChatFormatting.RED));
-                if (p == null) t.add(Component.translatable(BoardText.K + "slot_change").withStyle(ChatFormatting.DARK_GRAY));
                 s.tip = t;
             }
         }
@@ -101,18 +105,37 @@ final class BoardParty {
         s.tip = t;
     }
 
+    /** slot i's drekki as the board knows it (its look for the model and the details), or null */
+    private DrekkiView member(PartyView p, int i) {
+        if (p != null) return i < p.members().size() ? s.drekki(p.members().get(i).id()) : null;
+        return s.party[i] != null ? s.drekki(s.party[i]) : null;
+    }
+
+    /** the mini model opens the details; before a send an empty slot or a filled slot's name opens the picker */
     boolean click(double mx, double my) {
-        if (s.shownParty() != null || s.quest() == null) return false;
+        PartyView p = s.shownParty();
+        if (p == null && s.quest() == null) return false;
         int y = s.top + PARTY_Y;
-        for (int i = 0; i < 4; i++)
-            if (Art.in(mx, my, slotX(i), y, SLOT, SLOT)) { s.picker = new BoardPicker(s, i); HatcheryScreen.click(); return true; }
+        for (int i = 0; i < 4; i++) {
+            int sx = slotX(i);
+            DrekkiView d = member(p, i);
+            if (Art.in(mx, my, sx, y, SLOT, SLOT) && d != null && s.details(d)) return true;
+            if (p == null && Art.in(mx, my, sx, y, d != null ? STEP - 4 : SLOT, SLOT) && (d == null || !Art.in(mx, my, sx, y, SLOT, SLOT))) {
+                s.picker = new BoardPicker(s, i); HatcheryScreen.click(); return true;
+            }
+        }
         return false;
     }
 
-    /** "slot<i>" a party slot, "bar<i>" its bar */
+    /** "slot<i>" a party slot (its mini model), "name<i>" its name, "bar<i>" its bar, "change<i>" where a click opens its picker */
     int[] spot(String what) {
         try {
             if (what.startsWith("slot")) return new int[]{slotX(Integer.parseInt(what.substring(4))) + SLOT / 2, s.top + PARTY_Y + SLOT / 2};
+            if (what.startsWith("change")) {  /* where a click opens the picker: an empty slot's box, a filled one's name */
+                int i = Integer.parseInt(what.substring(6));
+                return s.party[i] == null ? spot("slot" + i) : spot("name" + i);
+            }
+            if (what.startsWith("name")) return new int[]{slotX(Integer.parseInt(what.substring(4))) + BAR_X + 8, s.top + PARTY_Y + 5};
             if (what.startsWith("bar")) return new int[]{slotX(Integer.parseInt(what.substring(3))) + BAR_X + BAR_W / 2, s.top + PARTY_Y + 13};
         } catch (RuntimeException ignored) {}
         return null;

@@ -1,5 +1,6 @@
 package dev.frosthaven.ranchercompanion.client.screen;
 
+import dev.frosthaven.ranchercompanion.adventure.BoardData.DrekkiView;
 import dev.frosthaven.ranchercompanion.adventure.BoardData.QuestView;
 import dev.frosthaven.ranchercompanion.adventure.Hazard;
 import dev.frosthaven.ranchercompanion.adventure.Route.Member;
@@ -72,11 +73,6 @@ final class BoardText {
         return Component.literal(n).withColor(Astral.iris(a));
     }
 
-    /** a drekki's eyes: one astral, or both when they differ */
-    static Component eyes(Member m) {
-        return m.astral2() != 0 && m.astral2() != m.astral() ? Component.empty().append(astral(m.astral())).append(" / ").append(astral(m.astral2())) : astral(m.astral());
-    }
-
     static String names(List<Member> party, boolean[] which) {
         List<String> n = new ArrayList<>();
         for (int i = 0; i < party.size() && i < which.length; i++) if (which[i]) n.add(party.get(i).name());
@@ -93,24 +89,30 @@ final class BoardText {
     }
 
     /** a drekki's hover in the party slots and the picker: name, eyes, health, barding, stats, traits */
-    static List<Component> member(Member m, float health) { return member(m, health, false); }
-
-    /** the same; a barding that broke on the way shows no wear line */
-    static List<Component> member(Member m, float health, boolean broke) {
+    /** a drekki's hover on the board, the mod's standard one (the mail courier's, the roster's): its name as tooltips show it
+     *  elsewhere (MailLook's, from Ranch.label), the board's own short lines (health, barding; a barding that broke on the
+     *  way shows no wear line), and "Click to view" when its look opens the details popup. Eyes, ranks and traits are in
+     *  the popup */
+    static List<Component> member(DrekkiView d, Member m, float health, boolean broke) {
         List<Component> t = new ArrayList<>();
-        t.add(Component.literal(m.name()));
-        t.add(Component.translatable(K + "eyes", eyes(m)).withStyle(ChatFormatting.GRAY));
+        t.add(name(d, m));
         t.add(Component.translatable(K + "health", Math.round(health), Math.round(m.maxHealth())).withStyle(ChatFormatting.GRAY));
         if (!broke) t.add(m.barding() == null ? Component.translatable(K + "no_barding").withStyle(ChatFormatting.GRAY)
             : Component.translatable(K + "barding", Component.translatable("item.rancher_companion." + m.barding().id()), m.durability(), m.maxDurability()).withStyle(ChatFormatting.GRAY));
-        MutableComponent ranks = Component.empty();
-        for (var st : dev.frosthaven.ranchercompanion.life.Ranks.Stat.values()) {
-            if (st.ordinal() > 0) ranks.append("  ");
-            int r = m.rank(st);
-            ranks.append(StatArt.name(st).copy().withStyle(ChatFormatting.GRAY)).append(" ").append(Component.literal(StatArt.letter(r)).withColor(StatArt.COLOR[Math.min(StatArt.COLOR.length - 1, r)] & 0xFFFFFF));
-        }
-        t.add(ranks);
-        for (String id : m.traits()) t.add(Component.literal("- ").withStyle(ChatFormatting.DARK_GRAY).append(trait(id)));
+        if (viewable(d)) t.add(DrekkiInfo.clickToView());
         return t;
+    }
+
+    /** the name as tooltips show it elsewhere (its look's), else the plain name */
+    static Component name(DrekkiView d, Member m) {
+        if (d != null && d.look() != null && d.look().contains("Name")) {
+            Component c = dev.frosthaven.ranchercompanion.mail.MailLook.name(d.look(), net.minecraft.client.Minecraft.getInstance().level.registryAccess());
+            if (!c.getString().isEmpty()) return c;
+        }
+        return Component.literal(m.name());
+    }
+
+    /** a click on its mini model opens the details popup */
+    static boolean viewable(DrekkiView d) { return d != null && d.look() != null && !d.look().isEmpty();
     }
 }

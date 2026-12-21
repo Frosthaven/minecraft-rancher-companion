@@ -157,11 +157,11 @@ final class SelfTestBoard {
         /* the party: the picker, then four drekki */
         quiet("b_back_near", 10, () -> { park(); bs().press("row" + bs().questRow(SelfTestBoardKit.NEAR)); });
         shot("board_picker", "Party", "The drekki picker", "The linked hatchery's drekki as roster rows with sort icons. Those that cannot go are dimmed, the reason on hover.", 15,
-            () -> { park(); bs().press("slot0"); }, () -> bs() != null && bs().pickerOpen());
+            () -> { park(); bs().press("change0"); }, () -> bs() != null && bs().pickerOpen());
         String[] four = {"Bramble", "Cinder", "Moss", "Pebble"};
         for (int i = 0; i < 4; i++) {
             int slot = i;
-            quiet("b_pick_" + four[i], 12, () -> { if (!bs().pickerOpen()) bs().press("slot" + slot); });
+            quiet("b_pick_" + four[i], 12, () -> { if (!bs().pickerOpen()) bs().press("change" + slot); });
             quiet("b_pick_row_" + four[i], 12, () -> { int k = bs().pickIndex(id(four[slot])); if (k >= 0) bs().press("pick" + k); park(); });
         }
         shot("board_party_four", "Party", "A party of four", "Each drekki's bar at its slot: green what it should have left at the end of the picked route, red the expected loss. The badges on the stops: green, every hazard there countered; red, one is open.", 15,
@@ -181,7 +181,11 @@ final class SelfTestBoard {
         shot("board_hover_home", "Hovers", "At home on a stop", "The small house on a frame: a member is at home on the stop's astral ground. The hover names who.", 10,
             () -> hover("stop0_0"), () -> tipHas("At home"));
         shot("board_hover_damage", "Hovers", "Expected damage", "A member's bar: its expected loss on the picked route and the health left.", 10, () -> hover("bar1"), () -> tipHas("left"));
-        shot("board_hover_member", "Hovers", "Party member", "A member's eyes, health, barding wear, stats and traits.", 10, () -> hover("slot1"), SelfTestBoard::tip);
+        shot("board_hover_member", "Hovers", "Party member", "The mod's standard drekki hover on the mini model: its name as tooltips show it elsewhere, its health and barding, and Click to view.", 10,
+            () -> hover("slot1"), () -> tipHas("Click to view"));
+        shot("board_member_info", "Party", "A member's details", "A click on the mini model opens the shared details popup (Details, Traits, Stats), the one the roster and the mail use.", 15,
+            () -> { park(); bs().press("slot1"); }, () -> bs() != null && bs().infoOpen());
+        quiet("b_member_info_close", 5, () -> { bs().keyPressed(org.lwjgl.glfw.GLFW.GLFW_KEY_ESCAPE, 0, 0); park(); });
         /* the send on the foraging trail: the Active list, the party's view */
         shot("board_sent", "Active", "Sent on Foraging", "After Send the Active tab opens on the party: its route's chain with a pointer where it is, the members' health, the time left.", 30,
             () -> { park(); bs().press("route2"); bs().press("send"); }, () -> bs() != null && bs().showsActive() && shown() != null && shown().quest().route() == 2);
@@ -218,7 +222,10 @@ final class SelfTestBoard {
         shot("board_active_ko", "Active", "Knocked out, barding broken", "Under the first stop: the loss, a knock-out cross and a broken plate. Wisp's slot shows both.", 60, SelfTestBoard::park,
             () -> shown() != null && shown().revealed().knockedOut().length > 1 && shown().revealed().knockedOut()[1] && !shown().revealed().steps().isEmpty());
         shot("board_hover_ko_result", "Hovers", "What happened at the stop", "The stop's hover names the knock-out and the broken barding.", 10, () -> hover("result0"), () -> tipHas("knocked out"));
-        shot("board_hover_ko_slot", "Hovers", "Knocked-out member", "The slot's hover names what happened.", 10, () -> hover("slot1"), SelfTestBoard::tip);
+        shot("board_hover_ko_slot", "Hovers", "Knocked-out member", "The slot's hover: the name, what happened, and Click to view.", 10, () -> hover("slot1"), () -> tipHas("Click to view"));
+        shot("board_ko_info", "Active", "A knocked-out member's details", "On a party out the mini model opens the same details popup.", 15,
+            () -> { park(); bs().press("slot1"); }, () -> bs() != null && bs().infoOpen());
+        quiet("b_ko_info_close", 5, () -> bs().keyPressed(org.lwjgl.glfw.GLFW.GLFW_KEY_ESCAPE, 0, 0));
         quiet("b_close_ko", 10, SelfTest::close);
         SelfTestBoardMail.steps();
     }
@@ -227,7 +234,7 @@ final class SelfTestBoard {
     static void party(String key, String... names) {
         for (int i = 0; i < names.length; i++) {
             int slot = i;
-            quiet("b_" + key + "_pick_" + i, 12, () -> { if (!bs().pickerOpen()) bs().press("slot" + slot); });
+            quiet("b_" + key + "_pick_" + i, 12, () -> { if (!bs().pickerOpen()) bs().press("change" + slot); });
             quiet("b_" + key + "_row_" + i, 12, () -> { int k = bs().pickIndex(id(names[slot])); if (k >= 0) bs().press("pick" + k); park(); });
         }
     }

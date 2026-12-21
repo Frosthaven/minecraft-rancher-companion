@@ -30,7 +30,7 @@ import net.neoforged.neoforge.network.PacketDistributor;
  * BoardView packets (BoardData); it asks for a fresh view every two seconds while open, so times and revealed steps move
  * on, and keeps its selections across each.
  */
-public final class BoardScreen extends Screen {
+public final class BoardScreen extends Screen implements DrekkiInfo.Host {
     static final ResourceLocation TEX = ResourceLocation.fromNamespaceAndPath(RancherCompanion.ID, "textures/gui/board.png");
     /** the window and its three wells (tools/screen_textures.py board(): the same numbers) */
     static final int W = 468, H = 240, TEX_W = 512, TEX_H = 256;
@@ -62,6 +62,9 @@ public final class BoardScreen extends Screen {
     BoardPicker picker;
     /** the open confirm dialog, or null */
     ConfirmBox confirm;
+    /** a drekki's details popup (the shared DrekkiInfo, from a slot's or a picker row's mini model), or null */
+    DrekkiInfo info;
+    private net.minecraft.nbt.CompoundTag infoLook;
     final ScrollBar.Grip grip = new ScrollBar.Grip();
     Dropdown link;
     /** what the pointer is over this frame: text lines, or an item's own tooltip */
@@ -234,7 +237,7 @@ public final class BoardScreen extends Screen {
     public static int[] testMouse;
 
     /** a popup covers the columns: models and hovers under it are off */
-    boolean covered() { return picker != null || confirm != null || link != null && link.open; }
+    boolean covered() { return picker != null || confirm != null || info != null || link != null && link.open; }
 
     @Override
     public void render(GuiGraphics g, int mx, int my, float pt) {
@@ -245,12 +248,13 @@ public final class BoardScreen extends Screen {
         renderTransparentBackground(g);
         g.blit(TEX, left, top, 0, 0, W, H, TEX_W, TEX_H);
         int cx = covered() ? -1 : mx, cy = covered() ? -1 : my;
-        header(g, confirm != null || picker != null ? -1 : mx, my);
+        header(g, confirm != null || picker != null || info != null ? -1 : mx, my);
         list.render(g, cx, cy);
         route.render(g, cx, cy);
         rewards.render(g, cx, cy);
         if (link.open) { var t = link.list(g, font, linkEntries(), linkShown(), left, top, mx, my); if (t != null) tip = t; }
-        if (picker != null) picker.render(g, confirm != null ? -1 : mx, confirm != null ? -1 : my);
+        if (picker != null) picker.render(g, confirm != null || info != null ? -1 : mx, confirm != null || info != null ? -1 : my);
+        if (info != null) info.render(g, mx, my);
         if (confirm != null) { confirm.render(g, left, top, W, H, mx, my); return; }
         g.pose().pushPose();
         g.pose().translate(0, 0, 500);
@@ -296,8 +300,29 @@ public final class BoardScreen extends Screen {
 
     /** a drekki's mini model from its look, in a box; nothing while a popup covers the columns (models draw above the GUI) */
     void model(GuiGraphics g, String key, DrekkiView d, int x, int y, int w, int h, float k, boolean always) {
-        if (d == null || d.look() == null || d.look().isEmpty() || !always && covered()) return;
+        if (d == null || d.look() == null || d.look().isEmpty() || info != null || !always && covered()) return;
         ModelView.drawLook(g, "board/" + key + "/" + d.member().id(), d.look(), x, y, w, h, k);
+    }
+
+    // ---- a drekki's details (DrekkiInfo.Host), read only, from the look the board was sent ----
+
+    /** opens the shared details popup for a drekki with a look; false when there is none */
+    boolean details(DrekkiView d) {
+        if (d == null || d.look() == null || d.look().isEmpty()) return false;
+        infoLook = d.look();
+        info = new DrekkiInfo(this, DrekkiInfo.row(d.member().id(), d.look()));
+        HatcheryScreen.click();
+        return true;
+    }
+
+    @Override public int infoLeft() { return left; }
+    @Override public int infoTop() { return top; }
+    @Override public int infoWidth() { return W; }
+    @Override public void infoTip(List<Component> t) { tip = t; }
+    @Override public int[] infoRanks(dev.frosthaven.ranchercompanion.net.HatcheryView.Row r) { return DrekkiInfo.ranks(infoLook); }
+    @Override public boolean infoBlood(dev.frosthaven.ranchercompanion.net.HatcheryView.Row r) { return DrekkiInfo.blood(infoLook); }
+    @Override public void infoModel(GuiGraphics g, dev.frosthaven.ranchercompanion.net.HatcheryView.Row r, int x, int y, int w, int h, float k) {
+        ModelView.drawLook(g, "board/info/" + r.id(), infoLook, x, y, w, h, k);
     }
 
     // ---- input ----
@@ -305,6 +330,7 @@ public final class BoardScreen extends Screen {
     @Override
     public boolean mouseClicked(double mx, double my, int button) {
         if (confirm != null) { ConfirmBox open = confirm; if (open.click(mx, my, left, top, W, H) && confirm == open) confirm = null; return true; }
+        if (info != null) { if (info.click(mx, my)) { info = null; HatcheryScreen.click(); } return true; }
         if (picker != null) { if (button == 0) picker.click(mx, my); return true; }
         if (button != 0) return super.mouseClicked(mx, my, button);
         if (linkable()) {
@@ -320,7 +346,7 @@ public final class BoardScreen extends Screen {
 
     @Override
     public boolean mouseScrolled(double mx, double my, double dx, double dy) {
-        if (confirm != null) return true;
+        if (confirm != null || info != null) return true;
         if (picker != null) return picker.scroll(dy);
         return list.scroll(mx, my, dy) || super.mouseScrolled(mx, my, dx, dy);
     }
@@ -329,10 +355,11 @@ public final class BoardScreen extends Screen {
     public boolean keyPressed(int key, int scan, int mods) {
         if (key == org.lwjgl.glfw.GLFW.GLFW_KEY_ESCAPE) {
             if (confirm != null) { confirm = null; return true; }
+            if (info != null) { if (!info.closeList()) info = null; return true; }
             if (picker != null) { picker = null; return true; }
             if (link != null && link.open) { link.open = false; return true; }
         }
-        if (minecraft != null && minecraft.options.keyInventory.matches(key, scan) && confirm == null && picker == null) { onClose(); return true; }
+        if (minecraft != null && minecraft.options.keyInventory.matches(key, scan) && confirm == null && picker == null && info == null) { onClose(); return true; }
         return super.keyPressed(key, scan, mods);
     }
 
@@ -340,6 +367,7 @@ public final class BoardScreen extends Screen {
 
     public BoardData data() { return data; }
     public boolean pickerOpen() { return picker != null; }
+    public boolean infoOpen() { return info != null; }
     public boolean confirmOpen() { return confirm != null; }
     public boolean showsActive() { return activeList; }
     public int questSlot() { return questSlot; }

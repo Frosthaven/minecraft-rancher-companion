@@ -16,9 +16,10 @@ import net.minecraft.world.item.ItemStack;
 
 /**
  * The board's drekki picker for one party slot (spec, "Drekki Adventure Board"): the linked hatchery's Mature drekki of the
- * board's owner, as roster rows (a mini model, the name, health, barding, eyes and the four stat letters; traits on
- * hover), with the drekki lists' sort icons. One that cannot go now is dimmed with the reason on hover; one already in
- * another slot says so. A click puts it in the slot (taking it out of any other); Clear empties the slot.
+ * board's owner, as roster rows (a mini model, the name, health, barding, eyes and the four stat letters), with the
+ * drekki lists' sort icons. One that cannot go now is dimmed with the reason on hover; one already in another slot says
+ * so. A click on the mini model opens the shared details popup (DrekkiInfo: traits, stats); a click elsewhere on the row
+ * puts it in the slot (taking it out of any other); Clear empties the slot.
  */
 final class BoardPicker {
     static final int X = BoardScreen.CX, Y = BoardScreen.WY, W = BoardScreen.CW + 4 + BoardScreen.RW, H = BoardScreen.WH;
@@ -96,8 +97,13 @@ final class BoardPicker {
         if (!free) g.fill(x, y, x + w, y + ROW - 1, 0x66170e1b);
         if (!hover) return;
         if (over >= 0) { s.tip = StatArt.cellTip(dev.frosthaven.ranchercompanion.life.Ranks.Stat.values()[over], m.ranks()[over]); return; }
-        List<Component> t = new ArrayList<>(BoardText.member(m, m.health()));
+        boolean model = Art.in(mx, my, x + 1, y, 20, 20);
+        if (model && BoardText.viewable(d)) g.renderOutline(x + 1, y, 20, ROW - 1, Art.GLOW);
+        /* the standard drekki hover on the model (name, Click to view); the rest of the row picks it */
+        List<Component> t = new ArrayList<>(BoardText.member(model ? d : null, m, m.health(), false));
+        t.set(0, BoardText.name(d, m));
         if (!free) t.add(1, status.copy().withStyle(d.eligible() ? ChatFormatting.GRAY : ChatFormatting.RED));
+        if (!model && d.eligible()) t.add(Component.translatable(BoardText.K + "pick.tip").withStyle(ChatFormatting.GRAY));
         s.tip = t;
     }
 
@@ -118,6 +124,7 @@ final class BoardPicker {
         for (int i = 0; i < ROWS && i + scroll < rows.size(); i++) {
             if (!Art.in(mx, my, x + 3, y + LIST_Y + i * ROW, W - 12, ROW - 1)) continue;
             DrekkiView d = rows.get(i + scroll);
+            if (Art.in(mx, my, x + 4, y + LIST_Y + i * ROW, 20, 20) && s.details(d)) return;  /* its mini model: the details, over the picker */
             if (!d.eligible()) return;  /* stays open: the reason shows on hover */
             UUID id = d.member().id();
             for (int k = 0; k < s.party.length; k++) if (id.equals(s.party[k])) s.party[k] = null;

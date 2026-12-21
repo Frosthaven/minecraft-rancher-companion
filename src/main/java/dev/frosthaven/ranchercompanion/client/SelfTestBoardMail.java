@@ -89,7 +89,7 @@ final class SelfTestBoardMail {
         quiet("bm_use_fail", 25, SelfTestBoard::use);
         quiet("bm_quests_fail", 10, () -> { park(); bs().press("tab_quests"); });
         quiet("bm_row_fail", 10, () -> bs().press("row" + bs().questRow(SelfTestBoardKit.FAIL)));
-        quiet("bm_fail_picker", 12, () -> bs().press("slot0"));
+        quiet("bm_fail_picker", 12, () -> bs().press("change0"));
         shot("board_picker_hover_ineligible", "Party", "Picker: a drekki that cannot go", "Thistle is on a quest: dimmed, the reason on hover.", 10,
             () -> { int k = bs().pickIndex(id("Thistle")); if (k >= 0) bs().hover("pick" + k); }, SelfTestBoard::tip);
         quiet("bm_fail_picker_close", 5, () -> bs().keyPressed(org.lwjgl.glfw.GLFW.GLFW_KEY_ESCAPE, 0, 0));

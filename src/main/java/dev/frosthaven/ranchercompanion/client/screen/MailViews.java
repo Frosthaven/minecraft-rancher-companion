@@ -167,8 +167,7 @@ final class MailViews {
         s.model(g, key, look, x, y, 16, 16, look.getInt("Stage") == 1 ? 14 : look.getInt("Stage") == 2 ? 10 : 7);
     }
 
-    /** the hint under a clickable courier's name */
-    static Component clickToView() { return Component.translatable("screen.rancher_companion.mail.click_to_view").withStyle(ChatFormatting.GRAY); }
+    static Component clickToView() { return DrekkiInfo.clickToView(); }
 
     /** the bar's courier (portrait, name, state word): one click target, as wide as the hover */
     static final int COURIER_X = 66, COURIER_W = 92;
