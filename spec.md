@@ -4106,6 +4106,10 @@ planks, paper, a map, sticks.
 **Who may use it.** Its owner, or a player with the new **Adventure board** right (access group bit 7) on the linked
 hatchery. Opening, sending and recalling check it on the server; a refused open says so on the action bar. Quests go
 only to members of the **International Drekki Adventurers Guild** ("D.A.G."): others may open the board but not send.
+The right follows the hatchery's permission mode: a Manual grant, or the tier's tick in Follow colony or Follow chunk
+(the open tier can never hold it; a saved open tier with it is masked). A granted player's party is the board owner's
+drekki; the report mail goes to the player who sent it. Proved in every mode by `AdventureModeCheck` (Manual and
+stand-in modes in `AdventureModeTests`, the real modes in `ColonyModeTests` and `FtbModeTests`).
 
 **The loop.** The board lists 5 quests a day (`adventure.quests_per_day`), seeded by the world seed, the owner, the
 hatchery and the day, so every board of that owner and hatchery shows the same list. A taken quest leaves the list

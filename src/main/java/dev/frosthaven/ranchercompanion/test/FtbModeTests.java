@@ -129,4 +129,23 @@ public final class FtbModeTests {
         SiteTests.cleanUp(t, p);
         t.succeed();
     }
+
+    /** the Drekki Adventure Board on a hatchery that follows the claim (AdventureModeCheck): the team's tier with
+     *  Adventure opens, sends and recalls; an ally's without it and a stranger are refused */
+    @GameTest(template = "field", timeoutTicks = 300, batch = "ftb_board")  /* alone: its unclaim must not reach a neighbor plot's claim */
+    public static void aBoardFollowsTheClaimTeam(GameTestHelper t) {
+        if (!ModList.get().isLoaded("ftbchunks") || !FtbTestKit.on()) { t.succeed(); return; }
+        var l = t.getLevel();
+        ServerPlayer p = player(t, "BoardClaimOwner"), member = player(t, "BoardClaimMember"), ally = player(t, "BoardClaimAlly"), stranger = player(t, "BoardClaimStranger");
+        BlockPos a = SiteTests.stable(t, new BlockPos(16, 1, 16));
+        SiteTests.hatch(t, p, a);
+        t.assertTrue(FtbTestKit.party(p, member, ally) == null, "a party with a member and an ally");
+        t.assertTrue(FtbTestKit.claim(p, a) == null, "the owner's team claims the chunk");
+        try {
+            t.assertTrue(AccessModes.set(l, a, p.getUUID(), AccessModes.CHUNK), "the owner sets Follow chunk");
+            AdventureModeCheck.run(t, p, Roster.at(l, a), new BlockPos(10, 1, 3), AccessModes.CHUNK, member, ally, stranger);
+        } finally { FtbTestKit.unclaim(p, a); }
+        SiteTests.cleanUp(t, p);
+        t.succeed();
+    }
 }

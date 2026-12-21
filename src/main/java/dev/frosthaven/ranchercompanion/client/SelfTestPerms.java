@@ -77,6 +77,8 @@ final class SelfTestPerms {
         boolean colonies = net.neoforged.fml.ModList.get().isLoaded("minecolonies"), ftb = net.neoforged.fml.ModList.get().isLoaded("ftbchunks");
         step("perms_mode_manual", 10, () -> HatcheryScreen.testMouse = hs().spot("perm_mode"), () -> hs() != null && hs().permissionMode() == 0);
         hold("perms_mode_manual");
+        stepUntil("perms_head_adventure", 20, 5, () -> HatcheryScreen.testMouse = hs().spot("perm_head" + Access.Group.ADVENTURE.ordinal()),
+            () -> hs() != null && hs().shownTip() != null && hs().shownTip().stream().anyMatch(c -> c.getString().contains("Adventure board")));
         if (!colonies && !ftb) return;
         quiet("perms_mode_land", 40, () -> { HatcheryScreen.testMouse = null; SelfTest.close(); server((p, here) -> {
             if (colonies) dev.frosthaven.ranchercompanion.compat.minecolonies.stable.StableSelfKit.colony(p.serverLevel(), hatch.offset(-6, 0, -6), p);
@@ -106,6 +108,13 @@ final class SelfTestPerms {
             return bits != null && (bits & Access.Group.TAKE_OUT.bit) != 0;
         });
         hold(name);
+        /* the open tier's Adventure tick: locked (dim), a click changes nothing */
+        stepUntil(name + "_open_adventure", 20, 5, () -> { hs().press("perm_tick2_" + Access.Group.ADVENTURE.ordinal()); HatcheryScreen.testMouse = hs().spot("perm_tick2_" + Access.Group.ADVENTURE.ordinal()); }, () -> {
+            Integer bits = onServer(s -> dev.frosthaven.ranchercompanion.ranch.AccessModes.tiers(
+                dev.frosthaven.ranchercompanion.ranch.Hatcheries.get(s).get(GlobalPos.of(mc().level.dimension(), hatch)), mode)[2]);
+            return bits != null && (bits & Access.Group.ADVENTURE.bit) == 0;
+        });
+        quiet(name + "_pointer_off", 2, () -> HatcheryScreen.testMouse = null);
     }
 
     private static net.minecraft.network.chat.Component longWas;

@@ -77,6 +77,7 @@ final class AdventureKit {
         BlockPos abs = t.absolutePos(rel);
         st.getBlock().setPlacedBy(t.getLevel(), abs, t.getLevel().getBlockState(abs), p, new ItemStack(DrekkiBlocks.ADVENTURE_BOARD.get()));
         AdventureBoardBlockEntity be = (AdventureBoardBlockEntity) t.getLevel().getBlockEntity(abs);
+        be.claim(p.getUUID());  /* a fake player's placement (the FTB and colony suites' players) claims nothing */
         be.setLink(link);
         return be;
     }

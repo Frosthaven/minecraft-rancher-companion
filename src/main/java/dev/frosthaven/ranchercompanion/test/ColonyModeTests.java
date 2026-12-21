@@ -86,4 +86,25 @@ public final class ColonyModeTests {
         SiteTests.cleanUp(t, p);
         t.succeed();
     }
+
+    /** the Drekki Adventure Board on a hatchery that follows the colony (AdventureModeCheck): an officer's tier with
+     *  Adventure opens, sends and recalls; a friend's without it and a neutral player are refused */
+    @GameTest(template = "field", timeoutTicks = 300, batch = "colony_mode")
+    public static void aBoardFollowsTheColonyRanks(GameTestHelper t) {
+        if (ColonyJobTests.skip(t)) return;
+        var l = t.getLevel();
+        ServerPlayer p = ColonyJobTests.player(t, "BoardOwner"), officer = ColonyJobTests.player(t, "BoardOfficer"),
+            friend = ColonyJobTests.player(t, "BoardFriend"), neutral = ColonyJobTests.player(t, "BoardNeutral");
+        BlockPos a = SiteTests.stable(t, new BlockPos(16, 1, 16));
+        SiteTests.hatch(t, p, a);
+        var c = ColonyTestKit.colony(l, t.absolutePos(new BlockPos(2, 1, 30)), p);
+        try {
+            ColonyTestKit.rank(c, officer, "officer");
+            ColonyTestKit.rank(c, friend, "friend");
+            t.assertTrue(AccessModes.set(l, a, p.getUUID(), AccessModes.COLONY), "the owner sets Follow colony");
+            AdventureModeCheck.run(t, p, Roster.at(l, a), new BlockPos(10, 1, 3), AccessModes.COLONY, officer, friend, neutral);
+        } finally { ColonyTestKit.delete(c); }
+        SiteTests.cleanUp(t, p);
+        t.succeed();
+    }
 }
