@@ -149,6 +149,7 @@ final class BoardList {
         int x = s.left + LX + 2;
         if (what.equals("tab_quests")) return new int[]{x + TAB_W / 2, s.top + TAB_Y + 6};
         if (what.equals("tab_active")) return new int[]{x + TAB_W + TAB_W / 2, s.top + TAB_Y + 6};
+        if (what.startsWith("rowbar")) { int[] r = spot("row" + what.substring(6)); return r == null ? null : new int[]{x + rowW() - 18, r[1] + 9}; }
         if (what.startsWith("rowtier")) { int[] r = spot("row" + what.substring(7)); return r == null ? null : new int[]{x + 25, r[1] + 8}; }
         if (what.startsWith("row")) {
             int i = Integer.parseInt(what.substring(3));

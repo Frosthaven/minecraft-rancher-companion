@@ -39,7 +39,7 @@ final class SelfTestBoardMail {
         var m = ms();
         if (m == null || m.sync() == null) return null;
         for (MailSync.Mail l : m.sync().letters())
-            if (from == null ? l.lore().equals(Guild.LORE) : l.lore().equals(Mail.PARTY) && l.from().equals(from)) return l;
+            if (from == null ? l.lore().equals(Guild.LORE) : l.lore().equals(Mail.PARTY) && l.from().equals(from) && !l.text().contains("party.more")) return l;
         return null;
     }
 
@@ -85,18 +85,25 @@ final class SelfTestBoardMail {
         quiet("bm_use_fail", 25, SelfTestBoard::use);
         quiet("bm_quests_fail", 10, () -> { park(); bs().press("tab_quests"); });
         quiet("bm_row_fail", 10, () -> bs().press("row" + bs().questRow(SelfTestBoardKit.FAIL)));
+        quiet("bm_fail_picker", 12, () -> bs().press("slot0"));
+        shot("board_picker_hover_ineligible", "Party", "Picker: a drekki that cannot go", "Thistle is on a quest: dimmed, the reason on hover.", 10,
+            () -> { int k = bs().pickIndex(id("Thistle")); if (k >= 0) bs().hover("pick" + k); }, SelfTestBoard::tip);
+        quiet("bm_fail_picker_close", 5, () -> bs().keyPressed(org.lwjgl.glfw.GLFW.GLFW_KEY_ESCAPE, 0, 0));
         SelfTestBoard.party("fail", "Sorrel");
         quiet("bm_send_fail", 30, () -> { park(); bs().press("send"); });
         /* a party to recall: Juniper and Fennel on a long quest */
         quiet("bm_quests_recall", 10, () -> { park(); bs().press("tab_quests"); });
         quiet("bm_row_recall", 10, () -> bs().press("row" + bs().questRow(SelfTestBoardKit.RECALL)));
         SelfTestBoard.party("recall", "Juniper", "Fennel");
-        SelfTest.step("board_four_parties", 30, () -> { park(); bs().press("send"); }, () -> bs() != null && bs().data().parties().size() == 4);
-        shot("board_active_list", "Active", "Four parties out", "The Active tab: each party's name, time left and health.", 10, () -> { park(); bs().press("tab_active"); },
+        SelfTest.step("board_four_parties", 30, () -> { park(); bs().press("send"); }, () -> bs() != null && has("Juniper"));
+        shot("board_active_list", "Active", "Parties out", "The Active tab: each party's name, time left and health.", 10, () -> { park(); bs().press("tab_active"); },
             () -> bs() != null && bs().showsActive());
         quiet("bm_close_board", 10, SelfTest::close);
         /* the hatchery: Adventuring rows, the two recall questions */
-        quiet("bm_hatch_stand", 20, () -> { SelfTestMail.gui(false); cmd("tp @s " + (hatch.getX() - 2.5) + " " + hatch.getY() + " " + (hatch.getZ() + 0.5) + " -90 30"); });
+        quiet("bm_hatch_stand", 20, () -> {
+            dev.frosthaven.ranchercompanion.client.screen.ListSorts.set(dev.frosthaven.ranchercompanion.client.screen.ListSorts.key(
+                net.minecraft.core.GlobalPos.of(mc().level.dimension(), hatch), dev.frosthaven.ranchercompanion.client.screen.ListSorts.ROSTER),
+                new dev.frosthaven.ranchercompanion.look.ListSort.State(dev.frosthaven.ranchercompanion.look.ListSort.Key.STATUS, false));  /* Adventuring first */ SelfTestMail.gui(false); cmd("tp @s " + (hatch.getX() - 2.5) + " " + hatch.getY() + " " + (hatch.getZ() + 0.5) + " -90 30"); });
         shot("hatchery_adventuring", "Hatchery", "Roster: Adventuring", "Drekki out on a quest show as Adventuring in the roster.", 30,
             () -> { select(8); useOn(hatch, Direction.NORTH); }, () -> hs() != null);
         shot("hatchery_recall_quest", "Hatchery", "Recall from a quest", "Check in on an adventuring drekki asks first: the whole party comes home and the quest ends.", 20,
@@ -105,14 +112,17 @@ final class SelfTestBoardMail {
         shot("hatchery_recall_job", "Hatchery", "Recall from a job", "Check in on a drekki at a job asks too.", 20,
             () -> { hs().select(id("Sentry")); hs().press("in"); }, () -> hs() != null && hs().confirmOpen());
         SelfTest.step("hatchery_keep_closes", 10, () -> hs().press("keep"), () -> hs() != null && !hs().confirmOpen());
-        quiet("bm_hatch_close", 10, SelfTest::close);
+        quiet("bm_hatch_close", 10, () -> { close();
+            dev.frosthaven.ranchercompanion.client.screen.ListSorts.set(dev.frosthaven.ranchercompanion.client.screen.ListSorts.key(
+                net.minecraft.core.GlobalPos.of(mc().level.dimension(), hatch), dev.frosthaven.ranchercompanion.client.screen.ListSorts.ROSTER),
+                dev.frosthaven.ranchercompanion.look.ListSort.State.DEFAULT); });
         /* the board's own recall */
         quiet("bm_open_recall", 30, SelfTestBoard::open);
         quiet("bm_use_recall", 25, SelfTestBoard::use);
         quiet("bm_pick_recall_party", 10, () -> { park(); bs().press("tab_active"); for (int i = 0; i < bs().data().parties().size(); i++)
             if (bs().data().parties().get(i).members().stream().anyMatch(m -> m.id().equals(id("Juniper")))) bs().press("row" + i); });
         shot("board_recall_ask", "Active", "Recall from the board", "Recall asks first, naming the party.", 15, () -> { park(); bs().press("recall"); }, () -> bs() != null && bs().confirmOpen());
-        SelfTest.step("board_recalled", 30, () -> bs().press("yes"), () -> bs() != null && !bs().confirmOpen() && bs().data().parties().size() == 3);
+        SelfTest.step("board_recalled", 30, () -> bs().press("yes"), () -> bs() != null && !bs().confirmOpen() && !has("Juniper"));
         quiet("bm_close_recall", 10, SelfTest::close);
         /* the link: a second hatchery, picked in the header's drop-down, then back */
         BlockPos barn = o.offset(-6, 0, 5);
@@ -180,6 +190,9 @@ final class SelfTestBoardMail {
         for (int i = 0; i < s.data().hatcheries().size(); i++) if (s.data().hatcheries().get(i).pos().pos().equals(pos)) return i;
         return -1;
     }
+
+    /** a party out with this drekki */
+    static boolean has(String name) { return bs().data().parties().stream().anyMatch(p -> p.members().stream().anyMatch(m -> m.id().equals(id(name)))); }
 
     static void press(int i) { if (i >= 0 && bs() != null) bs().press("link" + i); }
 

@@ -118,6 +118,13 @@ public final class BoardViews {
                 if (why == null && !Access.may(p, e, Access.Group.ADVENTURE)) why = "adventure.no_right";
                 drekki.add(new BoardData.DrekkiView(Adventures.member(s, e), why, look(s, e)));
             }
+            /* the parties' members away: their looks for the party slots, dimmed in the picker as on a quest */
+            java.util.Set<UUID> listed = new java.util.HashSet<>();
+            for (BoardData.DrekkiView d : drekki) listed.add(d.member().id());
+            for (Party party : book.parties) for (var m : party.members) {
+                Roster.Entry e = Ranch.roster(s).get(m.id());
+                if (e != null && listed.add(m.id())) drekki.add(new BoardData.DrekkiView(m, "adventure.already_away", look(s, e)));
+            }
         }
         return new BoardData(owner, GrantEdits.name(s, owner), link, link == null ? Component.empty() : Sites.hatcheryName(s, link), sites, isOwner,
             Guild.member(s, p.getUUID()), may(p, be, x), link == null ? 0 : Adventures.status(s, owner, link), Roster.now(s), now, quests, parties, drekki,

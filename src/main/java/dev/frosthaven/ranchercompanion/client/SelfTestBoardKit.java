@@ -105,7 +105,7 @@ final class SelfTestBoardKit {
             node(Route.NodeType.GATHER, "minecraft:deep_dark", Astral.DEEP, Hazard.WEBS),
             node(Route.NodeType.DESTINATION, "minecraft:deep_dark", Astral.DEEP, Hazard.DARKNESS, Hazard.AMBUSH)), 36000, 3, 18000, false));
         b.forced.add(new Route.Quest(KO, "minecraft:overworld", "minecraft:desert_pyramid", "minecraft:desert", 2, List.of(
-            node(Route.NodeType.HAZARD, "minecraft:desert", SF, Hazard.FIRE, Hazard.CREEPERS),
+            node(Route.NodeType.HAZARD, "minecraft:desert", SF, Hazard.CREEPERS, Hazard.AMBUSH, Hazard.WEBS, Hazard.WOUNDS),
             node(Route.NodeType.FIGHT, "minecraft:desert", SF),
             node(Route.NodeType.DESTINATION, "minecraft:desert", SF, Hazard.LAVA)), 4800));
         b.forced.add(new Route.Quest(FAIL, "minecraft:overworld", "minecraft:stronghold", "minecraft:plains", 3, List.of(

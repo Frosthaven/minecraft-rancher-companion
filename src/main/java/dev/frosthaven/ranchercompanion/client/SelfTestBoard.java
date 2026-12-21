@@ -153,8 +153,6 @@ final class SelfTestBoard {
         quiet("b_back_near", 10, () -> { park(); bs().press("row" + bs().questRow(SelfTestBoardKit.NEAR)); });
         shot("board_picker", "Party", "The drekki picker", "The linked hatchery's drekki as roster rows with sort icons. Those that cannot go are dimmed, the reason on hover.", 15,
             () -> { park(); bs().press("slot0"); }, () -> bs() != null && bs().pickerOpen());
-        shot("board_picker_hover_ineligible", "Party", "Picker: a drekki that cannot go", "Hover on a dimmed row: why it cannot go.", 10,
-            () -> hoverPick("Ember"), SelfTestBoard::tip);
         String[] four = {"Bramble", "Cinder", "Moss", "Pebble"};
         for (int i = 0; i < 4; i++) {
             int slot = i;
@@ -170,14 +168,11 @@ final class SelfTestBoard {
         /* the send: the Active list, the party's view */
         shot("board_sent", "Active", "Sent", "After Send the Active tab opens on the party: the route with its current stop, the members' health, the time left.", 30,
             () -> { park(); bs().press("send"); }, () -> bs() != null && bs().showsActive() && bs().partyId() != null);
-        shot("board_active_list_hover", "Active", "Party health hover", "The active row's bar: the party's health.", 10, () -> hover("row0"), SelfTestBoard::tip);
-        quiet("b_mid_ff", 20, () -> { park(); cmd("drekki adventure fastforward @s 140"); });
+        shot("board_active_list_hover", "Active", "Party health hover", "The active row's bar: the party's health.", 10, () -> hover("rowbar0"), SelfTestBoard::tip);
+        quiet("b_mid_ff", 20, () -> { park(); cmd("drekki adventure fastforward @s 110"); });
         shot("board_active_mid", "Active", "Midway", "Cleared stops carry a tick and their events: counters, at home.", 60, SelfTestBoard::park,
             () -> shown() != null && shown().revealed().steps().size() >= 2);
         shot("board_hover_event", "Hovers", "Event hover", "An event icon: what happened there.", 10, () -> hover("event1_0"), SelfTestBoard::tip);
-        quiet("b_end_ff", 20, () -> cmd("drekki adventure fastforward @s 160"));
-        shot("board_active_end", "Active", "At the destination", "Every stop revealed, the finds so far on the right, the party on its way home.", 60, SelfTestBoard::park,
-            () -> shown() != null && shown().revealed().steps().size() == shown().quest().nodes().size());
         world("active", "Active board", "Active: the route map pinned up, the lantern lit.");
         quiet("bv_night", 20, () -> cmd("time set 18000"));
         quiet("bv_night_cam", 25, () -> view(board.getX() + 3.5, board.getY() + 3, board.getZ() + 16.5, 170, 8));
@@ -185,6 +180,12 @@ final class SelfTestBoard {
         quiet("bv_night_close_cam", 25, () -> view(board.getX() + 2.5, board.getY() + 1, board.getZ() + 4.5, 150, 6));
         shot("board_active_night_near", "World", "Active board at night, near", "Its lantern lights the board.", 10, () -> {}, SelfTestBoard::active);
         quiet("bv_day", 10, () -> cmd("time set 1000"));
+        quiet("b_open_end", 30, SelfTestBoard::open);
+        quiet("b_use_end", 25, SelfTestBoard::use);
+        quiet("b_end_ff", 20, () -> { park(); cmd("drekki adventure fastforward @s 160"); });
+        shot("board_active_end", "Active", "At the destination", "Every stop revealed, the finds so far on the right, the party on its way home.", 40, SelfTestBoard::park,
+            () -> shown() != null && shown().revealed().steps().size() == shown().quest().nodes().size());
+        quiet("b_close_end", 10, SelfTest::close);
         /* a knock-out and a broken barding: Wisp (3 health, its iron barding nearly worn out) with Thistle */
         quiet("b_open_ko", 30, SelfTestBoard::open);
         quiet("b_use_ko", 25, SelfTestBoard::use);
@@ -192,8 +193,8 @@ final class SelfTestBoard {
         quiet("b_row_ko", 10, () -> bs().press("row" + bs().questRow(SelfTestBoardKit.KO)));
         party("ko", "Thistle", "Wisp");
         shot("board_ko_preview", "Party", "A risky party", "Wisp's bar runs out: it will be knocked out on the way.", 10, SelfTestBoard::park, () -> bs() != null && bs().partyIds().size() == 2);
-        shot("board_ko_sent", "Active", "Sent: Thistle and Wisp", "The second party in the Active list.", 30, () -> { park(); bs().press("send"); },
-            () -> bs() != null && bs().showsActive() && bs().data().parties().size() >= 2);
+        shot("board_ko_sent", "Active", "Sent: Thistle and Wisp", "The party in the Active list.", 30, () -> { park(); bs().press("send"); },
+            () -> shown() != null && shown().quest().slot() == SelfTestBoardKit.KO);
         quiet("b_ko_ff", 20, () -> cmd("drekki adventure fastforward @s 60"));
         shot("board_active_ko", "Active", "Knocked out, barding broken", "The events: Wisp's barding broke and Wisp was knocked out; its slot shows both.", 60, SelfTestBoard::park,
             () -> shown() != null && shown().revealed().knockedOut().length > 1 && shown().revealed().knockedOut()[1] && !shown().revealed().steps().isEmpty());

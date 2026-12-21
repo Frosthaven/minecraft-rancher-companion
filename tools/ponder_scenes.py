@@ -199,15 +199,16 @@ def trail():
 SCENE_FILES = ("DrekkiPonder.java", "TroughScenes.java", "MailScenes.java", "BoardScenes.java")
 
 
-# ---- board/board: 13 x 3 x 13, the adventure board's master at (6, 1, 8) facing south (parts x 5..7, y 1..2), the
-# closest hatchery at (3, 1, 4), another at (10, 1, 3), a mailbox at (9, 1, 10) facing south (BoardScenes) ----
+# ---- board/board: 13 x 3 x 13, the adventure board's master at (6, 1, 8) facing north toward Ponder's camera (parts
+# x 5..7, y 1..2; part 0 west), the closest hatchery at (3, 1, 4), another at (10, 1, 3), a mailbox at (10, 1, 9) facing
+# north (BoardScenes) ----
 def board():
     s = Schematic(13, 3, 13)
     for part in range(6):
-        s.set(6 - (part % 3 - 1), 1 + part // 3, 8, f"{NS}:drekki_adventure_board", facing="south", part=part, color=0, status="idle")
+        s.set(6 + (part % 3 - 1), 1 + part // 3, 8, f"{NS}:drekki_adventure_board", facing="north", part=part, color=0, status="idle")
     s.set(3, 1, 4, f"{NS}:hatchery", facing="south", color=0)
     s.set(10, 1, 3, f"{NS}:hatchery", facing="south", color=0)
-    s.set(9, 1, 10, f"{NS}:mailbox", facing="south", flag=False)
+    s.set(10, 1, 9, f"{NS}:mailbox", facing="north", flag=False)
     s.save("board/board")
 
 
