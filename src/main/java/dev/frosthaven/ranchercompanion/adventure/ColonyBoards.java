@@ -112,7 +112,8 @@ public final class ColonyBoards {
     /**
      * The two supply rewards from the needs: needs grouped (builder, requests and food, else staples); two groups give
      * one quest each, one group is split in two; nothing needed gives staples. Each reward is one stack per need (at most
-     * a stack of the item), allowed items only, up to its tier's stack count.
+     * a stack of the item), allowed items only, up to its tier's stack count; a need one quest has no room for goes to
+     * the other while it has room, the most needed first.
      */
     public static List<Supply> offers(Colony c, List<Need> needs) {
         List<Need> ok = new ArrayList<>();
@@ -133,10 +134,34 @@ public final class ColonyBoards {
             two.put(e.getKey(), first);
             two.put(e.getKey() + "_more", second.isEmpty() ? first : second);
         }
+        /* each quest's cut, and what its cut left out; a need left out goes to the other quest while that one has room
+           (a builder's third stack was dropped while the requests quest carried one stack of two; 2026-12-20) */
+        List<List<ItemStack>> kept = new ArrayList<>();
+        List<ItemStack> spill = new ArrayList<>();
+        List<ItemStack> seen = null;
+        for (List<ItemStack> l : two.values()) {
+            List<ItemStack> k = new ArrayList<>(trim(l));
+            kept.add(k);
+            if (l != seen) spill.addAll(l.subList(k.size(), l.size()));  /* one need fills both quests: one spill */
+            seen = l;
+        }
+        spill.sort(java.util.Comparator.comparingInt((ItemStack s) -> -s.getCount()));  /* the most needed first */
+        for (ItemStack s : spill) {
+            List<ItemStack> a = kept.get(0), b = kept.get(1);
+            for (List<ItemStack> q : a.size() <= b.size() ? List.of(a, b) : List.of(b, a)) {
+                q.add(s.copy());
+                if (fits(q)) break;
+                q.remove(q.size() - 1);
+            }
+        }
         List<Supply> out = new ArrayList<>();
-        for (var e : two.entrySet()) out.add(new Supply(c.id(), c.name(), e.getKey(), trim(e.getValue())));
+        int i = 0;
+        for (String k : two.keySet()) out.add(new Supply(c.id(), c.name(), k, List.copyOf(kept.get(i++))));
         return out;
     }
+
+    /** within its tier's stack count */
+    static boolean fits(List<ItemStack> items) { return items.size() <= STACKS[tierOf(items) - 1]; }
 
     /** a need's kind key (and its quest's name key): builder, staples, food (when all the rest is food) or requests */
     static String key(Group g, List<Need> ok) {

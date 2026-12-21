@@ -478,7 +478,11 @@ public final class TrailTests {
             long want = t.getTick() < 1600 ? 1000 : 18000;
             if (Math.abs(t.getLevel().getDayTime() % 24000 - want) > 3000) t.getLevel().setDayTime(want);
         });
+        /* where each walker stands still since which tick, while it walks: 200 ticks there in a row is stuck. Two samples
+           200 ticks apart failed one run in five: a walker out to a trail's dead end and back (or one walk ended and the
+           next begun) passed the same spot again (merged-pass trace, 2026-12-20) */
         java.util.Map<DrekkiEntity, net.minecraft.world.phys.Vec3> at = new java.util.HashMap<>();
+        java.util.Map<DrekkiEntity, Integer> since = new java.util.HashMap<>();
         StringBuilder stuck = new StringBuilder();
         int[] range = {99, -99, 99, -99};
         int baseX = t.absolutePos(BlockPos.ZERO).getX(), baseZ = t.absolutePos(BlockPos.ZERO).getZ();
@@ -486,13 +490,14 @@ public final class TrailTests {
             for (DrekkiEntity d : mine) {
                 int x = (int) d.getX() - baseX, z = (int) d.getZ() - baseZ;
                 range[0] = Math.min(range[0], x); range[1] = Math.max(range[1], x); range[2] = Math.min(range[2], z); range[3] = Math.max(range[3], z);
-            }
-            if (t.getTick() % 200 != 0) return;
-            for (DrekkiEntity d : mine) {
                 var w = walks.of(d.drekkiId());
-                var was = at.put(d, d.position());
                 boolean walking = w != null && !w.asleep && !d.isSleepingLoop();
-                if (walking && was != null && was.distanceTo(d.position()) < 0.5 && stuck.length() < 1500)
+                var was = at.get(d);
+                if (!walking || was == null || was.distanceTo(d.position()) >= 0.5) {
+                    if (walking) { at.put(d, d.position()); since.put(d, (int) t.getTick()); } else at.remove(d);
+                    continue;
+                }
+                if (t.getTick() - since.get(d) == 200 && stuck.length() < 1500)
                     stuck.append(String.format(" | t%d %s stood at %.1f,%.1f (print %d,%d dir %d)", t.getTick(), d.drekkiId().toString().substring(0, 4),
                         d.getX() - baseX, d.getZ() - baseZ, BlockPos.getX(w.node) - baseX, BlockPos.getZ(w.node) - baseZ, w.dir));
             }

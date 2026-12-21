@@ -4252,6 +4252,7 @@ answers (the player and retrying resolvers; a tool request becomes one plain fit
 shortfall (needed less available and on its way), and food when citizens are hungry. Two kinds give one quest each
 (builder; requests or food), one kind is split in two, nothing needed gives staples (bread, baked potatoes, logs,
 cobblestone, torches, glass). One stack per need, at most 2 / 4 / 6 stacks; tier by the reward's worth (6 and 14).
+A need one quest has no room for goes to the other while it has room, the most needed first.
 Never denied or creative-only items. The reward is fixed and frozen at the send, delivered with the destination's
 step (not on a failure or an early recall), with node loot at half rate and no chest rolls. The quest goes to a near
 village (else a near biome, any village, any biome) and is named "Supply run: builder materials" and the like.
