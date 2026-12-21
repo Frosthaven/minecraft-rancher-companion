@@ -184,7 +184,7 @@ final class SelfTestBoard {
         shot("board_sent", "Active", "Sent on Foraging", "After Send the Active tab opens on the party: its route's chain with a pointer where it is, the members' health, the time left.", 30,
             () -> { park(); bs().press("route2"); bs().press("send"); }, () -> bs() != null && bs().showsActive() && shown() != null && shown().quest().route() == 2);
         shot("board_active_list_hover", "Active", "Party health hover", "The active row's bar: the party's health.", 10, () -> hover("rowbar0"), SelfTestBoard::tip);
-        quiet("b_mid_ff", 20, () -> { park(); cmd("drekki adventure fastforward @s 110"); });
+        hops("b_mid_ff", 2);
         shot("board_active_mid", "Active", "Midway", "Passed stops are bright, those ahead dim; under each passed stop the health lost there and marks for finds.", 60, SelfTestBoard::park,
             () -> shown() != null && shown().revealed().steps().size() >= 2);
         shot("board_hover_result", "Hovers", "A passed stop", "Its hover: what happened there, who lost what, what it found.", 10, () -> hover("result1"), () -> tipHas("Cleared"));
@@ -198,9 +198,7 @@ final class SelfTestBoard {
         quiet("b_open_end", 30, SelfTestBoard::open);
         quiet("b_use_end", 25, SelfTestBoard::use);
         quiet("b_end_tab", 10, () -> { park(); bs().press("tab_active"); bs().press("row0"); });
-        /* to the destination in small hops: the party is home under a minute after it (the foraging trail's walk back) */
-        for (int i = 0; i < 24; i++) quiet("b_end_ff_" + i, 8, () -> { park();
-            if (shown() != null && shown().revealed().steps().size() < shown().quest().nodes().size()) cmd("drekki adventure fastforward @s 15"); });
+        hops("b_end_ff", 99);
         shot("board_active_end", "Active", "At the destination", "Every stop revealed, the finds so far on the right, the party on its way home.", 40, SelfTestBoard::park,
             () -> shown() != null && shown().revealed().steps().size() == shown().quest().nodes().size());
         quiet("b_close_end", 10, SelfTest::close);
@@ -233,6 +231,14 @@ final class SelfTestBoard {
     }
 
     /** the party the board shows */
+    /** fast-forward the shown party in 10 second hops until it has revealed this many steps (or all): a party is home
+     *  soon after its destination, so one big jump could miss the moment */
+    static void hops(String name, int steps) {
+        for (int i = 0; i < 40; i++) quiet(name + "_" + i, 6, () -> { park();
+            var p = shown();
+            if (p != null && p.revealed().steps().size() < Math.min(steps, p.quest().nodes().size())) cmd("drekki adventure fastforward @s 10"); });
+    }
+
     static BoardData.PartyView shown() {
         var s = bs();
         if (s == null || s.partyId() == null) return null;
