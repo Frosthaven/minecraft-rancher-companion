@@ -253,7 +253,9 @@ hatching, the roster, check in and out, the small carrier, petting, names, the t
   `facePost`; GameTests `test/CourierBedTests`); `Jobs.employMail`, `Jobs.dismiss`; its meals are every job's chain in `entity/EatGoal.packMeal`, a
   feeding-upgrade bag then its own base hatchery's troughs, `Feeding.fromHome`, as every job's), `MailSyncs` (`net/MailSync` to every window open on a list), `MailLook`
   (a courier's look and details on a letter). Blocks `block/MailboxBlock`, `MailboxBlockEntity` (owner and courier; no hatchery link since
-  0.11.2, an old save's `Link` is ignored), `MailMenu` (`listOwner` is always the viewer) (the compose slots; letters' attachments only by packet). Client `client/screen/Mail*`,
+  0.11.2, an old save's `Link` is ignored), `MailMenu` (`listOwner` is always the viewer) (the compose slots: 6, or 3 when the client lacks `net/MailTakeAll`'s channel, sent in the
+  open data; letters' attachments only by packet; each `Letter` saves its slot count, `MailRules` 3 old / 6 player / 27 lore). Client `client/screen/Mail*`
+  (`MailCells`: a letter's cells, rows of six with their own scroll bar past three),
   `client/MailMarker` (the flag and the envelope, per viewer: drawn from `MailMarker.unread`; the block model has no flag,
   the standalone `block/mailbox_flag_up`/`_down` models are drawn turned by FACING; the FLAG block state stays down on the
   server, kept for block state ids and Ponder), `client/MailPuppets` (the couriers' runs: display copies, never

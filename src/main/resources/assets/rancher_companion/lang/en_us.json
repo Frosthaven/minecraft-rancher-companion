@@ -1045,6 +1045,7 @@
   "screen.rancher_companion.mail.delivered.tip": "In their Inbox, not opened yet. Unopened for 7 days, it comes back",
   "screen.rancher_companion.mail.unread.tip": "Not opened yet",
   "screen.rancher_companion.mail.take.tip": "Click to take it",
+  "screen.rancher_companion.mail.take_all.tip": "Shift-click: take them all",
   "screen.rancher_companion.mail.attached.tip": "Sent with the letter",
   "screen.rancher_companion.mail.no_courier_label": "No courier",
   "screen.rancher_companion.mail.no_courier.tip": "A courier drekki carries the mail. Place Straw Bedding within 2 blocks of the mailbox, bring your drekki here and press Hire: a Fledgling with a satchel or a Mature with a saddlebag",

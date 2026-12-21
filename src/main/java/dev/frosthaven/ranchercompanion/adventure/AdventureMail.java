@@ -17,8 +17,8 @@ import net.minecraft.world.item.ItemStack;
 /**
  * Letters of adventures (spec, "Drekki Adventure Board": rewards by mail). A quest's report goes to the player who sent
  * the party when it is home, whatever the outcome, from the party itself: signed and "Delivered by" one random member
- * still standing at the end (any member when none is), short field notes, the loot attached (MailRules.ATTACH stacks a
- * letter; more loot, more letters, numbered in the title; nothing is lost). The guild's invite is the D.A.G.'s, signed by
+ * still standing at the end (any member when none is), short field notes, the loot attached (MailRules.SYSTEM_ATTACH stacks
+ * a letter, so one letter for the most a quest brought home; more loot, more letters, numbered in the title; nothing is lost). The guild's invite is the D.A.G.'s, signed by
  * Catherine. Every text is a translation with arguments, so each reader sees their own language.
  */
 public final class AdventureMail {
@@ -56,7 +56,7 @@ public final class AdventureMail {
         if (loot.isEmpty()) body.append("\n").append(Component.translatable(NOTE + "nothing"));
         if (p.supply != null) body.append("\n").append(Component.translatable(NOTE + "colony", p.supply.colonyName()));
         List<List<ItemStack>> parts = new ArrayList<>();
-        for (int i = 0; i < loot.size(); i += MailRules.ATTACH) parts.add(loot.subList(i, Math.min(loot.size(), i + MailRules.ATTACH)));
+        for (int i = 0; i < loot.size(); i += MailRules.SYSTEM_ATTACH) parts.add(loot.subList(i, Math.min(loot.size(), i + MailRules.SYSTEM_ATTACH)));
         if (parts.isEmpty()) parts.add(List.of());
         List<CompoundTag> from = up.isEmpty() ? all : up;
         CompoundTag carrier = from.get(new java.util.SplittableRandom(p.seed).nextInt(from.size()));

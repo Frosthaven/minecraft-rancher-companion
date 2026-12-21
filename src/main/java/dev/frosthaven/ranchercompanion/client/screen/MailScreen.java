@@ -107,12 +107,13 @@ public final class MailScreen extends AbstractContainerScreen<MailMenu> implemen
 
     void act(int op, UUID letter, int value) { PacketDistributor.sendToServer(MailAct.of(menu.pos, op, letter, value)); HatcheryScreen.click(); }
 
-    void act(MailAct a) { PacketDistributor.sendToServer(a); HatcheryScreen.click(); }
+    void act(net.minecraft.network.protocol.common.custom.CustomPacketPayload a) { PacketDistributor.sendToServer(a); HatcheryScreen.click(); }
 
     /** opens a letter (the Inbox's unread ones are marked read on the server) */
     void openLetter(MailSync.Mail m) {
         open = m.id();
         list.textScroll = 0;
+        list.cells.scroll = 0;
         if (m.in(MailSync.Mail.INBOX) && !m.has(MailSync.Mail.OPENED)) act(MailAct.OPEN, m.id(), 0); else HatcheryScreen.click();
     }
 
@@ -255,7 +256,7 @@ public final class MailScreen extends AbstractContainerScreen<MailMenu> implemen
     @Override
     public boolean mouseScrolled(double mx, double my, double dx, double dy) {
         if (naming != null || info != null || views.open) return true;
-        if (!composing && list.scroll(dy)) return true;
+        if (!composing && list.scroll(dy, mx, my)) return true;
         return super.mouseScrolled(mx, my, dx, dy);
     }
 
@@ -283,6 +284,8 @@ public final class MailScreen extends AbstractContainerScreen<MailMenu> implemen
 
     /** the self test's mouse (screen coordinates), or null */
     public static int[] testMouse;
+    /** the self test's Shift held (a click on a letter's cell takes all) */
+    public static boolean testShift;
 
     public MailSync sync() { return sync; }
     public String viewName() { return composing ? "COMPOSE" : open != null ? "LETTER" : view.name(); }
@@ -307,6 +310,10 @@ public final class MailScreen extends AbstractContainerScreen<MailMenu> implemen
     public String composeTo() { return compose.to; }
     /** the shown scroll bar's knob (ScrollBar.Bar.probe: its middle, at, the last at, the travel), or null */
     public int[] knob() { var b = composing ? null : open != null ? list.letterKnob(letter(open)) : list.listKnob(); return b == null ? null : b.probe(); }
+    /** the open letter's cells' scroll bar knob (as knob), or null */
+    public int[] cellKnob() { var b = composing || open == null ? null : list.cells.knob(letter(open)); return b == null ? null : b.probe(); }
+    /** the open letter's cells: shown rows, all rows, the cells' scroll */
+    public int[] cells() { var m = open == null ? null : letter(open); return m == null ? null : new int[]{MailCells.shownRows(m), MailCells.rows(m), list.cells.scroll}; }
     /** the open letter's text: scroll, lines, lines shown, the widest line's right edge and the knob's left (window x), or null */
     public int[] letterText() {
         MailSync.Mail m = open == null ? null : letter(open);

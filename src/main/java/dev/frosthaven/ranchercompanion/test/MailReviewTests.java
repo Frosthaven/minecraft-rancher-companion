@@ -261,7 +261,7 @@ public final class MailReviewTests {
         MailKit.courier(t, p, h, be, 4);
         String name = "Mailee" + (System.nanoTime() % 100000);
         UUID to = known(t, name);
-        MailMenu forced = new MailMenu(1, r.getInventory(), be.getBlockPos());
+        MailMenu forced = new MailMenu(1, r.getInventory(), be.getBlockPos(), dev.frosthaven.ranchercompanion.mail.MailRules.PLAYER_ATTACH);
         forced.listOwner = p.getUUID();
         r.containerMenu = forced;
         forced.clickMenuButton(r, 1);

@@ -16,6 +16,7 @@ import dev.frosthaven.ranchercompanion.adventure.Route.NodeType;
 import dev.frosthaven.ranchercompanion.block.AdventureBoardBlock;
 import dev.frosthaven.ranchercompanion.block.AdventureBoardBlockEntity;
 import dev.frosthaven.ranchercompanion.mail.Letter;
+import dev.frosthaven.ranchercompanion.mail.MailRules;
 import dev.frosthaven.ranchercompanion.mail.MailData;
 import dev.frosthaven.ranchercompanion.mail.MailLook;
 import dev.frosthaven.ranchercompanion.ranch.Access;
@@ -258,26 +259,46 @@ public final class AdventureTests {
         t.succeed();
     }
 
-    @GameTest(template = "field", batch = "adventure")
-    public static void moreLootThanALetterSplitsOverLetters(GameTestHelper t) {
-        ServerPlayer p = MailKit.player(t, H.offset(2, 0, 2));
+    /** a party home with this many stacks of loot: its report letters */
+    private static List<Letter> lootHome(GameTestHelper t, ServerPlayer p, int stacks) {
         GlobalPos h = hatchery(t, p, H);
         Roster.Entry e = mature(t, p, h);
         AdventureData.Party party = start(t, p, h, lava(0), e);
         party.loot.clear();
         for (int i = 0; i < party.timeline.steps().size(); i++) party.loot.add(new java.util.ArrayList<>());
-        for (int i = 0; i < 7; i++) party.loot.get(0).add(new ItemStack(net.minecraft.world.item.Items.STICK, i + 1));
+        for (int i = 0; i < stacks; i++) party.loot.get(0).add(new ItemStack(net.minecraft.world.item.Items.STICK, i % 64 + 1));
         Returns.fastForward(s(t), p.getUUID(), 100000);
-        List<Letter> mail = reports(t, p);
-        int stacks = 0;
-        for (Letter l : mail) for (ItemStack it : l.items) if (!it.isEmpty()) stacks++;
-        t.assertTrue(mail.size() == 3 && stacks == 7, "7 stacks over 3 letters: " + mail.size() + ", " + stacks);
-        t.assertTrue(mail.stream().allMatch(l -> l.text.contains("title_part")), "numbered titles");
+        return reports(t, p);
+    }
+
+    private static int stacks(List<Letter> mail) {
+        int n = 0;
+        for (Letter l : mail) for (ItemStack it : l.items) if (!it.isEmpty()) n++;
+        return n;
+    }
+
+    @GameTest(template = "field", batch = "adventure")
+    public static void theMostAQuestBringsIsOneLetter(GameTestHelper t) {
+        ServerPlayer p = MailKit.player(t, H.offset(2, 0, 2));
+        List<Letter> mail = lootHome(t, p, MailRules.SYSTEM_ATTACH);
+        t.assertTrue(mail.size() == 1 && stacks(mail) == MailRules.SYSTEM_ATTACH && mail.get(0).items.size() == MailRules.SYSTEM_ATTACH,
+            "27 stacks in one letter: " + mail.size() + ", " + stacks(mail));
+        t.assertTrue(!mail.get(0).text.contains("title_part"), "one letter: no number in its title");
         CompoundTag saved = MailData.get(s(t)).save(new CompoundTag(), s(t).registryAccess());
-        MailData back = MailData.load(saved, s(t).registryAccess());
-        Letter again = back.get(mail.get(0).id);
+        Letter again = MailData.load(saved, s(t).registryAccess()).get(mail.get(0).id);
         t.assertTrue(again != null && again.lore.equals(mail.get(0).lore) && again.fromName.equals(mail.get(0).fromName) && again.text.equals(mail.get(0).text)
-            && again.courier.equals(mail.get(0).courier), "a report survives a save and load");
+            && again.courier.equals(mail.get(0).courier) && again.items.size() == MailRules.SYSTEM_ATTACH && stacks(List.of(again)) == MailRules.SYSTEM_ATTACH,
+            "a report and its 27 stacks survive a save and load");
+        cleanUp(t, p);
+        t.succeed();
+    }
+
+    @GameTest(template = "field", batch = "adventure")
+    public static void moreLootThanALetterSplitsOverLetters(GameTestHelper t) {
+        ServerPlayer p = MailKit.player(t, H.offset(2, 0, 2));
+        List<Letter> mail = lootHome(t, p, MailRules.SYSTEM_ATTACH + 3);
+        t.assertTrue(mail.size() == 2 && stacks(mail) == MailRules.SYSTEM_ATTACH + 3, "30 stacks over 2 letters: " + mail.size() + ", " + stacks(mail));
+        t.assertTrue(mail.stream().allMatch(l -> l.text.contains("title_part")), "numbered titles");
         cleanUp(t, p);
         t.succeed();
     }

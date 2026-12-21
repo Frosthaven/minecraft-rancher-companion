@@ -3596,6 +3596,15 @@ Decided by Claude where the design was silent (for Shane to confirm):
 - **Capacity:** at most 54 mails in a player's Inbox (mail in flight to them counts; archived lore does not); full: Send is
   refused with a hover reason and nothing is taken. Text at most 256 characters, formatting codes removed (names are
   not filtered by the mod, so neither is mail). No subject line.
+- **Attachments (0.13.1):** a player's letter holds 6 stacks (the compose slots; before 3). A lore sender's letter (a
+  quest's or supply run's report, the Benefactor's, the D.A.G. invite) holds up to 27, the most a quest brings home at
+  pay scale 1, so a report is one letter; more loot, more letters, numbered. Each letter saves its own slot count
+  ("Slots", absent = 3: letters saved before load as they were). A game a release apart keeps 3 compose slots both ways:
+  the server sends the count in the window's open data only when the client has the `mail_take_all` channel. The open
+  letter shows up to 3 cells in one row as before; more in rows of six (18 px, an inventory's), two rows shown and the
+  rest by the cells' own scroll bar and the wheel over them; "Delivered by" and the courier stay right of the bottom row,
+  the text shows two lines fewer. A shift-click on a cell takes every stack (`MailTakeAll`, the same checks as a take).
+  An Inbox row shows four small items, then "+N". A rollback to 0.13.0 keeps only the first 3 stacks of a bigger letter.
 - **Item safety:** the list is one per player in the server's saved data; every item move is a server transaction. The
   compose slots are a real menu (shift-click and number keys go through the menu's own rules; closing gives the items
   back); a letter's attachments are taken by a packet (letter id and slot) that empties the slot in the same tick and
@@ -4292,7 +4301,7 @@ pools), processor lists, a vanilla list for code-filled chests, then name heuris
 structures with no chest are no destinations (except the monument). Tables that need the world (explorer maps,
 location checks) are cleaned or skipped. Balance: the `rancher_companion:adventure_denied` tag, netherite and spawn
 eggs never drop; `rancher_companion:adventure_tier3` only at tier 3; at most 9 / 18 / 27 stacks per quest, times the
-pay scale (the board's grid shows "+N" past twelve; the report letters carry three stacks each). The
+pay scale (the board's grid shows "+N" past twelve; a report letter carries up to 27 stacks). The
 wandering trader no longer sells hats. `/drekki adventure lootmap [structure]` prints the map.
 
 **Datapack rules** (`data/<namespace>/rancher_companion/adventure/*.json`, `/reload`): each file is one rule.
@@ -4309,7 +4318,8 @@ wandering trader no longer sells hats. `/drekki adventure lootmap [structure]` p
 Targets: `*`, a structure id, a biome id or `#biome_tag`. `include` keeps a structure with no chest as a destination.
 
 **Rewards by mail.** When a party is back (success, failure or recall) its loot goes by mail to the player who sent it,
-3 stacks a letter, more letters numbered in the title ("Back from X (1 of 2)"); nothing is lost. A party with no loot
+up to 27 stacks a letter (`MailRules.SYSTEM_ATTACH`), more letters numbered in the title ("Back from X (1 of 2)"); nothing
+is lost. A party with no loot
 still sends its report. Sender and courier: a member still standing at the end (seeded), else any member; its name
 signs the letter (lore `party`, no reply). Text (lang keys `mail.rancher_companion.party.*`): "Back from %s", "Cleared %s
 of %s stops.", "Turned back early." / "Called home early.", "Knocked out: %s.", "Barding lost: %s.", "Found nothing to

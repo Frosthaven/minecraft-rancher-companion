@@ -13,27 +13,29 @@ import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
 
 /**
- * The mail window's container (spec, Mail): the three compose slots of a letter being written, then the player's
- * inventory. The compose slots are the player's own items until Send takes them (Mail.send, in one server step);
+ * The mail window's container (spec, Mail): the compose slots of a letter being written (MailRules.PLAYER_ATTACH for a
+ * game that has 0.13.1's MailTakeAll channel, the three of 0.13.0 for an older one: both sides must build the same slots),
+ * then the player's inventory. The compose slots are the player's own items until Send takes them (Mail.send, in one server step);
  * closing the window gives them back. Everything else in the window (the letters, their attachments) is the MailSync the
  * server sends; a letter's attachment is taken by a packet, never through a slot, so no slot trick can reach the list.
  * Menu buttons: 0 the list views, 1 the compose view (shift-click fills the compose slots only while it shows).
  */
 public final class MailMenu extends AbstractContainerMenu {
     /** where things sit on the screen's texture (tools/screen_textures.py mail; MailScreen uses the same numbers) */
-    public static final int W = 232, TOP = 144, H = TOP + 89, INV_X = (W - 176) / 2 + 8, INV_Y = TOP + 9, SLOT_X = 16, SLOT_Y = 99, COMPOSE = 3;
+    public static final int W = 232, TOP = 144, H = TOP + 89, INV_X = (W - 176) / 2 + 8, INV_Y = TOP + 9, SLOT_X = 16, SLOT_Y = 99;
 
     public final BlockPos pos;
     /** whose mail list the window shows (server: always the viewer's own, at any mailbox) */
     public UUID listOwner;
-    private final SimpleContainer compose = new SimpleContainer(COMPOSE);
+    private final SimpleContainer compose;
     /** the compose view shows: its slots take items */
     public boolean composing;
 
-    public MailMenu(int id, Inventory inv, BlockPos pos) {
+    public MailMenu(int id, Inventory inv, BlockPos pos, int composeSlots) {
         super(DrekkiMenus.MAIL.get(), id);
         this.pos = pos;
-        for (int i = 0; i < COMPOSE; i++)
+        compose = new SimpleContainer(Math.max(dev.frosthaven.ranchercompanion.mail.MailRules.ATTACH, Math.min(dev.frosthaven.ranchercompanion.mail.MailRules.PLAYER_ATTACH, composeSlots)));
+        for (int i = 0; i < compose.getContainerSize(); i++)
             addSlot(new Slot(compose, i, SLOT_X + i * 20, SLOT_Y) {
                 @Override public boolean isActive() { return composing; }
                 @Override public boolean mayPlace(ItemStack s) { return composing; }
@@ -42,27 +44,36 @@ public final class MailMenu extends AbstractContainerMenu {
         for (int c = 0; c < 9; c++) addSlot(new Slot(inv, c, INV_X + c * 18, INV_Y + 58));
     }
 
-    public static MailMenu client(int id, Inventory inv, RegistryFriendlyByteBuf buf) { return new MailMenu(id, inv, buf.readBlockPos()); }
+    /** the client's copy: the pos, then the compose slots when the server wrote them (0.13.1; else the three of 0.13.0) */
+    public static MailMenu client(int id, Inventory inv, RegistryFriendlyByteBuf buf) {
+        BlockPos pos = buf.readBlockPos();
+        return new MailMenu(id, inv, pos, buf.isReadable() ? buf.readVarInt() : dev.frosthaven.ranchercompanion.mail.MailRules.ATTACH);
+    }
+
+    /** the compose slots this window has */
+    public int composeSlots() { return compose.getContainerSize(); }
 
     public static void open(ServerPlayer p, MailboxBlockEntity be) {
         BlockPos pos = be.getBlockPos();
         if (dev.frosthaven.ranchercompanion.ranch.Ranch.TEST_SCREENS.contains(p.getUUID())) {  /* GameTests: the menu without a packet (as the hatchery's) */
-            MailMenu m = new MailMenu(1, p.getInventory(), pos);
+            MailMenu m = new MailMenu(1, p.getInventory(), pos, dev.frosthaven.ranchercompanion.mail.MailRules.PLAYER_ATTACH);
             m.listOwner = p.getUUID();
             p.containerMenu = m;
             return;
         }
+        boolean six = dev.frosthaven.ranchercompanion.ranch.Ranch.takes(p, dev.frosthaven.ranchercompanion.net.MailTakeAll.TYPE);
+        int slots = six ? dev.frosthaven.ranchercompanion.mail.MailRules.PLAYER_ATTACH : dev.frosthaven.ranchercompanion.mail.MailRules.ATTACH;
         p.openMenu(new SimpleMenuProvider((id, inv, pl) -> {
-            MailMenu m = new MailMenu(id, inv, pos);
+            MailMenu m = new MailMenu(id, inv, pos, slots);
             m.listOwner = p.getUUID();
             return m;
-        }, net.minecraft.network.chat.Component.translatable("block.rancher_companion.mailbox")), buf -> buf.writeBlockPos(pos));
+        }, net.minecraft.network.chat.Component.translatable("block.rancher_companion.mailbox")), buf -> { buf.writeBlockPos(pos); if (six) buf.writeVarInt(slots); });
     }
 
     /** the compose slots' items, taken out in one step (Send) */
     public java.util.List<ItemStack> takeCompose() {
         java.util.List<ItemStack> out = new java.util.ArrayList<>();
-        for (int i = 0; i < COMPOSE; i++) out.add(compose.removeItemNoUpdate(i));
+        for (int i = 0; i < compose.getContainerSize(); i++) out.add(compose.removeItemNoUpdate(i));
         broadcastChanges();
         return out;
     }
@@ -81,8 +92,9 @@ public final class MailMenu extends AbstractContainerMenu {
         Slot s = slots.get(index);
         if (!s.hasItem()) return ItemStack.EMPTY;
         ItemStack st = s.getItem(), before = st.copy();
-        if (index < COMPOSE) { if (!moveItemStackTo(st, COMPOSE, slots.size(), true)) return ItemStack.EMPTY; }
-        else if (!composing || !moveItemStackTo(st, 0, COMPOSE, false)) return ItemStack.EMPTY;
+        int c = composeSlots();
+        if (index < c) { if (!moveItemStackTo(st, c, slots.size(), true)) return ItemStack.EMPTY; }
+        else if (!composing || !moveItemStackTo(st, 0, c, false)) return ItemStack.EMPTY;
         if (st.isEmpty()) s.setByPlayer(ItemStack.EMPTY); else s.setChanged();
         return before;
     }

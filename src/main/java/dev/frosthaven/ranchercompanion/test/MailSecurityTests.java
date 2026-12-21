@@ -113,7 +113,7 @@ public final class MailSecurityTests {
         for (ServerPlayer x : new ServerPlayer[]{r, care}) {
             MailMenu own = MailKit.open(x, k.a());
             t.assertTrue(own != null && x.getUUID().equals(own.listOwner), "the window opens on their own list (every mailbox is everyone's)");
-            MailMenu forced = new MailMenu(1, x.getInventory(), k.a().getBlockPos());  /* a hostile client acting as if it were open */
+            MailMenu forced = new MailMenu(1, x.getInventory(), k.a().getBlockPos(), dev.frosthaven.ranchercompanion.mail.MailRules.PLAYER_ATTACH);  /* a hostile client acting as if it were open */
             forced.listOwner = k.p().getUUID();
             x.containerMenu = forced;
             for (int op : new int[]{MailAct.OPEN, MailAct.TAKE, MailAct.RECALL, MailAct.DELETE, MailAct.ARCHIVE, MailAct.DISMISS, MailAct.HIRE})
@@ -163,7 +163,7 @@ public final class MailSecurityTests {
         MailMenu m = MailKit.open(k.p(), k.a());
         k.p().getInventory().setItem(9, new ItemStack(Items.COPPER_INGOT, 20));
         k.p().getInventory().setItem(2, new ItemStack(Items.FLINT, 6));
-        int inv = MailMenu.COMPOSE + 0;  /* the menu's slot of inventory index 9 (the first row after the compose slots) */
+        int inv = m.composeSlots();  /* the menu's slot of inventory index 9 (the first row after the compose slots) */
         m.quickMoveStack(k.p(), inv);
         t.assertTrue(m.composeEmpty() && MailKit.count(k.p(), Items.COPPER_INGOT) == 20, "shift-click while the list shows: nothing goes in");
         m.clickMenuButton(k.p(), 1);

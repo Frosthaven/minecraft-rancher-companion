@@ -168,14 +168,28 @@ public final class Mail {
      *  The slot is emptied first, in the same step, so a second take of it (another window, the same tick) finds nothing */
     static void take(ServerPlayer p, UUID owner, Letter l, int slot) {
         if (l == null || !owner.equals(l.box()) || slot < 0 || slot >= l.items.size()) return;
+        if (give(p, l, slot)) { MailData.get(p.server).changed(); changed(p.server, owner); }
+    }
+
+    /** one slot's stack out of the letter and to the player; false when it was empty */
+    private static boolean give(ServerPlayer p, Letter l, int slot) {
         ItemStack s = l.items.get(slot);
-        if (s.isEmpty()) return;
+        if (s.isEmpty()) return false;
         l.items.set(slot, ItemStack.EMPTY);
         l.opened = true;
-        MailData.get(p.server).changed();
         ItemStack give = s.copy();
         if (!p.getInventory().add(give) && !give.isEmpty()) p.drop(give, false);
-        changed(p.server, owner);
+        return true;
+    }
+
+    /** every attachment of a letter in the list owner's Inbox at once (a shift-click on one; MailTakeAll), each as take does */
+    public static void takeAll(ServerPlayer p, dev.frosthaven.ranchercompanion.net.MailTakeAll a) {
+        if (!(p.containerMenu instanceof MailMenu m) || !m.pos.equals(a.pos()) || !m.stillValid(p) || !mayOpen(p)) return;
+        Letter l = MailData.get(p.server).get(a.letter());
+        if (l == null || !p.getUUID().equals(l.box())) return;
+        boolean any = false;
+        for (int i = 0; i < l.items.size(); i++) any |= give(p, l, i);
+        if (any) { MailData.get(p.server).changed(); changed(p.server, p.getUUID()); }
     }
 
     /** a recipient's answer to the compose view's To: unknown, no mailbox yet, full, or fine (MailSync's lookup) */
@@ -266,7 +280,7 @@ public final class Mail {
         if (!MailRules.room(d.held(to))) { Ranch.say(p, "mail.full", prof.getName()); return; }
         if (d.unopenedFrom(owner, to) >= MailRules.UNOPENED_PER_SENDER) { Ranch.say(p, "mail.too_many", prof.getName(), MailRules.UNOPENED_PER_SENDER); return; }
         if (!makeSentRoom(d, owner)) { Ranch.say(p, "mail.sent_full"); return; }
-        Letter l = new Letter(UUID.randomUUID());
+        Letter l = new Letter(UUID.randomUUID(), m.composeSlots());  /* at most MailRules.PLAYER_ATTACH: the window's compose slots */
         l.from = owner; l.fromName = GrantEdits.name(p.server, owner);
         l.to = to; l.toName = prof.getName();
         l.text = text;
@@ -355,7 +369,7 @@ public final class Mail {
 
     /** a lore sender's letter (the Benefactor's, the D.A.G.'s) the same way; its house courier (HouseCourier.of) runs it */
     public static Letter fromHouse(MinecraftServer s, UUID p, String name, String lore, String letter, ItemStack item, boolean ordinary) {
-        Letter l = new Letter(UUID.randomUUID());
+        Letter l = new Letter(UUID.randomUUID(), MailRules.ATTACH);
         l.to = p; l.toName = name;
         l.lore = lore; l.loreLetter = letter; l.ordinary = ordinary;
         if (ordinary) {
@@ -384,7 +398,7 @@ public final class Mail {
      * the lore sender's own (lang, in the server's language for the stored copy; the client shows its own translation).
      */
     public static Letter report(MinecraftServer s, UUID p, String name, String lore, String fromName, String textJson, List<ItemStack> items, net.minecraft.nbt.CompoundTag courier) {
-        Letter l = new Letter(UUID.randomUUID());
+        Letter l = new Letter(UUID.randomUUID(), items.size());  /* up to MailRules.SYSTEM_ATTACH; the caller splits more */
         l.to = p; l.toName = name;
         l.lore = lore; l.loreLetter = ""; l.ordinary = true;
         l.fromName = fromName != null ? fromName : net.minecraft.locale.Language.getInstance().getOrDefault("mail.rancher_companion.lore." + lore);
@@ -417,7 +431,7 @@ public final class Mail {
      *  arriveIn ticks left), its courier's look from a drekki's save */
     public static Letter testLetter(MinecraftServer s, UUID from, String fromName, UUID to, String toName, String text, List<ItemStack> items,
                                     net.minecraft.nbt.CompoundTag courierSave, long arriveIn) {
-        Letter l = new Letter(UUID.randomUUID());
+        Letter l = new Letter(UUID.randomUUID(), items.size());
         l.from = from; l.fromName = fromName; l.to = to; l.toName = toName; l.text = MailRules.clean(text);
         for (int i = 0; i < items.size() && i < l.items.size(); i++) l.items.set(i, items.get(i).copy());
         l.sentTick = now(s);

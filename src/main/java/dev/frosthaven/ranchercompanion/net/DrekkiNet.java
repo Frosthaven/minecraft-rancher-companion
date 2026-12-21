@@ -79,6 +79,8 @@ public final class DrekkiNet {
         /* the mail (spec, Mail): optional both ways, so a game without it joins and the reverse */
         opt.playToServer(MailAct.TYPE, MailAct.CODEC, (a, ctx) -> ctx.enqueueWork(() -> { if (ctx.player() instanceof ServerPlayer p) onMail(p, a); }));
         opt.playToClient(MailSync.TYPE, MailSync.CODEC, (m, ctx) -> ctx.enqueueWork(() -> onMailSync.accept(m)));
+        /* take all of a letter (0.13.1): optional; its channel also marks a game with six compose slots (MailMenu.open) */
+        opt.playToServer(MailTakeAll.TYPE, MailTakeAll.CODEC, (a, ctx) -> ctx.enqueueWork(() -> { if (ctx.player() instanceof ServerPlayer p) dev.frosthaven.ranchercompanion.mail.Mail.takeAll(p, a); }));
         opt.playToClient(MailRun.TYPE, MailRun.CODEC, (m, ctx) -> ctx.enqueueWork(() -> onMailRun.accept(m)));
         opt.playToClient(PlayerNames.TYPE, PlayerNames.CODEC, (m, ctx) -> ctx.enqueueWork(() -> onPlayerNames.accept(m)));
         opt.playToClient(MailFlag.TYPE, MailFlag.CODEC, (m, ctx) -> ctx.enqueueWork(() -> onMailFlag.accept(m)));

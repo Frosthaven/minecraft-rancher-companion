@@ -9,8 +9,17 @@ public final class MailRules {
 
     /** a game minute of server ticks */
     public static final long MINUTE = 1200;
-    /** a mail holds a letter and this many item stacks */
+    /** the item stacks of a letter saved before 0.13.1 and of an older game's window (its compose slots); a letter shows
+     *  at least this many cells */
     public static final int ATTACH = 3;
+    /** a letter a player sends holds this many stacks (the compose slots; Shane, 2026-12-21: "Maybe 6 items cap to players") */
+    public static final int PLAYER_ATTACH = 6;
+    /** a lore sender's letter (a quest's report, a colony's supplies, the Benefactor's, the D.A.G.'s) holds up to this
+     *  many: the most a quest brought home, so a report is one letter (more loot: more letters, numbered) */
+    public static final int SYSTEM_ATTACH = 27;
+
+    /** the slots a letter keeps for this many stacks: ATTACH at least, at most SYSTEM_ATTACH */
+    public static int slots(int stacks) { return Math.max(ATTACH, Math.min(SYSTEM_ATTACH, stacks)); }
     /** a player's Inbox holds at most this many mails (mail in flight to them counts; archived lore does not) */
     public static final int INBOX_CAP = 54;
     /** a player's Sent view keeps at most this many (the oldest empty, read copy goes first) */

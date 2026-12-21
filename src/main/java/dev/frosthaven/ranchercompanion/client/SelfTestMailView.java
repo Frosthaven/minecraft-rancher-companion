@@ -30,7 +30,7 @@ import net.minecraft.world.item.Items;
  * her letters with and without items and her details (frames for the Glitch effect, each eye, Stats, Traits: six traits
  * and the Horizons slot), a letter from Alex delivered by Clover (a Basalt: an effect a player can get) with the courier's mini model,
  * its hover (a name with formatting codes) and the details, the window's own courier (Here, its hover and details) and, after a send, Away and
- * the Sent letter "Carried by" it.
+ * the Sent letter "Carried by" it. Then bigger letters (SelfTestMailAttach).
  */
 final class SelfTestMailView {
     private SelfTestMailView() {}
@@ -143,6 +143,7 @@ final class SelfTestMailView {
         step("mail_own_courier_away_hover", 10, () -> hover("courier"), () -> ms() != null && ms().shownTip() != null);
         step("mail_own_courier_away_inspect", 15, () -> { ms().press("courier"); pointAway(); }, () -> ms() != null && ms().infoOpen());
         quiet("view_end", 10, () -> { esc(); close(); gui(true); });
+        SelfTestMailAttach.steps();
     }
 
     /** her letter's courier as the client got it: the left eye Deep, the right Aero, her six traits in order, the Horizons slot */

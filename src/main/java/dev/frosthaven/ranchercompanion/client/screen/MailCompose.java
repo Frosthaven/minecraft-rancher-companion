@@ -16,8 +16,8 @@ import net.minecraft.network.chat.Component;
 /**
  * The compose view (spec, Mail): To (a name box; a click opens the name popup Lend uses, with every player who joined
  * this world as suggestions (PlayerNames), the server answers whether that
- * player exists, has a mailbox, has room), the letter's text (up to 256 characters) and the three compose slots (the
- * menu's real slots), the delivery time by the courier's Speed, and the bar's Back and Send (shut with its reason on hover).
+ * player exists, has a mailbox, has room), the letter's text (up to 256 characters) and the compose slots (the menu's real
+ * slots: six, three at a server before 0.13.1), the delivery time by the courier's Speed, and the bar's Back and Send (shut with its reason on hover).
  */
 final class MailCompose {
     static final int TO_X = 30, TO_Y = 25, TO_W = 120, TEXT_X = 12, TEXT_Y = 40, TEXT_W = 208, TEXT_H = 52;
@@ -117,10 +117,11 @@ final class MailCompose {
             : List.of(Component.literal(to), lookTip(st).copy().withStyle(ChatFormatting.GRAY));
         String count = box.getValue().length() + "/" + MailRules.TEXT_MAX;
         g.drawString(font, count, l + 218 - font.width(count), t + TO_Y + 2, Art.DIM, false);
-        for (int i = 0; i < MailMenu.COMPOSE; i++)  /* the compose slots' frames: a copy of an inventory slot */
+        int slots = s.getMenu().composeSlots();
+        for (int i = 0; i < slots; i++)  /* the compose slots' frames: a copy of an inventory slot */
             g.blit(MailScreen.TEX, l + MailMenu.SLOT_X - 1 + i * 20, t + MailMenu.SLOT_Y - 1, MailMenu.INV_X - 1, MailMenu.INV_Y - 1, 18, 18);
         MailSync v = s.sync;
-        int hx = l + MailMenu.SLOT_X + 3 * 20 + 6, hy = t + MailMenu.SLOT_Y + 4;
+        int hx = l + MailMenu.SLOT_X + slots * 20 + 6, hy = t + MailMenu.SLOT_Y + 4;
         if (v.courierState() != MailSync.NONE) {  /* the delivery time, by the courier's Speed */
             Art.hourglass(g, hx, hy);
             double pace = dev.frosthaven.ranchercompanion.trait.OpenRoad.paceOfLook(v.courierLook());

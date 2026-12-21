@@ -9,7 +9,8 @@ import net.minecraft.nbt.Tag;
 import net.minecraft.world.item.ItemStack;
 
 /**
- * One mail (spec, Mail): a letter and up to three item stacks, kept once in the server's saved data (MailData). The
+ * One mail (spec, Mail): a letter and its item stacks (MailRules: 3 before 0.13.1, 6 from a player, up to 27 from a lore
+ * sender; a letter keeps its own number of slots, saved as "Slots"), kept once in the server's saved data (MailData). The
  * sender's Sent view and the recipient's Inbox both show this one record, so its items exist once. Where it shows:
  * in flight (sent, not arrived: the sender's Sent only), delivered (the recipient's Inbox and the sender's Sent), or
  * returned (recalled or expired: the sender's Inbox, marked Returned). Lore mail has no sender player: {@link #lore} names
@@ -28,7 +29,7 @@ public final class Letter {
     /** a lore sender's ordinary letter (the Benefactor's repopulation thanks, 0.11.6): signed by {@link #lore}, text from
      *  lang, but not a quest letter: not in Quest, no Archive, deleted once its items are taken as player mail is */
     public boolean ordinary;
-    public final NonNullList<ItemStack> items = NonNullList.withSize(MailRules.ATTACH, ItemStack.EMPTY);
+    public final NonNullList<ItemStack> items;
     /** server game time it left and arrives (MailRules.deliveryTicks after leaving) */
     public long sentTick, arriveTick;
     /** wall-clock time it was sent: unopened 7 days later, it goes back */
@@ -41,7 +42,8 @@ public final class Letter {
     /** the courier on this trip (its roster id), brought back when it ends; null: it stayed home (already away), or lore */
     public UUID trip;
 
-    public Letter(UUID id) { this.id = id; }
+    /** a letter with this many attachment slots (MailRules.slots) */
+    public Letter(UUID id, int slots) { this.id = id; this.items = NonNullList.withSize(MailRules.slots(slots), ItemStack.EMPTY); }
 
     /** a quest letter (Quest view, archived, never deleted) */
     public boolean isLore() { return !lore.isEmpty() && !ordinary; }
@@ -80,6 +82,7 @@ public final class Letter {
             items.add(s);
         }
         t.put("Items", items);
+        if (this.items.size() != MailRules.ATTACH) t.putInt("Slots", this.items.size());  /* absent: the three of a letter before 0.13.1 */
         t.putLong("SentTick", sentTick); t.putLong("ArriveTick", arriveTick); t.putLong("SentWall", sentWall);
         t.putBoolean("Delivered", delivered); t.putBoolean("Opened", opened); t.putBoolean("Archived", archived); t.putBoolean("Returned", returned);
         t.putBoolean("InboxGone", inboxGone); t.putBoolean("SentGone", sentGone);
@@ -89,7 +92,10 @@ public final class Letter {
     }
 
     static Letter load(CompoundTag t, HolderLookup.Provider reg) {
-        Letter l = new Letter(t.getUUID("Id"));
+        ListTag stacks = t.getList("Items", Tag.TAG_COMPOUND);
+        int slots = t.contains("Slots") ? t.getInt("Slots") : MailRules.ATTACH;
+        for (Tag it : stacks) slots = Math.max(slots, ((CompoundTag) it).getByte("Slot") + 1);  /* no stack is ever left out */
+        Letter l = new Letter(t.getUUID("Id"), slots);
         l.from = t.hasUUID("From") ? t.getUUID("From") : null;
         l.fromName = t.getString("FromName");
         l.to = t.hasUUID("To") ? t.getUUID("To") : null;
@@ -98,7 +104,7 @@ public final class Letter {
         l.lore = t.getString("Lore");
         l.loreLetter = t.getString("LoreLetter");
         l.ordinary = t.getBoolean("Ordinary");
-        for (Tag it : t.getList("Items", Tag.TAG_COMPOUND)) {
+        for (Tag it : stacks) {
             CompoundTag s = (CompoundTag) it;
             int slot = s.getByte("Slot");
             if (slot >= 0 && slot < l.items.size()) l.items.set(slot, ItemStack.parseOptional(reg, s));

@@ -17,17 +17,19 @@ import net.minecraft.world.item.ItemStack;
 /**
  * The mail window's list and open letter (spec, Mail). A list row: its state glyph (new, opened, returned, in flight, lore),
  * who it is from (or to, in Sent), its attachments small, and its state word at the right; in Sent an unopened letter's
- * row has a Recall word (as the permissions grid's All and None). An open letter: who, its text, its three attachment
- * cells (a click takes one, in the Inbox), "Delivered by" and its courier's mini model (its name and "Click to view"
- * on hover; a click opens the courier's details); the bar has Back, then its action and Reply at the right.
+ * row has a Recall word (as the permissions grid's All and None). An open letter: who, its text, its attachment cells (a
+ * click takes one in the Inbox, a shift-click all of them; three in a row, a bigger letter rows of six with their own scroll
+ * bar), "Delivered by" and its courier's mini model (its name and "Click to view" on hover; a click opens the courier's
+ * details); the bar has Back, then its action and Reply at the right.
  */
 final class MailViews {
     static final int ROW = 13, ROWS = 7, LIST_Y = 25, ROW_X = 11, ROW_W = 200, TEXT_Y = 38, TEXT_LINES = 7, CELL_X = MailMenu.SLOT_X, CELL_Y = MailMenu.SLOT_Y;
 
     private final MailScreen s;
     int scroll, textScroll;
+    final MailCells cells;
 
-    MailViews(MailScreen s) { this.s = s; }
+    MailViews(MailScreen s) { this.s = s; this.cells = new MailCells(s); }
 
     private Font font() { return Minecraft.getInstance().font; }
 
@@ -79,11 +81,23 @@ final class MailViews {
 
     static int itemCount(MailSync.Mail m) { int n = 0; for (ItemStack it : m.items()) if (!it.isEmpty()) n++; return n; }
 
-    /** a letter's attachments drawn small (8 px each, 9 apart) from x, at y */
+    /** a row shows at most this many attachments small; more: "+N" after them */
+    static final int SMALL_MAX = 4;
+
+    /** the width a row's attachments take: SMALL_MAX icons 9 apart at most, then "+N" */
+    private int smallWidth(MailSync.Mail m) {
+        int n = itemCount(m);
+        return Math.min(n, SMALL_MAX) * 9 + (n > SMALL_MAX ? Art.smallWidth(font(), more(n)) + 1 : 0);
+    }
+
+    private static Component more(int n) { return Component.literal("+" + (n - SMALL_MAX)); }
+
+    /** a letter's attachments drawn small (8 px each, 9 apart) from x, at y; past SMALL_MAX their count left */
     private void smallItems(GuiGraphics g, MailSync.Mail m, int x, int y) {
-        int i = 0;
+        int i = 0, n = itemCount(m);
         for (ItemStack it : m.items()) {
             if (it.isEmpty()) continue;
+            if (i == SMALL_MAX) break;
             g.pose().pushPose();
             g.pose().translate(x + i * 9, y, 0);
             g.pose().scale(0.5f, 0.5f, 1);
@@ -91,6 +105,7 @@ final class MailViews {
             g.pose().popPose();
             i++;
         }
+        if (n > SMALL_MAX) Art.small(g, font(), more(n), x + i * 9 + 1, y + 2, 30, Art.DIM);
     }
 
     // ---- the list ----
@@ -118,7 +133,7 @@ final class MailViews {
             int right = recall ? recallX() - 4 : x0 + ROW_W - 2;
             /* right to left, so nothing overlaps (Shane, 2026-12-11: the item icons ran under "Delivered" beside Recall):
                the state word, then the items ending 4 px before it, then the name cut to the room left of them */
-            int items = itemCount(m), itemsX = right - font.width(st) - 4 - items * 9;
+            int itemsX = right - font.width(st) - 4 - smallWidth(m);
             smallItems(g, m, itemsX, y + 2);
             Art.nameCut(g, font, who(m, sentView), x0 + 16, y + 3, Math.min(100, itemsX - 4 - (x0 + 16)), Art.THREAD);
             g.drawString(font, st, right - font.width(st), y + 3, -1, false);
@@ -238,8 +253,13 @@ final class MailViews {
         }, () -> textScroll, v -> textScroll = v);
     }
 
-    boolean scroll(double dy) {
-        if (s.open != null) { textScroll = Math.max(0, textScroll - 3 * (int) Math.signum(dy)); return true; }  /* three lines a notch */
+    boolean scroll(double dy, double mx, double my) {
+        if (s.open != null) {
+            MailSync.Mail m = s.letter(s.open);
+            if (m != null && !bare(m) && cells.scroll(m, dy, mx, my)) return true;
+            textScroll = Math.max(0, textScroll - 3 * (int) Math.signum(dy));  /* three lines a notch */
+            return true;
+        }
         int before = scroll;
         scroll -= (int) Math.signum(dy);
         clampScroll();
@@ -286,21 +306,7 @@ final class MailViews {
             Art.scrollTrack(g, l + KNOB_X, t + TEXT_Y, t + TEXT_Y + h);
             Art.scrollKnob(g, letterKnob(m));
         }
-        /* the three attachment cells (slot frames), a click takes one */
-        for (int i = 0; i < MailRules.ATTACH && !bare; i++) {
-            int cx = l + CELL_X + i * 20, cy = t + CELL_Y;
-            g.blit(MailScreen.TEX, cx - 1, cy - 1, MailMenu.INV_X - 1, MailMenu.INV_Y - 1, 18, 18);
-            ItemStack it = i < m.items().size() ? m.items().get(i) : ItemStack.EMPTY;
-            if (it.isEmpty()) continue;
-            g.renderItem(it, cx, cy);
-            g.renderItemDecorations(font, it, cx, cy);
-            if (Art.in(mx, my, cx, cy, 16, 16)) {
-                g.fill(cx, cy, cx + 16, cy + 16, 0x80FFFFFF);
-                List<Component> tp = new java.util.ArrayList<>(net.minecraft.client.gui.screens.Screen.getTooltipFromItem(Minecraft.getInstance(), it));
-                tp.add(Component.translatable(takeable(m) ? "screen.rancher_companion.mail.take.tip" : "screen.rancher_companion.mail.attached.tip").withStyle(ChatFormatting.GRAY));
-                s.tip = tp;
-            }
-        }
+        if (!bare) cells.draw(g, m, takeable(m), mx, my);
         int[] c = courierRect(m);
         if (c != null) {  /* "Delivered by", then the courier's mini model: its name and "Click to view" on hover, a click opens its details */
             boolean over = Art.in(mx, my, c[0], c[1], c[2], c[3]);
@@ -315,8 +321,11 @@ final class MailViews {
     static final int TEXT_X = 14, KNOB_X = ROW_X + ROW_W + 3, TEXT_GAP = 4;
     static final float TEXT_K = 0.75f;
 
-    /** the lines a letter shows at once: three more for lore without items or courier */
-    static int textLines(MailSync.Mail m) { return bare(m) && m.courier().isEmpty() ? TEXT_LINES + 3 : TEXT_LINES; }
+    /** the lines a letter shows at once: three more for lore without items or courier, two fewer over two rows of cells */
+    static int textLines(MailSync.Mail m) {
+        if (bare(m)) return m.courier().isEmpty() ? TEXT_LINES + 3 : TEXT_LINES;
+        return TEXT_LINES - (MailCells.shownRows(m) - 1) * 2;
+    }
 
     /** a letter's text wrapped to the whole well; when that is longer than the page, wrapped again to end TEXT_GAP px
      *  before the scroll bar (the narrower wrap is never shorter, so the bar stays) */
@@ -330,7 +339,7 @@ final class MailViews {
     static int textBarH(int shown) { return (int) Math.ceil(((shown - 1) * 11 + 9) * TEXT_K); }
 
     /** lore without items: no attachment cells */
-    private static boolean bare(MailSync.Mail m) { return m.has(MailSync.Mail.LORE) && !m.hasItems(); }
+    static boolean bare(MailSync.Mail m) { return m.has(MailSync.Mail.LORE) && !m.hasItems(); }
 
     private static Component byLabel(MailSync.Mail m) {
         return Component.translatable(m.has(MailSync.Mail.IN_FLIGHT) ? "screen.rancher_companion.mail.carried_by" : "screen.rancher_companion.mail.delivered_by");
@@ -338,8 +347,8 @@ final class MailViews {
 
     private static Component courierName(MailSync.Mail m) { return MailLook.name(m.courier(), Minecraft.getInstance().level.registryAccess()); }
 
-    /** where "Delivered by" starts: after the three cells, or at the text's left without them */
-    private int byX(MailSync.Mail m) { return s.getGuiLeft() + (bare(m) ? 14 : CELL_X + 3 * 20 + 6); }
+    /** where "Delivered by" starts: after the cells, or at the text's left without them */
+    private int byX(MailSync.Mail m) { return s.getGuiLeft() + (bare(m) ? 14 : MailCells.right(m) + 6); }
 
     /** the courier's mini model after "Delivered by", the click target (x, y, w, h), or null without a courier */
     int[] courierRect(MailSync.Mail m) {
@@ -405,11 +414,7 @@ final class MailViews {
         }
         int[] c = courierRect(m);
         if (c != null && Art.in(mx, my, c[0], c[1], c[2], c[3])) { s.details(m.id(), m.courier()); return true; }
-        for (int i = 0; i < MailRules.ATTACH && !bare(m); i++)
-            if (Art.in(mx, my, s.getGuiLeft() + CELL_X + i * 20, s.getGuiTop() + CELL_Y, 16, 16)) {
-                if (takeable(m) && i < m.items().size() && !m.items().get(i).isEmpty()) s.act(MailAct.TAKE, m.id(), i);
-                return true;
-            }
+        if (!bare(m) && cells.click(m, takeable(m), mx, my)) return true;
         return s.grip.press(mx, my, letterKnob(m));
     }
 }
