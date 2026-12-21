@@ -30,6 +30,7 @@ public final class AdventureNbt {
         CompoundTag t = new CompoundTag();
         t.putInt("slot", q.slot()); t.putString("dim", q.dimension()); if (q.structure() != null) t.putString("structure", q.structure());
         t.putString("biome", q.biome()); t.putInt("tier", q.tier()); t.putLong("ticks", q.ticks());
+        t.putInt("legs", q.legs()); t.putLong("travel", q.travel()); t.putBoolean("near", q.near());
         ListTag nodes = new ListTag();
         for (Node n : q.nodes()) {
             CompoundTag c = new CompoundTag();
@@ -50,7 +51,8 @@ public final class AdventureNbt {
             nodes.add(new Node(NodeType.valueOf(c.getString("type")), c.getString("biome"), c.getInt("astral"), List.copyOf(hz)));
         }
         return new Quest(t.getInt("slot"), t.getString("dim"), t.contains("structure") ? t.getString("structure") : null, t.getString("biome"),
-            t.getInt("tier"), List.copyOf(nodes), t.getLong("ticks"));
+            t.getInt("tier"), List.copyOf(nodes), t.getLong("ticks"), t.contains("legs") ? t.getInt("legs") : 1,
+            t.contains("travel") ? t.getLong("travel") : t.getLong("ticks") / 4, !t.contains("near") || t.getBoolean("near"));
     }
 
     public static CompoundTag member(Member m) {

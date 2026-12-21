@@ -15,18 +15,32 @@ import net.minecraft.server.level.ServerLevel;
 
 /**
  * A board's quests of the day (spec, "Drekki Adventure Board": quest list): {@code quests_per_day} quests (5 by default,
- * tiers 1, 1, 2, 2, 3) from a seed of the world seed, the owner, the hatchery and the Minecraft day, so every board of
- * that owner and hatchery shows the same list and a restart changes nothing. A taken quest leaves the list until the next
- * day. Forced quests (the debug command) come after, slots 100 and up.
+ * one per slot of tiers 1, 1, 2, 2, 3) from a seed of the world seed, the owner, the hatchery and the Minecraft day, so
+ * every board of that owner and hatchery shows the same list and a restart changes nothing. A slot takes a destination
+ * of its tier (Danger), near the hatchery three times in four when one is; else the closest tier that has one. A taken
+ * quest leaves the list until the next day. Forced quests (the debug command) come after, slots 100 and up.
  */
 public final class QuestGen {
     private QuestGen() {}
 
     public static final int FORCED = 100;
+    /** of four picks, this many go to a near destination when the tier has one */
+    static final int NEAR_PICKS = 3;
 
     public static long day(MinecraftServer s) { return Math.floorDiv(s.overworld().getDayTime(), 24000L); }
 
-    public static long ticks(int tier) { return Math.round(DrekkiConfig.QUEST_MINUTES[Math.max(1, Math.min(3, tier)) - 1].get() * 60 * 20); }
+    static long minutes(double m) { return Math.round(m * 60 * 20); }
+
+    /** the journey's ticks (there and back) */
+    public static long travel(int tier, boolean near) {
+        return minutes(near ? DrekkiConfig.TRAVEL_NEAR_MINUTES.get() : DrekkiConfig.TRAVEL_FAR_MINUTES[Tuning.tierIndex(tier)].get());
+    }
+
+    /** the site's ticks */
+    public static long site(int tier) { return minutes(DrekkiConfig.SITE_MINUTES[Tuning.tierIndex(tier)].get()); }
+
+    /** a quest's whole base time */
+    public static long ticks(int tier, boolean near) { return travel(tier, near) + site(tier); }
 
     static long seed(MinecraftServer s, UUID owner, GlobalPos h, long day, int slot) {
         long x = s.overworld().getSeed();
@@ -40,47 +54,64 @@ public final class QuestGen {
     public static Quest make(MinecraftServer s, UUID owner, GlobalPos h, long day, int slot) {
         ServerLevel level = s.getLevel(h.dimension());
         if (level == null) return null;
-        int tier = RouteGen.DAY_TIERS[slot % RouteGen.DAY_TIERS.length];
+        int want = RouteGen.DAY_TIERS[slot % RouteGen.DAY_TIERS.length];
         SplittableRandom r = new SplittableRandom(seed(s, owner, h, day, slot));
         Destinations.World w = Destinations.of(level);
         List<String> near = Destinations.near(level, h.pos());
         boolean structure = r.nextInt(10) < 7;
-        RouteGen.Destination d = pick(structure ? w.structures() : w.biomes(), tier, near, r);
-        if (d == null) d = pick(structure ? w.biomes() : w.structures(), tier, near, r);
+        RouteGen.Destination d = null;
+        for (int step = 0; d == null && step < 3; step++)
+            for (int tier : step == 0 ? new int[]{want} : new int[]{want - step, want + step}) {
+                if (d == null) d = pick(structure ? w.structures() : w.biomes(), tier, near, r);
+                if (d == null) d = pick(structure ? w.biomes() : w.structures(), tier, near, r);
+            }
         if (d == null) return null;
         List<String> in = new ArrayList<>(d.biomes());
-        if (tier == 1) in.retainAll(near);
-        String biome = in.get(r.nextInt(in.size()));
-        return build(level, slot, tier, d, biome, near, r);
+        in.retainAll(near);
+        boolean close = !in.isEmpty();
+        if (!close) in = d.biomes();
+        return build(level, slot, d.tier(), d, in.get(r.nextInt(in.size())), near, close, r);
     }
 
     private static RouteGen.Destination pick(List<RouteGen.Destination> from, int tier, List<String> near, SplittableRandom r) {
-        List<RouteGen.Destination> ok = new ArrayList<>();
-        for (RouteGen.Destination d : from) if (d.fits(tier) && (tier > 1 || d.biomes().stream().anyMatch(near::contains))) ok.add(d);
-        return ok.isEmpty() ? null : ok.get(r.nextInt(ok.size()));
+        List<RouteGen.Destination> all = new ArrayList<>(), close = new ArrayList<>();
+        for (RouteGen.Destination d : from) if (d.tier() == tier) {
+            all.add(d);
+            if (d.biomes().stream().anyMatch(near::contains)) close.add(d);
+        }
+        if (all.isEmpty()) return null;
+        List<RouteGen.Destination> l = !close.isEmpty() && r.nextInt(4) < NEAR_PICKS ? close : all;
+        return l.get(r.nextInt(l.size()));
     }
 
-    static Quest build(ServerLevel level, int slot, int tier, RouteGen.Destination d, String biome, List<String> near, SplittableRandom r) {
-        Quest q = RouteGen.make(slot, tier, d, biome, b -> Destinations.place(level, b), tier == 1 ? near : List.of(),
-            level.dimension().location().toString(), ticks(tier), r);
+    static Quest build(ServerLevel level, int slot, int tier, RouteGen.Destination d, String biome, List<String> near, boolean close, SplittableRandom r) {
+        Quest q = RouteGen.make(slot, tier, d, biome, b -> Destinations.place(level, b), near, level.dimension().location().toString(),
+            travel(tier, close), site(tier), close, r);
         Node last = q.last();
         int astral = Destinations.destinationAstral(d.structure(), last.astral());
         if (astral == last.astral()) return q;
         List<Node> nodes = new ArrayList<>(q.nodes());
         nodes.set(nodes.size() - 1, new Node(last.type(), last.biome(), astral, last.hazards()));
-        return new Quest(q.slot(), q.dimension(), q.structure(), q.biome(), q.tier(), List.copyOf(nodes), q.ticks());
+        return new Quest(q.slot(), q.dimension(), q.structure(), q.biome(), q.tier(), List.copyOf(nodes), q.ticks(), q.legs(), q.travel(), q.near());
     }
 
-    /** a forced quest to this structure (or biome) at this tier, null when the dimension has no such place */
+    /** a forced quest to this structure (or biome); tier 0 takes the destination's own. Null when the dimension has no such place */
     public static Quest forced(MinecraftServer s, GlobalPos h, String target, int tier, int slot, long seed) {
         ServerLevel level = s.getLevel(h.dimension());
         if (level == null) return null;
         Destinations.World w = Destinations.of(level);
         SplittableRandom r = new SplittableRandom(seed);
-        for (RouteGen.Destination d : w.structures()) if (d.structure().equals(target))
-            return build(level, slot, tier, d, d.biomes().get(r.nextInt(d.biomes().size())), Destinations.near(level, h.pos()), r);
-        for (RouteGen.Destination d : w.biomes()) if (d.biomes().get(0).equals(target))
-            return build(level, slot, tier, d, target, Destinations.near(level, h.pos()), r);
+        List<String> near = Destinations.near(level, h.pos());
+        List<RouteGen.Destination> all = new ArrayList<>(w.structures());
+        all.addAll(w.biomes());
+        for (RouteGen.Destination d : all) {
+            if (d.structure() != null ? !d.structure().equals(target) : !d.biomes().get(0).equals(target)) continue;
+            List<String> in = new ArrayList<>(d.biomes());
+            in.retainAll(near);
+            boolean close = !in.isEmpty();
+            if (!close) in = d.biomes();
+            return build(level, slot, tier > 0 ? tier : d.tier(), d, in.get(r.nextInt(in.size())), near, close, r);
+        }
         return null;
     }
 

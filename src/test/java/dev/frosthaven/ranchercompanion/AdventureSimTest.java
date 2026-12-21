@@ -148,17 +148,32 @@ class AdventureSimTest {
     @Test
     void routesAreValidPerTierAndDeterministic() {
         Map<String, RouteGen.Place> places = Map.of("minecraft:plains", new RouteGen.Place("minecraft:plains", Route.SURFACE, EnumSet.of(Hazard.AMBUSH), EnumSet.of(Hazard.CREEPERS)));
-        RouteGen.Destination d = new RouteGen.Destination("minecraft:pillager_outpost", List.of("minecraft:plains"), 1, 3,
+        RouteGen.Destination d = new RouteGen.Destination("minecraft:pillager_outpost", List.of("minecraft:plains"), 2,
             EnumSet.of(Hazard.AMBUSH), Set.of(), EnumSet.of(Hazard.CREEPERS));
-        for (int tier = 1; tier <= 3; tier++) for (long seed = 0; seed < 50; seed++) {
-            Quest a = RouteGen.make(0, tier, d, "minecraft:plains", places::get, List.of(), "minecraft:overworld", 24000, new SplittableRandom(seed));
-            Quest b = RouteGen.make(0, tier, d, "minecraft:plains", places::get, List.of(), "minecraft:overworld", 24000, new SplittableRandom(seed));
+        for (int tier = 1; tier <= 3; tier++) for (long seed = 0; seed < 50; seed++) for (boolean near : new boolean[]{true, false}) {
+            Quest a = RouteGen.make(0, tier, d, "minecraft:plains", places::get, List.of(), "minecraft:overworld", 6000, 18000, near, new SplittableRandom(seed));
+            Quest b = RouteGen.make(0, tier, d, "minecraft:plains", places::get, List.of(), "minecraft:overworld", 6000, 18000, near, new SplittableRandom(seed));
             assertEquals(a, b);
-            int i = tier - 1;
-            assertTrue(a.nodes().size() >= Tuning.NODES_MIN[i] && a.nodes().size() <= Tuning.NODES_MAX[i]);
+            int i = tier - 1, site = a.nodes().size() - a.legs();
+            assertTrue(site >= Tuning.SITE_MIN[i] && site <= Tuning.SITE_MAX[i], "site nodes by tier");
+            assertTrue(near ? a.legs() == Tuning.LEGS_NEAR : a.legs() >= Tuning.LEGS_FAR_MIN && a.legs() <= Tuning.LEGS_FAR_MAX, "legs near and far");
+            assertEquals(24000, a.ticks());
+            assertEquals(near, a.nodes().stream().noneMatch(n -> n.hazards().contains(Hazard.LONG_ROAD)), "only a far journey is a long road");
             assertEquals(NodeType.DESTINATION, a.last().type());
             assertTrue(a.nodes().stream().noneMatch(n -> n.hazards().contains(Hazard.CREEPERS)), "a removed hazard never shows");
             if (tier >= 2) assertTrue(a.nodes().stream().anyMatch(n -> n.type() == NodeType.FIGHT), "tier 2 and up fight once");
         }
+    }
+
+    @Test
+    void theJourneyAndTheSiteShareTheTime() {
+        List<Route.Node> nodes = List.of(new Route.Node(NodeType.TRAVEL, "p", Route.SURFACE, List.of()), new Route.Node(NodeType.TRAVEL, "p", Route.SURFACE, List.of()),
+            new Route.Node(NodeType.GATHER, "p", Route.SURFACE, List.of()), new Route.Node(NodeType.DESTINATION, "p", Route.SURFACE, List.of()));
+        Quest q = new Quest(0, "minecraft:overworld", null, "p", 1, nodes, 30000, 2, 10000, false);
+        long[] s = Tuning.schedule(q, 1.0, 1f);
+        assertEquals(Math.round(10000 * (1 - Tuning.HOME_LEG)), s[1], "the legs take the way there");
+        assertEquals(Math.round(10000 * (1 - Tuning.HOME_LEG)) + 20000, s[3], "the site takes its time");
+        assertEquals(30000, s[4], "home at the whole time");
+        assertEquals(Math.round(30000 * 0.75), Tuning.schedule(q, 0.75, 1f)[4], "Speed shortens the whole");
     }
 }

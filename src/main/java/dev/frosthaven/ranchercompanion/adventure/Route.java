@@ -23,9 +23,17 @@ public final class Route {
     /**
      * One quest of a board's day: its slot in the day's list (0..4, a forced one 100 and up), the dimension, the
      * destination (a structure id, or null for a plain biome quest) in its biome, the tier (1..3), the route (the last
-     * node is the DESTINATION) and its base duration in ticks before the party's Speed.
+     * node is the DESTINATION), its base duration in ticks before the party's Speed, the first {@code legs} nodes as the
+     * journey there, the journey's ticks (there and back) and whether the destination's biome is near the hatchery.
+     * The rest of the time is the site.
      */
-    public record Quest(int slot, String dimension, String structure, String biome, int tier, List<Node> nodes, long ticks) {
+    public record Quest(int slot, String dimension, String structure, String biome, int tier, List<Node> nodes, long ticks,
+                        int legs, long travel, boolean near) {
+        /** a quest with one leg and a quarter of its time as the journey (tests, hand-built quests) */
+        public Quest(int slot, String dimension, String structure, String biome, int tier, List<Node> nodes, long ticks) {
+            this(slot, dimension, structure, biome, tier, nodes, ticks, 1, ticks / 4, true);
+        }
+
         public Node last() { return nodes.get(nodes.size() - 1); }
     }
 

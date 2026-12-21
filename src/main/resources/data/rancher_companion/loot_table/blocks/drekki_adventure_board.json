@@ -1,0 +1,29 @@
+{
+ "type": "minecraft:block",
+ "random_sequence": "rancher_companion:blocks/drekki_adventure_board",
+ "pools": [
+  {
+   "rolls": 1,
+   "entries": [
+    {
+     "type": "minecraft:item",
+     "name": "rancher_companion:drekki_adventure_board",
+     "functions": [
+      {
+       "function": "minecraft:copy_state",
+       "block": "rancher_companion:drekki_adventure_board",
+       "properties": [
+        "color"
+       ]
+      }
+     ]
+    }
+   ],
+   "conditions": [
+    {
+     "condition": "minecraft:survives_explosion"
+    }
+   ]
+  }
+ ]
+}

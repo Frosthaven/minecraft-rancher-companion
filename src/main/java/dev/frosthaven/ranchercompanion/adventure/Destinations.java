@@ -27,18 +27,15 @@ import net.minecraft.world.level.levelgen.structure.StructureSet;
 /**
  * The places a dimension's quests can go (spec, "Drekki Adventure Board": quest list), from the live world generator:
  * every structure its structure sets really place (in a biome the dimension can make) that has loot, and every biome.
- * Tier 1 quests go only to biomes found near the hatchery by sampling the biome source's climate (no chunk is loaded).
+ * Each destination takes its tier from {@link Danger}; biomes near the hatchery (sampled from the biome source's climate,
+ * no chunk loaded) make a quest near: a short journey.
  * Rebuilt after a datapack reload.
  */
 public final class Destinations {
     private Destinations() {}
 
-    /** structures a quest goes to only from this tier (the hard ones); others from tier 1. Rules may set any */
-    static final Map<String, Integer> MIN_TIER = Map.ofEntries(
-        Map.entry("minecraft:end_city", 3), Map.entry("minecraft:mansion", 3), Map.entry("minecraft:ancient_city", 3),
-        Map.entry("minecraft:bastion_remnant", 3), Map.entry("minecraft:fortress", 2), Map.entry("minecraft:stronghold", 2),
-        Map.entry("minecraft:trial_chambers", 2), Map.entry("minecraft:monument", 2), Map.entry("minecraft:jungle_pyramid", 2),
-        Map.entry("minecraft:desert_pyramid", 2), Map.entry("minecraft:pillager_outpost", 2));
+    /** vanilla structures built in code with real danger but no chest: destinations all the same (biome and bonus loot) */
+    static final Set<String> KEEP = Set.of("minecraft:monument");
 
     /** structure words for a destination underground: its node is Deep */
     static final List<String> UNDERGROUND = List.of("mineshaft", "stronghold", "ancient_city", "trial_chambers", "dungeon", "catacomb");
@@ -50,15 +47,29 @@ public final class Destinations {
     private static final Map<String, List<String>> NEAR = new ConcurrentHashMap<>();
     private static final Map<String, RouteGen.Place> PLACES = new ConcurrentHashMap<>();
 
-    public static void invalidate() { WORLDS.clear(); PLACES.clear(); }
+    public static void invalidate() { WORLDS.clear(); PLACES.clear(); Danger.invalidate(); }
 
     public static World of(ServerLevel level) { return WORLDS.computeIfAbsent(level.dimension(), k -> build(level)); }
 
-    private static World build(ServerLevel level) {
+    /** a structure a quest may go to: placed by the dimension's structure sets in a biome it can make, not disabled by a
+     *  rule, with loot (its own, a rule's) or kept by {@link #KEEP} or a rule's include */
+    public record Candidate(String id, Structure structure, List<Holder<Biome>> biomes) {}
+
+    /** a structure may be a destination: not MineColonies', not disabled by a rule, with loot (its own, a rule's) or kept
+     *  by {@link #KEEP} or a rule's include */
+    public static boolean eligible(net.minecraft.server.MinecraftServer s, ResourceLocation id) {
+        if (id.getNamespace().equals("minecolonies")) return false;
+        boolean disabled = false, include = KEEP.contains(id.toString()), extra = false;
+        for (AdventureRules.Rule r : AdventureRules.all()) {
+            if (!r.namesStructure(id)) continue;
+            disabled |= r.disabled; include |= r.include; extra |= !r.tables.isEmpty() || !r.items.isEmpty();
+        }
+        return !disabled && (include || extra || !StructureLoot.of(s, id).tables().isEmpty());
+    }
+
+    public static List<Candidate> candidates(ServerLevel level) {
         Set<Holder<Biome>> possible = level.getChunkSource().getGenerator().getBiomeSource().possibleBiomes();
-        Map<String, Holder<Biome>> biomes = new HashMap<>();
-        for (Holder<Biome> b : possible) b.unwrapKey().ifPresent(k -> biomes.put(k.location().toString(), b));
-        List<RouteGen.Destination> structures = new ArrayList<>();
+        List<Candidate> out = new ArrayList<>();
         Set<ResourceLocation> seen = new LinkedHashSet<>();
         var reg = level.registryAccess().registryOrThrow(Registries.STRUCTURE);
         for (Holder<StructureSet> set : level.getChunkSource().getGeneratorState().possibleStructureSets())
@@ -66,36 +77,38 @@ public final class Destinations {
                 ResourceLocation id = reg.getKey(en.structure().value());
                 if (id == null || !seen.add(id) || id.getNamespace().equals("minecolonies")) continue;
                 Structure st = en.structure().value();
-                List<String> in = new ArrayList<>();
-                for (Holder<Biome> b : st.biomes()) if (possible.contains(b)) b.unwrapKey().ifPresent(k -> in.add(k.location().toString()));
+                List<Holder<Biome>> in = new ArrayList<>();
+                for (Holder<Biome> b : st.biomes()) if (possible.contains(b)) in.add(b);
                 if (in.isEmpty()) continue;
-                int min = MIN_TIER.getOrDefault(id.toString(), 1), max = 3;
-                boolean disabled = false, include = false, extra = false;
-                Set<Hazard> add = EnumSet.noneOf(Hazard.class), remove = EnumSet.noneOf(Hazard.class);
-                for (AdventureRules.Rule r : AdventureRules.all()) {
-                    if (!r.namesStructure(id)) continue;
-                    disabled |= r.disabled; include |= r.include; extra |= !r.tables.isEmpty() || !r.items.isEmpty();
-                    if (r.minTier > 0) min = r.minTier;
-                    if (r.maxTier > 0) max = r.maxTier;
-                    add.addAll(r.add); remove.addAll(r.remove);
-                }
-                if (disabled || min > max) continue;
-                /* a structure with no chest loot is no destination, unless a rule gives it loot or includes it */
-                if (StructureLoot.of(level.getServer(), id).tables().isEmpty() && !include && !extra) continue;
-                structures.add(new RouteGen.Destination(id.toString(), in, Math.max(1, min), Math.min(3, max), HazardRules.structure(id.toString()), add, remove));
+                if (!eligible(level.getServer(), id)) continue;
+                out.add(new Candidate(id.toString(), st, List.copyOf(in)));
             }
+        return out;
+    }
+
+    private static World build(ServerLevel level) {
+        Set<Holder<Biome>> possible = level.getChunkSource().getGenerator().getBiomeSource().possibleBiomes();
+        Map<String, Holder<Biome>> biomes = new HashMap<>();
+        for (Holder<Biome> b : possible) b.unwrapKey().ifPresent(k -> biomes.put(k.location().toString(), b));
+        var s = level.getServer();
+        List<RouteGen.Destination> structures = new ArrayList<>();
+        for (Candidate c : candidates(level)) {
+            ResourceLocation id = ResourceLocation.parse(c.id());
+            Set<Hazard> add = EnumSet.noneOf(Hazard.class), remove = EnumSet.noneOf(Hazard.class);
+            for (AdventureRules.Rule r : AdventureRules.all()) if (r.namesStructure(id)) { add.addAll(r.add); remove.addAll(r.remove); }
+            List<String> in = new ArrayList<>();
+            for (Holder<Biome> b : c.biomes()) b.unwrapKey().ifPresent(k -> in.add(k.location().toString()));
+            structures.add(new RouteGen.Destination(c.id(), in, Danger.structureTier(s, c.id()), HazardRules.structure(c.id()), add, remove));
+        }
         List<RouteGen.Destination> plain = new ArrayList<>();
         for (var e : biomes.entrySet()) {
             boolean disabled = false;
             Set<Hazard> add = EnumSet.noneOf(Hazard.class), remove = EnumSet.noneOf(Hazard.class);
-            int min = 1, max = 2;
             for (AdventureRules.Rule r : AdventureRules.all()) {
                 if (!r.covers(null, e.getValue())) continue;
                 disabled |= r.disabled; add.addAll(r.add); remove.addAll(r.remove);
-                if (r.minTier > 0) min = r.minTier;
-                if (r.maxTier > 0) max = r.maxTier;
             }
-            if (!disabled && min <= max) plain.add(new RouteGen.Destination(null, List.of(e.getKey()), min, max, Set.of(), add, remove));
+            if (!disabled) plain.add(new RouteGen.Destination(null, List.of(e.getKey()), Danger.biomeTier(s, e.getKey()), Set.of(), add, remove));
         }
         structures.sort(java.util.Comparator.comparing(RouteGen.Destination::structure));
         plain.sort(java.util.Comparator.comparing(d -> d.biomes().get(0)));

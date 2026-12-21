@@ -1,0 +1,196 @@
+{
+ "variants": {
+  "facing=north,part=0,status=idle": {
+   "model": "rancher_companion:block/drekki_adventure_board_idle",
+   "y": 0
+  },
+  "facing=north,part=0,status=active": {
+   "model": "rancher_companion:block/drekki_adventure_board_active",
+   "y": 0
+  },
+  "facing=north,part=1,status=idle": {
+   "model": "rancher_companion:block/drekki_adventure_board_idle",
+   "y": 0
+  },
+  "facing=north,part=1,status=active": {
+   "model": "rancher_companion:block/drekki_adventure_board_active",
+   "y": 0
+  },
+  "facing=north,part=2,status=idle": {
+   "model": "rancher_companion:block/drekki_adventure_board_idle",
+   "y": 0
+  },
+  "facing=north,part=2,status=active": {
+   "model": "rancher_companion:block/drekki_adventure_board_active",
+   "y": 0
+  },
+  "facing=north,part=3,status=idle": {
+   "model": "rancher_companion:block/drekki_adventure_board_idle",
+   "y": 0
+  },
+  "facing=north,part=3,status=active": {
+   "model": "rancher_companion:block/drekki_adventure_board_active",
+   "y": 0
+  },
+  "facing=north,part=4,status=idle": {
+   "model": "rancher_companion:block/drekki_adventure_board_idle",
+   "y": 0
+  },
+  "facing=north,part=4,status=active": {
+   "model": "rancher_companion:block/drekki_adventure_board_active",
+   "y": 0
+  },
+  "facing=north,part=5,status=idle": {
+   "model": "rancher_companion:block/drekki_adventure_board_idle",
+   "y": 0
+  },
+  "facing=north,part=5,status=active": {
+   "model": "rancher_companion:block/drekki_adventure_board_active",
+   "y": 0
+  },
+  "facing=east,part=0,status=idle": {
+   "model": "rancher_companion:block/drekki_adventure_board_idle",
+   "y": 90
+  },
+  "facing=east,part=0,status=active": {
+   "model": "rancher_companion:block/drekki_adventure_board_active",
+   "y": 90
+  },
+  "facing=east,part=1,status=idle": {
+   "model": "rancher_companion:block/drekki_adventure_board_idle",
+   "y": 90
+  },
+  "facing=east,part=1,status=active": {
+   "model": "rancher_companion:block/drekki_adventure_board_active",
+   "y": 90
+  },
+  "facing=east,part=2,status=idle": {
+   "model": "rancher_companion:block/drekki_adventure_board_idle",
+   "y": 90
+  },
+  "facing=east,part=2,status=active": {
+   "model": "rancher_companion:block/drekki_adventure_board_active",
+   "y": 90
+  },
+  "facing=east,part=3,status=idle": {
+   "model": "rancher_companion:block/drekki_adventure_board_idle",
+   "y": 90
+  },
+  "facing=east,part=3,status=active": {
+   "model": "rancher_companion:block/drekki_adventure_board_active",
+   "y": 90
+  },
+  "facing=east,part=4,status=idle": {
+   "model": "rancher_companion:block/drekki_adventure_board_idle",
+   "y": 90
+  },
+  "facing=east,part=4,status=active": {
+   "model": "rancher_companion:block/drekki_adventure_board_active",
+   "y": 90
+  },
+  "facing=east,part=5,status=idle": {
+   "model": "rancher_companion:block/drekki_adventure_board_idle",
+   "y": 90
+  },
+  "facing=east,part=5,status=active": {
+   "model": "rancher_companion:block/drekki_adventure_board_active",
+   "y": 90
+  },
+  "facing=south,part=0,status=idle": {
+   "model": "rancher_companion:block/drekki_adventure_board_idle",
+   "y": 180
+  },
+  "facing=south,part=0,status=active": {
+   "model": "rancher_companion:block/drekki_adventure_board_active",
+   "y": 180
+  },
+  "facing=south,part=1,status=idle": {
+   "model": "rancher_companion:block/drekki_adventure_board_idle",
+   "y": 180
+  },
+  "facing=south,part=1,status=active": {
+   "model": "rancher_companion:block/drekki_adventure_board_active",
+   "y": 180
+  },
+  "facing=south,part=2,status=idle": {
+   "model": "rancher_companion:block/drekki_adventure_board_idle",
+   "y": 180
+  },
+  "facing=south,part=2,status=active": {
+   "model": "rancher_companion:block/drekki_adventure_board_active",
+   "y": 180
+  },
+  "facing=south,part=3,status=idle": {
+   "model": "rancher_companion:block/drekki_adventure_board_idle",
+   "y": 180
+  },
+  "facing=south,part=3,status=active": {
+   "model": "rancher_companion:block/drekki_adventure_board_active",
+   "y": 180
+  },
+  "facing=south,part=4,status=idle": {
+   "model": "rancher_companion:block/drekki_adventure_board_idle",
+   "y": 180
+  },
+  "facing=south,part=4,status=active": {
+   "model": "rancher_companion:block/drekki_adventure_board_active",
+   "y": 180
+  },
+  "facing=south,part=5,status=idle": {
+   "model": "rancher_companion:block/drekki_adventure_board_idle",
+   "y": 180
+  },
+  "facing=south,part=5,status=active": {
+   "model": "rancher_companion:block/drekki_adventure_board_active",
+   "y": 180
+  },
+  "facing=west,part=0,status=idle": {
+   "model": "rancher_companion:block/drekki_adventure_board_idle",
+   "y": 270
+  },
+  "facing=west,part=0,status=active": {
+   "model": "rancher_companion:block/drekki_adventure_board_active",
+   "y": 270
+  },
+  "facing=west,part=1,status=idle": {
+   "model": "rancher_companion:block/drekki_adventure_board_idle",
+   "y": 270
+  },
+  "facing=west,part=1,status=active": {
+   "model": "rancher_companion:block/drekki_adventure_board_active",
+   "y": 270
+  },
+  "facing=west,part=2,status=idle": {
+   "model": "rancher_companion:block/drekki_adventure_board_idle",
+   "y": 270
+  },
+  "facing=west,part=2,status=active": {
+   "model": "rancher_companion:block/drekki_adventure_board_active",
+   "y": 270
+  },
+  "facing=west,part=3,status=idle": {
+   "model": "rancher_companion:block/drekki_adventure_board_idle",
+   "y": 270
+  },
+  "facing=west,part=3,status=active": {
+   "model": "rancher_companion:block/drekki_adventure_board_active",
+   "y": 270
+  },
+  "facing=west,part=4,status=idle": {
+   "model": "rancher_companion:block/drekki_adventure_board_idle",
+   "y": 270
+  },
+  "facing=west,part=4,status=active": {
+   "model": "rancher_companion:block/drekki_adventure_board_active",
+   "y": 270
+  },
+  "facing=west,part=5,status=idle": {
+   "model": "rancher_companion:block/drekki_adventure_board_idle",
+   "y": 270
+  },
+  "facing=west,part=5,status=active": {
+   "model": "rancher_companion:block/drekki_adventure_board_active",
+   "y": 270
+  }
+ }
+}

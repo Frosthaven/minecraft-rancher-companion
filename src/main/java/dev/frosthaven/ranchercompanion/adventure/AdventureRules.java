@@ -33,7 +33,7 @@ public final class AdventureRules extends SimpleJsonResourceReloadListener {
     public static final class Rule {
         public final List<String> targets = new ArrayList<>();
         public boolean disabled, include;
-        public int minTier, maxTier;
+        public int minTier, maxTier, tierOffset;
         public final List<Weighted> tables = new ArrayList<>(), items = new ArrayList<>();
         public final List<String> deny = new ArrayList<>(), tier3 = new ArrayList<>(), denyTypes = new ArrayList<>();
         public final Set<Hazard> add = EnumSet.noneOf(Hazard.class), remove = EnumSet.noneOf(Hazard.class);
@@ -84,6 +84,7 @@ public final class AdventureRules extends SimpleJsonResourceReloadListener {
         if (o.has("tier")) r.minTier = r.maxTier = o.get("tier").getAsInt();
         if (o.has("min_tier")) r.minTier = o.get("min_tier").getAsInt();
         if (o.has("max_tier")) r.maxTier = o.get("max_tier").getAsInt();
+        if (o.has("tier_offset")) r.tierOffset = o.get("tier_offset").getAsInt();
         for (JsonElement t : arr(o, "loot_tables")) {
             JsonObject j = t.isJsonObject() ? t.getAsJsonObject() : null;
             r.tables.add(new Weighted(ResourceLocation.parse(j != null ? j.get("table").getAsString() : t.getAsString()), 1, j != null && j.has("weight") ? j.get("weight").getAsInt() : 1));

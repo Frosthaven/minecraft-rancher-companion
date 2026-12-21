@@ -44,12 +44,13 @@ public final class Tuning {
     public static final float POWER_STEP = 0.1f;
     /** Patchwork: a barding that would break is kept at this share of its durability, once per quest */
     public static final float PATCHWORK_KEEP = 0.25f;
-    /** the share of a successful quest's time that is the walk home after the destination */
-    public static final double HOME_LEG = 0.2;
+    /** the share of the journey's time that is the walk home after the site */
+    public static final double HOME_LEG = 0.4;
     /** a failed quest turns back: home after this share of the time already traveled */
     public static final double FAIL_RETURN = 0.5;
-    /** nodes per route by tier (the last is the destination) */
-    public static final int[] NODES_MIN = {3, 4, 5}, NODES_MAX = {4, 5, 6};
+    /** site nodes by tier (the last is the destination), and the journey's legs near and far */
+    public static final int[] SITE_MIN = {2, 3, 4}, SITE_MAX = {3, 4, 5};
+    public static final int LEGS_NEAR = 1, LEGS_FAR_MIN = 2, LEGS_FAR_MAX = 3;
     /** rest after a failed quest, and for a knocked out member even on success: one Minecraft day */
     public static final long REST_TICKS = 24000;
     /** party size */
@@ -136,21 +137,29 @@ public final class Tuning {
     public static float absorbed(Member m, int durabilityLeft, float damage) { return m.barding() != null && durabilityLeft > 0 ? damage * m.barding().absorbs : 0; }
 
     /**
-     * The schedule: each node's end time (ticks from the start) and, last, the time home on success. Fights take
-     * fightScale of their share; the whole takes the quest's ticks times the Speed factor.
+     * The schedule: each node's end time (ticks from the start) and, last, the time home on success. The journey's legs
+     * share the way there (the journey less the walk home), the site's nodes share the site's time; fights take
+     * fightScale of their share. Everything is times the Speed factor.
      */
     public static long[] schedule(Route.Quest q, double speedFactor, float fightScale) {
-        double total = q.ticks() * speedFactor, base = 0, scaled = 0;
-        for (Node n : q.nodes()) { double w = weight(n.type()); base += w; scaled += n.type() == NodeType.FIGHT ? w * fightScale : w; }
-        double route = total * (1 - HOME_LEG) * scaled / base, t = 0;
+        int legs = Math.max(0, Math.min(q.legs(), q.nodes().size() - 1));
+        double travel = Math.min(q.travel(), q.ticks()) * speedFactor, site = (q.ticks() - Math.min(q.travel(), q.ticks())) * speedFactor;
+        double legBase = 0, siteBase = 0, siteScaled = 0;
+        for (int i = 0; i < q.nodes().size(); i++) {
+            double w = weight(q.nodes().get(i).type());
+            if (i < legs) legBase += w;
+            else { siteBase += w; siteScaled += q.nodes().get(i).type() == NodeType.FIGHT ? w * fightScale : w; }
+        }
+        double there = travel * (1 - HOME_LEG), siteTime = site * siteScaled / siteBase, t = 0;
         long[] out = new long[q.nodes().size() + 1];
         for (int i = 0; i < q.nodes().size(); i++) {
             Node n = q.nodes().get(i);
-            double w = n.type() == NodeType.FIGHT ? weight(n.type()) * fightScale : weight(n.type());
-            t += route * w / scaled;
+            double w = weight(n.type());
+            if (i < legs) t += there * w / legBase;
+            else t += siteTime * (n.type() == NodeType.FIGHT ? w * fightScale : w) / siteScaled;
             out[i] = Math.round(t);
         }
-        out[q.nodes().size()] = Math.round(t + total * HOME_LEG);
+        out[q.nodes().size()] = Math.round(t + travel * HOME_LEG);
         return out;
     }
 }

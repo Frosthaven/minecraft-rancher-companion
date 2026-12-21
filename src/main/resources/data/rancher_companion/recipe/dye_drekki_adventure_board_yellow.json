@@ -1,0 +1,22 @@
+{
+ "type": "minecraft:crafting_shapeless",
+ "category": "building",
+ "group": "drekki_adventure_board_dye",
+ "ingredients": [
+  {
+   "item": "rancher_companion:drekki_adventure_board"
+  },
+  {
+   "item": "minecraft:yellow_dye"
+  }
+ ],
+ "result": {
+  "id": "rancher_companion:drekki_adventure_board",
+  "count": 1,
+  "components": {
+   "minecraft:block_state": {
+    "color": "5"
+   }
+  }
+ }
+}

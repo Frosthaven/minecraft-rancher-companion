@@ -11,7 +11,6 @@ import net.minecraft.commands.Commands;
 import net.minecraft.commands.arguments.EntityArgument;
 import net.minecraft.commands.arguments.coordinates.BlockPosArgument;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.item.ItemStack;
 import net.neoforged.neoforge.event.RegisterCommandsEvent;
@@ -19,7 +18,8 @@ import net.neoforged.neoforge.event.RegisterCommandsEvent;
 /**
  * Operators' adventure commands (permission level 2), under {@code /drekki adventure}:
  * {@code fastforward <player> <seconds>} moves every party of that owner on; {@code force <board pos> <structure or biome> <tier>}
- * puts a quest on a board's list; {@code lootmap [structure]} prints the structure loot map. And {@code /drekki guild}
+ * puts a quest on a board's list (tier 0: the place's own); {@code lootmap [structure]} prints the structure loot map;
+ * {@code danger} prints each destination's danger parts and tier. And {@code /drekki guild}
  * {@code grant|revoke|certificate <player>}: membership and a Guild Certificate.
  */
 public final class AdventureCommands {
@@ -36,7 +36,7 @@ public final class AdventureCommands {
                         return n;
                     }))))
                 .then(Commands.literal("force").then(Commands.argument("board", BlockPosArgument.blockPos())
-                    .then(Commands.argument("target", StringArgumentType.string()).then(Commands.argument("tier", IntegerArgumentType.integer(1, 3)).executes(ctx -> {
+                    .then(Commands.argument("target", StringArgumentType.string()).then(Commands.argument("tier", IntegerArgumentType.integer(0, 3)).executes(ctx -> {
                         var level = ctx.getSource().getLevel();
                         var pos = BlockPosArgument.getLoadedBlockPos(ctx, "board");
                         AdventureBoardBlockEntity be = AdventureBoardBlock.entity(level, pos, level.getBlockState(pos));
@@ -47,7 +47,8 @@ public final class AdventureCommands {
                         return 1;
                     })))))
                 .then(Commands.literal("lootmap").executes(ctx -> lootmap(ctx.getSource(), null))
-                    .then(Commands.argument("structure", StringArgumentType.string()).executes(ctx -> lootmap(ctx.getSource(), StringArgumentType.getString(ctx, "structure"))))))
+                    .then(Commands.argument("structure", StringArgumentType.string()).executes(ctx -> lootmap(ctx.getSource(), StringArgumentType.getString(ctx, "structure")))))
+                .then(Commands.literal("danger").executes(ctx -> danger(ctx.getSource()))))
             .then(Commands.literal("guild").requires(s -> s.hasPermission(2))
                 .then(Commands.literal("grant").then(Commands.argument("player", EntityArgument.player()).executes(ctx -> member(ctx.getSource(), EntityArgument.getPlayer(ctx, "player"), true))))
                 .then(Commands.literal("revoke").then(Commands.argument("player", EntityArgument.player()).executes(ctx -> member(ctx.getSource(), EntityArgument.getPlayer(ctx, "player"), false))))
@@ -97,5 +98,10 @@ public final class AdventureCommands {
         return n;
     }
 
-    static ResourceLocation id(String s) { return ResourceLocation.tryParse(s); }
+    static int danger(CommandSourceStack src) {
+        Danger.Table t = Danger.get(src.getServer());
+        src.sendSuccess(() -> Component.literal(String.format("thresholds: tier 2 from %.3f, tier 3 from %.3f", t.t2(), t.t3())), false);
+        for (String line : Danger.lines(t)) src.sendSuccess(() -> Component.literal(line), false);
+        return t.structures().size();
+    }
 }

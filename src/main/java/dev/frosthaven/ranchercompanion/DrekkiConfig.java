@@ -15,7 +15,8 @@ public final class DrekkiConfig {
     public static final ModConfigSpec.ConfigValue<List<? extends String>> NEVER, RAW, COOKED, SEED, ROOT;
     public static final ModConfigSpec.BooleanValue CROPS_BY_SEEDS;
     public static final ModConfigSpec.DoubleValue STAGE_DAYS, HUNGER_PER_DAY, TRAVEL_HUNGER_PER_DAY;
-    public static final ModConfigSpec.DoubleValue[] QUEST_MINUTES;
+    public static final ModConfigSpec.DoubleValue TRAVEL_NEAR_MINUTES;
+    public static final ModConfigSpec.DoubleValue[] TRAVEL_FAR_MINUTES, SITE_MINUTES;
     public static final ModConfigSpec.IntValue QUESTS_PER_DAY;
     public static final ModConfigSpec.IntValue CONFIG_VERSION;
     public static final ModConfigSpec.BooleanValue AGE_AT_WORK, AGE_AT_HOME;
@@ -72,11 +73,16 @@ public final class DrekkiConfig {
         HUNGER_PER_DAY = b.defineInRange("shanks_per_day", 0.75, 0.0, 100.0);   /* 0.5 until 0.8.1 (Shane, 2026-11-27: 1.5x) */
         TRAVEL_HUNGER_PER_DAY = b.defineInRange("travel_shanks_per_day", 1.5, 0.0, 100.0);   /* 1.0 until 0.8.1 */
         b.pop();
-        b.comment("Adventures (spec, Drekki Adventure Board): a quest's time by tier in real minutes, before the party's Speed",
-            "(an S party takes 25 % off).").push("adventure");
-        QUEST_MINUTES = new ModConfigSpec.DoubleValue[]{
-            b.defineInRange("tier1_minutes", 20.0, 0.05, 1440.0), b.defineInRange("tier2_minutes", 40.0, 0.05, 1440.0),
-            b.defineInRange("tier3_minutes", 70.0, 0.05, 1440.0)};
+        b.comment("Adventures (spec, Drekki Adventure Board): a quest's time in real minutes, before the party's Speed (an S party",
+            "takes 25 % off): the journey (there and back; near when the destination's biome is close to the hatchery) plus the",
+            "site by tier. Defaults: near tier 1 20, near tier 3 50, far tier 1 35, far tier 3 77 minutes.").push("adventure");
+        TRAVEL_NEAR_MINUTES = b.defineInRange("travel_near_minutes", 5.0, 0.0, 1440.0);
+        TRAVEL_FAR_MINUTES = new ModConfigSpec.DoubleValue[]{
+            b.defineInRange("travel_far_tier1_minutes", 20.0, 0.0, 1440.0), b.defineInRange("travel_far_tier2_minutes", 26.0, 0.0, 1440.0),
+            b.defineInRange("travel_far_tier3_minutes", 32.0, 0.0, 1440.0)};
+        SITE_MINUTES = new ModConfigSpec.DoubleValue[]{
+            b.defineInRange("site_tier1_minutes", 15.0, 0.05, 1440.0), b.defineInRange("site_tier2_minutes", 30.0, 0.05, 1440.0),
+            b.defineInRange("site_tier3_minutes", 45.0, 0.05, 1440.0)};
         QUESTS_PER_DAY = b.comment("Quests a board offers per Minecraft day.").defineInRange("quests_per_day", 5, 1, 10);
         b.pop();
         SPEC = b.build();

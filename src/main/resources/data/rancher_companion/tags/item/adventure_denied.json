@@ -1,0 +1,48 @@
+{
+ "values": [
+  "minecraft:heavy_core",
+  "minecraft:enchanted_golden_apple",
+  "minecraft:totem_of_undying",
+  "minecraft:netherite_ingot",
+  "minecraft:netherite_scrap",
+  "minecraft:ancient_debris",
+  "minecraft:netherite_upgrade_smithing_template",
+  "minecraft:nether_star",
+  "minecraft:beacon",
+  "minecraft:elytra",
+  "minecraft:dragon_egg",
+  "minecraft:sniffer_egg",
+  "minecraft:wither_skeleton_skull",
+  "minecraft:trident",
+  "minecraft:heart_of_the_sea",
+  "minecraft:echo_shard",
+  {
+   "id": "cataclysm:ring_of_grudged",
+   "required": false
+  },
+  {
+   "id": "cataclysm:berserker_soul_amulet",
+   "required": false
+  },
+  {
+   "id": "cataclysm:necklace_of_the_desert",
+   "required": false
+  },
+  {
+   "id": "cataclysm:ancient_metal_ingot",
+   "required": false
+  },
+  {
+   "id": "betterarcheology:soul_totem",
+   "required": false
+  },
+  {
+   "id": "betterarcheology:radiance_totem",
+   "required": false
+  },
+  {
+   "id": "irons_spellbooks:legendary_ink",
+   "required": false
+  }
+ ]
+}

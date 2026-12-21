@@ -40,8 +40,9 @@ public final class StructureLoot {
 
     public enum Source { TEMPLATE, CODE, HEURISTIC, TABLE_NAME, NONE }
 
-    /** one structure's finding: where its tables came from, the usable tables, and the excluded ones with their reason */
-    public record Found(ResourceLocation structure, Source source, List<ResourceLocation> tables, List<String> excluded) {}
+    /** one structure's finding: where its tables came from, the usable tables, the excluded ones with their reason, the
+     *  monsters its templates place or spawn (spawners, trial spawners, placed entities) and the templates it can place */
+    public record Found(ResourceLocation structure, Source source, List<ResourceLocation> tables, List<String> excluded, List<String> mobs, int pieces) {}
 
     /** vanilla structures whose chests are filled in code (the loot probe, 2026-12-20). Monument, nether fossil and swamp
      *  hut hold no chest */
@@ -81,11 +82,11 @@ public final class StructureLoot {
 
     public static Found of(MinecraftServer s, ResourceLocation structure) {
         Found f = get(s).get(structure);
-        return f != null ? f : new Found(structure, Source.NONE, List.of(), List.of());
+        return f != null ? f : new Found(structure, Source.NONE, List.of(), List.of(), List.of(), 0);
     }
 
-    /** one template's facts: its tables and the pools its jigsaw blocks name */
-    private record Template(Set<String> tables, Set<String> pools) {}
+    /** one template's facts: its tables, the pools its jigsaw blocks name and the monsters it places or spawns */
+    private record Template(Set<String> tables, Set<String> pools, Set<String> mobs) {}
 
     private static Map<ResourceLocation, Found> build(MinecraftServer s) {
         long t0 = System.nanoTime();
@@ -115,7 +116,7 @@ public final class StructureLoot {
         Map<Source, Integer> counts = new java.util.EnumMap<>(Source.class);
         for (var e : s.registryAccess().registryOrThrow(Registries.STRUCTURE).entrySet()) {
             ResourceLocation sid = e.getKey().location();
-            Set<String> found = new LinkedHashSet<>(), seen = new LinkedHashSet<>(), all = new LinkedHashSet<>();
+            Set<String> found = new LinkedHashSet<>(), seen = new LinkedHashSet<>(), all = new LinkedHashSet<>(), mobs = new LinkedHashSet<>(), placed = new LinkedHashSet<>();
             json(Structure.DIRECT_CODEC, ops, e.getValue()).ifPresent(j -> strings(j, null, all));
             Deque<String> queue = new ArrayDeque<>();
             for (String x : all) {
@@ -131,7 +132,9 @@ public final class StructureLoot {
                 for (String n : poolNext.getOrDefault(p, Set.of())) queue.add(n);
                 for (String tid : poolTemplates.getOrDefault(p, Set.of())) {
                     Template t = templates.computeIfAbsent(tid, k -> read(s, k));
+                    placed.add(tid);
                     found.addAll(t.tables());
+                    mobs.addAll(t.mobs());
                     queue.addAll(t.pools());
                 }
             }
@@ -145,8 +148,10 @@ public final class StructureLoot {
                 String name = sid.getPath();
                 for (ResourceLocation f : templateFiles) {
                     String path = f.getPath().substring("structure/".length(), f.getPath().length() - 4);
-                    if (f.getNamespace().equals(sid.getNamespace()) && path.contains(name))
-                        found.addAll(templates.computeIfAbsent(f.getNamespace() + ":" + path, k -> read(s, k)).tables());
+                    if (f.getNamespace().equals(sid.getNamespace()) && path.contains(name)) {
+                        Template t = templates.computeIfAbsent(f.getNamespace() + ":" + path, k -> read(s, k));
+                        found.addAll(t.tables()); mobs.addAll(t.mobs()); placed.add(path);
+                    }
                 }
                 if (!found.isEmpty()) src = Source.HEURISTIC;
                 else {
@@ -164,7 +169,7 @@ public final class StructureLoot {
             }
             if (ok.isEmpty()) src = Source.NONE;
             counts.merge(src, 1, Integer::sum);
-            out.put(sid, new Found(sid, src, List.copyOf(ok), List.copyOf(excluded)));
+            out.put(sid, new Found(sid, src, List.copyOf(ok), List.copyOf(excluded), List.copyOf(mobs), placed.size()));
         }
         RancherCompanion.LOG.info("[adventure] structure loot map: {} structures ({}), {} templates read, {} ms", out.size(), counts,
             templates.size(), (System.nanoTime() - t0) / 1_000_000);
@@ -189,11 +194,11 @@ public final class StructureLoot {
 
     /** a template's loot tables and jigsaw pools from its NBT file; empty when it cannot be read */
     private static Template read(MinecraftServer s, String id) {
-        Set<String> tables = new LinkedHashSet<>(), next = new LinkedHashSet<>();
+        Set<String> tables = new LinkedHashSet<>(), next = new LinkedHashSet<>(), mobs = new LinkedHashSet<>();
         ResourceLocation rl = ResourceLocation.tryParse(id);
-        if (rl == null) return new Template(tables, next);
+        if (rl == null) return new Template(tables, next, mobs);
         var res = s.getResourceManager().getResource(ResourceLocation.fromNamespaceAndPath(rl.getNamespace(), "structure/" + rl.getPath() + ".nbt"));
-        if (res.isEmpty()) return new Template(tables, next);
+        if (res.isEmpty()) return new Template(tables, next, mobs);
         try (var in = res.get().open()) {
             CompoundTag t = NbtIo.readCompressed(in, NbtAccounter.unlimitedHeap());
             for (Tag b : t.getList("blocks", Tag.TAG_COMPOUND)) {
@@ -202,13 +207,34 @@ public final class StructureLoot {
                 if (nbt.contains("pool", Tag.TAG_STRING)) next.add(nbt.getString("pool"));
                 CompoundTag vault = nbt.getCompound("config");
                 if (vault.contains("loot_table", Tag.TAG_STRING)) tables.add(vault.getString("loot_table"));
+                for (String k : SPAWNS) if (nbt.contains(k)) monsters(nbt.get(k), mobs);
             }
             for (Tag en : t.getList("entities", Tag.TAG_COMPOUND)) {
                 CompoundTag nbt = ((CompoundTag) en).getCompound("nbt");
                 if (nbt.contains("LootTable", Tag.TAG_STRING)) tables.add(nbt.getString("LootTable"));
+                monster(nbt.getString("id"), mobs);
             }
         } catch (Exception x) { LootSafety.logOnce("template", id, "cannot be read: " + x.getMessage()); }
         next.remove("minecraft:empty");
-        return new Template(tables, next);
+        return new Template(tables, next, mobs);
+    }
+
+    /** a spawner's, trial spawner's or placed entity's keys that name the mobs it makes */
+    private static final List<String> SPAWNS = List.of("SpawnData", "SpawnPotentials", "normal_config", "ominous_config", "spawn_data");
+
+    /** every monster named by an "id" in an NBT tree */
+    private static void monsters(Tag t, Set<String> out) {
+        if (t instanceof CompoundTag c) for (String k : c.getAllKeys()) {
+            if (k.equals("id") && c.contains(k, Tag.TAG_STRING)) monster(c.getString(k), out);
+            else monsters(c.get(k), out);
+        }
+        else if (t instanceof net.minecraft.nbt.ListTag l) for (Tag x : l) monsters(x, out);
+    }
+
+    private static void monster(String id, Set<String> out) {
+        ResourceLocation rl = ResourceLocation.tryParse(id);
+        if (rl == null) return;
+        net.minecraft.core.registries.BuiltInRegistries.ENTITY_TYPE.getOptional(rl)
+            .filter(type -> type.getCategory() == net.minecraft.world.entity.MobCategory.MONSTER).ifPresent(type -> out.add(rl.toString()));
     }
 }

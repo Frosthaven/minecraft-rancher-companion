@@ -1,0 +1,27 @@
+{
+ "type": "minecraft:crafting_shaped",
+ "category": "misc",
+ "pattern": [
+  "PPP",
+  "XMX",
+  "S S"
+ ],
+ "key": {
+  "P": {
+   "item": "rancher_companion:rancher_planks"
+  },
+  "X": {
+   "item": "minecraft:paper"
+  },
+  "M": {
+   "item": "minecraft:map"
+  },
+  "S": {
+   "item": "minecraft:stick"
+  }
+ },
+ "result": {
+  "id": "rancher_companion:drekki_adventure_board",
+  "count": 1
+ }
+}

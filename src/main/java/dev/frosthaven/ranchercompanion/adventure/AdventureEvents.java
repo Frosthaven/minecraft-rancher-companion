@@ -21,7 +21,7 @@ public final class AdventureEvents {
         NeoForge.EVENT_BUS.addListener(AddReloadListenerEvent.class, e -> e.addListener(new AdventureRules()));
         NeoForge.EVENT_BUS.addListener(ServerTickEvent.Post.class, e -> { if (e.getServer().getTickCount() % 20 == 0) Returns.tick(e.getServer()); });
         /* the structure loot map once the world is up, so the first board click does not wait for it */
-        NeoForge.EVENT_BUS.addListener(ServerStartedEvent.class, e -> StructureLoot.get(e.getServer()));
+        NeoForge.EVENT_BUS.addListener(ServerStartedEvent.class, e -> { StructureLoot.get(e.getServer()); Danger.get(e.getServer()); });
         NeoForge.EVENT_BUS.addListener(ServerStoppedEvent.class, e -> { StructureLoot.invalidate(); Destinations.invalidate(); LootRolls.clear(); BoardViews.OPEN.clear(); });
         NeoForge.EVENT_BUS.addListener(BlockEvent.BreakEvent.class, e -> {
             if (e.getState().getBlock() instanceof AdventureBoardBlock && !AdventureBoardBlock.mayBreak(e.getPlayer(), e.getLevel(), e.getPos(), e.getState())) e.setCanceled(true);

@@ -47,6 +47,13 @@ public final class AdventureBoardBlockEntity extends BlockEntity implements Link
         }
     }
 
+    /** in the loaded set from the moment it stands in a chunk (onLoad runs a tick later) */
+    @Override
+    public void clearRemoved() {
+        super.clearRemoved();
+        if (level instanceof ServerLevel) synchronized (LOADED) { LOADED.add(this); }
+    }
+
     @Override
     public void setRemoved() {
         synchronized (LOADED) { LOADED.remove(this); }
