@@ -176,5 +176,11 @@ public final class AdventureBoardBlock extends BaseEntityBlock {
     }
 
     @Override protected BlockState rotate(BlockState s, net.minecraft.world.level.block.Rotation r) { return s.setValue(FACING, r.rotate(s.getValue(FACING))); }
-    @Override protected BlockState mirror(BlockState s, net.minecraft.world.level.block.Mirror m) { return s.rotate(m.getRotation(s.getValue(FACING))); }
+    /** a mirror turns left and right round: parts 0 and 2 (and 3 and 5) trade places, or the parts no longer find their
+     *  master (a mirrored stable blueprint) */
+    @Override protected BlockState mirror(BlockState s, net.minecraft.world.level.block.Mirror m) {
+        if (m == net.minecraft.world.level.block.Mirror.NONE) return s;
+        int part = s.getValue(PART);
+        return s.rotate(m.getRotation(s.getValue(FACING))).setValue(PART, 2 - part % 3 + 3 * (part / 3));
+    }
 }

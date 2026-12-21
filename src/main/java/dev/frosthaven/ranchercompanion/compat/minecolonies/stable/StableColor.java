@@ -19,8 +19,8 @@ import net.minecraft.world.level.block.state.properties.Property;
 
 /**
  * The stable's color (spec, Additions: Color): a setting on the hut's Settings tab, undyed or one of the 16 dyes. It
- * recolors the building's tufted leather (blocks and slabs), its hatchery and its troughs, inside the building's
- * bounds, after every build or upgrade and when the setting changes. Index 0 is undyed, then the dyes in the game's
+ * recolors the building's tufted leather (blocks and slabs), its hatchery, its troughs, its mailbox and its Drekki
+ * Adventure Board (their trim), inside the building's bounds, after every build or upgrade and when the setting changes. Index 0 is undyed, then the dyes in the game's
  * order (the same index as the hatchery's and trough's COLOR and DrekkiBlocks.TUFTED).
  */
 public final class StableColor {
@@ -51,10 +51,12 @@ public final class StableColor {
 
     static boolean slab(Block block) { return DrekkiBlocks.TUFTED_SLAB.stream().anyMatch(s -> s.get() == block); }
 
-    /** this state in color c: a tufted block swapped for its color's (properties kept), a hatchery or trough's COLOR */
+    /** this state in color c: a tufted block swapped for its color's (properties kept), a hatchery, trough, mailbox or
+     *  board's COLOR (one property, TroughBlock.COLOR, on all four) */
     static BlockState recolored(BlockState s, int c) {
         Block b = s.getBlock();
-        if (b instanceof HatcheryBlock || b instanceof TroughBlock) return s.getValue(TroughBlock.COLOR) == c ? s : s.setValue(TroughBlock.COLOR, c);
+        if (b instanceof HatcheryBlock || b instanceof TroughBlock || b instanceof dev.frosthaven.ranchercompanion.block.MailboxBlock || b instanceof dev.frosthaven.ranchercompanion.block.AdventureBoardBlock)
+            return s.getValue(TroughBlock.COLOR) == c ? s : s.setValue(TroughBlock.COLOR, c);
         int i = tufted(b);
         if (i < 0 || i == c) return s;
         BlockState out = (slab(b) ? DrekkiBlocks.TUFTED_SLAB.get(c) : DrekkiBlocks.TUFTED.get(c)).get().defaultBlockState();
@@ -66,14 +68,22 @@ public final class StableColor {
         return to.hasProperty(p) ? to.setValue(p, from.getValue(p)) : to;
     }
 
-    /** the stable's own blocks to color: its tagged hatchery and troughs and the tufted leather its blueprint places
-     *  (never a player's own hatchery, trough or leather inside the bounds: Part 2 review, finding 14); null when the
-     *  blueprint did not load (its leather is not known) */
+    /** the stable's own blocks to color: its tagged hatchery and troughs, its tagged mailbox while the colony owner's, the
+     *  six parts of its tagged board while ownerless, and the tufted leather its blueprint places (never a player's own
+     *  hatchery, trough, mailbox, board or leather inside the bounds: Part 2 review, finding 14); null when the blueprint
+     *  did not load (its leather is not known) */
     static java.util.List<BlockPos> own(StableBuilding b, ServerLevel l) {
         java.util.List<BlockPos> out = new java.util.ArrayList<>();
         java.util.UUID owner = StableSite.realOwner(b);
         if (b.hatchery() != null && l.getBlockEntity(b.hatchery()) instanceof dev.frosthaven.ranchercompanion.block.HatcheryBlockEntity h && java.util.Objects.equals(h.owner(), owner)) out.add(b.hatchery());
         for (BlockPos t : b.troughs()) if (l.getBlockEntity(t) instanceof dev.frosthaven.ranchercompanion.block.TroughBlockEntity tb && java.util.Objects.equals(tb.owner(), owner)) out.add(t);
+        for (BlockPos m : b.getLocationsFromTag("mailbox"))
+            if (l.isLoaded(m) && l.getBlockEntity(m) instanceof dev.frosthaven.ranchercompanion.block.MailboxBlockEntity mb && java.util.Objects.equals(mb.owner(), owner)) out.add(m);
+        for (BlockPos m : b.getLocationsFromTag("adventure_board"))
+            if (l.isLoaded(m) && l.getBlockEntity(m) instanceof dev.frosthaven.ranchercompanion.block.AdventureBoardBlockEntity be && be.owner() == null) {
+                var facing = l.getBlockState(m).getValue(dev.frosthaven.ranchercompanion.block.AdventureBoardBlock.FACING);
+                for (int i = 0; i < 6; i++) out.add(dev.frosthaven.ranchercompanion.block.AdventureBoardBlock.part(m, facing, i));
+            }
         /* the blueprint of the level built now (the path may still name the last level when an upgrade completes) */
         String path = b.getBlueprintPath() == null ? StableCompat.PATH + "1.blueprint" : b.getBlueprintPath();
         path = path.replaceAll("\\d(?=\\.blueprint$)", Integer.toString(b.getBuildingLevel()));
@@ -97,7 +107,9 @@ public final class StableColor {
         boolean all = own != null;
         for (BlockPos p : own == null ? java.util.List.<BlockPos>of() : own) {
             if (!l.isLoaded(p)) { all = false; continue; }
-            BlockState s = l.getBlockState(p), to = recolored(s, c);
+            BlockState s = l.getBlockState(p);
+            if (!s.hasProperty(TroughBlock.COLOR) && tufted(s.getBlock()) < 0) continue;  /* a board part gone (it removes its whole board) */
+            BlockState to = recolored(s, c);
             if (to != s) { l.setBlock(p, to, Block.UPDATE_ALL); n++; }
         }
         if (all && b.appliedColor != c) { b.appliedColor = c; b.markDirty(); }

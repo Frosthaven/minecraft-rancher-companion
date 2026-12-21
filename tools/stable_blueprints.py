@@ -9,7 +9,9 @@ block, the hatchery (tag "hatchery") and four troughs (tag "trough"), each troug
 drekki of up to four diets eat there. Frame: the hatchery at x 0, y 0, z 0, facing south (the stable opens south);
 y -1 is the foundation (tag "groundlevel"), which replaces the ground's top block. Each level contains the last (the
 stall and yard, closed sides and racks, a tack room, then a barn roof with a hay loft and a bedding barn, then a
-cupola and a gate arch); levels 3 to 5 are 22 wide and grow in depth and height. Each level adds vanilla barn decor
+cupola and a gate arch); levels 3 to 5 are 22 wide and grow in depth and height. From level 3 a mailbox (tag
+"mailbox") and from level 4 a Drekki Adventure Board (tag "adventure_board" on its master) stand inside the yard's east
+fence, facing the yard (the board's front clear for a reader 2 to 3 blocks back). Each level adds vanilla barn decor
 (hay, barrels, a water cauldron, a composter, a fence tack rail). Every opening is 3 wide and 2 or more high with no
 door or gate to close (a closed gate kept the colony's rancher out), the loft's edge is railed, and stable_checks.py
 walks from outside to the hut, every rack, every trough and the loft, and refuses closed pockets and air in the ground row.
@@ -61,8 +63,25 @@ COMPOSTER = st("minecraft:composter", level=0)
 LANTERN_BEAM = st("rancher_beam", axis="y")  # a beam end in the stall's roof (levels 1 to 3) and loft floor (4, 5)
 TIE_Y, TIE_Z = 7, 5  # the barn's tie beam (levels 4 and 5)
 PRINTS_Z = 10  # the footprint rows of levels 3 and 4 stay in the yard at every later level (their dirt path too)
+# the post corner on the inside of the yard's east fence, the same cells at every level that has it (spec, "Drekki
+# Adventure Board": blueprint blocks): the mailbox from level 3 beside the fence lantern, the Drekki Adventure Board from
+# level 4 just south of it, both facing west into the yard; a visitor coming in at the gate turns right along the fence,
+# and the yard's open middle is the board's reading room (stable_checks.fixtures)
+MAILBOX_AT = (6, 0, PRINTS_Z)
+BOARD_AT = (6, 0, PRINTS_Z + 2)  # the board's master (part 1, bottom middle); parts 0..5 from AdventureBoardBlock.part
+FIXTURE_FACING = "west"
 # Structurize's placeholder: the builder leaves the world's block there (the ground under the eaves, outside the yard)
 KEEP = st("structurize:blocksubstitution")
+
+
+SIDES = {"north": (0, 0, -1), "south": (0, 0, 1), "east": (1, 0, 0), "west": (-1, 0, 0)}
+CLOCKWISE = {"north": "east", "east": "south", "south": "west", "west": "north"}
+
+
+def board_parts(master, facing):
+    """a board's six cells by part, as AdventureBoardBlock.part places them"""
+    side = SIDES[CLOCKWISE[facing]]
+    return {part: (master[0] + side[0] * (part % 3 - 1), master[1] + part // 3, master[2] + side[2] * (part % 3 - 1)) for part in range(6)}
 
 
 def slab(name, half="bottom"):
@@ -83,6 +102,7 @@ class Plan:
         self.targets = []  # (name, position): a block the rancher must walk up to (the hut, racks, troughs)
         self.spots = []  # (name, position): a spot a citizen must walk to (the loft)
         self.yard_box = None  # the fenced yard's floor, ((x0, z0), (x1, z1)): no dark cell there either
+        self.boards = []  # (master, facing) of each Drekki Adventure Board (stable_checks.fixtures reads its front)
 
     def set(self, p, s):
         self.blocks[p] = s
@@ -240,6 +260,22 @@ class Plan:
                     self.set((x, 4, z), slab("rancher_shingles"))
         self.lantern(((x0 + x1) // 2, 3, (z0 + z1) // 2))
 
+    def mailbox(self, p, facing):
+        """a mailbox, its door toward facing, tagged "mailbox" (the stable gives it to the colony's owner: StableSite)"""
+        self.set(p, st("mailbox", facing=facing, flag=False, color=0))
+        self.tag(p, "mailbox")
+        self.targets.append(("mailbox", p))
+
+    def board(self, master, facing):
+        """a Drekki Adventure Board, 3 wide and 2 high, its front toward facing: part (dx + 1) + 3 * dy with dx along
+        facing's clockwise turn (AdventureBoardBlock.part); the master tagged "adventure_board" (made ownerless: a
+        colony board, StableSite)"""
+        for part, q in board_parts(master, facing).items():
+            self.set(q, st("drekki_adventure_board", facing=facing, part=part, color=0, status="idle"))
+        self.tag(master, "adventure_board")
+        self.targets.append(("adventure board", master))
+        self.boards.append((master, facing))
+
     def prints(self, xs, z):
         """a short trail of Drekki Footprints on dirt path (the yard's walk; spec, Trails)"""
         for x in xs:
@@ -301,6 +337,10 @@ def level_plan(level):
         p.set((-half + 1, 0, gate_z - 1), HAY)
         for x in (-3, 3):
             p.set((x, 0, gate_z + 1), BARREL)
+    if level >= 3:
+        p.mailbox(MAILBOX_AT, FIXTURE_FACING)
+    if level >= 4:
+        p.board(BOARD_AT, FIXTURE_FACING)
     eave_lights(p, level, half, depth, gate_z, top)
     p.yard_box = ((-half, depth + 2), (half, gate_z - 1))
     p.set(HUT_AT, st(HUT, facing="south"))
@@ -421,11 +461,13 @@ def check(plans):
     bad = []
     for p in plans:
         bad += stable_checks.palette(p.level, p.blocks) + stable_checks.ground(p.level, p.blocks) + stable_checks.stacks(p.level, p.blocks)
-        bad += stable_checks.reach(p.level, p.blocks, p.targets, p.spots)
+        bad += stable_checks.reach(p.level, p.blocks, p.targets, p.spots + stable_checks.readers(p.boards))
+        bad += stable_checks.fronts(p.level, p.blocks, p.boards)
         dark, low, n = stable_checks.dark(p.level, p.blocks, p.yard_box)
         bad += dark
         print(f"level {p.level}: {n} roofed or yard cells, lowest block light {low}")
     bad += stable_checks.upgrades([(p.level, p.blocks) for p in plans])
+    bad += stable_checks.fixtures([(p.level, p.blocks, p.tags) for p in plans])
     if bad:
         sys.exit("stable blueprints refused:\n  " + "\n  ".join(bad))
 

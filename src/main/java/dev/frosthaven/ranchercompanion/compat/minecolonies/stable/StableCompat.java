@@ -99,6 +99,10 @@ public final class StableCompat {
         com.minecolonies.api.IMinecoloniesAPI.getInstance().getEventBus().subscribe(com.minecolonies.api.eventbus.events.colony.buildings.BuildingConstructionModEvent.class, e -> {
             if (e.getBuilding() instanceof StableBuilding b && e.getWorkOrder().getWorkOrderType() == com.minecolonies.api.colony.workorders.WorkOrderType.REMOVE)
                 StableRemoval.remove(b, "deconstructed");
+            /* a repair places the level's missing blocks (a level 3 stable built before its blueprint had a mailbox gets it) but MineColonies
+               calls onUpgradeComplete only for a higher level: the same settle (owners, links, color) */
+            if (e.getBuilding() instanceof StableBuilding b && e.getWorkOrder().getWorkOrderType() == com.minecolonies.api.colony.workorders.WorkOrderType.REPAIR)
+                StableSite.settle(b);
         });
         LOG.info("[drekki stable] registered (modules {}, {}, {})", WORK.getRuntimeID(), STABLE.getRuntimeID(), SETTINGS.getRuntimeID());
     }

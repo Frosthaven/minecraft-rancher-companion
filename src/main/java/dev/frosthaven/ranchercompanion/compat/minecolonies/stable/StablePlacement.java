@@ -4,7 +4,9 @@ import com.ldtteam.structurize.placement.IPlacementContext;
 import com.ldtteam.structurize.placement.handlers.placement.IPlacementHandler;
 import com.ldtteam.structurize.placement.handlers.placement.PlacementHandlers;
 import com.ldtteam.structurize.placement.structure.IStructureHandler;
+import dev.frosthaven.ranchercompanion.block.AdventureBoardBlock;
 import dev.frosthaven.ranchercompanion.block.HatcheryBlock;
+import dev.frosthaven.ranchercompanion.block.MailboxBlock;
 import dev.frosthaven.ranchercompanion.block.TroughBlock;
 import java.util.List;
 import net.minecraft.core.BlockPos;
@@ -18,24 +20,39 @@ import net.minecraft.world.level.block.state.BlockState;
 import org.jetbrains.annotations.Nullable;
 
 /**
- * How a builder places our hatchery, troughs and tufted leather (spec, Part 2; Structurize compares full block states,
- * and a different state broke the block and loaded the blueprint's block entity data onto the new one: a hatchery's
- * drekki and egg would be lost on every upgrade, and the color undone). A hatchery or trough already there is never
- * replaced, whatever its facing, color, diet or line; tufted leather matches by its family and shape, whatever its
- * color. Only inside a Drekki Stable's bounds. A new one is placed from the blueprint's state with none of the blueprint's block entity data. Removing one
- * (a deconstruction) first ends the colony jobs of the hatchery's drekki (StableRemoval).
+ * How a builder places our hatchery, troughs, tufted leather, mailbox and Drekki Adventure Board (spec, Part 2;
+ * Structurize compares full block states, and a different state broke the block and loaded the blueprint's block entity
+ * data onto the new one: a hatchery's drekki and egg would be lost on every upgrade, and the color undone). A hatchery or
+ * trough already there is never replaced, whatever its facing, color, diet or line; tufted leather, a mailbox and a
+ * board match by their shape and facing, whatever their color (and a mailbox's flag, a board's status): a recolored
+ * mailbox replaced would lose its owner and courier, a board its links. Only inside a Drekki Stable's bounds. A new one
+ * is placed from the blueprint's state with none of the blueprint's block entity data. Removing one (a deconstruction)
+ * first ends the colony jobs of the hatchery's drekki (StableRemoval).
+ *
+ * The board everywhere (any Structurize build): a builder asks for one board item, for its master (part 1), and places
+ * the other five parts from their own states for nothing (Structurize's own rule asked for six boards, and its
+ * setPlacedBy on the master would have set the other parts over whatever stood there).
  */
 public final class StablePlacement implements IPlacementHandler {
     static void register() { PlacementHandlers.add(new StablePlacement()); }
 
-    static boolean ours(Block b) { return b instanceof HatcheryBlock || b instanceof TroughBlock || StableColor.tufted(b) >= 0; }
+    static boolean ours(Block b) {
+        return b instanceof HatcheryBlock || b instanceof TroughBlock || b instanceof MailboxBlock || b instanceof AdventureBoardBlock || StableColor.tufted(b) >= 0;
+    }
 
-    /** a state as the stable compares it: undyed, and a trough without its diet and line */
+    /** a state as the stable compares it: undyed, a trough without its diet and line, a mailbox's flag down, a board idle */
     static BlockState plain(BlockState s) {
         BlockState p = StableColor.recolored(s, 0);
         if (p.getBlock() instanceof TroughBlock) p = p.setValue(TroughBlock.DIET, 0).setValue(TroughBlock.LEFT, false).setValue(TroughBlock.RIGHT, false);
-        return p;
+        if (p.getBlock() instanceof MailboxBlock) p = p.setValue(MailboxBlock.FLAG, false);
+        return idle(p);
     }
+
+    /** a board's state with its status idle (the status is a party away, never the blueprint's business) */
+    static BlockState idle(BlockState s) { return s.getBlock() instanceof AdventureBoardBlock ? s.setValue(AdventureBoardBlock.STATUS, AdventureBoardBlock.Status.IDLE) : s; }
+
+    /** a board's part other than its master: placed for no item */
+    static boolean boardPart(BlockState s) { return s.getBlock() instanceof AdventureBoardBlock && s.getValue(AdventureBoardBlock.PART) != AdventureBoardBlock.MASTER; }
 
     /** the world already holds what the blueprint asks for there */
     static boolean matches(BlockState world, BlockState blueprint) {
@@ -68,7 +85,14 @@ public final class StablePlacement implements IPlacementHandler {
 
     @Override
     public ActionProcessingResult handle(Level world, BlockPos pos, BlockState state, @Nullable CompoundTag data, IPlacementContext ctx) {
-        if (!inStable(world, pos)) return other(world, pos, state).handle(world, pos, state, data, ctx);
+        if (!inStable(world, pos)) {
+            if (!(state.getBlock() instanceof AdventureBoardBlock)) return other(world, pos, state).handle(world, pos, state, data, ctx);
+            /* a board elsewhere: its exact state but the status, each part by itself, the blueprint's data on the master */
+            if (idle(world.getBlockState(pos)).equals(idle(state))) return ActionProcessingResult.SUCCESS;
+            if (!world.setBlock(pos, state, Block.UPDATE_ALL)) return ActionProcessingResult.DENY;
+            if (data != null && !boardPart(state)) PlacementHandlers.handleTileEntityPlacement(data, world, pos, ctx.getRotationMirror());
+            return ActionProcessingResult.SUCCESS;
+        }
         if (matches(world.getBlockState(pos), state)) return ActionProcessingResult.SUCCESS;
         if (!world.setBlock(pos, state, Block.UPDATE_ALL)) return ActionProcessingResult.DENY;  /* the blueprint's block entity data is not used */
         return ActionProcessingResult.SUCCESS;
@@ -76,15 +100,18 @@ public final class StablePlacement implements IPlacementHandler {
 
     @Override
     public List<ItemStack> getRequiredItems(Level world, BlockPos pos, BlockState state, @Nullable CompoundTag data, IPlacementContext ctx) {
-        if (!inStable(world, pos)) return other(world, pos, state).getRequiredItems(world, pos, state, data, ctx);
-        return matches(world.getBlockState(pos), state) ? List.of() : List.of(new ItemStack(state.getBlock()));
+        boolean board = state.getBlock() instanceof AdventureBoardBlock;
+        if (!inStable(world, pos) && !board) return other(world, pos, state).getRequiredItems(world, pos, state, data, ctx);
+        if (boardPart(state)) return List.of();
+        boolean there = inStable(world, pos) ? matches(world.getBlockState(pos), state) : idle(world.getBlockState(pos)).equals(idle(state));
+        return there ? List.of() : List.of(new ItemStack(state.getBlock()));
     }
 
     /** no position is given here: the structure's anchor is (the hut, for a Drekki Stable's build), so a stable's
      *  blocks match by family and elsewhere the exact state is compared, as Structurize does */
     @Override
     public boolean doesWorldStateMatchBlueprintState(BlockState world, BlockState blueprint, @Nullable Tuple<BlockEntity, CompoundTag> data, IPlacementContext ctx) {
-        if (world.equals(blueprint)) return true;
+        if (world.equals(blueprint) || idle(world).equals(idle(blueprint))) return true;
         return ctx instanceof IStructureHandler h && h.getWorld() != null && inStable(h.getWorld(), h.getCenterPos()) && matches(world, blueprint);
     }
 

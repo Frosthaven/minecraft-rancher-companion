@@ -41,10 +41,13 @@ public final class StableBuilderTests {
         Object c = StableTests.colony(t, p);
         Object stable = StableTestKit.hut(l, c, t.absolutePos(StableTests.BUILT_HUT));
         Object builder = StableBuilderKit.builder(l, c, t.absolutePos(BUILDER));
-        StableBuilderKit.stock(l, builder, t.absolutePos(RACKS), 1);
+        /* -PrealBuilderFrom=N -PrealBuilderTo=M: the levels below N placed at once, the builder builds N to M */
+        int from = Integer.getInteger("rancher_companion.test.real_builder_from", 1), to = Integer.getInteger("rancher_companion.test.real_builder_to", 5);
+        for (int lv = 1; lv < from; lv++) t.assertTrue(StableTestKit.build(stable, lv) == null, "level " + lv + " placed");
+        StableBuilderKit.stock(l, builder, t.absolutePos(RACKS), from);
         StableBuilderKit.requestUpgrade(stable, p, builder);
         if (Boolean.getBoolean("rancher_companion.test.sprint")) l.getServer().tickRateManager().requestGameToSprint(200000);  /* ends before the timeout */
-        int[] level = {1};
+        int[] level = {from};
         Roster.Entry[] e = {null};
         BlockPos[] tr = {null};
         t.succeedWhen(() -> {
@@ -64,7 +67,13 @@ public final class StableBuilderTests {
             if (!e[0].livesAt(at)) throw new AssertionError("level " + now + ": its drekki left (" + e[0].where + ")");
             if (!(l.getBlockEntity(h) instanceof HatcheryBlockEntity be && be.hasEgg())) throw new AssertionError("level " + now + ": the egg is gone");
             if (!(l.getBlockEntity(tr[0]) instanceof TroughBlockEntity tb && tb.items().get(0).getCount() == 20)) throw new AssertionError("level " + now + ": the trough's food is gone");
-            if (now < 5) {
+            /* the mailbox from level 3 (the colony owner's), the board from level 4 (ownerless, 7 quests), one each */
+            String post = dev.frosthaven.ranchercompanion.compat.minecolonies.stable.StableSelfKit.postCorner(stable, p);
+            if (post != null) throw new AssertionError("level " + now + ": " + post);
+            if (now >= 3 && StableBoardTests.find(l, stable, dev.frosthaven.ranchercompanion.block.MailboxBlock.class).size() != 1) throw new AssertionError("level " + now + ": not one mailbox");
+            if (now >= 4 && StableBoardTests.find(l, stable, dev.frosthaven.ranchercompanion.block.AdventureBoardBlock.class).size() != 6) throw new AssertionError("level " + now + ": not one board of six parts");
+            org.slf4j.LoggerFactory.getLogger("stable builder test").info("level {} built by the builder: {}", now, StableBuilderKit.progress(stable, builder));
+            if (now < to) {
                 level[0] = now + 1;
                 StableBuilderKit.stock(l, builder, t.absolutePos(RACKS).offset(0, 0, 1 + now), level[0]);
                 StableBuilderKit.requestUpgrade(stable, p, builder);

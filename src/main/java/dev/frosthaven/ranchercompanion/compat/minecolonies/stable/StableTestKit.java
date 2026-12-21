@@ -50,21 +50,48 @@ public final class StableTestKit {
 
     /** builds this level of the stable's blueprint at the hut through Structurize's placer (the placement rules a
      *  builder's placement goes through), then finishes it as a builder's work order does */
-    public static String build(Object building, int level) {
+    public static String build(Object building, int level) { return build(building, level, false); }
+
+    /** the same, the blueprint mirrored (as the Build Tool's mirror button places it) */
+    public static String build(Object building, int level, boolean mirrored) {
         StableBuilding b = (StableBuilding) building;
-        ServerLevel l = (ServerLevel) b.getColony().getWorld();
-        Blueprint bp = StructurePacks.getBlueprint(StableCompat.PACK, StableCompat.PATH + level + ".blueprint", l.registryAccess());
-        if (bp == null) return "no blueprint " + StableCompat.PATH + level;
-        var handler = new CreativeBuildingStructureHandler(l, b.getPosition(), bp, RotationMirror.NONE, true)  /* fancy, as a builder places: placeholders keep the world */;
-        var op = new PlaceStructureOperation(new StructurePlacer(handler), null);
-        int steps = 0;
-        while (!op.apply(l)) if (++steps > 100_000) return "the placer did not finish";
+        String err = place(b, level, mirrored ? RotationMirror.MIR_NONE : RotationMirror.NONE);
+        if (err != null) return err;
         b.setBlueprintPath(StableCompat.PATH + level + ".blueprint");
         b.setBuildingLevel(level);
-        b.onUpgradeComplete(bp, level);
+        b.onUpgradeComplete(StructurePacks.getBlueprint(StableCompat.PACK, StableCompat.PATH + level + ".blueprint", b.getColony().getWorld().registryAccess()), level);
         StableTick.colonyTick(b);
         return null;
     }
+
+    /** the level's blueprint placed at the hut through Structurize's placer (fancy, as a builder places: placeholders keep
+     *  the world); null when done */
+    static String place(StableBuilding b, int level, RotationMirror rm) {
+        ServerLevel l = (ServerLevel) b.getColony().getWorld();
+        Blueprint bp = StructurePacks.getBlueprint(StableCompat.PACK, StableCompat.PATH + level + ".blueprint", l.registryAccess());
+        if (bp == null) return "no blueprint " + StableCompat.PATH + level;
+        b.setRotationMirror(rm);
+        bp.setRotationMirror(rm, l);  /* the handler places the blueprint as it is turned (a fetched one may still be turned from before) */
+        var handler = new CreativeBuildingStructureHandler(l, b.getPosition(), bp, rm, true);
+        var op = new PlaceStructureOperation(new StructurePlacer(handler), null);
+        int steps = 0;
+        while (!op.apply(l)) if (++steps > 100_000) return "the placer did not finish";
+        return null;
+    }
+
+    /** a repair as a builder's REPAIR work order does it: the current level's blueprint placed again (missing blocks
+     *  come back), then MineColonies' construction event (no onUpgradeComplete: the level does not change) */
+    public static String repair(Object building) {
+        StableBuilding b = (StableBuilding) building;
+        String err = place(b, b.getBuildingLevel(), b.getRotationMirror());
+        if (err != null) return err;
+        var order = com.minecolonies.core.colony.workorders.WorkOrderBuilding.create(com.minecolonies.api.colony.workorders.WorkOrderType.REPAIR, b);
+        com.minecolonies.api.IMinecoloniesAPI.getInstance().getEventBus().post(new com.minecolonies.api.eventbus.events.colony.buildings.BuildingConstructionModEvent(b, order));
+        return null;
+    }
+
+    /** the world positions of a tag of the stable's blueprint (its hut's tag map) */
+    public static List<BlockPos> tagged(Object b, String tag) { return ((StableBuilding) b).getLocationsFromTag(tag); }
 
     public static BlockPos hatchery(Object b) { return ((StableBuilding) b).hatchery(); }
     public static BlockPos hut(Object b) { return ((StableBuilding) b).getPosition(); }

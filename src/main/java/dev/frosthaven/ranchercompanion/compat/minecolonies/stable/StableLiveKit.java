@@ -74,6 +74,24 @@ public final class StableLiveKit {
 
     public static String progress() { return StableBuilderKit.progress(live.stable(), live.builder()); }
 
+    /** the builder's hut */
+    public static BlockPos builderHut() { return ((IBuilding) live.builder()).getPosition(); }
+
+    /** the builder's needed resources now (the server's copy): count, stage and the first few, for the log */
+    public static String builderNeeds() {
+        StringBuilder sb = new StringBuilder();
+        for (var m : ((IBuilding) live.builder()).getModules(com.minecolonies.core.colony.buildings.modules.BuildingResourcesModule.class))
+            sb.append(m.getNeededResources().size()).append(" needed: ").append(m.getNeededResources().values().stream().limit(6).map(r -> r.getItemStack().getItem() + " x" + r.getAmount()).toList());
+        return sb.toString();
+    }
+
+    /** the builder's work order lists this item among its needed resources now (the server's copy) */
+    public static boolean builderNeeds(net.minecraft.world.item.Item item) {
+        for (var m : ((IBuilding) live.builder()).getModules(com.minecolonies.core.colony.buildings.modules.BuildingResourcesModule.class))
+            if (m.getNeededResources().values().stream().anyMatch(r -> r.getItemStack().is(item))) return true;
+        return false;
+    }
+
     /** blocks the builder has placed in the stable's area (its yard and stall at level 1) */
     public static int placed(ServerLevel l, BlockPos c) {
         int n = 0;
