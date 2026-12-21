@@ -10,7 +10,8 @@ import net.minecraft.world.item.Items;
 
 /**
  * A route drawn as a chain (spec, "Drekki Adventure Board": the board screen): each stop a framed 16 px picture, the
- * frame's color its kind (fight red, gathering green, hazard orange, travel slate, the destination teal under a flag),
+ * frame's color its kind (fight red, gathering green, hazard orange, travel blue with boots, the destination teal under
+ * a flag),
  * arrows between them. A corner badge on a stop says whether its hazards are met: red open, green countered by the
  * party, amber before a party is picked. Pictures only; names and explanations are the stop list's and the hovers'.
  */
@@ -19,7 +20,7 @@ final class BoardChain {
 
     /** a stop's frame, its picture inside, and the step from one stop to the next (the arrow between) */
     static final int CELL = 20, ICON = 16, STEP = 25;
-    static final int FIGHT = 0xFFC4473F, GATHER = 0xFF5FA83A, HAZARD = 0xFFE0892E, TRAVEL = 0xFF8A93A6, GOAL = Art.GLOW;
+    static final int FIGHT = 0xFFC4473F, GATHER = 0xFF5FA83A, HAZARD = 0xFFE0892E, TRAVEL = 0xFF4F86E0, GOAL = Art.GLOW;
     /** the selected route's frame */
     static final int PICKED = 0xFFF2C94C;
 
@@ -39,7 +40,7 @@ final class BoardChain {
             }
             case HAZARD -> n.hazards().isEmpty() ? new ItemStack(Items.TRIPWIRE_HOOK) : BoardIcons.hazard(n.hazards().get(0));
             case GATHER -> new ItemStack(Items.WHEAT);
-            case TRAVEL -> new ItemStack(dev.frosthaven.ranchercompanion.block.DrekkiBlocks.FOOTPRINT.get());
+            case TRAVEL -> new ItemStack(Items.LEATHER_BOOTS);
             case DESTINATION -> BoardIcons.place(q);
         };
     }
