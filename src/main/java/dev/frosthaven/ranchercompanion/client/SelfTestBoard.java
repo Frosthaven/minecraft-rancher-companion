@@ -220,7 +220,7 @@ final class SelfTestBoard {
             () -> bs() != null && bs().partyIds().size() == 2);
         shot("board_ko_sent", "Active", "Sent: Thistle and Wisp", "The party in the Active list.", 30, () -> { park(); bs().press("send"); },
             () -> shown() != null && shown().quest().slot() == SelfTestBoardKit.KO);
-        quiet("b_ko_ff", 20, () -> cmd("drekki adventure fastforward @s 60"));
+        hops("b_ko_ff", 1);  /* to the first stop, where the knock-out happens */
         shot("board_active_ko", "Active", "Knocked out, barding broken", "Under the first stop: the loss, a knock-out cross and a broken plate. Wisp's slot shows both.", 60, SelfTestBoard::park,
             () -> shown() != null && shown().revealed().knockedOut().length > 1 && shown().revealed().knockedOut()[1] && !shown().revealed().steps().isEmpty());
         shot("board_hover_ko_result", "Hovers", "What happened at the stop", "The stop's hover names the knock-out and the broken barding.", 10, () -> hover("result0"), () -> tipHas("knocked out"));
@@ -242,13 +242,16 @@ final class SelfTestBoard {
     }
 
     /** the party the board shows */
-    /** fast-forward the shown party in 10 second hops until it has revealed this many steps (or all): a party is home
+    /** fast-forward the shown party in small hops (hop) until it has revealed this many steps (or all): a party is home
      *  soon after its destination, so one big jump could miss the moment */
     static void hops(String name, int steps) {
         for (int i = 0; i < 40; i++) quiet(name + "_" + i, 6, () -> { park();
             var p = shown();
-            if (p != null && p.revealed().steps().size() < Math.min(steps, p.quest().nodes().size())) cmd("drekki adventure fastforward @s 10"); });
+            if (p != null && p.revealed().steps().size() < Math.min(steps, p.quest().nodes().size())) cmd("drekki adventure fastforward @s " + hop(p)); });
     }
+
+    /** a hop: a sixtieth of the party's quest, at least 10 seconds */
+    static long hop(BoardData.PartyView p) { return Math.max(10, p.quest().ticks() / 20 / 60); }
 
     static BoardData.PartyView shown() {
         var s = bs();

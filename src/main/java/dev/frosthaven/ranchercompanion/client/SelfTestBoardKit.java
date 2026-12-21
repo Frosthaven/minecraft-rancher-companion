@@ -83,7 +83,7 @@ final class SelfTestBoardKit {
 
     static Route.Node node(Route.NodeType t, String biome, int astral, Hazard... hz) { return new Route.Node(t, biome, astral, List.of(hz)); }
 
-    /** a hand-built quest's three routes on the book (one forced entry per route): each route's time is the base time
+    /** a hand-built quest's three routes at the configured times (QuestGen) on the book (one forced entry per route): each route's time is the base time
      *  times its share (Tuning.ROUTE_TIME), its first stop the one leg */
     @SafeVarargs
     static void three(AdventureData.Book b, int slot, String structure, String biome, int tier, boolean near, long ticks, long travel, List<Route.Node>... routes) {
@@ -119,13 +119,13 @@ final class SelfTestBoardKit {
         /* the near village: the shortcut fights through the forest, the safe road walks the meadow, the foraging trail
          * gathers and fords a river (deep water: nobody in the main party counters it) */
         Route.Node villageEnd = node(DS, "minecraft:plains", SF, Hazard.FIRE);
-        three(b, NEAR, "minecraft:village_plains", "minecraft:plains", 1, true, 6000, 2400,
+        three(b, NEAR, "minecraft:village_plains", "minecraft:plains", 1, true, dev.frosthaven.ranchercompanion.adventure.QuestGen.ticks(1, true), dev.frosthaven.ranchercompanion.adventure.QuestGen.travel(1, true),
             List.of(node(T, "minecraft:plains", SF), node(F, "minecraft:plains", SF, Hazard.WOUNDS, Hazard.CREEPERS), node(HZ, "minecraft:forest", SF, Hazard.AMBUSH, Hazard.WEBS), villageEnd),
             List.of(node(T, "minecraft:plains", SF), node(T, "minecraft:meadow", Astral.AERO), node(G, "minecraft:meadow", Astral.AERO), villageEnd),
             List.of(node(T, "minecraft:plains", SF), node(G, "minecraft:forest", SF), node(HZ, "minecraft:river", SF, Hazard.DEEP_WATER), node(G, "minecraft:meadow", Astral.AERO), villageEnd));
         /* the far ancient city, eight stops on its foraging trail */
         Route.Node cityEnd = node(DS, "minecraft:deep_dark", Astral.DEEP, Hazard.DARKNESS, Hazard.AMBUSH);
-        three(b, FAR, "minecraft:ancient_city", "minecraft:deep_dark", 3, false, 36000, 18000,
+        three(b, FAR, "minecraft:ancient_city", "minecraft:deep_dark", 3, false, dev.frosthaven.ranchercompanion.adventure.QuestGen.ticks(3, false), dev.frosthaven.ranchercompanion.adventure.QuestGen.travel(3, false),
             List.of(node(T, "minecraft:taiga", SF, Hazard.LONG_ROAD), node(HZ, "minecraft:snowy_slopes", SF, Hazard.COLD, Hazard.FALLS), node(F, "minecraft:dark_forest", SF, Hazard.WOUNDS, Hazard.AMBUSH),
                 node(HZ, "minecraft:dripstone_caves", Astral.DEEP, Hazard.DARKNESS, Hazard.WEBS), node(F, "minecraft:deep_dark", Astral.DEEP, Hazard.WOUNDS), cityEnd),
             List.of(node(T, "minecraft:taiga", SF, Hazard.LONG_ROAD), node(T, "minecraft:plains", SF, Hazard.LONG_ROAD), node(T, "minecraft:dripstone_caves", Astral.DEEP, Hazard.DARKNESS),
@@ -135,17 +135,17 @@ final class SelfTestBoardKit {
                 node(G, "minecraft:deep_dark", Astral.DEEP, Hazard.WEBS), cityEnd));
         /* the knock-out, the turned-back and the recall: the case is the shortcut; the other two routes for the rows */
         Route.Node pyramid = node(DS, "minecraft:desert", SF, Hazard.LAVA);
-        three(b, KO, "minecraft:desert_pyramid", "minecraft:desert", 2, true, 4800, 1200,
+        three(b, KO, "minecraft:desert_pyramid", "minecraft:desert", 2, true, dev.frosthaven.ranchercompanion.adventure.QuestGen.ticks(2, true), dev.frosthaven.ranchercompanion.adventure.QuestGen.travel(2, true),
             List.of(node(HZ, "minecraft:desert", SF, Hazard.CREEPERS, Hazard.AMBUSH, Hazard.WEBS, Hazard.WOUNDS), node(F, "minecraft:desert", SF), pyramid),
             List.of(node(T, "minecraft:desert", SF), node(F, "minecraft:desert", SF, Hazard.WOUNDS), pyramid),
             List.of(node(G, "minecraft:desert", SF), node(F, "minecraft:desert", SF, Hazard.WOUNDS), node(G, "minecraft:desert", SF), pyramid));
         Route.Node hold = node(DS, "minecraft:plains", SF, Hazard.VOID);
-        three(b, FAIL, "minecraft:stronghold", "minecraft:plains", 3, true, 4800, 1200,
+        three(b, FAIL, "minecraft:stronghold", "minecraft:plains", 3, true, dev.frosthaven.ranchercompanion.adventure.QuestGen.ticks(3, true), dev.frosthaven.ranchercompanion.adventure.QuestGen.travel(3, true),
             List.of(node(F, "minecraft:plains", SF, Hazard.CREEPERS, Hazard.AMBUSH), node(F, "minecraft:plains", SF), hold),
             List.of(node(T, "minecraft:plains", SF), node(F, "minecraft:plains", SF), hold),
             List.of(node(G, "minecraft:plains", SF), node(F, "minecraft:plains", SF), node(G, "minecraft:plains", SF), hold));
         Route.Node outpost = node(DS, "minecraft:savanna", SF);
-        three(b, RECALL, "minecraft:pillager_outpost", "minecraft:savanna", 1, true, 24000, 6000,
+        three(b, RECALL, "minecraft:pillager_outpost", "minecraft:savanna", 1, true, dev.frosthaven.ranchercompanion.adventure.QuestGen.ticks(1, true), dev.frosthaven.ranchercompanion.adventure.QuestGen.travel(1, true),
             List.of(node(T, "minecraft:savanna", SF), node(F, "minecraft:savanna", SF, Hazard.AMBUSH), outpost),
             List.of(node(T, "minecraft:savanna", SF), node(T, "minecraft:savanna", SF), outpost),
             List.of(node(T, "minecraft:savanna", SF), node(G, "minecraft:savanna", SF), node(G, "minecraft:savanna", SF), outpost));

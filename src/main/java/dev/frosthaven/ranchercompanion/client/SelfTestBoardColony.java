@@ -73,7 +73,7 @@ final class SelfTestBoardColony {
         quiet("cb_close", 10, SelfTest::close);
         quiet("cb_cam", 25, () -> SelfTestBoard.view(board.getX() + 3.5, board.getY() + 1.6, board.getZ() + 5.5, 150, 10));
         shot("colony_board_active", "Colony", "The stable's board, active", "The board in the stable beside its troughs: the route map up, the lantern lit.", 10, () -> {}, SelfTestBoard::active);
-        quiet("cb_finish", 60, () -> cmd("drekki adventure fastforward @s 3000"));
+        quiet("cb_finish", 60, () -> cmd("drekki adventure fastforward @s 9000"));
         SelfTestBoardMail.openMail();
         SelfTestBoardMail.report("colony", "Saffron", "Rowan", null, null, "The supply run's report", "The supplies delivered to the colony, named in the letter.");
         quiet("cb_end", 10, () -> { close(); SelfTestMail.gui(true); SelfTestBoardKit.writeCaptions(); });

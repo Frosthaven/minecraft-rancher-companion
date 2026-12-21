@@ -145,7 +145,7 @@ final class SelfTestBoardMail {
             () -> bs() != null && hatch.equals(bs().data().hatchery() == null ? null : bs().data().hatchery().pos()));
         quiet("bm_close_link", 10, SelfTest::close);
         /* every party home: the letters */
-        quiet("bm_finish", 60, () -> cmd("drekki adventure fastforward @s 2000"));
+        quiet("bm_finish", 60, () -> cmd("drekki adventure fastforward @s 9000"));
         openMail();
         report("success", "Bramble", "Cinder", "Moss", "Pebble", "A finished quest", "The report from a party member: stops cleared, the loot in the cells.");
         report("ko", "Thistle", "Wisp", null, null, "A knock-out", "Wisp was knocked out and its barding broke; Thistle carried the letter.");
