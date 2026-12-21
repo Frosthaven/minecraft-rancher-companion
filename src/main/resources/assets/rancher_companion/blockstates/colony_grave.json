@@ -1,0 +1,34 @@
+{
+  "variants": {
+    "decayed=false,facing=east": {
+      "model": "minecolonies:block/blockgrave"
+    },
+    "decayed=true,facing=east": {
+      "model": "minecolonies:block/blockgravedecayed"
+    },
+    "decayed=false,facing=south": {
+      "model": "minecolonies:block/blockgrave",
+      "y": 90
+    },
+    "decayed=true,facing=south": {
+      "model": "minecolonies:block/blockgravedecayed",
+      "y": 90
+    },
+    "decayed=false,facing=west": {
+      "model": "minecolonies:block/blockgrave",
+      "y": 180
+    },
+    "decayed=true,facing=west": {
+      "model": "minecolonies:block/blockgravedecayed",
+      "y": 180
+    },
+    "decayed=false,facing=north": {
+      "model": "minecolonies:block/blockgrave",
+      "y": 270
+    },
+    "decayed=true,facing=north": {
+      "model": "minecolonies:block/blockgravedecayed",
+      "y": 270
+    }
+  }
+}

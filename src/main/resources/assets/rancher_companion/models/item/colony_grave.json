@@ -1,0 +1,11 @@
+{
+  "parent": "minecolonies:item/blockminecoloniesgrave",
+  "overrides": [
+    {
+      "predicate": {
+        "rancher_companion:other_look": 1
+      },
+      "model": "rancher_companion:item/colony_grave_decayed"
+    }
+  ]
+}

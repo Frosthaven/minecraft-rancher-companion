@@ -31,6 +31,7 @@ public final class ColonyCompat {
     public static void init(IEventBus modBus) {
         try { dev.frosthaven.ranchercompanion.compat.minecolonies.stable.StableCompat.init(modBus); }
         catch (LinkageError | RuntimeException e) { LOG.warn("[drekki stable] off: this MineColonies does not take the Drekki Stable ({})", e.toString()); }
+        dev.frosthaven.ranchercompanion.compat.minecolonies.graves.ColonyGraves.init(modBus);  /* decorative graves: MineColonies' models only, no MineColonies classes */
         modBus.addListener(FMLCommonSetupEvent.class, e -> e.enqueueWork(ColonyCompat::register));
     }
 

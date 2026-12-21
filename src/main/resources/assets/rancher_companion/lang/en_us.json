@@ -464,6 +464,8 @@
   "block.rancher_companion.placed_netherite_saddlebag": "Netherite Saddlebag",
   "block.rancher_companion.tombstone": "Drekki Tombstone",
   "item.rancher_companion.tombstone": "Drekki Tombstone",
+  "block.rancher_companion.colony_grave": "Decorative Grave",
+  "block.rancher_companion.colony_named_grave": "Decorative Named Grave",
   "screen.rancher_companion.tombstone.title": "Here lies %s",
   "screen.rancher_companion.tombstone.date": "Died %s",
   "waypoint.rancher_companion.died": "%s died",

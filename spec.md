@@ -3286,6 +3286,32 @@ with a closed gate, a tower top only a ladder reaches), and a MineColonies citiz
 hill points. Every scene and every colony-suite test fails when a working drekki walks without MineColonies' navigation
 or the JobWalker fallback is used (`WalkTestKit.takeFallback`), except the tests of the fallback itself.
 
+### Decorative MineColonies graves (Shane, 2026-12-21: "the same for minecolony tombstones - craftable and in jei")
+
+MineColonies 1.1.1368 (read in its code) has two grave blocks, each with an item in its own creative tab (so in JEI) and no recipe:
+`minecolonies:blockminecoloniesgrave` (a block entity with 54 slots, block state `variant` default or decayed) and
+`minecolonies:blockminecoloniesnamedgrave` (a headstone whose block entity holds text lines, "Unknown Citizen" when none).
+Neither has a loot table: mined, both drop nothing (a grave drops what it holds). A citizen's death in its colony places
+a grave and lists it in the colony's grave manager; only listed graves decay (12000 per stage, 500 a colony tick: fresh,
+decayed, then gone with its items) and only listed graves get a gravedigger's work. One placed by hand is listed nowhere:
+it never decays and no gravedigger sees it, but it is a 54-slot storage, always fresh (placing sets the default look),
+lost when mined, and a hand-placed named grave reads "Unknown Citizen". So the pack's own items are not good decoration.
+
+As built (`compat/minecolonies/graves`, registered only with MineColonies loaded): our own blocks drawn with
+MineColonies' models (referenced, not copied; one item model of our own for the decayed look, MineColonies' display
+transforms over its decayed block model). No block entity and not MineColonies blocks, so no colony lists them, they
+never decay, no gravedigger works on them, they hold nothing and stand anywhere, in a colony or not. Real graves are
+untouched.
+- Decorative Grave (`rancher_companion:colony_grave`): polished andesite above the left end of a row of three polished
+  andesite slabs. Fresh or decayed (block state `decayed`, on the item as BLOCK_STATE), swapped by crafting it alone, as
+  the crafted tombstone. Underfoot only its low floor (MineColonies' grave has no collision at all).
+- Decorative Named Grave (`rancher_companion:colony_named_grave`): three polished andesite slabs, polished andesite in
+  the middle, three slabs. One look; its plaque is blank.
+- Mined, each drops itself with its look. Both in the creative tab and JEI, with the recipes and the swap.
+- GameTests `test/GraveTests` (namespace `rancher_graves`, `./gradlew runGameTestServer -PgraveTests` with the colony
+  jars in `run/mods`): recipes, swap, placing and mining, and three days of game ticks at sprint speed in a colony with a
+  graveyard and its undertaker beside a real grave from a citizen's death: ours stay as placed and are never listed.
+
 ### Colonists pet patrolling guards again (0.11.7, 2026-12-11)
 
 Shane: colonists petted working drekki before; since 0.11.6 they seemed not to. The affected player: her courier is still
