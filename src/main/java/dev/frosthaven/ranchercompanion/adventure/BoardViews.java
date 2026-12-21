@@ -108,9 +108,9 @@ public final class BoardViews {
         long now = Adventures.now(s);
         if (link != null && level != null) {
             Book book = AdventureData.get(s).book(owner, link);
-            for (Quest q : QuestGen.available(s, book)) quests.add(new BoardData.QuestView(q, name(q), QuestLoot.preview(level, q, PREVIEW), null));
+            for (List<Quest> q : QuestGen.available(s, book)) quests.add(new BoardData.QuestView(q, name(q.get(0)), QuestLoot.preview(level, q.get(0), PREVIEW), null));
             if (x.colony() != null)
-                for (QuestGen.Offer o : QuestGen.supplies(s, book, x.colony())) quests.add(new BoardData.QuestView(o.quest(), name(o.supply()), o.supply().items(), o.supply()));
+                for (QuestGen.Offer o : QuestGen.supplies(s, book, x.colony())) quests.add(new BoardData.QuestView(o.routes(), name(o.supply()), o.supply().items(), o.supply()));
             for (Party party : book.parties) parties.add(party(party, now));
             for (Roster.Entry e : Ranch.roster(s).at(link)) {
                 if (!owner.equals(e.owner) || e.save.getInt("Stage") < 3) continue;
@@ -152,12 +152,14 @@ public final class BoardViews {
         boolean[] broke = new boolean[n], ko = new boolean[n];
         for (int i = 0; i < n; i++) { health[i] = p.members.get(i).health(); dur[i] = p.members.get(i).wears() ? p.members.get(i).durability() : 0; }
         List<Step> steps = t.steps().subList(0, shown);
-        List<ItemStack> loot = new ArrayList<>();
+        List<List<ItemStack>> loot = new ArrayList<>();
         for (int k = 0; k < shown; k++) {
             Step st = steps.get(k);
             for (int i = 0; i < n; i++) { health[i] -= st.damage()[i]; dur[i] -= st.wear()[i]; }
             for (Event e : st.events()) { if (e.kind() == Kind.KNOCKED_OUT) ko[e.member()] = true; if (e.kind() == Kind.BARDING_BROKE) broke[e.member()] = true; }
-            if (k < p.loot.size()) for (ItemStack it : p.loot.get(k)) loot.add(it.copy());
+            List<ItemStack> found = new ArrayList<>();
+            if (k < p.loot.size()) for (ItemStack it : p.loot.get(k)) found.add(it.copy());
+            loot.add(found);
         }
         return new BoardData.PartyView(p.id, p.quest, p.supply != null ? name(p.supply) : name(p.quest), p.members, p.start, p.back(),
             new Timeline(List.copyOf(steps), false, t.returnAt(), health, dur, broke, ko), loot, p.supply);
@@ -190,7 +192,7 @@ public final class BoardViews {
         switch (a.action()) {
             case BoardAct.SEND -> {
                 if (x.link() == null) { say(p, Component.translatable("message.rancher_companion.adventure.no_link")); break; }
-                Component why = Adventures.send(p, x.owner(), x.link(), a.slot(), a.ids(), x.colony(), be.at());
+                Component why = Adventures.send(p, x.owner(), x.link(), a.slot(), a.route(), a.ids(), x.colony(), be.at());
                 say(p, why != null ? why : Component.translatable("message.rancher_companion.adventure.sent"));
             }
             case BoardAct.LINK -> {

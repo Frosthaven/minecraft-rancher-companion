@@ -50,8 +50,8 @@ public final class QuestGen {
         return new SplittableRandom(x).nextLong();
     }
 
-    /** the quest of one slot of the day, or null when the dimension has nowhere to go */
-    public static Quest make(MinecraftServer s, UUID owner, GlobalPos h, long day, int slot) {
+    /** the routes of one slot of the day (Route.ROUTES, the same destination), or null when the dimension has nowhere to go */
+    public static List<Quest> make(MinecraftServer s, UUID owner, GlobalPos h, long day, int slot) {
         ServerLevel level = s.getLevel(h.dimension());
         if (level == null) return null;
         int want = RouteGen.DAY_TIERS[slot % RouteGen.DAY_TIERS.length];
@@ -84,19 +84,24 @@ public final class QuestGen {
         return l.get(r.nextInt(l.size()));
     }
 
-    static Quest build(ServerLevel level, int slot, int tier, RouteGen.Destination d, String biome, List<String> near, boolean close, SplittableRandom r) {
-        Quest q = RouteGen.make(slot, tier, d, biome, b -> Destinations.place(level, b), near, level.dimension().location().toString(),
-            travel(tier, close), site(tier), close, r);
-        Node last = q.last();
-        int astral = Destinations.destinationAstral(d.structure(), last.astral());
-        if (astral == last.astral()) return q;
-        List<Node> nodes = new ArrayList<>(q.nodes());
-        nodes.set(nodes.size() - 1, new Node(last.type(), last.biome(), astral, last.hazards()));
-        return new Quest(q.slot(), q.dimension(), q.structure(), q.biome(), q.tier(), List.copyOf(nodes), q.ticks(), q.legs(), q.travel(), q.near());
+    /** a quest's routes to this destination (RouteGen.routes, from one seed of r), the destination's astral set by its place */
+    static List<Quest> build(ServerLevel level, int slot, int tier, RouteGen.Destination d, String biome, List<String> near, boolean close, SplittableRandom r) {
+        List<Quest> routes = RouteGen.routes(slot, tier, d, biome, b -> Destinations.place(level, b), near, level.dimension().location().toString(),
+            travel(tier, close), site(tier), close, r.nextLong());
+        List<Quest> out = new ArrayList<>();
+        for (Quest q : routes) {
+            Node last = q.last();
+            int astral = Destinations.destinationAstral(d.structure(), last.astral());
+            if (astral == last.astral()) { out.add(q); continue; }
+            List<Node> nodes = new ArrayList<>(q.nodes());
+            nodes.set(nodes.size() - 1, new Node(last.type(), last.biome(), astral, last.hazards()));
+            out.add(new Quest(q.slot(), q.dimension(), q.structure(), q.biome(), q.tier(), List.copyOf(nodes), q.ticks(), q.legs(), q.travel(), q.near(), q.route()));
+        }
+        return List.copyOf(out);
     }
 
-    /** a forced quest to this structure (or biome); tier 0 takes the destination's own. Null when the dimension has no such place */
-    public static Quest forced(MinecraftServer s, GlobalPos h, String target, int tier, int slot, long seed) {
+    /** a forced quest's routes to this structure (or biome); tier 0 takes the destination's own. Null when the dimension has no such place */
+    public static List<Quest> forced(MinecraftServer s, GlobalPos h, String target, int tier, int slot, long seed) {
         ServerLevel level = s.getLevel(h.dimension());
         if (level == null) return null;
         Destinations.World w = Destinations.of(level);
@@ -115,23 +120,41 @@ public final class QuestGen {
         return null;
     }
 
-    /** the day's quests not yet taken, then the forced ones; a new day clears the taken list */
-    public static List<Quest> available(MinecraftServer s, AdventureData.Book b) {
+    /** the day's quests not yet taken, then the forced ones, each as its routes (by route index); a new day clears the
+     *  taken list */
+    public static List<List<Quest>> available(MinecraftServer s, AdventureData.Book b) {
         long day = day(s);
         AdventureData data = AdventureData.get(s);
         if (b.day != day) { b.day = day; b.taken.clear(); data.setDirty(); }
-        List<Quest> out = new ArrayList<>();
+        List<List<Quest>> out = new ArrayList<>();
         for (int i = 0; i < DrekkiConfig.QUESTS_PER_DAY.get(); i++) {
             if (b.taken.contains(i)) continue;
-            Quest q = make(s, b.owner, b.hatchery, day, i);
+            List<Quest> q = make(s, b.owner, b.hatchery, day, i);
             if (q != null) out.add(q);
         }
-        out.addAll(b.forced);
+        out.addAll(grouped(b.forced));
         return out;
     }
 
-    /** a colony board's supply quest: the quest and its reward */
-    public record Offer(Quest quest, ColonyBoards.Supply supply) {}
+    /** quests by slot, in first-seen order, each slot's routes by route index (the forced list keeps one entry per route) */
+    public static List<List<Quest>> grouped(List<Quest> quests) {
+        java.util.Map<Integer, List<Quest>> by = new java.util.LinkedHashMap<>();
+        for (Quest q : quests) by.computeIfAbsent(q.slot(), k -> new ArrayList<>()).add(q);
+        List<List<Quest>> out = new ArrayList<>();
+        for (List<Quest> l : by.values()) { l.sort(java.util.Comparator.comparingInt(Quest::route)); out.add(List.copyOf(l)); }
+        return out;
+    }
+
+    /** the routes of one slot among these quests, or null */
+    public static List<Quest> slot(List<List<Quest>> quests, int slot) {
+        for (List<Quest> l : quests) if (l.get(0).slot() == slot) return l;
+        return null;
+    }
+
+    /** a colony board's supply quest: its routes and its reward */
+    public record Offer(List<Quest> routes, ColonyBoards.Supply supply) {
+        public Quest quest() { return routes.get(0); }
+    }
 
     /**
      * A colony board's two supply quests of the day not yet taken: the rewards from the colony's needs now, each sent to a

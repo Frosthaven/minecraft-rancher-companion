@@ -128,7 +128,7 @@ public final class AdventureColonyTests {
             Guild.setMember(s(t), p.getUUID(), true);
             Roster.Entry e = drekki(t, p, h, 3, 0, Astral.SOLAR, List.of(), 200, false);
             QuestGen.Offer offer = QuestGen.supplies(s(t), AdventureData.get(s(t)).book(p.getUUID(), h), col).get(0);
-            t.assertTrue(Adventures.send(p, p.getUUID(), h, offer.quest().slot(), List.of(e.id), col, in.at()) == null, "sent");
+            t.assertTrue(Adventures.send(p, p.getUUID(), h, offer.quest().slot(), 0, List.of(e.id), col, in.at()) == null, "sent");
             AdventureData.Party party = AdventureData.get(s(t)).find(p.getUUID(), h).parties.get(0);
             List<ItemStack> frozen = party.supply.items();
             t.assertTrue(frozen.stream().anyMatch(i -> i.is(Items.COBBLESTONE) && i.getCount() == 30), "the reward as it was at the send");
@@ -174,7 +174,7 @@ public final class AdventureColonyTests {
             Guild.setMember(s(t), p.getUUID(), true);
             Roster.Entry e = drekki(t, p, h, 3, 0, Astral.SOLAR, List.of(), 200, false);
             QuestGen.Offer offer = QuestGen.supplies(s(t), AdventureData.get(s(t)).book(p.getUUID(), h), col).get(0);
-            t.assertTrue(Adventures.send(p, p.getUUID(), h, offer.quest().slot(), List.of(e.id), col, in.at()) == null, "sent");
+            t.assertTrue(Adventures.send(p, p.getUUID(), h, offer.quest().slot(), 0, List.of(e.id), col, in.at()) == null, "sent");
             StableTestKit.destroy(st);
             t.assertTrue(colonyOf(t, in) == null, "no stable: a normal board");
             t.assertTrue(AdventureData.get(s(t)).find(p.getUUID(), h).parties.size() == 1 && Adventures.away(e), "the party is still away");

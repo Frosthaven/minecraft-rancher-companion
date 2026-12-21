@@ -148,7 +148,7 @@ public final class BoardScreen extends Screen {
     // ---- actions ----
 
     void act(int action, int slot, List<UUID> ids, net.minecraft.core.GlobalPos at) {
-        PacketDistributor.sendToServer(new BoardAct(pos, action, slot, ids, at));
+        PacketDistributor.sendToServer(new BoardAct(pos, action, slot, 0, ids, at));
         HatcheryScreen.click();
     }
 

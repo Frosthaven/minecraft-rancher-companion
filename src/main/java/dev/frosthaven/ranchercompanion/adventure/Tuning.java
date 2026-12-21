@@ -56,6 +56,34 @@ public final class Tuning {
     /** party size */
     public static final int PARTY_MIN = 1, PARTY_MAX = 4;
 
+    // ---- the three routes (spec "Routes"; by Route.Style order: short cut, safe road, foraging trail) ----
+
+    /** each route's time against the quest's base time (journey and site alike) */
+    public static final double[] ROUTE_TIME = {0.7, 1.35, 1.15};
+    /** the site's middle stops by route: the weights of HAZARD, FIGHT, GATHER, TRAVEL */
+    public static final int[][] ROUTE_MIDDLE = {{4, 6, 0, 0}, {2, 0, 3, 5}, {2, 2, 6, 0}};
+    /** the foraging trail has at least this many gathering stops at the site (fewer when the site is shorter) */
+    public static final int FORAGE_GATHERS = 2;
+    /** a cleared gathering stop on the foraging trail rolls this many more finds */
+    public static final int FORAGE_ROLLS = 1;
+    /** the safe road: a stop on the way there carries a land hazard this share of the time */
+    public static final double SAFE_LAND = 0.5;
+
+    /** a route's time from a base time */
+    public static long routeTime(long base, Route.Style s) { return Math.round(base * ROUTE_TIME[s.ordinal()]); }
+
+    /** extra finds of a cleared gathering stop on this route */
+    public static int gatherRolls(Route.Style s) { return s == Route.Style.FORAGE ? FORAGE_ROLLS : 0; }
+
+    /** the finds a route rolls on the way (fights and gathering stops, before home ground), the destination's not counted */
+    public static int finds(Route.Quest q) {
+        int n = 0;
+        for (Node node : q.nodes())
+            if (node.type() == NodeType.FIGHT) n++;
+            else if (node.type() == NodeType.GATHER) n += 1 + gatherRolls(q.style());
+        return n;
+    }
+
     /** a node's share of the route time */
     public static double weight(NodeType t) {
         return switch (t) { case TRAVEL, HAZARD -> 1.0; case FIGHT -> 1.2; case GATHER -> 0.8; case DESTINATION -> 1.5; };

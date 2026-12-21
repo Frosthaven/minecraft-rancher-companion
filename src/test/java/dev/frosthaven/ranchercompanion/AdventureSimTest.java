@@ -145,24 +145,88 @@ class AdventureSimTest {
         assertEquals(a.returnAt(), b.returnAt());
     }
 
+    static final Map<String, RouteGen.Place> PLACES = Map.of(
+        "minecraft:plains", new RouteGen.Place("minecraft:plains", Route.SURFACE, EnumSet.of(Hazard.AMBUSH, Hazard.FALLS), EnumSet.of(Hazard.CREEPERS, Hazard.ENDERMEN)),
+        "minecraft:forest", new RouteGen.Place("minecraft:forest", Route.SURFACE, EnumSet.of(Hazard.AMBUSH, Hazard.WEBS), EnumSet.of(Hazard.CREEPERS)));
+    static final RouteGen.Destination OUTPOST = new RouteGen.Destination("minecraft:pillager_outpost", List.of("minecraft:plains"), 2,
+        EnumSet.of(Hazard.AMBUSH), Set.of(), EnumSet.of(Hazard.ENDERMEN));
+
+    static List<Quest> routes(int tier, boolean near, long seed) {
+        return RouteGen.routes(0, tier, OUTPOST, "minecraft:plains", PLACES::get, List.of("minecraft:forest"), "minecraft:overworld", 6000, 18000, near, seed);
+    }
+
     @Test
-    void routesAreValidPerTierAndDeterministic() {
-        Map<String, RouteGen.Place> places = Map.of("minecraft:plains", new RouteGen.Place("minecraft:plains", Route.SURFACE, EnumSet.of(Hazard.AMBUSH), EnumSet.of(Hazard.CREEPERS)));
-        RouteGen.Destination d = new RouteGen.Destination("minecraft:pillager_outpost", List.of("minecraft:plains"), 2,
-            EnumSet.of(Hazard.AMBUSH), Set.of(), EnumSet.of(Hazard.CREEPERS));
-        for (int tier = 1; tier <= 3; tier++) for (long seed = 0; seed < 50; seed++) for (boolean near : new boolean[]{true, false}) {
-            Quest a = RouteGen.make(0, tier, d, "minecraft:plains", places::get, List.of(), "minecraft:overworld", 6000, 18000, near, new SplittableRandom(seed));
-            Quest b = RouteGen.make(0, tier, d, "minecraft:plains", places::get, List.of(), "minecraft:overworld", 6000, 18000, near, new SplittableRandom(seed));
-            assertEquals(a, b);
-            int i = tier - 1, site = a.nodes().size() - a.legs();
-            assertTrue(site >= Tuning.SITE_MIN[i] && site <= Tuning.SITE_MAX[i], "site nodes by tier");
-            assertTrue(near ? a.legs() == Tuning.LEGS_NEAR : a.legs() >= Tuning.LEGS_FAR_MIN && a.legs() <= Tuning.LEGS_FAR_MAX, "legs near and far");
-            assertEquals(24000, a.ticks());
-            assertEquals(near, a.nodes().stream().noneMatch(n -> n.hazards().contains(Hazard.LONG_ROAD)), "only a far journey is a long road");
-            assertEquals(NodeType.DESTINATION, a.last().type());
-            assertTrue(a.nodes().stream().noneMatch(n -> n.hazards().contains(Hazard.CREEPERS)), "a removed hazard never shows");
-            if (tier >= 2) assertTrue(a.nodes().stream().anyMatch(n -> n.type() == NodeType.FIGHT), "tier 2 and up fight once");
+    void threeRoutesAreValidDeterministicAndShareTheDestination() {
+        for (int tier = 1; tier <= 3; tier++) for (long seed = 0; seed < 60; seed++) for (boolean near : new boolean[]{true, false}) {
+            List<Quest> a = routes(tier, near, seed), b = routes(tier, near, seed);
+            assertEquals(a, b, "the same seed, the same three routes");
+            assertEquals(Route.ROUTES, a.size());
+            int i = tier - 1;
+            for (int r = 0; r < a.size(); r++) {
+                Quest q = a.get(r);
+                assertEquals(r, q.route());
+                assertEquals(a.get(0).last(), q.last(), "one destination stop on every route");
+                int site = q.nodes().size() - q.legs();
+                assertTrue(site >= Tuning.SITE_MIN[i] && site <= Tuning.SITE_MAX[i], "site stops by tier");
+                assertTrue(near ? q.legs() == Tuning.LEGS_NEAR : q.legs() >= Tuning.LEGS_FAR_MIN && q.legs() <= Tuning.LEGS_FAR_MAX, "legs near and far");
+                assertTrue(q.nodes().size() <= 8, "at most eight stops: the board's chain fits");
+                assertEquals(near, q.nodes().stream().noneMatch(n -> n.hazards().contains(Hazard.LONG_ROAD)), "only a far journey is a long road");
+                assertTrue(q.nodes().stream().noneMatch(n -> n.hazards().contains(Hazard.ENDERMEN)), "a removed hazard never shows");
+                if (tier >= 2 || q.style() == Route.Style.SHORT) assertTrue(q.nodes().stream().anyMatch(n -> n.type() == NodeType.FIGHT), "a fight on the short cut and from tier 2");
+                assertEquals(Tuning.routeTime(6000, q.style()) + Tuning.routeTime(18000, q.style()), q.ticks());
+            }
+            assertTrue(a.get(0).ticks() < a.get(2).ticks() && a.get(2).ticks() < a.get(1).ticks(), "short cut, foraging trail, safe road: shortest to longest");
+            assertNotEquals(a.get(0).nodes(), a.get(1).nodes());
+            assertNotEquals(a.get(1).nodes(), a.get(2).nodes());
+            assertNotEquals(a.get(0).nodes(), a.get(2).nodes());
+            assertTrue(routes(tier, near, seed + 1000).get(0).slot() == 0);
         }
+    }
+
+    /** per route, over many quests: the mean health one plain Mature is expected to lose (Risk.plain), and the mean finds */
+    static double[][] means(int tier) {
+        double[][] m = new double[2][Route.ROUTES];
+        int n = 0;
+        for (long seed = 0; seed < 300; seed++) for (boolean near : new boolean[]{true, false}) {
+            n++;
+            List<Quest> rs = routes(tier, near, seed);
+            for (int r = 0; r < rs.size(); r++) {
+                m[0][r] += Risk.plain(rs.get(r));
+                m[1][r] += Tuning.finds(rs.get(r));
+            }
+        }
+        for (double[] row : m) for (int r = 0; r < row.length; r++) row[r] /= n;
+        return m;
+    }
+
+    @Test
+    void theRoutesTradeTimeRiskAndFinds() {
+        for (int tier = 1; tier <= 3; tier++) {
+            double[][] m = means(tier);
+            System.out.printf("[routes] tier %d expected loss short %.2f safe %.2f forage %.2f; finds short %.2f safe %.2f forage %.2f%n",
+                tier, m[0][0], m[0][1], m[0][2], m[1][0], m[1][1], m[1][2]);
+            assertTrue(m[0][1] < m[0][0] && m[0][1] < m[0][2], "the safe road is the safest, tier " + tier);
+            assertTrue(m[1][2] > m[1][0] && m[1][2] > m[1][1], "the foraging trail finds the most, tier " + tier);
+            List<Quest> rs = routes(tier, false, 5);
+            int[] marks = Risk.ranks(rs);
+            for (int a = 0; a < 3; a++) for (int b = 0; b < 3; b++)
+                if (Risk.plain(rs.get(a)) < Risk.plain(rs.get(b)) - 0.01f) assertTrue(marks[a] < marks[b], "a safer route has a lower mark");
+        }
+    }
+
+    @Test
+    void theForagingTrailsGatheringStopsFindMore() {
+        Quest q = routes(1, true, 7).get(2);
+        int gathers = (int) q.nodes().stream().filter(n -> n.type() == NodeType.GATHER).count();
+        assertTrue(gathers >= 2, "two gathering stops");
+        Timeline t = Sim.run(q, List.of(drekki(50, List.of(), null, 0)), 3, 1000);
+        for (var st : t.steps()) if (st.cleared() && q.nodes().get(st.node()).type() == NodeType.GATHER) assertTrue(st.bonusRolls() >= Tuning.FORAGE_ROLLS);
+        Quest plain = q.asRoute(0);
+        Timeline u = Sim.run(plain, List.of(drekki(50, List.of(), null, 0)), 3, 1000);
+        int a = t.steps().stream().mapToInt(Route.Step::bonusRolls).sum(), b = u.steps().stream().mapToInt(Route.Step::bonusRolls).sum();
+        long reached = t.steps().stream().filter(st -> q.nodes().get(st.node()).type() == NodeType.GATHER).count();
+        assertEquals(t.steps().size(), u.steps().size());
+        assertEquals(b + reached * Tuning.FORAGE_ROLLS, a, "the same stops as another route find one more at each gathering stop");
     }
 
     @Test

@@ -55,15 +55,20 @@ public final class AdventureTests {
         ServerPlayer p = MailKit.player(t, H.offset(2, 0, 2));
         GlobalPos h = hatchery(t, p, H);
         AdventureData.Book b = AdventureData.get(s(t)).book(p.getUUID(), h);
-        List<Route.Quest> a = QuestGen.available(s(t), b), again = QuestGen.available(s(t), b);
+        List<List<Route.Quest>> a = QuestGen.available(s(t), b), again = QuestGen.available(s(t), b);
         t.assertTrue(!a.isEmpty() && a.equals(again), "the same list twice: " + a.size());
         t.assertTrue(a.size() == dev.frosthaven.ranchercompanion.DrekkiConfig.QUESTS_PER_DAY.get(), "a full day's list: " + a.size());
-        t.assertTrue(a.stream().anyMatch(q -> q.tier() == 1), "at least one tier 1");
-        for (Route.Quest q : a) {
-            int i = q.tier() - 1, site = q.nodes().size() - q.legs();
-            t.assertTrue(site >= dev.frosthaven.ranchercompanion.adventure.Tuning.SITE_MIN[i] && site <= dev.frosthaven.ranchercompanion.adventure.Tuning.SITE_MAX[i], "site length by tier");
-            t.assertTrue(q.last().type() == NodeType.DESTINATION && q.ticks() == QuestGen.ticks(q.tier(), q.near()) && q.travel() == QuestGen.travel(q.tier(), q.near()),
-                "ends at its destination; the journey and the site's time");
+        t.assertTrue(a.stream().anyMatch(q -> q.get(0).tier() == 1), "at least one tier 1");
+        for (List<Route.Quest> routes : a) {
+            t.assertTrue(routes.size() == Route.ROUTES, "three routes: " + routes.size());
+            for (Route.Quest q : routes) {
+                int i = q.tier() - 1, site = q.nodes().size() - q.legs();
+                t.assertTrue(site >= dev.frosthaven.ranchercompanion.adventure.Tuning.SITE_MIN[i] && site <= dev.frosthaven.ranchercompanion.adventure.Tuning.SITE_MAX[i], "site length by tier");
+                t.assertTrue(q.last().type() == NodeType.DESTINATION && q.last().equals(routes.get(0).last()) && java.util.Objects.equals(q.structure(), routes.get(0).structure())
+                    && q.ticks() == dev.frosthaven.ranchercompanion.adventure.Tuning.routeTime(QuestGen.travel(q.tier(), q.near()), q.style())
+                        + dev.frosthaven.ranchercompanion.adventure.Tuning.routeTime(QuestGen.site(q.tier()), q.style()),
+                    "every route ends at the same destination; its time is the route's share");
+            }
         }
         cleanUp(t, p);
         t.succeed();
@@ -148,7 +153,7 @@ public final class AdventureTests {
         AdventureData.Book b = AdventureData.get(s(t)).book(p.getUUID(), h);
         b.forced.add(lava(QuestGen.FORCED));
         Roster.Entry ok = mature(t, p, h);
-        t.assertTrue(key(Adventures.send(p, p.getUUID(), h, QuestGen.FORCED, List.of(ok.id))).endsWith("guild_only"), "a non-member is refused");
+        t.assertTrue(key(Adventures.send(p, p.getUUID(), h, QuestGen.FORCED, 0, List.of(ok.id))).endsWith("guild_only"), "a non-member is refused");
         Guild.setMember(s(t), p.getUUID(), true);
         Guild.setMember(s(t), guest.getUUID(), true);
         Roster.Entry young = drekki(t, p, h, 2, 0, 1, List.of(), 30, false), resting = mature(t, p, h), breeding = mature(t, p, h), away = mature(t, p, h2), ghost = mature(t, p, h);
@@ -158,11 +163,11 @@ public final class AdventureTests {
         String[][] cases = {{"not_mature"}, {"resting"}, {"breeding"}, {"not_home"}, {"ghost"}};
         Roster.Entry[] es = {young, resting, breeding, away, ghost};
         for (int i = 0; i < es.length; i++)
-            t.assertTrue(key(Adventures.send(p, p.getUUID(), h, QuestGen.FORCED, List.of(es[i].id))).endsWith(cases[i][0]), "refused: " + cases[i][0]);
-        t.assertTrue(key(Adventures.send(guest, p.getUUID(), h, QuestGen.FORCED, List.of(ok.id))).endsWith("access.denied"), "without the Adventure right: refused");
+            t.assertTrue(key(Adventures.send(p, p.getUUID(), h, QuestGen.FORCED, 0, List.of(es[i].id))).endsWith(cases[i][0]), "refused: " + cases[i][0]);
+        t.assertTrue(key(Adventures.send(guest, p.getUUID(), h, QuestGen.FORCED, 0, List.of(ok.id))).endsWith("access.denied"), "without the Adventure right: refused");
         Grants g = Grants.get(s(t));
         g.add(p.getUUID(), guest.getUUID(), "guest", h); g.scope(p.getUUID(), guest.getUUID(), Grant.ALL, h); g.groups(p.getUUID(), guest.getUUID(), Access.Group.ADVENTURE.bit);
-        t.assertTrue(Adventures.send(guest, p.getUUID(), h, QuestGen.FORCED, List.of(ok.id)) == null && Adventures.away(ok), "granted, a member: sent");
+        t.assertTrue(Adventures.send(guest, p.getUUID(), h, QuestGen.FORCED, 0, List.of(ok.id)) == null && Adventures.away(ok), "granted, a member: sent");
         t.assertTrue(b.forced.isEmpty(), "the quest is spent");
         g.groups(p.getUUID(), guest.getUUID(), 0);
         cleanUp(t, p, guest);

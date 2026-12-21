@@ -26,6 +26,49 @@ public final class Risk {
     /** the whole route: per node, the expected time home, and the members expected to be knocked out on the way */
     public record Report(List<NodeRisk> nodes, long ticks, boolean[] knockedOut) {}
 
+    /** a route's risk mark: below LOW of the party's health expected lost is low, below HIGH some, else high */
+    public static final float LOW = 0.25f, HIGH = 0.55f;
+
+    /** the party's expected share of its health lost on the route (0 for no party) */
+    public static float share(Report r, List<Member> party) {
+        float health = 0, lost = 0;
+        for (int i = 0; i < party.size(); i++) health += party.get(i).health();
+        for (NodeRisk n : r.nodes()) for (float l : n.loss()) lost += l;
+        return health <= 0 ? 0 : lost / health;
+    }
+
+    /** the risk mark: 0 low, 1 some, 2 high (any member expected to be knocked out is high) */
+    public static int level(Report r, List<Member> party) {
+        for (boolean k : r.knockedOut()) if (k) return 2;
+        float s = share(r, party);
+        return s < LOW ? 0 : s < HIGH ? 1 : 2;
+    }
+
+    /** the health of the plain Mature a route's own risk is measured with: more than any route takes, so nothing caps it */
+    static final float PLAIN_HEALTH = 10000;
+
+    /**
+     * A route's own risk, before a party is picked: the health one plain Mature (B ranks, no traits, no barding, no
+     * astral eyes) is expected to lose on it, uncapped. The board ranks a quest's routes by it.
+     */
+    public static float plain(Quest q) {
+        List<Member> one = List.of(new Member(new java.util.UUID(0, 0), "", 3, PLAIN_HEALTH, PLAIN_HEALTH, dev.frosthaven.ranchercompanion.life.Ranks.average(),
+            List.of(), dev.frosthaven.ranchercompanion.look.Astral.DORMANT, dev.frosthaven.ranchercompanion.look.Astral.DORMANT, null, 0, 0));
+        float lost = 0;
+        for (NodeRisk n : of(q, one, 1000).nodes()) lost += n.loss()[0];
+        return lost;
+    }
+
+    /** the risk marks of a quest's routes before a party is picked: 0 for the safest, up to 2 for the riskiest (equal
+     *  risks share a mark) */
+    public static int[] ranks(List<Quest> routes) {
+        float[] v = new float[routes.size()];
+        for (int i = 0; i < v.length; i++) v[i] = plain(routes.get(i));
+        int[] out = new int[v.length];
+        for (int i = 0; i < v.length; i++) for (int j = 0; j < v.length; j++) if (v[j] < v[i] - 0.01f) out[i]++;
+        return out;
+    }
+
     public static Report of(Quest q, List<Member> party, long startDayTime) {
         int n = party.size();
         float[] health = new float[n];

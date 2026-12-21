@@ -89,11 +89,11 @@ public final class Adventures {
     }
 
     /** the answer to a send: null when it went, else the reason */
-    public static Component send(ServerPlayer p, UUID owner, GlobalPos hatchery, int slot, List<UUID> ids) { return send(p, owner, hatchery, slot, ids, null, null); }
+    public static Component send(ServerPlayer p, UUID owner, GlobalPos hatchery, int slot, int route, List<UUID> ids) { return send(p, owner, hatchery, slot, route, ids, null, null); }
 
-    /** a send from a board (from: its place, for its active look); a colony board also offers its supply quests, whose
-     *  reward is read again now and frozen */
-    public static Component send(ServerPlayer p, UUID owner, GlobalPos hatchery, int slot, List<UUID> ids, ColonyBoards.Colony colony, GlobalPos from) {
+    /** a send from a board (from: its place, for its active look) on one of the quest's routes (an index the quest does not
+     *  have is refused); a colony board also offers its supply quests, whose reward is read again now and frozen */
+    public static Component send(ServerPlayer p, UUID owner, GlobalPos hatchery, int slot, int route, List<UUID> ids, ColonyBoards.Colony colony, GlobalPos from) {
         MinecraftServer s = p.server;
         if (!Guild.member(s, p.getUUID())) return Component.translatable("message.rancher_companion.adventure.guild_only");
         if (!Access.may(s, p.getUUID(), owner, hatchery, Access.Group.ADVENTURE)) return denied(s, owner);
@@ -101,12 +101,13 @@ public final class Adventures {
             return Component.translatable("message.rancher_companion.adventure.party_size", Tuning.PARTY_MIN, Tuning.PARTY_MAX);
         AdventureData data = AdventureData.get(s);
         Book book = data.book(owner, hatchery);
-        Quest q = null;
+        List<Quest> routes = QuestGen.slot(QuestGen.available(s, book), slot);
         ColonyBoards.Supply supply = null;
-        for (Quest x : QuestGen.available(s, book)) if (x.slot() == slot) q = x;
-        if (q == null && colony != null)
-            for (QuestGen.Offer o : QuestGen.supplies(s, book, colony)) if (o.quest().slot() == slot) { q = o.quest(); supply = o.supply(); }
-        if (q == null) return Component.translatable("message.rancher_companion.adventure.quest_gone");
+        if (routes == null && colony != null)
+            for (QuestGen.Offer o : QuestGen.supplies(s, book, colony)) if (o.quest().slot() == slot) { routes = o.routes(); supply = o.supply(); }
+        if (routes == null) return Component.translatable("message.rancher_companion.adventure.quest_gone");
+        if (route < 0 || route >= routes.size()) return Component.translatable("message.rancher_companion.adventure.bad_route");
+        Quest q = routes.get(route);
         Roster r = Ranch.roster(s);
         List<Entry> entries = new ArrayList<>();
         for (UUID id : ids) {

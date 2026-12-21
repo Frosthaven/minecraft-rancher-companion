@@ -60,15 +60,16 @@ public final class AdventureCommands {
                 })))));
     }
 
-    /** a forced quest on a board's book (slots from QuestGen.FORCED up) */
+    /** a forced quest on a board's book (slots from QuestGen.FORCED up; one entry per route); returns its first route */
     public static Route.Quest force(CommandSourceStack src, AdventureBoardBlockEntity be, String target, int tier) {
         var s = src.getServer();
         AdventureData.Book book = AdventureData.get(s).book(be.owner(), be.link());
         int slot = QuestGen.FORCED;
         for (Route.Quest f : book.forced) slot = Math.max(slot, f.slot() + 1);
-        Route.Quest q = QuestGen.forced(s, be.link(), target, tier, slot, s.overworld().getRandom().nextLong());
-        if (q == null) return null;
-        book.forced.add(q);
+        java.util.List<Route.Quest> routes = QuestGen.forced(s, be.link(), target, tier, slot, s.overworld().getRandom().nextLong());
+        if (routes == null) return null;
+        Route.Quest q = routes.get(0);
+        book.forced.addAll(routes);
         AdventureData.get(s).setDirty();
         Adventures.onChanged.accept(s, be.owner());
         return q;

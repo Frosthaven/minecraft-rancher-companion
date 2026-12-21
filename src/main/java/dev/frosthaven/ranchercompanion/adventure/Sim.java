@@ -58,6 +58,7 @@ public final class Sim {
                 if (by != null) { ev.add(new Event(Kind.COUNTERED, by[0], h, t[0])); if (homeAt[by[0]]) rolls += Tuning.HOME_COUNTER_ROLLS; }
                 else base += Tuning.hazardDamage(q.tier(), h);
             }
+            if (node.type() == NodeType.GATHER) rolls += Tuning.gatherRolls(q.style());
             boolean yields = node.type() == NodeType.FIGHT || node.type() == NodeType.GATHER || node.type() == NodeType.DESTINATION;
             for (int i = 0; i < n; i++) {
                 if (!homeAt[i]) continue;

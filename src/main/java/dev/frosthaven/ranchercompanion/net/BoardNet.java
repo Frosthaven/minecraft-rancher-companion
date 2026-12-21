@@ -30,20 +30,20 @@ public final class BoardNet {
     }
 
     /**
-     * Client to server: an action at a board (any part's position). REFRESH: send the view again. SEND: quest slot with the
-     * party's drekki ids (1 to 4). LINK: the board's hatchery to link (its owner only). RECALL: a party (by id) comes home
+     * Client to server: an action at a board (any part's position). REFRESH: send the view again. SEND: quest slot, the
+     * chosen route's index (checked on the server: one the quest does not have is refused) and the party's drekki ids (1 to 4). LINK: the board's hatchery to link (its owner only). RECALL: a party (by id) comes home
      * now and its quest ends. CLOSE: the window closed (no more refreshes).
      */
-    public record BoardAct(BlockPos pos, int action, int slot, List<UUID> ids, GlobalPos link) implements CustomPacketPayload {
+    public record BoardAct(BlockPos pos, int action, int slot, int route, List<UUID> ids, GlobalPos link) implements CustomPacketPayload {
         public static final int REFRESH = 0, SEND = 1, LINK = 2, RECALL = 3, CLOSE = 4;
         public static final Type<BoardAct> TYPE = new Type<>(ResourceLocation.fromNamespaceAndPath(RancherCompanion.ID, "board_act"));
         public static final StreamCodec<RegistryFriendlyByteBuf, BoardAct> CODEC = StreamCodec.of((b, a) -> {
-            b.writeBlockPos(a.pos); b.writeVarInt(a.action); b.writeVarInt(a.slot); UUIDUtil.STREAM_CODEC.apply(ByteBufCodecs.list(8)).encode(b, a.ids);
+            b.writeBlockPos(a.pos); b.writeVarInt(a.action); b.writeVarInt(a.slot); b.writeVarInt(a.route); UUIDUtil.STREAM_CODEC.apply(ByteBufCodecs.list(8)).encode(b, a.ids);
             b.writeBoolean(a.link != null); if (a.link != null) GlobalPos.STREAM_CODEC.encode(b, a.link);
-        }, b -> new BoardAct(b.readBlockPos(), b.readVarInt(), b.readVarInt(), UUIDUtil.STREAM_CODEC.apply(ByteBufCodecs.list(8)).decode(b),
+        }, b -> new BoardAct(b.readBlockPos(), b.readVarInt(), b.readVarInt(), b.readVarInt(), UUIDUtil.STREAM_CODEC.apply(ByteBufCodecs.list(8)).decode(b),
             b.readBoolean() ? GlobalPos.STREAM_CODEC.decode(b) : null));
         @Override public Type<? extends CustomPacketPayload> type() { return TYPE; }
 
-        public static BoardAct of(BlockPos pos, int action) { return new BoardAct(pos, action, 0, List.of(), null); }
+        public static BoardAct of(BlockPos pos, int action) { return new BoardAct(pos, action, 0, 0, List.of(), null); }
     }
 }

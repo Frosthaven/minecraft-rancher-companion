@@ -30,6 +30,9 @@ public final class AdventureMail {
 
     static String json(MinecraftServer s, Component c) { return Component.Serializer.toJson(c, s.registryAccess()); }
 
+    /** a route's name (Route.Style), as the board shows it */
+    public static String routeKey(int route) { return "adventure.rancher_companion.route." + Route.Style.of(route).name().toLowerCase(java.util.Locale.ROOT); }
+
     /** the invite with its certificate, run to the mailbox by Manj'o; the signature lines are their own lang entries */
     public static void invite(MinecraftServer s, UUID p, String name, ItemStack certificate) {
         Component text = Component.translatable(DAG + "invite").append("\n\n").append(Component.translatable(DAG + "sign"))
@@ -46,6 +49,7 @@ public final class AdventureMail {
                              List<ItemStack> loot, List<CompoundTag> up, List<CompoundTag> all) {
         Component dest = QuestGen.name(p.quest.structure() != null ? p.quest.structure() : p.quest.biome(), p.quest.structure() != null);
         MutableComponent body = Component.translatable(NOTE + "cleared", cleared, p.quest.nodes().size());
+        body.append("\n").append(Component.translatable(NOTE + "route", Component.translatable(routeKey(p.quest.route()))));
         if (outcome != Outcome.SUCCESS) body.append("\n").append(Component.translatable(NOTE + (outcome == Outcome.FAILED ? "turned_back" : "called_home")));
         if (!knockedOut.isEmpty()) body.append("\n").append(Component.translatable(NOTE + "knocked_out", String.join(", ", knockedOut)));
         if (!bardingLost.isEmpty()) body.append("\n").append(Component.translatable(NOTE + "barding_lost", String.join(", ", bardingLost)));
