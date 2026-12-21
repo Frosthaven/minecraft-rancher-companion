@@ -112,6 +112,10 @@ public final class FtbModeTests {
         var box = MailKit.mailboxOf(t, p, new BlockPos(13, 1, 13));
         t.setBlock(new BlockPos(13, 1, 15), net.minecraft.world.level.block.Blocks.BARREL);
         t.assertTrue(FtbTestKit.claim(p, a) == null, "the owner's team claims the chunk");
+        /* the barrel and the mailbox may stand in the next chunk (the plot's place varies by run): claim theirs too */
+        BlockPos barrelAt = t.absolutePos(new BlockPos(13, 1, 15)), boxAt = box.getBlockPos();
+        FtbTestKit.claim(p, barrelAt);
+        FtbTestKit.claim(p, boxAt);
         var hand = net.minecraft.world.InteractionHand.MAIN_HAND;
         java.util.function.Function<BlockPos, Boolean> click = rel -> {
             BlockPos at = t.absolutePos(rel);
@@ -125,6 +129,8 @@ public final class FtbModeTests {
         boolean broke = !net.neoforged.neoforge.common.NeoForge.EVENT_BUS.post(new net.neoforged.neoforge.event.level.BlockEvent.BreakEvent(t.getLevel(), box.getBlockPos(), box.getBlockState(), stranger)).isCanceled();
         t.assertFalse(broke, "the stranger cannot break it");
         FtbTestKit.unclaim(p, a);
+        FtbTestKit.unclaim(p, barrelAt);
+        FtbTestKit.unclaim(p, boxAt);
         MailKit.cleanUp(t, stranger);
         SiteTests.cleanUp(t, p);
         t.succeed();
