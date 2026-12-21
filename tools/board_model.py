@@ -230,9 +230,10 @@ DISPLAY = {  # the whole board, its front to the viewer, small in a slot
     "gui": {"rotation": [15, 160, 0], "translation": [0, -2.5, 0], "scale": [0.32, 0.32, 0.32]},
     "ground": {"translation": [0, 2, 0], "scale": [0.15, 0.15, 0.15]},
     "fixed": {"rotation": [0, 180, 0], "translation": [0, -2.5, 0], "scale": [0.32, 0.32, 0.32]},
-    "thirdperson_righthand": {"rotation": [75, 45, 0], "translation": [0, 1.5, 0], "scale": [0.2, 0.2, 0.2]},
-    "firstperson_righthand": {"rotation": [0, 135, 0], "translation": [0, 0, 0], "scale": [0.22, 0.22, 0.22]},
-    "firstperson_lefthand": {"rotation": [0, 135, 0], "translation": [0, 0, 0], "scale": [0.22, 0.22, 0.22]},
+    "thirdperson_righthand": {"rotation": [75, 45, 0], "translation": [0, 2.5, 0], "scale": [0.12, 0.12, 0.12]},
+    "thirdperson_lefthand": {"rotation": [75, 45, 0], "translation": [0, 2.5, 0], "scale": [0.12, 0.12, 0.12]},
+    "firstperson_righthand": {"rotation": [0, 160, 0], "translation": [1, 2, 0], "scale": [0.12, 0.12, 0.12]},
+    "firstperson_lefthand": {"rotation": [0, 160, 0], "translation": [1, 2, 0], "scale": [0.12, 0.12, 0.12]},
 }
 
 

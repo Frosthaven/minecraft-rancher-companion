@@ -196,9 +196,24 @@ def trail():
     s.save("footprints/trail")
 
 
+SCENE_FILES = ("DrekkiPonder.java", "TroughScenes.java", "MailScenes.java", "BoardScenes.java")
+
+
+# ---- board/board: 13 x 3 x 13, the adventure board's master at (6, 1, 8) facing south (parts x 5..7, y 1..2), the
+# closest hatchery at (3, 1, 4), another at (10, 1, 3), a mailbox at (9, 1, 10) facing south (BoardScenes) ----
+def board():
+    s = Schematic(13, 3, 13)
+    for part in range(6):
+        s.set(6 - (part % 3 - 1), 1 + part // 3, 8, f"{NS}:drekki_adventure_board", facing="south", part=part, color=0, status="idle")
+    s.set(3, 1, 4, f"{NS}:hatchery", facing="south", color=0)
+    s.set(10, 1, 3, f"{NS}:hatchery", facing="south", color=0)
+    s.set(9, 1, 10, f"{NS}:mailbox", facing="south", flag=False)
+    s.save("board/board")
+
+
 def lang():
     scenes = Path(__file__).resolve().parent.parent / "src/main/java/dev/frosthaven/ranchercompanion/compat/ponder"
-    src = "\n".join((scenes / f).read_text() for f in ("DrekkiPonder.java", "TroughScenes.java", "MailScenes.java"))
+    src = "\n".join((scenes / f).read_text() for f in SCENE_FILES)
     p = Path(__file__).resolve().parent.parent / "src/main/resources/assets/rancher_companion/lang/en_us.json"
     data = json.loads(p.read_text())
     for k in [k for k in data if k.startswith(f"{NS}.ponder.")]:
@@ -214,7 +229,6 @@ def lang():
     p.write_text(json.dumps(data, indent=2, ensure_ascii=False) + "\n")
 
 
-SCENE_FILES = ("DrekkiPonder.java", "TroughScenes.java", "MailScenes.java")
 
 
 def check():
@@ -278,4 +292,5 @@ if __name__ == "__main__":
     rebirth()
     whistle()
     trail()
+    board()
     check()

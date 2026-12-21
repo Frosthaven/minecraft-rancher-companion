@@ -89,17 +89,19 @@ final class SelfTestBoard {
 
     static void steps(BlockPos o0, BlockPos hatch0) {
         o = o0; hatch = hatch0;
-        board = o.offset(4, 0, -7);
+        board = o.offset(4, 0, -30);  /* away from the hatchery's drekki: the world shots see only the board */
         SelfTestMail.setup(o);  /* the mailbox (the letters come there), Alex, the pup Biscuit staying */
         quiet("board_setup", 40, () -> {
             close();
             cmd("time set 1000");
             cmd("weather clear");
             cmd("drekki guild revoke @s");
-            cmd("fill " + at(board.offset(-3, 0, -1)) + " " + at(board.offset(3, 3, 1)) + " air");
+            cmd("fill " + at(board.offset(-8, -1, -10)) + " " + at(board.offset(8, -1, 22)) + " stone");
+            cmd("fill " + at(board.offset(-8, 0, -10)) + " " + at(board.offset(8, 8, 22)) + " air");
             server(p -> {
                 var h = Roster.at(p.serverLevel(), hatch);
                 SelfTestBoardKit.ranch(p.server, p, h);
+                SelfTestBoardKit.quests(p.server, p, h);
                 dev.frosthaven.ranchercompanion.adventure.AdventureData.get(p.server).setInvited(p.getUUID());  /* no invite of its own: the test sends one */
             });
             cam(board.getX() + 0.5, board.getY(), board.getZ() + 3.5, 180, 30);
@@ -122,7 +124,7 @@ final class SelfTestBoard {
         /* the items: the board in the hotbar, the certificate's tooltip */
         quiet("bv_items", 20, () -> { close(); cmd("gamemode survival"); hotbar(0, "rancher_companion:drekki_adventure_board"); hotbar(1, "rancher_companion:guild_certificate"); hotbar(2, "minecraft:air"); select(0); });
         shot("board_item_inventory", "Items", "Board and certificate items", "The board's item (the whole board, small) and the Guild Certificate in the hotbar.", 25,
-            () -> { gui(true); mc().setScreen(new net.minecraft.client.gui.screens.inventory.InventoryScreen(mc().player)); slotHover(36); },
+            () -> { gui(true); SelfTestMail.calm(); gui(true); mc().setScreen(new net.minecraft.client.gui.screens.inventory.InventoryScreen(mc().player)); slotHover(36); },
             () -> mc().screen instanceof net.minecraft.client.gui.screens.inventory.InventoryScreen);
         shot("board_certificate_tooltip", "Items", "Guild Certificate", "Its tooltip says what it does.", 10, () -> slotHover(37),
             () -> mc().screen instanceof net.minecraft.client.gui.screens.inventory.InventoryScreen);

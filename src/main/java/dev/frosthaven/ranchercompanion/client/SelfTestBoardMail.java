@@ -60,6 +60,7 @@ final class SelfTestBoardMail {
         openMail();
         shot("dag_letter", "Guild", "The invite", "From D.A.G., delivered by Manj'o, signed by Catherine of the Drekki Adventurers Guild, with a Guild Certificate.", 20,
             () -> { var l = letter(null); if (l != null) ms().openLetter(l.id()); SelfTestMail.park(); }, () -> letterOpen() && letter(null) != null);
+        shot("dag_letter_signed", "Guild", "The invite's signature", "Scrolled down: signed Catherine, Drekki Adventurers Guild.", 15, () -> SelfTestMail.wheel(-20), () -> letterOpen());
         shot("dag_certificate_hover", "Guild", "The certificate in the letter", "Its tooltip in the letter's cell.", 10, () -> SelfTestMail.hover("cell0"), () -> letterOpen());
         shot("dag_courier_hover", "Guild", "Delivered by Manj'o", "Hover on the courier: its name and line.", 10, () -> SelfTestMail.hover("view"), () -> ms() != null && ms().shownTip() != null);
         shot("dag_courier_details", "Guild", "Manj'o's details", "Solar eyes, leather barding, a saddlebag.", 15, () -> { ms().press("view"); pointAway(); }, () -> ms() != null && ms().infoOpen());
@@ -70,6 +71,7 @@ final class SelfTestBoardMail {
             () -> mc().player.getInventory().countItem(dev.frosthaven.ranchercompanion.item.DrekkiItems.GUILD_CERTIFICATE.get()) == 1);
         quiet("bm_dag_close", 10, () -> { close(); SelfTestMail.gui(true); });
         SelfTest.step("guild_joined", 30, () -> {
+            cmd("gamemode survival");  /* creative keeps a used item */
             var inv = mc().player.getInventory();
             for (int i = 0; i < 9; i++) if (inv.getItem(i).is(dev.frosthaven.ranchercompanion.item.DrekkiItems.GUILD_CERTIFICATE.get())) select(i);
             mc().gameMode.useItem(mc().player, InteractionHand.MAIN_HAND);
@@ -135,7 +137,26 @@ final class SelfTestBoardMail {
         report("ko", "Thistle", "Wisp", null, null, "A knock-out", "Wisp was knocked out and its barding broke; Thistle carried the letter.");
         report("turned_back", "Sorrel", null, null, null, "Turned back", "Sorrel was knocked out at the first stop and came home.");
         report("recalled", "Juniper", "Fennel", null, null, "Recalled", "The party was called home.");
+        ponder();
         quiet("board_end", 10, () -> { close(); SelfTestMail.gui(true); SelfTestBoardKit.writeCaptions(); });
+    }
+
+    /** the board's four Ponder scenes (with -PwithPonder), three pictures each */
+    static void ponder() {
+        if (!net.neoforged.fml.ModList.get().isLoaded("ponder")) return;
+        String[][] scenes = {{"board_place", "Placing the board"}, {"board_quests", "Reading a quest"}, {"board_party", "Building a party"}, {"board_send", "Sending a party"}};
+        int[] at = {60, 260, 520};
+        quiet("bm_ponder_open", 30, () -> { close(); dev.frosthaven.ranchercompanion.compat.ponder.DrekkiPonder.open(net.minecraft.resources.ResourceLocation.parse("rancher_companion:drekki_adventure_board")); });
+        for (int i = 0; i < scenes.length; i++) {
+            if (i > 0) quiet("bm_ponder_next_" + i, 3, dev.frosthaven.ranchercompanion.compat.ponder.DrekkiPonder::next);
+            int last = 0;
+            for (int k = 0; k < at.length; k++) {
+                shot("ponder_" + scenes[i][0] + "_" + (k + 1), "Ponder", "Ponder: " + scenes[i][1] + " (" + (k + 1) + "/3)", "", at[k] - last, () -> {},
+                    () -> mc().screen != null && mc().screen.getClass().getSimpleName().equals("PonderUI"));
+                last = at[k];
+            }
+        }
+        quiet("bm_ponder_close", 10, () -> mc().setScreen(null));
     }
 
     /** a report letter from one of these drekki: the letter, the courier's hover, its details */

@@ -152,6 +152,7 @@ final class BoardList {
         if (what.startsWith("rowtier")) { int[] r = spot("row" + what.substring(7)); return r == null ? null : new int[]{x + 25, r[1] + 8}; }
         if (what.startsWith("row")) {
             int i = Integer.parseInt(what.substring(3));
+            if (i < 0 || i >= size()) return null;
             if (i < scroll) scroll = i; else if (i >= scroll + ROWS) scroll = i - ROWS + 1;
             return new int[]{x + 40, s.top + ROW_Y + (i - scroll) * ROW + 5};
         }

@@ -62,6 +62,11 @@ public final class DrekkiPonder implements PonderPlugin {
             .addStoryBoard("trough/feeding", TroughScenes::feeding)
             .addStoryBoard("trough/links", TroughScenes::links);
         /* the mailbox (spec, Mail): placing and linking, the courier and sending, receiving */
+        helper.forComponents(DrekkiBlocks.ADVENTURE_BOARD.getId())
+            .addStoryBoard("board/board", BoardScenes::place)
+            .addStoryBoard("board/board", BoardScenes::quests)
+            .addStoryBoard("board/board", BoardScenes::party)
+            .addStoryBoard("board/board", BoardScenes::send);
         helper.forComponents(DrekkiBlocks.MAILBOX.getId())
             .addStoryBoard("mailbox/link", MailScenes::link)
             .addStoryBoard("mailbox/courier", MailScenes::send)
