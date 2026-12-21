@@ -104,10 +104,10 @@ final class BoardRewards {
         if (Art.in(mx, my, x, y - 2, RW - 8, 11)) s.tip = s.route.rowTip(qv, s.route(), s.risk(), mark);
         y += INFO;
         BoardIcons.sack(g, x + 2, y + 1, 0xFFE0B860);
-        Component finds = Component.translatable(BoardText.K + "finds_short", dev.frosthaven.ranchercompanion.adventure.Tuning.finds(q));
+        Component finds = Component.translatable(BoardText.K + "finds_short", dev.frosthaven.ranchercompanion.adventure.Tuning.finds(q, qv.supply() != null));
         g.drawString(font, finds, x + 13, y, Art.THREAD, false);
         if (Art.in(mx, my, x, y - 2, RW - 8, 11))
-            s.tip = List.of(Component.translatable(BoardText.K + "finds", dev.frosthaven.ranchercompanion.adventure.Tuning.finds(q)),
+            s.tip = List.of(Component.translatable(BoardText.K + "finds", dev.frosthaven.ranchercompanion.adventure.Tuning.finds(q, qv.supply() != null)),
                 Component.translatable(BoardText.K + "finds.tip").withStyle(ChatFormatting.GRAY));
     }
 

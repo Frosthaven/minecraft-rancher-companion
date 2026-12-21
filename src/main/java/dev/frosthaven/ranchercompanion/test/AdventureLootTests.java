@@ -83,4 +83,35 @@ public final class AdventureLootTests {
         AdventureRules.setForTest(List.of());
         t.succeed();
     }
+
+    /** every biome's gathering stop gives something on every seed, its pool's items all exist, and a fight always yields
+     *  (Tuning.finds counts one stack a fight and a gathering roll): QuestLoot.roll on a two-stop route, 40 seeds a biome, every registered biome */
+    @GameTest(template = "field", batch = "adventure", timeoutTicks = 400)
+    public static void gatheringAndFightsNeverComeBackEmpty(GameTestHelper t) {
+        for (var p : dev.frosthaven.ranchercompanion.adventure.loot.GatherPool.POOLS)
+            for (var e : p.entries()) t.assertTrue(net.minecraft.core.registries.BuiltInRegistries.ITEM.containsKey(ResourceLocation.parse(e.item())), "a pool item exists: " + e.item());
+        Vec3 at = Vec3.atCenterOf(t.absolutePos(new net.minecraft.core.BlockPos(2, 1, 2)));
+        List<String> biomes = s(t).registryAccess().registryOrThrow(Registries.BIOME).keySet().stream().map(ResourceLocation::toString).sorted().toList();
+        int rolls = 0;
+        for (String biome : biomes)
+            for (int tier = 1; tier <= 3; tier++) {
+                var gather = new dev.frosthaven.ranchercompanion.adventure.Route.Node(dev.frosthaven.ranchercompanion.adventure.Route.NodeType.GATHER, biome, 0, List.of());
+                var fight = new dev.frosthaven.ranchercompanion.adventure.Route.Node(dev.frosthaven.ranchercompanion.adventure.Route.NodeType.FIGHT, biome, 0, List.of());
+                var q = new dev.frosthaven.ranchercompanion.adventure.Route.Quest(0, "minecraft:overworld", null, biome, tier, List.of(gather, fight), 1000);
+                var steps = List.of(step(0), step(1));
+                var tl = new dev.frosthaven.ranchercompanion.adventure.Route.Timeline(steps, true, 1000, new float[]{20}, new int[]{0}, new boolean[1], new boolean[1]);
+                for (long seed = 0; seed < 40; seed++) {
+                    var loot = dev.frosthaven.ranchercompanion.adventure.loot.QuestLoot.roll(t.getLevel(), at, q, tl, seed * 7919 + tier);
+                    t.assertTrue(!loot.get(0).isEmpty(), "a gathering stop in " + biome + " gave nothing, seed " + seed);
+                    t.assertTrue(!loot.get(1).isEmpty(), "a fight in " + biome + " gave nothing, seed " + seed);
+                    rolls++;
+                }
+            }
+        RancherCompanion.LOG.info("[adventure gather] {} biomes, {} two-stop rolls, none empty", biomes.size(), rolls);
+        t.succeed();
+    }
+
+    static dev.frosthaven.ranchercompanion.adventure.Route.Step step(int node) {
+        return new dev.frosthaven.ranchercompanion.adventure.Route.Step(node, 10L * (node + 1), true, 0, new boolean[1], new float[1], new int[1], 0, List.of());
+    }
 }

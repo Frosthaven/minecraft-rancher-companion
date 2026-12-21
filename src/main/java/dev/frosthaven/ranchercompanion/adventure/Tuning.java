@@ -75,14 +75,23 @@ public final class Tuning {
     /** extra finds of a cleared gathering stop on this route */
     public static int gatherRolls(Route.Style s) { return s == Route.Style.FORAGE ? FORAGE_ROLLS : 0; }
 
-    /** the finds a route rolls on the way (fights and gathering stops, before home ground), the destination's not counted */
-    public static int finds(Route.Quest q) {
-        int n = 0;
-        for (Node node : q.nodes())
-            if (node.type() == NodeType.FIGHT) n++;
-            else if (node.type() == NodeType.GATHER) n += 1 + gatherRolls(q.style());
+    /** the least finds (stacks) a route brings on the way when every stop is cleared: each fight and each gathering roll
+     *  gives at least one (QuestLoot), home ground can add more; the destination's not counted. A supply run: only every
+     *  other fight or gathering stop yields */
+    public static int finds(Route.Quest q, boolean supply) {
+        int n = 0, k = 0;
+        for (Node node : q.nodes()) {
+            if (node.type() != NodeType.FIGHT && node.type() != NodeType.GATHER) continue;
+            if (!supply || supplyYields(k)) n += node.type() == NodeType.FIGHT ? 1 : 1 + gatherRolls(q.style());
+            k++;
+        }
         return n;
     }
+
+    public static int finds(Route.Quest q) { return finds(q, false); }
+
+    /** a supply run's fight or gathering stops yield in turn: the first, the third, ... (k counts them from 0) */
+    public static boolean supplyYields(int k) { return k % 2 == 0; }
 
     /** a node's share of the route time */
     public static double weight(NodeType t) {

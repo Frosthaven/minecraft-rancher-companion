@@ -4193,8 +4193,12 @@ wings_of_hope), Darkness (inverse_luminance, night_watch), Ambush (duck_cover, p
 (web_cutter), Long road (open_road, four_winds, hibernation_plan), Wounds (balm_salve, draconic_vampirism), Hoglins
 (hoglin_ward), Piglins (fallen_emperor), Ghasts (hide_seek), Creepers (natural_repellant), Endermen (staring_contest).
 
-**Loot.** Rolled at the send, revealed step by step. FIGHT: a monster of the node's biome (its own table); GATHER: an
-animal; DESTINATION: the structure's chest tables, as many rolls as the tier (a plain biome: its mobs), datapack
+**Loot.** Rolled at the send, revealed step by step. FIGHT: a monster of the node's biome (its own table; another
+monster when one drops nothing allowed, a bone at last); GATHER: one stack a roll from the biome's gathering pool
+(`GatherPool`: plants, seeds, berries, mushrooms, flowers, found by the biome id's words; a 25 % chance of an animal's
+drop on top). So each fight and each gathering roll brings at least one stack, past the stack cap too; the board's
+"Finds N" is that floor (`Tuning.finds`). A supply run's fight and gathering stops yield in turn (the first, the
+third, ...). DESTINATION: the structure's chest tables, as many rolls as the tier (a plain biome: its mobs), datapack
 tables and items, and the bonus pool (tonics, potions, lotus seeds; hats at tier 2+, rare). The structure map
 (`StructureLoot`) comes from the live registries: template pools, template NBT (chests, entities, vaults, jigsaw
 pools), processor lists, a vanilla list for code-filled chests, then name heuristics. MineColonies' structures and
@@ -4254,7 +4258,7 @@ shortfall (needed less available and on its way), and food when citizens are hun
 cobblestone, torches, glass). One stack per need, at most 2 / 4 / 6 stacks; tier by the reward's worth (6 and 14).
 A need one quest has no room for goes to the other while it has room, the most needed first.
 Never denied or creative-only items. The reward is fixed and frozen at the send, delivered with the destination's
-step (not on a failure or an early recall), with node loot at half rate and no chest rolls. The quest goes to a near
+step (not on a failure or an early recall), with node loot at every other fight or gathering stop and no chest rolls. The quest goes to a near
 village (else a near biome, any village, any biome) and is named "Supply run: builder materials" and the like.
 Blueprint blocks (for the stable's level 3 and 4 blueprints): tag the board's master `adventure_board` and the mailbox
 `mailbox`; after a build the board is made ownerless and the mailbox becomes the colony owner's (as built: "The

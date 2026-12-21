@@ -22,16 +22,20 @@ import net.minecraft.world.phys.Vec3;
 
 /**
  * A quest's loot, rolled once at send time for every step of the timeline (spec, "Drekki Adventure Board": loot) and
- * revealed with it. Only cleared steps yield. FIGHT: a monster of the node's biome, killed (its own table). GATHER: an
- * animal of the biome. DESTINATION: the structure's chest tables, as many rolls as the tier (a plain biome: its mobs,
+ * revealed with it. Only cleared steps yield. FIGHT: a monster of the node's biome, killed (its own table; another
+ * monster when one drops nothing, a bone at last). GATHER: one stack of the biome's plants a roll (GatherPool), now and
+ * then an animal's drop on top. So each fight and each gathering roll gives at least one stack (Tuning.finds counts
+ * them). DESTINATION: the structure's chest tables, as many rolls as the tier (a plain biome: its mobs,
  * tier + 1 rolls), the rules' tables and items, and the bonus pool. Each step's extra rolls (astral home ground) repeat
  * its main roll. The balance rules (deny list, tier gate, stack cap) apply to everything.
  */
 public final class QuestLoot {
     private QuestLoot() {}
 
-    /** a supply run's node rolls happen this share of the time; its destination rolls no chest (the reward is fixed) */
-    public static final double SUPPLY_NODE_RATE = 0.5;
+    /** an extra animal drop on a gathering roll this share of the time */
+    public static final double GATHER_ANIMAL = 0.25;
+    /** tries for a monster that drops something */
+    private static final int FIGHT_TRIES = 4;
 
     public static List<List<ItemStack>> roll(ServerLevel level, Vec3 at, Quest q, Timeline t, long seed) { return roll(level, at, q, t, seed, null); }
 
@@ -42,23 +46,28 @@ public final class QuestLoot {
         SplittableRandom r = new SplittableRandom(seed ^ 0x5DEECE66DL);
         List<AdventureRules.Rule> rules = rules(level, q);
         List<List<ItemStack>> out = new ArrayList<>();
-        int stacks = 0;
+        int stacks = 0, yielding = 0;
         for (Step st : t.steps()) {
             List<ItemStack> got = new ArrayList<>();
             if (st.cleared()) {
                 var node = q.nodes().get(st.node());
                 Holder<Biome> b = Destinations.of(level).biomeHolders().get(node.biome());
                 int rolls = 1 + st.bonusRolls();
-                if (supply != null && node.type() != dev.frosthaven.ranchercompanion.adventure.Route.NodeType.DESTINATION && r.nextDouble() >= SUPPLY_NODE_RATE) rolls = 0;
-                if (supply != null && node.type() == dev.frosthaven.ranchercompanion.adventure.Route.NodeType.DESTINATION) rolls = 0;
+                /* a supply run: every other fight or gathering stop yields (Tuning.supplyYields); its destination rolls nothing */
+                if (supply != null && node.type() != NodeType.DESTINATION && !dev.frosthaven.ranchercompanion.adventure.Tuning.supplyYields(yielding)) rolls = 0;
+                if (supply != null && node.type() == NodeType.DESTINATION) rolls = 0;
                 switch (node.type()) {
-                    case FIGHT -> { for (int i = 0; i < rolls; i++) got.addAll(mob(level, at, b, MobCategory.MONSTER, r)); }
-                    case GATHER -> { for (int i = 0; i < rolls; i++) got.addAll(mob(level, at, b, MobCategory.CREATURE, r)); }
+                    case FIGHT -> { for (int i = 0; i < rolls; i++) got.addAll(fight(level, at, b, q, rules, r)); }
+                    case GATHER -> { for (int i = 0; i < rolls; i++) got.addAll(gather(level, at, b, node.biome(), r)); }
                     case DESTINATION -> { if (rolls > 0) got.addAll(destination(s, level, at, q, b, rules, rolls - 1, r)); }
                     default -> {}
                 }
             }
+            if (st.cleared() && (q.nodes().get(st.node()).type() == NodeType.FIGHT || q.nodes().get(st.node()).type() == NodeType.GATHER)) yielding++;
             List<ItemStack> kept = new ArrayList<>(Balance.filter(got, q.tier(), rules, stacks));
+            /* a fight or gathering roll always shows: past the stack cap its first find still comes */
+            if (kept.isEmpty() && st.cleared() && q.nodes().get(st.node()).type() != NodeType.DESTINATION)
+                for (ItemStack it : got) if (Balance.allowed(it, q.tier(), rules)) { kept.add(it.copy()); break; }
             stacks += kept.size();
             if (supply != null && st.cleared() && q.nodes().get(st.node()).type() == dev.frosthaven.ranchercompanion.adventure.Route.NodeType.DESTINATION)
                 for (ItemStack it : supply) kept.add(it.copy());
@@ -70,6 +79,25 @@ public final class QuestLoot {
     /** the datapack rules that cover this quest's destination */
     public static List<AdventureRules.Rule> rules(ServerLevel level, Quest q) {
         return AdventureRules.of(q.structure() == null ? null : ResourceLocation.tryParse(q.structure()), Destinations.of(level).biomeHolders().get(q.biome()));
+    }
+
+    /** one gathering roll: a stack from the biome's pool (never nothing), now and then an animal's drop too */
+    static List<ItemStack> gather(ServerLevel level, Vec3 at, Holder<Biome> b, String biome, SplittableRandom r) {
+        List<ItemStack> got = new ArrayList<>();
+        GatherPool.Pick pick = GatherPool.pick(biome, r);
+        var item = BuiltInRegistries.ITEM.getOptional(ResourceLocation.tryParse(pick.item()));
+        got.add(new ItemStack(item.isPresent() ? item.get() : net.minecraft.world.item.Items.WHEAT_SEEDS, pick.count()));
+        if (r.nextDouble() < GATHER_ANIMAL) got.addAll(mob(level, at, b, MobCategory.CREATURE, r));
+        return got;
+    }
+
+    /** one fight roll: a monster of the biome that drops something allowed at the tier, a bone when none does */
+    static List<ItemStack> fight(ServerLevel level, Vec3 at, Holder<Biome> b, Quest q, List<AdventureRules.Rule> rules, SplittableRandom r) {
+        for (int i = 0; i < FIGHT_TRIES; i++) {
+            List<ItemStack> got = mob(level, at, b, MobCategory.MONSTER, r);
+            if (got.stream().anyMatch(it -> Balance.allowed(it, q.tier(), rules))) return got;
+        }
+        return List.of(new ItemStack(net.minecraft.world.item.Items.BONE));
     }
 
     private static List<ItemStack> mob(ServerLevel level, Vec3 at, Holder<Biome> b, MobCategory c, SplittableRandom r) {
