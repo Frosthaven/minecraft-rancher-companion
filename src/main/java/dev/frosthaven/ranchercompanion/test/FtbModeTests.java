@@ -83,6 +83,9 @@ public final class FtbModeTests {
         String claim = FtbTestKit.claim(p, a);
         t.assertTrue(claim == null, "the owner's team claims the chunk: " + claim);
         var d = Ranch.liveOf(e.id);
+        /* the drekki may stand in the next chunk (the hatchery can sit on a chunk's edge): claim its chunk too */
+        BlockPos drekkiAt = d.blockPosition();
+        FtbTestKit.claim(p, drekkiAt);
         stranger.moveTo(d.getX() + 1, d.getY(), d.getZ() + 1);
         stranger.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, net.minecraft.world.item.ItemStack.EMPTY);
         stranger.setShiftKeyDown(true);
@@ -95,6 +98,7 @@ public final class FtbModeTests {
         t.assertFalse(food, "a click with food in hand stays cancelled by the claim");
         stranger.setShiftKeyDown(false);
         FtbTestKit.unclaim(p, a);
+        FtbTestKit.unclaim(p, drekkiAt);
         SiteTests.cleanUp(t, p);
         t.succeed();
     }
