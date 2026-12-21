@@ -60,19 +60,31 @@ public final class AdventureBoardBlockEntity extends BlockEntity implements Link
         super.setRemoved();
     }
 
-    /** every loaded board of this owner shows its book's state (Adventures.onChanged) */
+    /** every loaded board of this owner, and every unowned one (a colony board serves many), shows its state
+     *  (Adventures.onChanged) */
     public static void refresh(net.minecraft.server.MinecraftServer s, UUID owner) {
         java.util.List<AdventureBoardBlockEntity> l;
         synchronized (LOADED) { l = new java.util.ArrayList<>(LOADED); }
-        for (AdventureBoardBlockEntity be : l) if (!be.isRemoved() && owner.equals(be.owner)) be.refreshStatus();
+        for (AdventureBoardBlockEntity be : l) if (!be.isRemoved() && (be.owner == null || owner.equals(be.owner))) be.refreshStatus();
     }
 
-    /** its parts' STATUS from its owner's book for its link: loot waiting wins over a party away */
+    /** its parts' STATUS: active while its owner's book for its link has a party away, or a party sent from it is */
     public void refreshStatus() {
-        if (!(level instanceof ServerLevel sl) || owner == null) return;
-        int st = link == null ? 0 : Adventures.status(sl.getServer(), owner, link);
+        if (!(level instanceof ServerLevel sl)) return;
+        int st = owner == null || link == null ? 0 : Adventures.status(sl.getServer(), owner, link);
+        if (st == 0 && dev.frosthaven.ranchercompanion.adventure.AdventureData.get(sl.getServer()).anyFrom(at())) st = 1;
         AdventureBoardBlock.setStatus(level, worldPosition, getBlockState(), AdventureBoardBlock.Status.values()[st]);
     }
+
+    /** a colony board's links: each player's own pick (the stable's hatchery when none) */
+    private final java.util.Map<UUID, GlobalPos> links = new java.util.HashMap<>();
+
+    public GlobalPos linkFor(UUID p, GlobalPos fallback) { return links.getOrDefault(p, fallback); }
+
+    public void setLinkFor(UUID p, GlobalPos at) { links.put(p, at); setChanged(); }
+
+    /** no owner and no link: a board from a blueprint or a schematic (its saved owner was the author's) */
+    public void disown() { owner = null; link = null; links.clear(); changed(); }
 
     private void changed() {
         setChanged();
@@ -86,6 +98,13 @@ public final class AdventureBoardBlockEntity extends BlockEntity implements Link
         super.saveAdditional(tag, reg);
         if (owner != null) tag.putUUID("Owner", owner);
         if (link != null) { tag.putString("LinkDim", link.dimension().location().toString()); tag.putLong("Link", link.pos().asLong()); }
+        net.minecraft.nbt.ListTag ls = new net.minecraft.nbt.ListTag();
+        for (var e : links.entrySet()) {
+            CompoundTag c = new CompoundTag();
+            c.putUUID("Player", e.getKey()); c.putString("Dim", e.getValue().dimension().location().toString()); c.putLong("Pos", e.getValue().pos().asLong());
+            ls.add(c);
+        }
+        if (!ls.isEmpty()) tag.put("Links", ls);
     }
 
     @Override
@@ -94,6 +113,12 @@ public final class AdventureBoardBlockEntity extends BlockEntity implements Link
         owner = tag.hasUUID("Owner") ? tag.getUUID("Owner") : null;
         link = tag.contains("Link") ? GlobalPos.of(net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.DIMENSION,
             net.minecraft.resources.ResourceLocation.parse(tag.getString("LinkDim"))), BlockPos.of(tag.getLong("Link"))) : null;
+        links.clear();
+        for (net.minecraft.nbt.Tag x : tag.getList("Links", net.minecraft.nbt.Tag.TAG_COMPOUND)) {
+            CompoundTag c = (CompoundTag) x;
+            links.put(c.getUUID("Player"), GlobalPos.of(net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.DIMENSION,
+                net.minecraft.resources.ResourceLocation.parse(c.getString("Dim"))), BlockPos.of(c.getLong("Pos"))));
+        }
     }
 
     /** the client's copy: the owner only (the break and dye rules) */

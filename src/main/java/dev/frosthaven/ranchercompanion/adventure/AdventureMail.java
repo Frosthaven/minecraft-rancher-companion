@@ -50,6 +50,7 @@ public final class AdventureMail {
         if (!knockedOut.isEmpty()) body.append("\n").append(Component.translatable(NOTE + "knocked_out", String.join(", ", knockedOut)));
         if (!bardingLost.isEmpty()) body.append("\n").append(Component.translatable(NOTE + "barding_lost", String.join(", ", bardingLost)));
         if (loot.isEmpty()) body.append("\n").append(Component.translatable(NOTE + "nothing"));
+        if (p.supply != null) body.append("\n").append(Component.translatable(NOTE + "colony", p.supply.colonyName()));
         List<List<ItemStack>> parts = new ArrayList<>();
         for (int i = 0; i < loot.size(); i += MailRules.ATTACH) parts.add(loot.subList(i, Math.min(loot.size(), i + MailRules.ATTACH)));
         if (parts.isEmpty()) parts.add(List.of());

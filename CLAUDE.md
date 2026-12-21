@@ -312,6 +312,16 @@ hatching, the roster, check in and out, the small carrier, petting, names, the t
   `ShowcaseBuild` (with `-Drancher_companion.buildworld=true` the dedicated server spawns everything, saves and stops),
   `client/ShowcaseClient` (takes a screenshot after each teleport, then closes the game).
 
+## Adventure board (`adventure/`, spec "Drekki Adventure Board")
+
+Server side of quests: `Route`/`RouteGen`/`Sim`/`Risk`/`Tuning` are pure (unit tested in `AdventureSimTest`);
+`QuestGen`, `Destinations`, `Danger` (tiers from game data), `Adventures` (send), `Returns` (end and recall),
+`AdventureMail` (report letters), `Guild`, `BoardViews` (the view and every action, server checked), `AdventureData`
+(saved data). `loot/`: the structure loot map, `LootValue`, rolls, balance. Colony boards: `ColonyBoards` (common, a hook)
+and `compat/minecolonies/stable/StableBoards`. GameTests: `Adventure*Tests` (colony ones in `rancher_colonies`). After
+a loot or danger change, read the `[adventure danger]` lines of the GameTest log: `AdventureDangerTests` holds the
+vanilla tier targets.
+
 ## Showcase (screenshots of everything, no hands)
 
 `uv run --with nbtlib python -I tools/showcase.py` builds `run/saves/showcase` (a flat world the dedicated server

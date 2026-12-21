@@ -4059,3 +4059,148 @@ As built (`client/screen/SortBar`, `ScreenSort`, `ListSorts`; rules in `look/Lis
   game that has its channel); the lists' own formats (`ColonyRoster`, `StableRows`, the hut module view) are as 0.11.17
   writes them (GameTest `RowCoatsTests`: nothing goes to a game without the channel; the two packets' bytes against
   0.11.17's). From a 0.11.17 server no coats come: Coat then sorts by name.
+
+## Drekki Adventure Board (Shane, 2026-12-20; server side)
+
+The board sends Mature drekki on quests. Code: `adventure/` (common), `adventure/loot/`, `block/AdventureBoardBlock*`,
+`net/BoardNet`, `compat/minecolonies/stable/StableBoards` (colony boards). The client screen is separate work.
+
+**Block.** "Drekki Adventure Board", 3 wide and 2 high: six blocks with `facing` (the front faces the player who
+placed it), `part` 0..5 (`(dx + 1) + 3 * dy`; `dx` runs to the board's left as one faces its front, which is
+`facing.getClockWise()`), `color` (trim, 0 none, 1..16 dye id + 1) and `status` (`idle` / `active`). Part 1 (bottom
+middle) is the master and holds the block entity (NBT `Owner`, `LinkDim`/`Link`, `Links` per player on a colony
+board). Breaking any part removes all six and drops one board (with its color). Only its owner breaks or dyes an owned
+board; an unowned one anyone may. It links to its owner's nearest hatchery when placed; the owner can relink. Recipe:
+planks, paper, a map, sticks.
+
+**Who may use it.** Its owner, or a player with the new **Adventure board** right (access group bit 7) on the linked
+hatchery. Opening, sending and recalling check it on the server; a refused open says so on the action bar. Quests go
+only to members of the **International Drekki Adventurers Guild** ("D.A.G."): others may open the board but not send.
+
+**The loop.** The board lists 5 quests a day (`adventure.quests_per_day`), seeded by the world seed, the owner, the
+hatchery and the day, so every board of that owner and hatchery shows the same list. A taken quest leaves the list
+until the next day. The player picks a quest and 1 to 4 drekki of that hatchery: Mature, owned by the board's owner,
+at home there, not working, carried, breeding, mentoring, resting or a ghost. The party leaves as roster records
+(`WORK`, role 7 "Adventuring", post the hatchery): no entity, so no aging, hunger or mood. Everything is decided at the
+send from a seed (`Sim`): it runs in server time with the owner offline and the chunks unloaded, and a restart loses
+nothing (`AdventureData`, saved data `rancher_companion_adventures`). Many parties may be away at once. Breaking the
+board changes nothing about parties.
+
+**Routes.** A quest is a journey (legs) and a site. Near (the destination's biome is in the climate sample around the
+hatchery: 13 rings up to 1536 blocks, no chunk loaded): one TRAVEL leg; far: two or three legs (TRAVEL with Long road,
+or HAZARD) through the biomes on the way. Site nodes by tier: 2-3, 3-4, 4-5, the last the DESTINATION; tier 2 and up
+fight once. Node types TRAVEL, HAZARD, FIGHT, GATHER, DESTINATION. Hazards come from the place (biome tags, mobs,
+structure) and datapack rules.
+
+**Time.** Journey (there and back) plus site, in real minutes, before Speed: near 5; far 20 / 26 / 32 by tier; site
+15 / 30 / 45. So near tier 1 = 20, near tier 3 = 50, far tier 1 = 35, far tier 3 = 77 minutes. The journey's legs take
+60 % of the journey time, the walk home 40 %. Fights take Power's share of time. Party Speed cuts up to 25 % of the
+whole. Config `adventure.travel_near_minutes`, `travel_far_tier1..3_minutes`, `site_tier1..3_minutes`.
+
+**Danger and tier (`Danger`).** Built at server start and after a reload, from the registries (every structure and
+biome, not only this world's), cached. Parts per structure:
+- monsters: the mean strength of the strongest three of the median biome's monster spawns, the structure's monster
+  spawn overrides, spawners, trial spawners and monsters its templates place, and a small list of vanilla code-placed
+  guards (monument, mansion, ancient city, stronghold, end city); strength = max health + 3 x attack + 2 x armor;
+- loot: the richest chest table's root mean square item value per roll (`LootValue`: rarity 0.3 / 1.5 / 4 / 8, gear
+  +1 and its durability, an enchant +2 scaled by durability, gems +1.5, storage blocks +2, the deny tag +6, the tier-3
+  tag +4; nested tables walked);
+- size: templates it can place (a code-built vanilla structure: a built-in count);
+- dimension: Nether +0.15, End +0.30; stronghold +0.25 (maze and portal room: no data shows them).
+Monsters, loot and size become ranks (0..1) among the structures. `score = 0.55 monsters + 0.40 loot + 0.05 size +
+dimension`; a structure with no chest (the monument) uses its monster rank for loot. Tier 3 from the 75th percentile
+of the scores, tier 2 from the 45th. A plain biome scores 0.55 monsters + dimension and is tier 2 at most. Datapack
+rules win (`tier`, `min_tier`/`max_tier`, `tier_offset`). `/drekki adventure danger` prints every part.
+Vanilla result (2026-12-20): tier 3 end city, bastion, monument, ancient city, trial chambers, mansion, stronghold,
+fortress, nether ruined portal; tier 2 trail ruins, buried treasure, warm ocean ruin, pillager outpost, ruined portals;
+tier 1 shipwrecks, igloo, villages, mineshafts, desert pyramid, cold ocean ruin, jungle pyramid.
+The day's five slots ask for tiers 1, 1, 2, 2, 3 (the closest tier that has a destination otherwise); a slot takes a
+near destination three times in four when the tier has one.
+
+**Simulation (`Sim`, `Tuning`).** Per node: hazard damage by tier 5 / 9 / 14 x the hazard's weight, countered (no
+damage) when a member has a counter trait; fights 8 / 14 / 22 x the Power factor (each rank above B 10 % easier, 0.6 to
+1.4), gathers 1 / 2 / 4; the destination fights at 0.75; ±15 % jitter. Toughness lowers a member's share; after 3 +
+Stamina nodes a member is tired (x1.5). Barding absorbs damage and wears; it breaks at 0 (Patchwork keeps it once at
+25 %). A member at 0 health is knocked out (never dies), leaves the quest and comes home at 1 health. A node is
+cleared when a member who started it ends it standing; the quest fails when a node is not cleared or nobody is left
+before the last; a failed party turns back and is home after 1.5x the time travelled. Rest: everyone after a failure,
+the knocked out after any quest: one Minecraft day.
+**Astral.** Every node has an astral from its terrain (`Places` rules; underground Deep, heights Aero, Nether
+Underworld, End End, else Solar or Lunar by the time it is reached); routes mix them. A member whose astral (either
+eye; Dormant never) matches is at home: 15 % less damage, +1 Power rank in fights, a 50 % chance of an extra loot roll;
+a counter by a member at home gives one extra roll. The timeline records HOME_GROUND events; `Risk.of` (the client's
+preview) carries each node's astral and who is at home.
+
+**Hazards and their counters.** Lava (lava_walker), Fire (stamp_out), Deep water (downstream, ocean_walker, undertow),
+Cold (frost_strider, huddle_up), Falls (soft_landing, cloud_stompers, wings_of_hope, leap_of_faith), Void (rewind,
+wings_of_hope), Darkness (inverse_luminance, night_watch), Ambush (duck_cover, predators_eye, fade, spirit_veil), Webs
+(web_cutter), Long road (open_road, four_winds, hibernation_plan), Wounds (balm_salve, draconic_vampirism), Hoglins
+(hoglin_ward), Piglins (fallen_emperor), Ghasts (hide_seek), Creepers (natural_repellant), Endermen (staring_contest).
+
+**Loot.** Rolled at the send, revealed step by step. FIGHT: a monster of the node's biome (its own table); GATHER: an
+animal; DESTINATION: the structure's chest tables, as many rolls as the tier (a plain biome: its mobs), datapack
+tables and items, and the bonus pool (tonics, potions, lotus seeds; hats at tier 2+, rare). The structure map
+(`StructureLoot`) comes from the live registries: template pools, template NBT (chests, entities, vaults, jigsaw
+pools), processor lists, a vanilla list for code-filled chests, then name heuristics. MineColonies' structures and
+structures with no chest are no destinations (except the monument). Tables that need the world (explorer maps,
+location checks) are cleaned or skipped. Balance: the `rancher_companion:adventure_denied` tag, netherite and spawn
+eggs never drop; `rancher_companion:adventure_tier3` only at tier 3; at most 9 / 18 / 27 stacks per quest. The
+wandering trader no longer sells hats. `/drekki adventure lootmap [structure]` prints the map.
+
+**Datapack rules** (`data/<namespace>/rancher_companion/adventure/*.json`, `/reload`): each file is one rule.
+```json
+{ "targets": ["minecraft:desert_pyramid", "#minecraft:is_badlands"],
+  "tier": 2, "tier_offset": 0, "min_tier": 1, "max_tier": 3,
+  "disabled": false, "include": false,
+  "loot_tables": ["minecraft:chests/simple_dungeon", {"table": "mymod:chests/vault", "weight": 2}],
+  "items": [{"item": "minecraft:emerald", "count": 3, "weight": 5}],
+  "deny": ["minecraft:bone", "#c:ingots/gold"], "tier3_only": ["minecraft:diamond"],
+  "deny_loot_types": ["mymod:summon"],
+  "hazards_add": ["webs"], "hazards_remove": ["creepers"] }
+```
+Targets: `*`, a structure id, a biome id or `#biome_tag`. `include` keeps a structure with no chest as a destination.
+
+**Rewards by mail.** When a party is back (success, failure or recall) its loot goes by mail to the player who sent it,
+3 stacks a letter, more letters numbered in the title ("Back from X (1 of 2)"); nothing is lost. A party with no loot
+still sends its report. Sender and courier: a member still standing at the end (seeded), else any member; its name
+signs the letter (lore `party`, no reply). Text (lang keys `mail.rancher_companion.party.*`): "Back from %s", "Cleared %s
+of %s stops.", "Turned back early." / "Called home early.", "Knocked out: %s.", "Barding lost: %s.", "Found nothing to
+bring back.", "Supplies for %s." (colony quests); later letters "More finds.". Mail rules for a player with no mailbox:
+report letters go straight to the Inbox (past the 54 cap), never expire, are read at any mailbox; the courier's visit
+runs only when a mailbox of theirs is loaded.
+
+**Recall.** From the hatchery screen (the same Recall as a working drekki, Take out right), or the board: the whole
+party comes home at once; its timeline stops at now (passed nodes only), each member keeps its health and barding of
+that moment, the loot so far is mailed, nobody rests except those already knocked out, the quest is spent. A recall
+after the end does nothing. The hatchery's roster rows carry `Extra.ADVENTURING` (64, against `JOB` 128); the
+`AdventureNotes` packet gives party member names and the quest name.
+
+**Returns.** Members come back to their hatchery by the normal rules (room: home; the hatchery gone: No hatchery; no
+re-homing). Health and barding (worn, or gone when broken) are written to each save.
+
+**The guild.** Membership is the world's (`AdventureData`), so it outlasts death, relog and restart. The invite comes
+once ever, by mail with a mailbox (checked each second and at login), when one hatchery of the player holds 4 Mature
+drekki with at least 2 pure coats (rare lines count; ghosts, tombs and No hatchery do not). Letter from "D.A.G.",
+carried by Manj'o (Mature, pure Clay, Solar eyes, undyed leather barding and saddlebag; Power A, Speed B, Toughness S,
+Stamina B; provoke, marked, stamp_out, patchwork, hearty), signed "Catherine," / "Drekki Adventurers Guild" (own lang
+lines), with a Guild Certificate. Using the certificate joins and spends it; a member keeps it. Not craftable.
+`/drekki guild grant|revoke|certificate <player>`. Player text never states the invite's numbers.
+
+**Colony boards (MineColonies only).** A board inside a Drekki Stable's footprint (`IBuilding.isInBuilding`) is a
+colony board. It has no fixed owner: each player with the colony's hut access (`ACCESS_HUTS`) uses their own book
+(their drekki, their quests), linked to the stable's hatchery unless they pick one of their own; strangers are refused.
+It looks active while a party sent from it is away. A stable removed makes it a normal board; parties away are not
+touched. It offers 2 supply quests a day (slots 50, 51) besides the 5: their reward is what the colony needs now
+(read at the view and again at the send; nothing in the colony is changed): open requests nobody in the colony
+answers (the player and retrying resolvers; a tool request becomes one plain fitting tool), each builder's work order
+shortfall (needed less available and on its way), and food when citizens are hungry. Two kinds give one quest each
+(builder; requests or food), one kind is split in two, nothing needed gives staples (bread, baked potatoes, logs,
+cobblestone, torches, glass). One stack per need, at most 2 / 4 / 6 stacks; tier by the reward's worth (6 and 14).
+Never denied or creative-only items. The reward is fixed and frozen at the send, delivered with the destination's
+step (not on a failure or an early recall), with node loot at half rate and no chest rolls. The quest goes to a near
+village (else a near biome, any village, any biome) and is named "Supply run: builder materials" and the like.
+Blueprint blocks (for the stable's level 3 and 4 blueprints): tag the board's master `adventure_board` and the mailbox
+`mailbox`; after a build the board is made ownerless and the mailbox becomes the colony owner's.
+
+**Debug commands** (permission 2): `/drekki adventure fastforward <player> <seconds>`, `force <board pos> <structure
+or biome> <tier, 0 = its own>`, `lootmap [structure]`, `danger`.

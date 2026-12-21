@@ -89,7 +89,11 @@ public final class Adventures {
     }
 
     /** the answer to a send: null when it went, else the reason */
-    public static Component send(ServerPlayer p, UUID owner, GlobalPos hatchery, int slot, List<UUID> ids) {
+    public static Component send(ServerPlayer p, UUID owner, GlobalPos hatchery, int slot, List<UUID> ids) { return send(p, owner, hatchery, slot, ids, null, null); }
+
+    /** a send from a board (from: its place, for its active look); a colony board also offers its supply quests, whose
+     *  reward is read again now and frozen */
+    public static Component send(ServerPlayer p, UUID owner, GlobalPos hatchery, int slot, List<UUID> ids, ColonyBoards.Colony colony, GlobalPos from) {
         MinecraftServer s = p.server;
         if (!Guild.member(s, p.getUUID())) return Component.translatable("message.rancher_companion.adventure.guild_only");
         if (!Access.may(s, p.getUUID(), owner, hatchery, Access.Group.ADVENTURE)) return denied(s, owner);
@@ -98,7 +102,10 @@ public final class Adventures {
         AdventureData data = AdventureData.get(s);
         Book book = data.book(owner, hatchery);
         Quest q = null;
+        ColonyBoards.Supply supply = null;
         for (Quest x : QuestGen.available(s, book)) if (x.slot() == slot) q = x;
+        if (q == null && colony != null)
+            for (QuestGen.Offer o : QuestGen.supplies(s, book, colony)) if (o.quest().slot() == slot) { q = o.quest(); supply = o.supply(); }
         if (q == null) return Component.translatable("message.rancher_companion.adventure.quest_gone");
         Roster r = Ranch.roster(s);
         List<Entry> entries = new ArrayList<>();
@@ -109,7 +116,7 @@ public final class Adventures {
             if (!Access.may(p, e, Access.Group.ADVENTURE)) return denied(s, owner);
             entries.add(e);
         }
-        start(s, book, q, entries, p.getUUID(), p.getGameProfile().getName());
+        start(s, book, q, entries, p.getUUID(), p.getGameProfile().getName(), supply, from);
         return null;
     }
 
@@ -120,6 +127,10 @@ public final class Adventures {
 
     /** the party leaves now (the checks are done; tests call it directly) */
     public static Party start(MinecraftServer s, Book book, Quest q, List<Entry> entries, UUID sender, String senderName) {
+        return start(s, book, q, entries, sender, senderName, null, null);
+    }
+
+    public static Party start(MinecraftServer s, Book book, Quest q, List<Entry> entries, UUID sender, String senderName, ColonyBoards.Supply supply, GlobalPos from) {
         Roster r = Ranch.roster(s);
         List<Member> members = new ArrayList<>();
         for (Entry e : entries) members.add(member(s, e));
@@ -127,7 +138,7 @@ public final class Adventures {
         Timeline t = Sim.run(q, members, seed, day);
         ServerLevel level = s.getLevel(book.hatchery.dimension());
         if (level == null) level = s.overworld();
-        List<List<ItemStack>> loot = QuestLoot.roll(level, Vec3.atCenterOf(book.hatchery.pos()), q, t, seed);
+        List<List<ItemStack>> loot = QuestLoot.roll(level, Vec3.atCenterOf(book.hatchery.pos()), q, t, seed, supply == null ? null : supply.items());
         for (Entry e : entries) {
             DrekkiEntity d = Ranch.liveOf(e.id);
             if (d != null) {
@@ -141,6 +152,8 @@ public final class Adventures {
             r.setDirty();
         }
         Party party = new Party(UUID.randomUUID(), sender, senderName, q, List.copyOf(members), now, day, seed, t, loot);
+        party.supply = supply;
+        party.from = from;
         book.parties.add(party);
         if (q.slot() >= QuestGen.FORCED) book.forced.removeIf(f -> f.slot() == q.slot());
         else book.taken.add(q.slot());

@@ -43,6 +43,9 @@ public final class AdventureData extends SavedData {
         public final long startDay, seed;
         public final Timeline timeline;
         public final List<List<ItemStack>> loot;
+        /** the board it was sent from (a colony board's active look), or null; a colony supply quest's reward, or null */
+        public GlobalPos from;
+        public ColonyBoards.Supply supply;
 
         public Party(UUID id, UUID sender, String senderName, Quest quest, List<Member> members, long start, long startDay, long seed, Timeline timeline, List<List<ItemStack>> loot) {
             this.id = id; this.sender = sender; this.senderName = senderName; this.quest = quest; this.members = members; this.start = start; this.startDay = startDay; this.seed = seed;
@@ -82,6 +85,12 @@ public final class AdventureData extends SavedData {
 
     public java.util.Collection<Book> books() { return books.values(); }
 
+    /** a party sent from this board is away */
+    public boolean anyFrom(GlobalPos board) {
+        for (Book b : books.values()) for (Party p : b.parties) if (board.equals(p.from)) return true;
+        return false;
+    }
+
     public List<Book> of(UUID owner) { return books.values().stream().filter(b -> b.owner.equals(owner)).toList(); }
 
     // ---- the guild ----
@@ -118,6 +127,8 @@ public final class AdventureData extends SavedData {
                 c.putLong("start", p.start); c.putLong("startDay", p.startDay); c.putLong("seed", p.seed);
                 c.put("timeline", AdventureNbt.timeline(p.timeline));
                 ListTag loot = new ListTag(); for (List<ItemStack> l : p.loot) loot.add(AdventureNbt.items(l, reg)); c.put("loot", loot);
+                if (p.from != null) c.put("from", pos(p.from));
+                if (p.supply != null) c.put("supply", p.supply.save(reg));
                 parties.add(c);
             }
             t.put("parties", parties);
@@ -145,8 +156,11 @@ public final class AdventureData extends SavedData {
                 for (Tag m : c.getList("members", Tag.TAG_COMPOUND)) ms.add(AdventureNbt.member((CompoundTag) m));
                 List<List<ItemStack>> loot = new ArrayList<>();
                 for (Tag l : c.getList("loot", Tag.TAG_LIST)) loot.add(AdventureNbt.items((ListTag) l, reg));
-                b.parties.add(new Party(c.getUUID("id"), c.getUUID("sender"), c.getString("senderName"), AdventureNbt.quest(c.getCompound("quest")), List.copyOf(ms), c.getLong("start"),
-                    c.getLong("startDay"), c.getLong("seed"), AdventureNbt.timeline(c.getCompound("timeline")), loot));
+                Party p = new Party(c.getUUID("id"), c.getUUID("sender"), c.getString("senderName"), AdventureNbt.quest(c.getCompound("quest")), List.copyOf(ms), c.getLong("start"),
+                    c.getLong("startDay"), c.getLong("seed"), AdventureNbt.timeline(c.getCompound("timeline")), loot);
+                if (c.contains("from")) p.from = pos(c.getCompound("from"));
+                if (c.contains("supply")) p.supply = ColonyBoards.Supply.load(c.getCompound("supply"), reg);
+                b.parties.add(p);
             }
             d.books.put(key(b.owner, b.hatchery), b);
         }

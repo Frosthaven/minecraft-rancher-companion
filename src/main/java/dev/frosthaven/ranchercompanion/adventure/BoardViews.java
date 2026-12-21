@@ -4,7 +4,6 @@ import dev.frosthaven.ranchercompanion.adventure.AdventureData.Book;
 import dev.frosthaven.ranchercompanion.adventure.AdventureData.Party;
 import dev.frosthaven.ranchercompanion.adventure.Route.Event;
 import dev.frosthaven.ranchercompanion.adventure.Route.Kind;
-import dev.frosthaven.ranchercompanion.adventure.Route.Member;
 import dev.frosthaven.ranchercompanion.adventure.Route.Quest;
 import dev.frosthaven.ranchercompanion.adventure.Route.Step;
 import dev.frosthaven.ranchercompanion.adventure.Route.Timeline;
@@ -27,6 +26,7 @@ import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.Consumer;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.GlobalPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
@@ -52,15 +52,34 @@ public final class BoardViews {
     /** the board each player has open */
     static final Map<UUID, BlockPos> OPEN = new ConcurrentHashMap<>();
 
-    /** may this player use the board (open, send, recall) */
-    public static boolean may(ServerPlayer p, AdventureBoardBlockEntity be) {
+    /** a board as one player uses it: whose book (the board's owner; on a colony board the player's own), its hatchery,
+     *  and the colony when it stands in a stable */
+    public record Ctx(UUID owner, GlobalPos link, ColonyBoards.Colony colony) {}
+
+    public static Ctx ctx(ServerPlayer p, AdventureBoardBlockEntity be) {
+        ColonyBoards.Colony c = be.getLevel() instanceof ServerLevel l ? ColonyBoards.at(l, be.getBlockPos()) : null;
+        if (c == null) return new Ctx(be.owner(), be.link(), null);
+        return new Ctx(p.getUUID(), be.linkFor(p.getUUID(), c.hatchery()), c);
+    }
+
+    /** may this player use the board (open, send, recall): a colony board by the colony's hut access; else its owner, or
+     *  the Adventure right on its hatchery */
+    public static boolean may(ServerPlayer p, AdventureBoardBlockEntity be) { return may(p, be, ctx(p, be)); }
+
+    static boolean may(ServerPlayer p, AdventureBoardBlockEntity be, Ctx x) {
+        if (x.colony() != null) return ColonyBoards.hook.member(p, x.colony());
         if (be.owner() == null || Access.owner(p, be.owner())) return true;
         return be.link() != null && Access.may(p.server, p.getUUID(), be.owner(), be.link(), Access.Group.ADVENTURE);
     }
 
     public static void open(ServerPlayer p, AdventureBoardBlockEntity be) {
-        if (be.owner() == null) be.claim(p.getUUID());  /* an unowned board (placed by a command) is its first user's */
-        if (!may(p, be)) { Ranch.denied(p, be.owner(), Access.Group.ADVENTURE); return; }
+        Ctx x = ctx(p, be);
+        if (x.colony() == null && be.owner() == null) { be.claim(p.getUUID()); x = ctx(p, be); }  /* an unowned board outside a stable is its first user's */
+        if (!may(p, be, x)) {
+            if (x.colony() != null) say(p, Component.translatable("message.rancher_companion.adventure.not_member", x.colony().name()));
+            else Ranch.denied(p, be.owner(), Access.Group.ADVENTURE);
+            return;
+        }
         OPEN.put(p.getUUID(), be.getBlockPos());
         send(p, be, true);
     }
@@ -74,19 +93,24 @@ public final class BoardViews {
     /** the view for this player */
     public static BoardData of(ServerPlayer p, AdventureBoardBlockEntity be) {
         MinecraftServer s = p.server;
-        UUID owner = be.owner();
-        var link = be.link();
+        Ctx x = ctx(p, be);
+        UUID owner = x.owner();
+        var link = x.link();
         ServerLevel level = link == null ? null : s.getLevel(link.dimension());
         List<BoardData.Site> sites = new ArrayList<>();
-        boolean isOwner = Access.owner(p, owner);
-        if (isOwner) for (Hatcheries.Site site : Hatcheries.get(s).all()) if (owner.equals(site.owner)) sites.add(new BoardData.Site(site.pos, Sites.hatcheryName(s, site.pos)));
+        boolean isOwner = x.colony() != null || Access.owner(p, owner);
+        if (x.colony() != null) sites.add(new BoardData.Site(x.colony().hatchery(), Sites.hatcheryName(s, x.colony().hatchery())));
+        if (isOwner) for (Hatcheries.Site site : Hatcheries.get(s).all())
+            if (owner.equals(site.owner) && (x.colony() == null || !site.pos.equals(x.colony().hatchery()))) sites.add(new BoardData.Site(site.pos, Sites.hatcheryName(s, site.pos)));
         List<BoardData.QuestView> quests = new ArrayList<>();
         List<BoardData.PartyView> parties = new ArrayList<>();
         List<BoardData.DrekkiView> drekki = new ArrayList<>();
         long now = Adventures.now(s);
         if (link != null && level != null) {
             Book book = AdventureData.get(s).book(owner, link);
-            for (Quest q : QuestGen.available(s, book)) quests.add(new BoardData.QuestView(q, name(q), QuestLoot.preview(level, q, PREVIEW)));
+            for (Quest q : QuestGen.available(s, book)) quests.add(new BoardData.QuestView(q, name(q), QuestLoot.preview(level, q, PREVIEW), null));
+            if (x.colony() != null)
+                for (QuestGen.Offer o : QuestGen.supplies(s, book, x.colony())) quests.add(new BoardData.QuestView(o.quest(), name(o.supply()), o.supply().items(), o.supply()));
             for (Party party : book.parties) parties.add(party(party, now));
             for (Roster.Entry e : Ranch.roster(s).at(link)) {
                 if (!owner.equals(e.owner) || e.save.getInt("Stage") < 3) continue;
@@ -96,8 +120,12 @@ public final class BoardViews {
             }
         }
         return new BoardData(owner, GrantEdits.name(s, owner), link, link == null ? Component.empty() : Sites.hatcheryName(s, link), sites, isOwner,
-            Guild.member(s, p.getUUID()), may(p, be), link == null ? 0 : Adventures.status(s, owner, link), Roster.now(s), now, quests, parties, drekki);
+            Guild.member(s, p.getUUID()), may(p, be, x), link == null ? 0 : Adventures.status(s, owner, link), Roster.now(s), now, quests, parties, drekki,
+            x.colony() == null ? "" : x.colony().name());
     }
+
+    /** a supply quest's name: what it fetches */
+    public static Component name(ColonyBoards.Supply sup) { return Component.translatable("adventure.rancher_companion.supply." + sup.group()); }
 
     public static Component name(Quest q) { return QuestGen.name(q.structure() != null ? q.structure() : q.biome(), q.structure() != null); }
 
@@ -117,8 +145,8 @@ public final class BoardViews {
             for (Event e : st.events()) { if (e.kind() == Kind.KNOCKED_OUT) ko[e.member()] = true; if (e.kind() == Kind.BARDING_BROKE) broke[e.member()] = true; }
             if (k < p.loot.size()) for (ItemStack it : p.loot.get(k)) loot.add(it.copy());
         }
-        return new BoardData.PartyView(p.id, p.quest, name(p.quest), p.members, p.start, p.back(),
-            new Timeline(List.copyOf(steps), false, t.returnAt(), health, dur, broke, ko), loot);
+        return new BoardData.PartyView(p.id, p.quest, p.supply != null ? name(p.supply) : name(p.quest), p.members, p.start, p.back(),
+            new Timeline(List.copyOf(steps), false, t.returnAt(), health, dur, broke, ko), loot, p.supply);
     }
 
     /** every open window of this owner's boards, again */
@@ -128,7 +156,7 @@ public final class BoardViews {
             if (p == null) { OPEN.remove(en.getKey()); continue; }
             AdventureBoardBlockEntity be = board(p, en.getValue());
             if (be == null) { OPEN.remove(en.getKey()); continue; }
-            if (owner.equals(be.owner())) send(p, be, false);
+            if (owner.equals(be.owner()) || owner.equals(p.getUUID())) send(p, be, false);
         }
     }
 
@@ -143,22 +171,29 @@ public final class BoardViews {
         AdventureBoardBlockEntity be = board(p, a.pos());
         if (a.action() == BoardAct.CLOSE) { OPEN.remove(p.getUUID()); return; }
         if (be == null) return;
-        if (!may(p, be)) { Ranch.denied(p, be.owner(), Access.Group.ADVENTURE); return; }
+        Ctx x = ctx(p, be);
+        if (!may(p, be, x)) { Ranch.denied(p, be.owner(), Access.Group.ADVENTURE); return; }
         switch (a.action()) {
             case BoardAct.SEND -> {
-                if (be.link() == null) { say(p, Component.translatable("message.rancher_companion.adventure.no_link")); break; }
-                Component why = Adventures.send(p, be.owner(), be.link(), a.slot(), a.ids());
+                if (x.link() == null) { say(p, Component.translatable("message.rancher_companion.adventure.no_link")); break; }
+                Component why = Adventures.send(p, x.owner(), x.link(), a.slot(), a.ids(), x.colony(), be.at());
                 say(p, why != null ? why : Component.translatable("message.rancher_companion.adventure.sent"));
             }
             case BoardAct.LINK -> {
-                if (!Access.owner(p, be.owner()) || a.link() == null || !TroughLinks.valid(p.server, be.owner(), a.link())) break;
-                be.setLink(a.link());
+                if (a.link() == null) break;
+                if (x.colony() != null) {
+                    if (!a.link().equals(x.colony().hatchery()) && !TroughLinks.valid(p.server, p.getUUID(), a.link())) break;
+                    be.setLinkFor(p.getUUID(), a.link());
+                } else {
+                    if (!Access.owner(p, be.owner()) || !TroughLinks.valid(p.server, be.owner(), a.link())) break;
+                    be.setLink(a.link());
+                }
                 say(p, Component.translatable("message.rancher_companion.adventure.linked", Sites.hatcheryName(p.server, a.link())));
             }
             case BoardAct.RECALL -> {
-                if (be.link() == null || a.ids().isEmpty()) break;
-                Book book = AdventureData.get(p.server).find(be.owner(), be.link());
-                Party party = book == null ? null : book.parties.stream().filter(x -> x.id.equals(a.ids().get(0))).findFirst().orElse(null);
+                if (x.link() == null || a.ids().isEmpty()) break;
+                Book book = AdventureData.get(p.server).find(x.owner(), x.link());
+                Party party = book == null ? null : book.parties.stream().filter(q -> q.id.equals(a.ids().get(0))).findFirst().orElse(null);
                 if (party != null) { Returns.finish(p.server, book, party, Math.max(0, Adventures.now(p.server) - party.start)); say(p, Component.translatable("message.rancher_companion.adventure.recalled_party")); }
             }
             default -> {}
@@ -168,7 +203,4 @@ public final class BoardViews {
     }
 
     static void say(ServerPlayer p, Component c) { p.displayClientMessage(c, true); }
-
-    /** the Member list of a party (tests) */
-    public static List<Member> members(Party p) { return p.members; }
 }

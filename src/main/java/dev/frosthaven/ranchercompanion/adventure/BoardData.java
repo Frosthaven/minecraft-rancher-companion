@@ -22,20 +22,25 @@ import net.minecraft.world.item.ItemStack;
  */
 public record BoardData(UUID owner, String ownerName, GlobalPos hatchery, Component hatcheryName, List<Site> hatcheries, boolean mayLink,
                         boolean member, boolean may, int status, long dayTime, long gameTime, List<QuestView> quests, List<PartyView> parties,
-                        List<DrekkiView> drekki) {
+                        List<DrekkiView> drekki, String colony) {
+
+    /** a colony board (its colony's name), else "" */
+    public boolean colonyBoard() { return !colony.isEmpty(); }
 
     /** a hatchery the link can move to (the owner's own) */
     public record Site(GlobalPos pos, Component name) {}
 
-    /** a quest offered: the route, its shown name and the reward preview */
-    public record QuestView(Quest quest, Component name, List<ItemStack> reward) {}
+    /** a quest offered: the route, its shown name and the reward preview; a colony supply quest's supply (its colony, what
+     *  it is for, its fixed reward, which is also the preview), else null */
+    public record QuestView(Quest quest, Component name, List<ItemStack> reward, ColonyBoards.Supply supply) {}
 
     /**
      * A party away: its quest and name, the members as they left, the start and return (overworld game time), the steps
      * revealed so far as a timeline (health, durability, broke, knocked out: each member now; success false until it is
      * back), and the loot of those steps (a preview of what the report letter will carry).
      */
-    public record PartyView(UUID id, Quest quest, Component name, List<Member> members, long start, long back, Timeline revealed, List<ItemStack> loot) {
+    public record PartyView(UUID id, Quest quest, Component name, List<Member> members, long start, long back, Timeline revealed, List<ItemStack> loot,
+                            ColonyBoards.Supply supply) {
         public long left(long gameTime) { return Math.max(0, back - gameTime); }
     }
 
@@ -64,6 +69,7 @@ public record BoardData(UUID owner, String ownerName, GlobalPos hatchery, Compon
         for (QuestView q : quests) {
             CompoundTag c = new CompoundTag();
             c.put("quest", AdventureNbt.quest(q.quest)); c.putString("name", json(q.name, reg)); c.put("reward", AdventureNbt.items(q.reward, reg));
+            if (q.supply != null) c.put("supply", q.supply.save(reg));
             qs.add(c);
         }
         t.put("quests", qs);
@@ -73,12 +79,14 @@ public record BoardData(UUID owner, String ownerName, GlobalPos hatchery, Compon
             c.putUUID("id", p.id); c.put("quest", AdventureNbt.quest(p.quest)); c.putString("name", json(p.name, reg));
             ListTag ms = new ListTag(); for (Member m : p.members) ms.add(AdventureNbt.member(m)); c.put("members", ms);
             c.putLong("start", p.start); c.putLong("back", p.back); c.put("revealed", AdventureNbt.timeline(p.revealed)); c.put("loot", AdventureNbt.items(p.loot, reg));
+            if (p.supply != null) c.put("supply", p.supply.save(reg));
             ps.add(c);
         }
         t.put("parties", ps);
         ListTag ds = new ListTag();
         for (DrekkiView d : drekki) { CompoundTag c = AdventureNbt.member(d.member); if (d.ineligible != null) c.putString("why", d.ineligible); ds.add(c); }
         t.put("drekki", ds);
+        t.putString("colony", colony);
         return t;
     }
 
@@ -88,7 +96,7 @@ public record BoardData(UUID owner, String ownerName, GlobalPos hatchery, Compon
         List<QuestView> qs = new ArrayList<>();
         for (Tag x : t.getList("quests", Tag.TAG_COMPOUND)) {
             CompoundTag c = (CompoundTag) x;
-            qs.add(new QuestView(AdventureNbt.quest(c.getCompound("quest")), text(c.getString("name"), reg), AdventureNbt.items(c.getList("reward", Tag.TAG_COMPOUND), reg)));
+            qs.add(new QuestView(AdventureNbt.quest(c.getCompound("quest")), text(c.getString("name"), reg), AdventureNbt.items(c.getList("reward", Tag.TAG_COMPOUND), reg), supply(c, reg)));
         }
         List<PartyView> ps = new ArrayList<>();
         for (Tag x : t.getList("parties", Tag.TAG_COMPOUND)) {
@@ -96,7 +104,7 @@ public record BoardData(UUID owner, String ownerName, GlobalPos hatchery, Compon
             List<Member> ms = new ArrayList<>();
             for (Tag m : c.getList("members", Tag.TAG_COMPOUND)) ms.add(AdventureNbt.member((CompoundTag) m));
             ps.add(new PartyView(c.getUUID("id"), AdventureNbt.quest(c.getCompound("quest")), text(c.getString("name"), reg), List.copyOf(ms), c.getLong("start"),
-                c.getLong("back"), AdventureNbt.timeline(c.getCompound("revealed")), AdventureNbt.items(c.getList("loot", Tag.TAG_COMPOUND), reg)));
+                c.getLong("back"), AdventureNbt.timeline(c.getCompound("revealed")), AdventureNbt.items(c.getList("loot", Tag.TAG_COMPOUND), reg), supply(c, reg)));
         }
         List<DrekkiView> ds = new ArrayList<>();
         for (Tag x : t.getList("drekki", Tag.TAG_COMPOUND)) {
@@ -105,6 +113,8 @@ public record BoardData(UUID owner, String ownerName, GlobalPos hatchery, Compon
         }
         return new BoardData(t.getUUID("owner"), t.getString("ownerName"), t.contains("hatchery") ? AdventureData.pos(t.getCompound("hatchery")) : null,
             text(t.getString("hatcheryName"), reg), List.copyOf(sites), t.getBoolean("mayLink"), t.getBoolean("member"), t.getBoolean("may"), t.getInt("status"),
-            t.getLong("dayTime"), t.getLong("gameTime"), List.copyOf(qs), List.copyOf(ps), List.copyOf(ds));
+            t.getLong("dayTime"), t.getLong("gameTime"), List.copyOf(qs), List.copyOf(ps), List.copyOf(ds), t.getString("colony"));
     }
+
+    static ColonyBoards.Supply supply(CompoundTag c, HolderLookup.Provider reg) { return c.contains("supply") ? ColonyBoards.Supply.load(c.getCompound("supply"), reg) : null; }
 }

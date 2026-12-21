@@ -30,7 +30,14 @@ import net.minecraft.world.phys.Vec3;
 public final class QuestLoot {
     private QuestLoot() {}
 
-    public static List<List<ItemStack>> roll(ServerLevel level, Vec3 at, Quest q, Timeline t, long seed) {
+    /** a supply run's node rolls happen this share of the time; its destination rolls no chest (the reward is fixed) */
+    public static final double SUPPLY_NODE_RATE = 0.5;
+
+    public static List<List<ItemStack>> roll(ServerLevel level, Vec3 at, Quest q, Timeline t, long seed) { return roll(level, at, q, t, seed, null); }
+
+    /** the rolls; with a supply (a colony quest) node rolls at a reduced rate, no destination tables, and the supply's
+     *  fixed items on the destination's step when it is cleared */
+    public static List<List<ItemStack>> roll(ServerLevel level, Vec3 at, Quest q, Timeline t, long seed, List<ItemStack> supply) {
         MinecraftServer s = level.getServer();
         SplittableRandom r = new SplittableRandom(seed ^ 0x5DEECE66DL);
         List<AdventureRules.Rule> rules = rules(level, q);
@@ -42,15 +49,19 @@ public final class QuestLoot {
                 var node = q.nodes().get(st.node());
                 Holder<Biome> b = Destinations.of(level).biomeHolders().get(node.biome());
                 int rolls = 1 + st.bonusRolls();
+                if (supply != null && node.type() != dev.frosthaven.ranchercompanion.adventure.Route.NodeType.DESTINATION && r.nextDouble() >= SUPPLY_NODE_RATE) rolls = 0;
+                if (supply != null && node.type() == dev.frosthaven.ranchercompanion.adventure.Route.NodeType.DESTINATION) rolls = 0;
                 switch (node.type()) {
                     case FIGHT -> { for (int i = 0; i < rolls; i++) got.addAll(mob(level, at, b, MobCategory.MONSTER, r)); }
                     case GATHER -> { for (int i = 0; i < rolls; i++) got.addAll(mob(level, at, b, MobCategory.CREATURE, r)); }
-                    case DESTINATION -> got.addAll(destination(s, level, at, q, b, rules, rolls - 1, r));
+                    case DESTINATION -> { if (rolls > 0) got.addAll(destination(s, level, at, q, b, rules, rolls - 1, r)); }
                     default -> {}
                 }
             }
-            List<ItemStack> kept = Balance.filter(got, q.tier(), rules, stacks);
+            List<ItemStack> kept = new ArrayList<>(Balance.filter(got, q.tier(), rules, stacks));
             stacks += kept.size();
+            if (supply != null && st.cleared() && q.nodes().get(st.node()).type() == dev.frosthaven.ranchercompanion.adventure.Route.NodeType.DESTINATION)
+                for (ItemStack it : supply) kept.add(it.copy());
             out.add(kept);
         }
         return out;

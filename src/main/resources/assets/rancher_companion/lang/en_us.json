@@ -1242,5 +1242,15 @@
   "adventure.rancher_companion.hazard.piglins": "Piglins",
   "adventure.rancher_companion.hazard.ghasts": "Ghasts",
   "adventure.rancher_companion.hazard.creepers": "Creepers",
-  "adventure.rancher_companion.hazard.endermen": "Endermen"
+  "adventure.rancher_companion.hazard.endermen": "Endermen",
+  "message.rancher_companion.adventure.not_member": "This board serves the members of %s.",
+  "mail.rancher_companion.party.colony": "Supplies for %s.",
+  "adventure.rancher_companion.supply.builder": "Supply run: builder materials",
+  "adventure.rancher_companion.supply.builder_more": "Supply run: more builder materials",
+  "adventure.rancher_companion.supply.requests": "Supply run: colony requests",
+  "adventure.rancher_companion.supply.requests_more": "Supply run: more colony requests",
+  "adventure.rancher_companion.supply.food": "Supply run: food",
+  "adventure.rancher_companion.supply.food_more": "Supply run: more food",
+  "adventure.rancher_companion.supply.staples": "Supply run: staples",
+  "adventure.rancher_companion.supply.staples_more": "Supply run: more staples"
 }

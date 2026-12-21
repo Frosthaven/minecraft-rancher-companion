@@ -88,6 +88,7 @@ public final class StableCompat {
     /** common setup, after MineColonies' own: the placement rule for our blocks, the stable's hooks, its events */
     public static void setup() {
         StablePlacement.register();
+        StableBoards.register();
         StableHooks.register();
         /* MineColonies picks a citizen's voice by its job's path and built that table before our job existed: a rancher's
            random sound threw a NullPointerException on every try. The rancher speaks with the farmer's voices. */

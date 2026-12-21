@@ -66,10 +66,35 @@ final class StableSite {
             b.troughs.sort(java.util.Comparator.comparingInt((BlockPos q) -> q.getX()).thenComparingInt(BlockPos::getZ));
         }
         claim(b, true);
+        blueprintBlocks(b);
         StableColor.apply(b);
         b.markDirty();
         StableCompat.LOG.info("[drekki stable] {} level {}: hatchery {}, {} troughs", b.getColony().getName(), b.getBuildingLevel(),
             b.hatchery == null ? "none" : b.hatchery.toShortString(), b.troughs.size());
+    }
+
+    /**
+     * A blueprint's board and mailbox (tags "adventure_board" on the board's master, "mailbox"): placed by a builder, so
+     * no player placed them and the saved owner is the blueprint author's. The board is made ownerless (a colony board
+     * serves each member); the mailbox becomes the colony owner's, as the hatchery and troughs are, unless the server
+     * recorded another owner placing a mailbox on that spot.
+     */
+    static void blueprintBlocks(StableBuilding b) {
+        ServerLevel l = level(b);
+        UUID owner = realOwner(b);
+        if (l == null) return;
+        for (BlockPos p : b.getLocationsFromTag("adventure_board"))
+            if (l.isLoaded(p) && l.getBlockEntity(p) instanceof dev.frosthaven.ranchercompanion.block.AdventureBoardBlockEntity be && be.owner() != null) be.disown();
+        if (owner == null) return;
+        for (BlockPos p : b.getLocationsFromTag("mailbox")) {
+            if (!l.isLoaded(p) || !(l.getBlockEntity(p) instanceof dev.frosthaven.ranchercompanion.block.MailboxBlockEntity mb)) continue;
+            UUID cur = mb.owner();
+            if (owner.equals(cur)) continue;
+            if (cur != null && dev.frosthaven.ranchercompanion.mail.MailData.get(l.getServer()).mailboxes(cur).contains(mb.at())) continue;  /* a real player's */
+            mb.disown();
+            mb.claim(owner);
+            dev.frosthaven.ranchercompanion.mail.Mail.loaded(mb);
+        }
     }
 
     /** the test kit's stand-in for a blueprint's tags (a hut placed without a build) */

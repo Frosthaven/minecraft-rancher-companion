@@ -130,6 +130,48 @@ public final class QuestGen {
         return out;
     }
 
+    /** a colony board's supply quest: the quest and its reward */
+    public record Offer(Quest quest, ColonyBoards.Supply supply) {}
+
+    /**
+     * A colony board's two supply quests of the day not yet taken: the rewards from the colony's needs now, each sent to a
+     * village near the hatchery (else another near destination, else any village or biome) with the normal route, tier
+     * by the reward's worth.
+     */
+    public static List<Offer> supplies(MinecraftServer s, AdventureData.Book b, ColonyBoards.Colony c) {
+        available(s, b);  /* a new day clears the taken list */
+        ServerLevel level = s.getLevel(b.hatchery.dimension());
+        if (level == null) return List.of();
+        List<ColonyBoards.Supply> offers = ColonyBoards.offers(c, ColonyBoards.hook.needs(s, c));
+        Destinations.World w = Destinations.of(level);
+        List<String> near = Destinations.near(level, b.hatchery.pos());
+        List<Offer> out = new ArrayList<>();
+        for (int k = 0; k < offers.size() && k < ColonyBoards.COUNT; k++) {
+            int slot = ColonyBoards.SLOT + k;
+            if (b.taken.contains(slot)) continue;
+            SplittableRandom r = new SplittableRandom(seed(s, b.owner, b.hatchery, b.day, slot));
+            RouteGen.Destination d = supplyStop(w, near, r);
+            if (d == null) continue;
+            List<String> in = new ArrayList<>(d.biomes());
+            in.retainAll(near);
+            boolean close = !in.isEmpty();
+            if (!close) in = d.biomes();
+            ColonyBoards.Supply sup = offers.get(k);
+            out.add(new Offer(build(level, slot, sup.tier(), d, in.get(r.nextInt(in.size())), near, close, r), sup));
+        }
+        return out;
+    }
+
+    /** a supply run's stop: a near village, a near biome, any village, any biome */
+    static RouteGen.Destination supplyStop(Destinations.World w, List<String> near, SplittableRandom r) {
+        List<RouteGen.Destination> villages = w.structures().stream().filter(d -> d.structure().contains("village")).toList();
+        List<List<RouteGen.Destination>> tries = List.of(
+            villages.stream().filter(d -> d.biomes().stream().anyMatch(near::contains)).toList(),
+            w.biomes().stream().filter(d -> near.contains(d.biomes().get(0))).toList(), villages, w.biomes());
+        for (List<RouteGen.Destination> l : tries) if (!l.isEmpty()) return l.get(r.nextInt(l.size()));
+        return null;
+    }
+
     /** a structure's or biome's shown name: its translation when a mod has one, else words from its id */
     public static Component name(String id, boolean structure) {
         ResourceLocation rl = ResourceLocation.tryParse(id);
