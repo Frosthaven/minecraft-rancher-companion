@@ -1837,6 +1837,18 @@ The way back (Shane, 2026-11-26; replaces Phoenix Heart and the ghost roll):
   across the plinth's top and down its front, and right through to the back. Its candle is whole again: anyone may light
   it with flint and steel (a light source, light 3; no cyan, no day) and put it out with sneak + empty hand. Mined, its
   item places it cracked again.
+- Crafted tombstones (Shane, 2026-12-21: "JEI to show craftable version of the drekki tombstone (not active one, just
+  crafted) - you can craft it by itself too to swap between cracked or not cracked models"):
+  - Recipe (shaped, building): cobbled deepslate in the middle column's top two slots, any candle (`#minecraft:candles`)
+    right of the lower one, three cobbled deepslate slabs on the bottom row. It gives one decorative tombstone, whole: no
+    record, no name, no date, never usable for a rebirth (the inert state above; a blossom never goes in, by hand or by
+    automation, and soul soil changes nothing). A player placed it, so it never vanishes when empty.
+  - Crafted alone (one tombstone, nothing else in the grid) it comes out with the other look: whole to cracked, cracked to
+    whole. Only the look changes (a decorative message stays). The look is the item's BLOCK_STATE component (`cracked`),
+    as a used tombstone's: it places, mines and shows in the hand, the inventory and JEI the same (item model override
+    `rancher_companion:other_look`). A tombstone with a record, a name or a date is never an input (no record wiped or
+    copied). `item/LookSwapRecipe` (the recipe `look_swap`, one for every decorative block with two looks).
+  - The creative tab and JEI list both looks. JEI shows the stone recipe and the swap each way as crafting recipes.
 - One-time grace (life tag revision 2): every ghost and Phoenix egg that existed before this change comes back to life.
 
 Drekki Lotus:
@@ -1849,7 +1861,8 @@ Drekki Lotus:
   and a purple Drekki Lotus Blossom too when it was grown.
   A right-click harvest (RightClickHarvest replants it in place) starts its day again: the clock follows the stage the
   crop shows, so a stage set from outside (a replant, a found tombstone's lotus) is where it grows on from (2026-11-30).
-- JEI has an information page for the tombstone, the seeds and the blossom (no recipes); Ponder has a collection of
+- JEI has an information page for the tombstone, the seeds and the blossom (the tombstone's page also says a crafted
+  one is decoration and how to swap its look); Ponder has a collection of
   three scenes on the tombstone: the ghost and the candle, growing the lotus, and the reclaim.
 
 ### Ghost drekki

@@ -18,6 +18,8 @@ public final class DrekkiRecipes {
         SERIALIZERS.register("dye", () -> new SimpleCraftingRecipeSerializer<>(DyeRecipe::new));
     public static final DeferredHolder<RecipeSerializer<?>, SimpleCraftingRecipeSerializer<TroughUntuneRecipe>> TROUGH_UNTUNE =
         SERIALIZERS.register("trough_untune", () -> new SimpleCraftingRecipeSerializer<>(TroughUntuneRecipe::new));
+    public static final DeferredHolder<RecipeSerializer<?>, SimpleCraftingRecipeSerializer<LookSwapRecipe>> LOOK_SWAP =
+        SERIALIZERS.register("look_swap", () -> new SimpleCraftingRecipeSerializer<>(LookSwapRecipe::new));
     public static final DeferredHolder<RecipeSerializer<?>, KeepShapedRecipe.Serializer> KEEP_SHAPED =
         SERIALIZERS.register("keep_shaped", KeepShapedRecipe.Serializer::new);
 

@@ -30,6 +30,14 @@ public final class RancherCompanionClient {
         if (dev.frosthaven.ranchercompanion.item.Bags.sophisticated())
             modBus.addListener(RegisterColorHandlersEvent.Block.class, dev.frosthaven.ranchercompanion.compat.sophisticated.client.SophColors::blocks);
         modBus.addListener(RegisterColorHandlersEvent.Item.class, BlockClient::itemColors);
+        /* a decorative block's other look (a cracked tombstone, a decayed grave) in the hand, the inventory and JEI: the item
+           model's override reads it from the item's BLOCK_STATE component (LookSwapRecipe) */
+        modBus.addListener(net.neoforged.fml.event.lifecycle.FMLClientSetupEvent.class, e -> e.enqueueWork(() -> {
+            for (var l : dev.frosthaven.ranchercompanion.item.LookSwapRecipe.looks())
+                net.minecraft.client.renderer.item.ItemProperties.register(l.item().get(),
+                    net.minecraft.resources.ResourceLocation.fromNamespaceAndPath(dev.frosthaven.ranchercompanion.RancherCompanion.ID, "other_look"),
+                    (s, level, holder, seed) -> dev.frosthaven.ranchercompanion.item.LookSwapRecipe.swapped(s, l.property()) ? 1f : 0f);
+        }));
         modBus.addListener(EntityRenderersEvent.RegisterRenderers.class, BlockClient::renderers);
         TonicFluidsClient.register(modBus);
         NeoForge.EVENT_BUS.addListener(ClientTickEvent.Post.class, DrekkiParticles::tick);

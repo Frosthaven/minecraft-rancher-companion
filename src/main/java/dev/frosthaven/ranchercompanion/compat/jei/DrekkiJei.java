@@ -53,8 +53,21 @@ public final class DrekkiJei implements IModPlugin {
                         new net.minecraft.world.item.crafting.ShapedRecipe("rancher_companion_dye", CraftingBookCategory.EQUIPMENT, pattern, dyed)));
                 }
         }
+        /* a decorative block crafted alone takes its other look (LookSwapRecipe, a special recipe JEI cannot list): each way
+           shown as a shapeless recipe of its own */
+        for (var l : dev.frosthaven.ranchercompanion.item.LookSwapRecipe.looks()) {
+            ItemStack plain = new ItemStack(l.item().get());
+            ItemStack other = dev.frosthaven.ranchercompanion.item.LookSwapRecipe.other(plain, l.property());
+            String id = net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(plain.getItem()).getPath();
+            for (boolean back : new boolean[]{false, true}) {
+                ItemStack from = back ? other : plain, to = back ? plain : other;
+                out.add(new RecipeHolder<>(ResourceLocation.fromNamespaceAndPath(RancherCompanion.ID, "jei/look_" + id + (back ? "_back" : "")),
+                    new ShapelessRecipe("", CraftingBookCategory.BUILDING, to, NonNullList.of(Ingredient.EMPTY,
+                        net.neoforged.neoforge.common.crafting.DataComponentIngredient.of(true, from)))));
+            }
+        }
         reg.addRecipes(RecipeTypes.CRAFTING, out);
-        /* the way back from death (spec, Tombstone): no recipes, an info page each; the tombstone's Ponder walks through it */
+        /* the way back from death (spec, Tombstone): an info page each; the tombstone's Ponder walks through it */
         reg.addItemStackInfo(new ItemStack(DrekkiItems.TOMBSTONE.get()), net.minecraft.network.chat.Component.translatable("jei.rancher_companion.tombstone"));
         reg.addItemStackInfo(new ItemStack(DrekkiItems.LOTUS_SEEDS.get()), net.minecraft.network.chat.Component.translatable("jei.rancher_companion.lotus_seeds"));
         reg.addItemStackInfo(new ItemStack(DrekkiItems.LOTUS_BLOSSOM.get()), net.minecraft.network.chat.Component.translatable("jei.rancher_companion.lotus_blossom"));
