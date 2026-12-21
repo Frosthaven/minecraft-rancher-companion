@@ -90,6 +90,8 @@ public final class SelfTest {
     private static BlockPos o, hatch, trough;
     /** the relog step: the world folder to open again once the title screen shows */
     static String reopen;
+    /** the relog step on a server: its address, joined again once a menu shows */
+    static String rejoin;
     /** the pup's baked model before the resource reload step */
     private static dev.frosthaven.ranchercompanion.client.rig.Baked beforeReload;
 
@@ -273,6 +275,7 @@ public final class SelfTest {
             if (!Boolean.getBoolean("rancher_companion.selftest.sort.again")) dev.frosthaven.ranchercompanion.client.screen.ListSorts.forgetWorld();
         });
         if (BUILD_TOOL != null) { SelfTestBuildTool.steps(o, BUILD_TOOL); return; }
+        if (Boolean.getBoolean("rancher_companion.selftest.mailheavy")) { SelfTestMailHeavy.steps(o); return; }
         if (Boolean.getBoolean("rancher_companion.selftest.crafted")) { SelfTestCrafted.steps(o); return; }
         step("creative_egg_turns_into_egg", 30, () -> hotbar(0, "rancher_companion:creative_egg_day_1"), () -> {
             ItemStack s = mc().player.getInventory().getItem(0);
@@ -509,6 +512,18 @@ public final class SelfTest {
             boolean menu = sc != null && !(sc instanceof net.minecraft.client.gui.screens.GenericMessageScreen || sc instanceof net.minecraft.client.gui.screens.ProgressScreen
                 || sc instanceof net.minecraft.client.gui.screens.LevelLoadingScreen || sc instanceof net.minecraft.client.gui.screens.ReceivingLevelScreen
                 || sc instanceof net.minecraft.client.gui.screens.ConnectScreen);
+            if (rejoin != null && menu) {
+                String a = rejoin; rejoin = null;
+                RancherCompanion.LOG.info("[selftest] joining {} again", a);
+                net.minecraft.client.gui.screens.ConnectScreen.startConnecting(new net.minecraft.client.gui.screens.TitleScreen(), mc,
+                    net.minecraft.client.multiplayer.resolver.ServerAddress.parseString(a), new net.minecraft.client.multiplayer.ServerData("selftest", a, net.minecraft.client.multiplayer.ServerData.Type.OTHER), false, null);
+            }
+            if (started >= 0 && index >= 0 && reopen == null && rejoin == null && sc instanceof net.minecraft.client.gui.screens.DisconnectedScreen d) {
+                RancherCompanion.LOG.info("[selftest] FAIL disconnected: {}", d.getTitle().getString());  /* a test must stop, never sit at this screen */
+                RancherCompanion.LOG.info("[selftest] done: {} passed, {} failed {}", passed, failed + 1, FAILS);
+                mc.stop();
+                return;
+            }
             if (reopen != null && menu) {
                 RancherCompanion.LOG.info("[selftest] at {}", sc.getClass().getName());
                 String w = reopen; reopen = null;

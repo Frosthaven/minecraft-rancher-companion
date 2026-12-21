@@ -3605,6 +3605,18 @@ Decided by Claude where the design was silent (for Shane to confirm):
   rest by the cells' own scroll bar and the wheel over them; "Delivered by" and the courier stay right of the bottom row,
   the text shows two lines fewer. A shift-click on a cell takes every stack (`MailTakeAll`, the same checks as a take).
   An Inbox row shows four small items, then "+N". A rollback to 0.13.0 keeps only the first 3 stacks of a bigger letter.
+- **Packet sizes (0.13.2):** 0.13.1 sent every letter of the three views with its whole stacks in one list; 5 letters of
+  six 100-page books disconnected their recipient at every open (the frame holds 2 MiB after compression), so the letters
+  could not even be deleted. Now the list (`MailList`) carries per letter only who, the state, the slot count, the stack
+  count and four light icons (item, count, damage, dye, custom model, potion color, trim, glint: never pages or contents);
+  the text, courier and whole stacks of one letter come when it is opened (`MailAct.READ`, answered by `MailLetter` in parts
+  of at most 1,000,000 bytes of stacks; a stack bigger than that goes alone when it compresses to 1.5 MiB or less, else as
+  its icon). Hard maximums (`MailWire`, held by `MailSizeTests`): the list 500,214 bytes with all three views at 200
+  letters, an opened letter's part 1,026,851 bytes. A game without these channels (0.13.0, 0.13.1) gets the old list,
+  bounded (`MailSyncs.legacy`, 769,434 bytes at most): the newest 54 letters a view, stacks as item and count only (no
+  glint, plain tooltips; taking gives the real item), a report's text over 512 characters as plain text. A placed bag and a
+  tombstone send their bag without its contents to the clients near (a bag of 63 books did the same to every player who
+  loaded its chunk).
 - **Item safety:** the list is one per player in the server's saved data; every item move is a server transaction. The
   compose slots are a real menu (shift-click and number keys go through the menu's own rules; closing gives the items
   back); a letter's attachments are taken by a packet (letter id and slot) that empties the slot in the same tick and

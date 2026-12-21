@@ -21,13 +21,14 @@ public record ColonyRoster(String colony, int built, int used, int limit, List<R
 
     public static final Type<ColonyRoster> TYPE = new Type<>(ResourceLocation.fromNamespaceAndPath(RancherCompanion.ID, "colony_roster"));
     public static final StreamCodec<RegistryFriendlyByteBuf, ColonyRoster> CODEC = StreamCodec.of((b, r) -> {
-        b.writeUtf(r.colony, 128);
+        b.writeUtf(dev.frosthaven.ranchercompanion.mail.MailRules.clip(r.colony, 128), 128);  /* a colony's name is its players': cut, never thrown */
         b.writeVarInt(r.built); b.writeVarInt(r.used); b.writeVarInt(r.limit);
         b.writeVarInt(r.rows.size());
         for (Row w : r.rows) {
             net.minecraft.core.UUIDUtil.STREAM_CODEC.encode(b, w.id);
             ComponentSerialization.TRUSTED_STREAM_CODEC.encode(b, w.name);
-            b.writeUtf(w.owner, 64); b.writeVarInt(w.role); b.writeUtf(w.hut, 64); b.writeBlockPos(w.at); b.writeUtf(w.status, 128);
+            b.writeUtf(dev.frosthaven.ranchercompanion.mail.MailRules.clip(w.owner, 64), 64); b.writeVarInt(w.role); b.writeUtf(dev.frosthaven.ranchercompanion.mail.MailRules.clip(w.hut, 64), 64);
+            b.writeBlockPos(w.at); b.writeUtf(dev.frosthaven.ranchercompanion.mail.MailRules.clip(w.status, 128), 128);
             b.writeFloat(w.health); b.writeFloat(w.maxHealth); b.writeFloat(w.food); b.writeVarInt(w.mood);
         }
     }, b -> {

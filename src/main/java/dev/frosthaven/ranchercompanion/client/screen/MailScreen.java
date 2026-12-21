@@ -4,6 +4,8 @@ import dev.frosthaven.ranchercompanion.RancherCompanion;
 import dev.frosthaven.ranchercompanion.block.MailMenu;
 import dev.frosthaven.ranchercompanion.net.HatcheryView;
 import dev.frosthaven.ranchercompanion.net.MailAct;
+import dev.frosthaven.ranchercompanion.net.MailLetter;
+import dev.frosthaven.ranchercompanion.net.MailList;
 import dev.frosthaven.ranchercompanion.net.MailSync;
 import java.util.ArrayList;
 import java.util.List;
@@ -22,7 +24,8 @@ import net.neoforged.neoforge.network.PacketDistributor;
  * (Inbox, Sent, Quest; the hatchery's header drop-down), one well that shows the list, an open letter or the compose view
  * ({@link MailViews}, {@link MailCompose}), and the bar under it (Write, the courier with Hire or Dismiss; in a letter Back,
  * its action and Reply at the right; the courier, here or in a letter, opens its details). Labels only: every explanation is hover text. The list is the server's (MailSync); every action
- * goes to the server (MailAct), which checks it again.
+ * goes to the server (MailAct), which checks it again. A 0.13.2 server sends light rows (MailList) and the opened letter
+ * whole on request (MailLetter, asked by MailAct.READ); an older one its whole list (MailSync).
  */
 public final class MailScreen extends AbstractContainerScreen<MailMenu> implements DrekkiInfo.Host {
     static final ResourceLocation TEX = ResourceLocation.fromNamespaceAndPath(RancherCompanion.ID, "textures/gui/mail.png");
@@ -58,9 +61,58 @@ public final class MailScreen extends AbstractContainerScreen<MailMenu> implemen
     /** every player who joined this world: the To field's suggestions (PlayerNames) */
     public static void names(java.util.List<String> l) { NameDialog.mailNames = java.util.List.copyOf(l); }
 
-    /** the server's list: for the open window at that mailbox */
+    /** the server's list: for the open window at that mailbox (an older server's whole list) */
     public static void show(MailSync s) {
-        if (Minecraft.getInstance().screen instanceof MailScreen m && m.menu.pos.equals(s.pos())) m.update(s);
+        if (Minecraft.getInstance().screen instanceof MailScreen m && m.menu.pos.equals(s.pos())) { m.rows = null; m.update(s); }
+    }
+
+    /** the light list of a 0.13.2 server (MailList): the opened letter keeps what came of it (detail) */
+    public static void showList(MailList l) {
+        if (Minecraft.getInstance().screen instanceof MailScreen m && m.menu.pos.equals(l.head().pos())) { m.rows = l; m.update(l.model(m.detail)); }
+    }
+
+    /** a part of the letter this window reads (MailLetter) */
+    public static void showLetter(MailLetter l) {
+        if (!(Minecraft.getInstance().screen instanceof MailScreen m) || !m.menu.pos.equals(l.pos())) return;
+        m.readWait = 0;
+        m.incoming = MailLetter.Detail.add(m.incoming, l);
+        /* a letter sent again (after a take) is shown whole when its last part came; a letter seen first, part by part */
+        if (m.incoming == null) return;
+        if (m.incoming.whole() || m.detail == null || !m.detail.id().equals(m.incoming.id())) m.detail = m.incoming;
+        if (m.incoming.whole()) m.incoming = null;
+        if (m.rows != null) m.update(m.rows.model(m.detail));
+    }
+
+    /** the last light list (null: the server sent the whole MailSync), the letter read last as shown, and the parts of it
+     *  still coming */
+    private MailList rows;
+    private MailLetter.Detail detail, incoming;
+    /** ticks since this window last asked for its open letter or got a part of it */
+    private int readWait;
+
+    /** the server sends a letter's contents on request (MailLetter, 0.13.2); an older server sent them in its list */
+    static boolean reads() {
+        var c = Minecraft.getInstance().getConnection();
+        return c != null && c.hasChannel(MailLetter.TYPE);
+    }
+
+    /** asks for a letter's whole contents (null: none) */
+    private void read(UUID id) {
+        readWait = 0;
+        PacketDistributor.sendToServer(MailAct.of(menu.pos, MailAct.READ, id, 0));
+    }
+
+    /** back from a letter to the list: the server stops sending it */
+    void closeLetter() {
+        if (open != null && reads()) read(null);
+        open = null;
+    }
+
+    @Override
+    protected void containerTick() {
+        super.containerTick();
+        MailSync.Mail m = open == null || composing ? null : letter(open);
+        if (m != null && !m.loaded() && reads() && ++readWait >= 100) read(open);  /* no part for 5 s (a READ over the server's rate): ask again */
     }
 
     private void update(MailSync s) {
@@ -114,10 +166,11 @@ public final class MailScreen extends AbstractContainerScreen<MailMenu> implemen
         open = m.id();
         list.textScroll = 0;
         list.cells.scroll = 0;
-        if (m.in(MailSync.Mail.INBOX) && !m.has(MailSync.Mail.OPENED)) act(MailAct.OPEN, m.id(), 0); else HatcheryScreen.click();
+        if (reads()) { read(m.id()); HatcheryScreen.click(); }  /* the server marks it read and sends it whole */
+        else if (m.in(MailSync.Mail.INBOX) && !m.has(MailSync.Mail.OPENED)) act(MailAct.OPEN, m.id(), 0); else HatcheryScreen.click();
     }
 
-    void pick(View v) { view = v; open = null; list.scroll = 0; setComposing(false); }
+    void pick(View v) { view = v; closeLetter(); list.scroll = 0; setComposing(false); }
 
     void setComposing(boolean on) {
         if (composing == on) return;
@@ -273,7 +326,7 @@ public final class MailScreen extends AbstractContainerScreen<MailMenu> implemen
             if (views.open) { views.open = false; return true; }
             if (info != null) { if (!info.closeList()) info = null; return true; }
             if (composing) { setComposing(false); return true; }
-            if (open != null) { open = null; return true; }
+            if (open != null) { closeLetter(); return true; }
         }
         /* the letter's text takes every other key (E, the number keys) while it is being typed */
         if (composing && compose.typing()) return compose.key(key, scan, mods);
@@ -288,6 +341,8 @@ public final class MailScreen extends AbstractContainerScreen<MailMenu> implemen
     public static boolean testShift;
 
     public MailSync sync() { return sync; }
+    /** the open letter's id, or null */
+    public UUID openId() { return open; }
     public String viewName() { return composing ? "COMPOSE" : open != null ? "LETTER" : view.name(); }
     public boolean infoOpen() { return info != null; }
     /** the open details popup's view (DETAILS, TRAITS, STATS) */

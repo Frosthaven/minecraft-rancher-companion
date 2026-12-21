@@ -45,7 +45,11 @@ public final class BagBlockEntity extends BlockEntity {
         bag = tag.contains("Bag") ? ItemStack.parseOptional(reg, tag.getCompound("Bag")) : ItemStack.EMPTY;
     }
 
-    /** the client knows the bag, for its dyes */
-    @Override public CompoundTag getUpdateTag(HolderLookup.Provider reg) { return saveWithoutMetadata(reg); }
+    /** the client knows the bag, for its dyes; not its contents (BagItem.shown) */
+    @Override public CompoundTag getUpdateTag(HolderLookup.Provider reg) {
+        CompoundTag t = saveWithoutMetadata(reg);
+        if (!bag.isEmpty()) t.put("Bag", BagItem.shown(bag).save(reg));
+        return t;
+    }
     @Override public Packet<ClientGamePacketListener> getUpdatePacket() { return ClientboundBlockEntityDataPacket.create(this); }
 }

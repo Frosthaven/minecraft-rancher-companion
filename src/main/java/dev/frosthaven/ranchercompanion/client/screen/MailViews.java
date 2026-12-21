@@ -79,10 +79,11 @@ final class MailViews {
         return k == null ? null : List.of(Component.translatable("screen.rancher_companion.mail." + k + ".tip").withStyle(ChatFormatting.GRAY));
     }
 
-    static int itemCount(MailSync.Mail m) { int n = 0; for (ItemStack it : m.items()) if (!it.isEmpty()) n++; return n; }
+    /** the stacks a letter holds (a list row carries only the first SMALL_MAX as icons) */
+    static int itemCount(MailSync.Mail m) { return m.stacks(); }
 
     /** a row shows at most this many attachments small; more: "+N" after them */
-    static final int SMALL_MAX = 4;
+    static final int SMALL_MAX = dev.frosthaven.ranchercompanion.mail.MailWire.ICONS;  /* the icons a list row carries */
 
     /** the width a row's attachments take: SMALL_MAX icons 9 apart at most, then "+N" */
     private int smallWidth(MailSync.Mail m) {
@@ -397,7 +398,7 @@ final class MailViews {
     boolean letterClick(double mx, double my) {
         MailSync.Mail m = s.letter(s.open);
         if (m == null) { s.open = null; return true; }
-        if (s.inBar(mx, my, 10, 50)) { s.open = null; HatcheryScreen.click(); return true; }
+        if (s.inBar(mx, my, 10, 50)) { s.closeLetter(); HatcheryScreen.click(); return true; }
         if (replies(m, s.view) && s.inBar(mx, my, REPLY_X, REPLY_W)) {
             if (writeWhy() == null) { s.setComposing(true); s.compose.setTo(m.from()); HatcheryScreen.click(); }
             return true;
@@ -408,7 +409,7 @@ final class MailViews {
             switch (a) {
                 case "archive" -> s.act(MailAct.ARCHIVE, m.id(), 0);
                 case "recall" -> s.act(MailAct.RECALL, m.id(), 0);
-                default -> { s.act(MailAct.DELETE, m.id(), s.view == MailScreen.View.SENT ? 1 : 0); s.open = null; }
+                default -> { s.act(MailAct.DELETE, m.id(), s.view == MailScreen.View.SENT ? 1 : 0); s.closeLetter(); }
             }
             return true;
         }

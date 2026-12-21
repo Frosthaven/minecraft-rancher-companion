@@ -53,6 +53,16 @@ public final class MailRules {
     /** sent at sentMs and still unopened at nowMs: back to its sender */
     public static boolean expired(long sentMs, long nowMs) { return nowMs - sentMs >= EXPIRE_MS; }
 
+    /** s cut to at most this many chars (a pair of surrogates is never split), for a packet's string with a fixed maximum:
+     *  writeUtf throws past its maximum, so every string a mail packet writes goes through this first */
+    public static String clip(String s, int chars) {
+        if (s == null) return "";
+        if (s.length() <= chars) return s;
+        int end = Math.max(0, chars);
+        if (end > 0 && Character.isHighSurrogate(s.charAt(end - 1))) end--;
+        return s.substring(0, end);
+    }
+
     /** a letter's text as kept: formatting codes and control characters out, line breaks kept as spaces, trimmed, at most
      *  TEXT_MAX characters (whole code points) */
     public static String clean(String raw) {

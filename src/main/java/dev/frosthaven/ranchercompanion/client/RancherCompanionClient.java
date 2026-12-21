@@ -70,6 +70,8 @@ public final class RancherCompanionClient {
         dev.frosthaven.ranchercompanion.net.DrekkiNet.onRowCoats = dev.frosthaven.ranchercompanion.client.screen.Coats::accept;
         /* the mail (spec, Mail): the window's list, the couriers' runs */
         dev.frosthaven.ranchercompanion.net.DrekkiNet.onMailSync = dev.frosthaven.ranchercompanion.client.screen.MailScreen::show;
+        dev.frosthaven.ranchercompanion.net.DrekkiNet.onMailList = dev.frosthaven.ranchercompanion.client.screen.MailScreen::showList;
+        dev.frosthaven.ranchercompanion.net.DrekkiNet.onMailLetter = dev.frosthaven.ranchercompanion.client.screen.MailScreen::showLetter;
         dev.frosthaven.ranchercompanion.net.DrekkiNet.onStableMentor = m -> dev.frosthaven.ranchercompanion.client.screen.HatcheryScreen.stableMentor = m;
         dev.frosthaven.ranchercompanion.net.DrekkiNet.onPlayerNames = n -> dev.frosthaven.ranchercompanion.client.screen.MailScreen.names(n.names());
         dev.frosthaven.ranchercompanion.net.DrekkiNet.onMailFlag = m -> MailMarker.unread = m.unread();

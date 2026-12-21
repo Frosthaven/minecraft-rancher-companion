@@ -335,9 +335,13 @@ public final class TombstoneBlockEntity extends BlockEntity {
         if (!message.isEmpty()) b.set(DrekkiData.TOMB_MESSAGE.get(), message);
     }
 
-    /** the client knows the name, date and items, for the screen and Jade; not the drekki's record */
+    /** the client knows the name, date and items, for the screen and Jade; not the drekki's record, nor a bag's contents */
     @Override public CompoundTag getUpdateTag(HolderLookup.Provider reg) {
         CompoundTag t = saveWithoutMetadata(reg); t.remove("Drekki"); t.putBoolean("HasRecord", hasRecord());
+        NonNullList<ItemStack> shown = NonNullList.withSize(SLOTS, ItemStack.EMPTY);  /* the gear without a bag's contents (BagItem.shown) */
+        for (int i = 0; i < SLOTS; i++) shown.set(i, dev.frosthaven.ranchercompanion.item.BagItem.shown(items.getItem(i)));
+        t.remove("Items");
+        ContainerHelper.saveAllItems(t, shown, reg);
         if (hasRecord()) {  /* the info popup's summary (Shane, 2026-11-28): its look, eyes and trait count, not the whole record */
             CompoundTag i = new CompoundTag();
             i.putUUID("Id", drekki.getUUID("DrekkiId"));

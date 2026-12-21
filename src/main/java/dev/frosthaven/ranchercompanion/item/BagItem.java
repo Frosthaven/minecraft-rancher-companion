@@ -28,6 +28,17 @@ public class BagItem extends Item implements DrekkiBag {
 
     public int slots() { return Gear.BAG_SLOTS[kind]; }
 
+    /** a stack as a block shows it to every client near (a placed bag, a tombstone's gear; 0.13.2): its contents left out
+     *  (a bag's or box's items, a bundle's), so a chunk's data never carries a bag of written books, which disconnected
+     *  every player who loaded it. The server keeps the whole stack */
+    public static ItemStack shown(ItemStack s) {
+        if (s.isEmpty()) return s;
+        ItemStack c = s.copy();
+        if (c.has(DataComponents.CONTAINER)) c.set(DataComponents.CONTAINER, ItemContainerContents.EMPTY);
+        if (c.has(DataComponents.BUNDLE_CONTENTS)) c.set(DataComponents.BUNDLE_CONTENTS, net.minecraft.world.item.component.BundleContents.EMPTY);
+        return c;
+    }
+
     /** the first stage that wears it */
     public int stage() { return Gear.BAG_STAGE[kind]; }
 

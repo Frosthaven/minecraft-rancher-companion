@@ -33,6 +33,10 @@ public final class BoardFacts {
             BoardViews.Ctx x = BoardViews.ctx(p, be);
             if ((x.colony() != null || be.owner() != null) && !BoardViews.may(p, be, x)) refused.add(be.getBlockPos());  /* an unowned board is the first user's */
         }
+        if (refused.size() > AdventureFacts.MAX_REFUSED) {  /* the codec's list cap (another player's boards could pass it): the nearest */
+            refused.sort(java.util.Comparator.comparingDouble(b -> b.distToCenterSqr(p.position())));
+            refused = new ArrayList<>(refused.subList(0, AdventureFacts.MAX_REFUSED));
+        }
         refused.sort(null);
         return new AdventureFacts(Guild.member(p.server, p.getUUID()), refused);
     }

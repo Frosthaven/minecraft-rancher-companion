@@ -34,6 +34,8 @@ public final class DrekkiNet {
     public static java.util.function.Consumer<RowCoats> onRowCoats = m -> {};
     /** client: the mail window's list, and a courier's run near a mailbox (spec, Mail; set by the client) */
     public static java.util.function.Consumer<MailSync> onMailSync = m -> {};
+    public static java.util.function.Consumer<MailList> onMailList = m -> {};
+    public static java.util.function.Consumer<MailLetter> onMailLetter = m -> {};
     public static java.util.function.Consumer<MailRun> onMailRun = m -> {};
     /** client: every player name for the mail's To suggestions (set by the client) */
     public static java.util.function.Consumer<PlayerNames> onPlayerNames = m -> {};
@@ -81,6 +83,12 @@ public final class DrekkiNet {
         opt.playToClient(MailSync.TYPE, MailSync.CODEC, (m, ctx) -> ctx.enqueueWork(() -> onMailSync.accept(m)));
         /* take all of a letter (0.13.1): optional; its channel also marks a game with six compose slots (MailMenu.open) */
         opt.playToServer(MailTakeAll.TYPE, MailTakeAll.CODEC, (a, ctx) -> ctx.enqueueWork(() -> { if (ctx.player() instanceof ServerPlayer p) dev.frosthaven.ranchercompanion.mail.Mail.takeAll(p, a); }));
+        /* the light list and the opened letter (0.13.2): optional; a game without them gets MailSync, bounded. The heavy mail
+           self test leaves them out with -Drancher_companion.selftest.oldmail, to be a 0.13.1 game (client/SelfTestMailHeavy) */
+        if (!Boolean.getBoolean("rancher_companion.selftest.oldmail")) {
+            opt.playToClient(MailList.TYPE, MailList.CODEC, (m, ctx) -> ctx.enqueueWork(() -> onMailList.accept(m)));
+            opt.playToClient(MailLetter.TYPE, MailLetter.CODEC, (m, ctx) -> ctx.enqueueWork(() -> onMailLetter.accept(m)));
+        }
         opt.playToClient(MailRun.TYPE, MailRun.CODEC, (m, ctx) -> ctx.enqueueWork(() -> onMailRun.accept(m)));
         opt.playToClient(PlayerNames.TYPE, PlayerNames.CODEC, (m, ctx) -> ctx.enqueueWork(() -> onPlayerNames.accept(m)));
         opt.playToClient(MailFlag.TYPE, MailFlag.CODEC, (m, ctx) -> ctx.enqueueWork(() -> onMailFlag.accept(m)));

@@ -59,6 +59,10 @@ public final class MailData extends SavedData {
 
     void add(Letter l) { letters.put(l.id, l); index(l); setDirty(); }
 
+    /** tests: a letter made by hand into the data, and out of it again (nothing of it saved) */
+    public void addForTest(Letter l) { add(l); }
+    public void forgetForTest(Letter l) { l.inboxGone = true; l.sentGone = true; forget(l); }
+
     private void index(Letter l) {
         if (l.from != null) byPlayer.computeIfAbsent(l.from, k -> new java.util.LinkedHashSet<>()).add(l.id);
         if (l.to != null) byPlayer.computeIfAbsent(l.to, k -> new java.util.LinkedHashSet<>()).add(l.id);
@@ -149,10 +153,17 @@ public final class MailData extends SavedData {
     /** newest first */
     private static final Comparator<Letter> NEWEST = Comparator.comparingLong((Letter l) -> l.returned ? Math.max(l.arriveTick, l.sentTick) : l.delivered ? l.arriveTick : l.sentTick).reversed();
 
+    private static boolean inInbox(UUID p, Letter l) { return p.equals(l.box()) && !l.archived; }
+    private static boolean inSent(UUID p, Letter l) { return p.equals(l.from) && l.inSent(); }
+    private static boolean inQuest(UUID p, Letter l) { return l.isLore() && p.equals(l.to) && !l.inboxGone; }
+
+    /** one of the player's three views (Inbox, Sent, Quest) shows this letter */
+    public static boolean shows(UUID p, Letter l) { return p != null && l != null && (inInbox(p, l) || inSent(p, l) || inQuest(p, l)); }
+
     /** the Inbox: delivered to the player, or returned to them; archived lore is not here (it stays in Quest) */
     public List<Letter> inbox(UUID p) {
         List<Letter> out = new ArrayList<>();
-        for (Letter l : of(p)) if (p.equals(l.box()) && !l.archived) out.add(l);
+        for (Letter l : of(p)) if (inInbox(p, l)) out.add(l);
         java.util.Collections.reverse(out);  /* newest first also among letters of one tick (the sort is stable) */
         out.sort(NEWEST);
         return out;
@@ -161,7 +172,7 @@ public final class MailData extends SavedData {
     /** Sent: the player's own mail that has not come back, in flight or delivered */
     public List<Letter> sent(UUID p) {
         List<Letter> out = new ArrayList<>();
-        for (Letter l : of(p)) if (p.equals(l.from) && l.inSent()) out.add(l);
+        for (Letter l : of(p)) if (inSent(p, l)) out.add(l);
         java.util.Collections.reverse(out);
         out.sort(NEWEST);
         return out;
@@ -170,7 +181,7 @@ public final class MailData extends SavedData {
     /** Quest: the player's lore mail, archived or not */
     public List<Letter> quest(UUID p) {
         List<Letter> out = new ArrayList<>();
-        for (Letter l : of(p)) if (l.isLore() && p.equals(l.to) && !l.inboxGone) out.add(l);
+        for (Letter l : of(p)) if (inQuest(p, l)) out.add(l);
         java.util.Collections.reverse(out);
         out.sort(NEWEST);
         return out;

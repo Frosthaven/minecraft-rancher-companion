@@ -268,6 +268,22 @@ neoForge {
             programArguments.addAll '--quickPlayMultiplayer', 'localhost:25577'
             jvmArgument '-Drancher_companion.ridetest=true'
         }
+        // the heaviest mail on a dedicated server (client/SelfTestMailHeavy): the server in run/mailheavy-server (port 25578,
+        // offline, the dev player an operator), then the game that joins it; -Prancher_oldmail plays a 0.13.1 game
+        mailHeavyServer {
+            server()
+            gameDirectory = file('run/mailheavy-server')
+            jvmArgument '-Drancher_companion.mailheavy=true'
+            programArgument '--nogui'
+        }
+        mailHeavyClient {
+            client()
+            programArguments.addAll '--quickPlayMultiplayer', 'localhost:25578'
+            jvmArgument '-Drancher_companion.selftest=true'
+            jvmArgument '-Drancher_companion.selftest.mailheavy=true'
+            jvmArgument '-Drancher_companion.selftest.server=localhost:25578'
+            if (project.hasProperty('rancher_oldmail')) jvmArgument '-Drancher_companion.selftest.oldmail=true'
+        }
         gameTestServer {
             type = "gameTestServer"
             /* -PcolonyTests: only the MineColonies job tests (with MineColonies and its libraries in run/mods); the rest

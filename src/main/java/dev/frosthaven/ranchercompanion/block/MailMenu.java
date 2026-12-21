@@ -16,8 +16,8 @@ import net.minecraft.world.item.ItemStack;
  * The mail window's container (spec, Mail): the compose slots of a letter being written (MailRules.PLAYER_ATTACH for a
  * game that has 0.13.1's MailTakeAll channel, the three of 0.13.0 for an older one: both sides must build the same slots),
  * then the player's inventory. The compose slots are the player's own items until Send takes them (Mail.send, in one server step);
- * closing the window gives them back. Everything else in the window (the letters, their attachments) is the MailSync the
- * server sends; a letter's attachment is taken by a packet, never through a slot, so no slot trick can reach the list.
+ * closing the window gives them back. Everything else in the window (the letters, their attachments) is the list the
+ * server sends (MailList, and MailLetter for the opened letter; MailSync for an older game); a letter's attachment is taken by a packet, never through a slot, so no slot trick can reach the list.
  * Menu buttons: 0 the list views, 1 the compose view (shift-click fills the compose slots only while it shows).
  */
 public final class MailMenu extends AbstractContainerMenu {
@@ -30,6 +30,8 @@ public final class MailMenu extends AbstractContainerMenu {
     private final SimpleContainer compose;
     /** the compose view shows: its slots take items */
     public boolean composing;
+    /** server: the letter this window last asked to read (MailAct.READ): its whole contents follow every list (MailLetter) */
+    public UUID reading;
 
     public MailMenu(int id, Inventory inv, BlockPos pos, int composeSlots) {
         super(DrekkiMenus.MAIL.get(), id);

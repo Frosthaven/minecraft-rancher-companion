@@ -41,7 +41,7 @@ public final class Mail {
     public static void register(IEventBus bus) {
         bus.addListener(net.neoforged.neoforge.event.tick.ServerTickEvent.Post.class, e -> { if (e.getServer().getTickCount() % 20 == 0) tick(e.getServer()); });
         bus.addListener(net.neoforged.neoforge.event.entity.player.PlayerEvent.PlayerLoggedInEvent.class, e -> { if (e.getEntity() instanceof ServerPlayer p) login(p); });
-        bus.addListener(net.neoforged.neoforge.event.server.ServerStoppedEvent.class, e -> { MailCourier.clearForTest(); RATE.clear(); CHAT.clear(); });
+        bus.addListener(net.neoforged.neoforge.event.server.ServerStoppedEvent.class, e -> { MailCourier.clearForTest(); RATE.clear(); READS.clear(); CHAT.clear(); });
         bus.addListener(net.neoforged.neoforge.event.server.ServerStartedEvent.class, e -> seedNames(e.getServer()));
         bus.addListener(net.neoforged.neoforge.event.level.BlockEvent.BreakEvent.class, Mail::onBreak);
     }
@@ -160,6 +160,13 @@ public final class Mail {
             case MailAct.HIRE -> { MailCourier.hire(p, be); MailSyncs.list(p.server, be.owner()); }
             case MailAct.DISMISS -> { MailCourier.dismiss(p, be); MailSyncs.list(p.server, be.owner()); }
             case MailAct.LOOKUP -> { if (rate(p)) lookup(p, a.name().trim()); }
+            case MailAct.READ -> {  /* the window reads this letter (0.13.2): its whole contents now and after every change; an
+                                       unread one in the Inbox is marked read as OPEN does (a 0.13.2 game sends only READ) */
+                m.reading = MailData.shows(me, l) ? l.id : null;
+                if (m.reading == null) break;
+                if (me.equals(l.box()) && !l.opened) { l.opened = true; d.changed(); changed(p.server, me); }
+                else if (readRate(p)) MailSyncs.sendLetter(p);
+            }
             default -> {}
         }
     }
@@ -244,6 +251,17 @@ public final class Mail {
         long[] r = RATE.computeIfAbsent(p.getUUID(), k -> new long[]{t, 0});
         if (r[0] != t) { r[0] = t; r[1] = 0; }
         return ++r[1] <= RATE_PER_SECOND;
+    }
+
+    /** READ answers, at most this many a second per player (the window asks again while its letter is not whole) */
+    public static final int READ_PER_SECOND = 8;
+    private static final java.util.Map<UUID, long[]> READS = new java.util.HashMap<>();
+
+    static boolean readRate(ServerPlayer p) {
+        long t = p.server.getTickCount() / 20;
+        long[] r = READS.computeIfAbsent(p.getUUID(), k -> new long[]{t, 0});
+        if (r[0] != t) { r[0] = t; r[1] = 0; }
+        return ++r[1] <= READ_PER_SECOND;
     }
 
     /** why this player cannot send from this window now (null: they can): not their mailbox, or no courier hired here */

@@ -34,13 +34,19 @@ final class SelfTestBoardMail {
 
     static HatcheryScreen hs() { return mc().screen instanceof HatcheryScreen s ? s : null; }
 
-    /** a letter in the open mailbox: lore "party" from this drekki, or the guild's invite (name null) */
+    /** a letter in the open mailbox: lore "party" from this drekki (a report's first letter: the oldest of its parts, as a
+     *  list row carries no text since 0.13.2), or the guild's invite (name null) */
     static MailSync.Mail letter(String from) {
         var m = ms();
         if (m == null || m.sync() == null) return null;
-        for (MailSync.Mail l : m.sync().letters())
-            if (from == null ? l.lore().equals(Guild.LORE) : l.lore().equals(Mail.PARTY) && l.from().equals(from) && !l.text().contains("party.more")) return l;
-        return null;
+        MailSync.Mail found = null;
+        for (MailSync.Mail l : m.sync().letters()) {
+            if (from == null && l.lore().equals(Guild.LORE)) return l;
+            boolean match = from != null && l.lore().equals(Mail.PARTY) && l.from().equals(from) && !l.text().contains("party.more");
+            if (match) found = l;  /* newest first, a report's parts side by side: the last of the first run is its first part */
+            else if (found != null) break;
+        }
+        return found;
     }
 
     /** the open letter scrolls and shows its last line */

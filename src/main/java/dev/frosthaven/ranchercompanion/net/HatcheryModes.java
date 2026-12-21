@@ -42,12 +42,14 @@ public record HatcheryModes(BlockPos pos, int mode, boolean fixed, int offered, 
         }, b -> new Extra(UUIDUtil.STREAM_CODEC.decode(b), ComponentSerialization.STREAM_CODEC.decode(b), b.readBoolean(), b.readVarInt(), b.readVarInt()));
     }
 
+    /** the rows' extras a packet carries at most (the codec's cap; GrantEdits.extras stops there) */
+    public static final int MAX_EXTRAS = 256;
     public static final Type<HatcheryModes> TYPE = new Type<>(ResourceLocation.fromNamespaceAndPath(RancherCompanion.ID, "hatchery_modes"));
     public static final StreamCodec<RegistryFriendlyByteBuf, HatcheryModes> CODEC = StreamCodec.of((b, v) -> {
         b.writeBlockPos(v.pos); b.writeVarInt(v.mode); b.writeBoolean(v.fixed); b.writeVarInt(v.offered); b.writeVarInt(v.groups);
-        b.writeVarIntArray(v.tiers); b.writeBoolean(v.member); Extra.CODEC.apply(ByteBufCodecs.list(256)).encode(b, v.rows);
+        b.writeVarIntArray(v.tiers); b.writeBoolean(v.member); Extra.CODEC.apply(ByteBufCodecs.list(MAX_EXTRAS)).encode(b, v.rows);
     }, b -> new HatcheryModes(b.readBlockPos(), b.readVarInt(), b.readBoolean(), b.readVarInt(), b.readVarInt(), b.readVarIntArray(8), b.readBoolean(),
-        Extra.CODEC.apply(ByteBufCodecs.list(256)).decode(b)));
+        Extra.CODEC.apply(ByteBufCodecs.list(MAX_EXTRAS)).decode(b)));
 
     /** a row with its note and owner flag from this packet (the view's own row has neither) */
     public HatcheryView.Row merge(HatcheryView.Row r) {

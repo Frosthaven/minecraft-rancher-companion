@@ -116,6 +116,7 @@ public final class GrantEdits {
         java.util.List<dev.frosthaven.ranchercompanion.net.HatcheryModes.Extra> out = new java.util.ArrayList<>();
         Roster r = Ranch.roster(p.server);
         for (var row : shown) {
+            if (out.size() == dev.frosthaven.ranchercompanion.net.HatcheryModes.MAX_EXTRAS) break;  /* the codec's list cap: past it the encode throws */
             Roster.Entry e = r.get(row.id());
             if (e == null) continue;
             boolean away = e.holder != null && !p.getUUID().equals(e.holder) && (e.where == Roster.Where.OUT || e.where == Roster.Where.CARRIED);

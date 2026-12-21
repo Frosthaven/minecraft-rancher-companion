@@ -14,11 +14,12 @@ import net.minecraft.resources.ResourceLocation;
  * A mailbox window's action (client to server; spec, Mail), from the mail window open at pos: OPEN a letter, TAKE one of
  * its attachments (value: the slot), SEND (name: the recipient, text: the letter; the items are the window's compose
  * slots), RECALL, DELETE (value 0 the Inbox's copy, 1 the Sent view's), ARCHIVE lore mail, HIRE the drekki out with the
- * owner, DISMISS the courier, LOOKUP a recipient's name (the To field's hover). The server checks everything again: the open window at that mailbox, its reach, the Mail
+ * owner, DISMISS the courier, LOOKUP a recipient's name (the To field's hover), READ a letter's whole contents (0.13.2,
+ * MailLetter; sent only to a server with that channel, NONE for no letter; an older server ignores the op). The server checks everything again: the open window at that mailbox, its reach, the Mail
  * group, and that the letter is in the window's list. Optional.
  */
 public record MailAct(BlockPos pos, int op, UUID letter, int value, String name, String text) implements CustomPacketPayload {
-    public static final int OPEN = 0, TAKE = 1, SEND = 2, RECALL = 3, DELETE = 4, ARCHIVE = 5, HIRE = 6, DISMISS = 7, LOOKUP = 8;
+    public static final int OPEN = 0, TAKE = 1, SEND = 2, RECALL = 3, DELETE = 4, ARCHIVE = 5, HIRE = 6, DISMISS = 7, LOOKUP = 8, READ = 9;
     public static final UUID NONE = new UUID(0, 0);
 
     public static final Type<MailAct> TYPE = new Type<>(ResourceLocation.fromNamespaceAndPath(RancherCompanion.ID, "mail_act"));

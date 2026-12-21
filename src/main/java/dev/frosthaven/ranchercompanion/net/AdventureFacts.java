@@ -15,9 +15,11 @@ import net.minecraft.resources.ResourceLocation;
  * login and when either changes (BoardFacts). The server stays the authority.
  */
 public record AdventureFacts(boolean member, List<BlockPos> refused) implements CustomPacketPayload {
+    /** the refused boards a packet carries at most (the codec's cap; BoardFacts keeps the nearest) */
+    public static final int MAX_REFUSED = 256;
     public static final Type<AdventureFacts> TYPE = new Type<>(ResourceLocation.fromNamespaceAndPath(RancherCompanion.ID, "adventure_facts"));
     public static final StreamCodec<RegistryFriendlyByteBuf, AdventureFacts> CODEC = StreamCodec.composite(
-        ByteBufCodecs.BOOL, AdventureFacts::member, BlockPos.STREAM_CODEC.apply(ByteBufCodecs.list(256)), AdventureFacts::refused, AdventureFacts::new);
+        ByteBufCodecs.BOOL, AdventureFacts::member, BlockPos.STREAM_CODEC.apply(ByteBufCodecs.list(MAX_REFUSED)), AdventureFacts::refused, AdventureFacts::new);
 
     @Override
     public Type<? extends CustomPacketPayload> type() { return TYPE; }
