@@ -41,6 +41,42 @@ public final class AdventureModeTests {
         t.succeed();
     }
 
+    /** the key hints' facts (AdventureClient): a stranger's board is closed until a grant; membership follows join and
+     *  revoke; an unchanged state sends nothing */
+    @GameTest(template = "field", batch = "adventure", timeoutTicks = 200)
+    public static void theClientFactsFollowGrantsAndMembership(GameTestHelper t) {
+        ServerPlayer p = MailKit.player(t, A.offset(2, 0, 2)), other = MailKit.player(t, BOARD.offset(1, 0, 2));
+        GlobalPos h = AdventureKit.hatchery(t, p, A);
+        var be = AdventureKit.board(t, p, BOARD, h);
+        var s = AdventureKit.s(t);
+        BlockPos part = be.getBlockPos().above();  /* a hint looks at any part */
+        dev.frosthaven.ranchercompanion.adventure.BoardFacts.next(other);
+        dev.frosthaven.ranchercompanion.adventure.Guild.setMember(s, other.getUUID(), false);
+        var f = dev.frosthaven.ranchercompanion.adventure.BoardFacts.next(other);
+        if (f == null) f = dev.frosthaven.ranchercompanion.adventure.BoardFacts.of(other);
+        dev.frosthaven.ranchercompanion.client.AdventureClient.accept(f);
+        t.assertFalse(dev.frosthaven.ranchercompanion.client.AdventureClient.mayOpen(t.getLevel(), part), "a stranger may not open the board");
+        t.assertFalse(dev.frosthaven.ranchercompanion.client.AdventureClient.member(), "not a member");
+        t.assertTrue(dev.frosthaven.ranchercompanion.adventure.BoardFacts.next(other) == null, "no change: nothing sent");
+        Grants g = Grants.get(s);
+        g.add(p.getUUID(), other.getUUID(), "other", h);
+        g.groups(p.getUUID(), other.getUUID(), Access.Group.ADVENTURE.bit);
+        dev.frosthaven.ranchercompanion.adventure.Guild.setMember(s, other.getUUID(), true);
+        f = dev.frosthaven.ranchercompanion.adventure.BoardFacts.next(other);
+        t.assertTrue(f != null, "a grant and a join send new facts");
+        dev.frosthaven.ranchercompanion.client.AdventureClient.accept(f);
+        t.assertTrue(dev.frosthaven.ranchercompanion.client.AdventureClient.mayOpen(t.getLevel(), part), "after the grant: may open");
+        t.assertTrue(dev.frosthaven.ranchercompanion.client.AdventureClient.member(), "after the join: a member");
+        dev.frosthaven.ranchercompanion.adventure.Guild.setMember(s, other.getUUID(), false);
+        f = dev.frosthaven.ranchercompanion.adventure.BoardFacts.next(other);
+        t.assertTrue(f != null && !f.member(), "a revoke sends new facts");
+        dev.frosthaven.ranchercompanion.client.AdventureClient.accept(f);
+        t.assertFalse(dev.frosthaven.ranchercompanion.client.AdventureClient.member(), "after the revoke: not a member");
+        dev.frosthaven.ranchercompanion.client.AdventureClient.clear();
+        g.groups(p.getUUID(), other.getUUID(), 0);
+        t.succeed();
+    }
+
     @GameTest(template = "field", batch = "adventure", timeoutTicks = 200)
     public static void aFollowColonyHatcheryAnswersTheBoardByTier(GameTestHelper t) { followMode(t, AccessModes.COLONY); }
 

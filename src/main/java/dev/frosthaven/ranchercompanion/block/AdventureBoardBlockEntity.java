@@ -68,6 +68,16 @@ public final class AdventureBoardBlockEntity extends BlockEntity implements Link
         for (AdventureBoardBlockEntity be : l) if (!be.isRemoved() && (be.owner == null || owner.equals(be.owner))) be.refreshStatus();
     }
 
+    /** the loaded boards in this level within this distance (BoardFacts) */
+    public static java.util.List<AdventureBoardBlockEntity> near(Level level, net.minecraft.world.phys.Vec3 at, double dist) {
+        java.util.List<AdventureBoardBlockEntity> out = new java.util.ArrayList<>();
+        synchronized (LOADED) {
+            for (AdventureBoardBlockEntity be : LOADED)
+                if (!be.isRemoved() && be.level == level && be.worldPosition.getCenter().distanceToSqr(at) <= dist * dist) out.add(be);
+        }
+        return out;
+    }
+
     /** its parts' STATUS: active while its owner's book for its link has a party away, or a party sent from it is */
     public void refreshStatus() {
         if (!(level instanceof ServerLevel sl)) return;

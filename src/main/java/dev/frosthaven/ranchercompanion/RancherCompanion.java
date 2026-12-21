@@ -64,6 +64,10 @@ public final class RancherCompanion {
         NeoForge.EVENT_BUS.addListener(net.neoforged.bus.api.EventPriority.LOWEST, net.neoforged.neoforge.event.entity.EntityMountEvent.class, dev.frosthaven.ranchercompanion.ranch.Follow::onDismount);
         NeoForge.EVENT_BUS.addListener(PlayerEvent.PlayerLoggedInEvent.class, dev.frosthaven.ranchercompanion.ranch.Follow::onLogin);
         NeoForge.EVENT_BUS.addListener(PlayerEvent.PlayerLoggedInEvent.class, dev.frosthaven.ranchercompanion.ranch.GrantEdits::onLogin);
+        /* the board's key-hint facts (AdventureFacts): at login, then once a second on a change */
+        NeoForge.EVENT_BUS.addListener(PlayerEvent.PlayerLoggedInEvent.class, dev.frosthaven.ranchercompanion.adventure.BoardFacts::onLogin);
+        NeoForge.EVENT_BUS.addListener(PlayerEvent.PlayerLoggedOutEvent.class, dev.frosthaven.ranchercompanion.adventure.BoardFacts::onLogout);
+        NeoForge.EVENT_BUS.addListener(ServerTickEvent.Post.class, e -> dev.frosthaven.ranchercompanion.adventure.BoardFacts.serverTick(e.getServer()));
         NeoForge.EVENT_BUS.addListener(PlayerEvent.PlayerRespawnEvent.class, dev.frosthaven.ranchercompanion.ranch.Follow::onRespawn);
         NeoForge.EVENT_BUS.addListener(PlayerEvent.PlayerChangedDimensionEvent.class, dev.frosthaven.ranchercompanion.ranch.Follow::onDimension);
         NeoForge.EVENT_BUS.addListener(net.neoforged.neoforge.event.entity.EntityJoinLevelEvent.class, dev.frosthaven.ranchercompanion.ranch.Follow::onPlayerJoinLevel);

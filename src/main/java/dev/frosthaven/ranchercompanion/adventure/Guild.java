@@ -49,7 +49,11 @@ public final class Guild {
 
     public static boolean member(MinecraftServer s, UUID p) { return AdventureData.get(s).member(p); }
 
-    public static void setMember(MinecraftServer s, UUID p, boolean on) { AdventureData.get(s).setMember(p, on); }
+    public static void setMember(MinecraftServer s, UUID p, boolean on) {
+        AdventureData.get(s).setMember(p, on);
+        ServerPlayer sp = s.getPlayerList().getPlayer(p);
+        if (sp != null) BoardFacts.send(sp);  /* the key hints know at once (certificate, /drekki guild) */
+    }
 
     /** the hatchery of theirs that meets the invite rule, or null */
     public static GlobalPos qualifies(MinecraftServer s, UUID p) {

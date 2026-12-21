@@ -6,6 +6,7 @@ import static dev.frosthaven.ranchercompanion.test.AdventureKit.reports;
 import static dev.frosthaven.ranchercompanion.test.AdventureKit.s;
 
 import dev.frosthaven.ranchercompanion.adventure.AdventureData;
+import dev.frosthaven.ranchercompanion.adventure.BoardFacts;
 import dev.frosthaven.ranchercompanion.adventure.BoardViews;
 import dev.frosthaven.ranchercompanion.adventure.Guild;
 import dev.frosthaven.ranchercompanion.adventure.QuestGen;
@@ -58,6 +59,8 @@ final class AdventureModeCheck {
         t.assertTrue(BoardViews.may(with, be), "Adventure: opens the board" + m);
         t.assertTrue(owner.getUUID().equals(be.owner()), "the board is the owner's" + m);
         t.assertFalse(BoardViews.may(without, be), "no Adventure: refused" + m);
+        t.assertTrue(BoardFacts.of(without).refused().contains(be.getBlockPos()) && !BoardFacts.of(with).refused().contains(be.getBlockPos()),
+            "the client's display facts agree: refused without Adventure, open with it" + m);
         t.assertFalse(BoardViews.may(open, be), "the open tier: refused" + m);
         /* the guild: open without it, never send */
         Guild.setMember(server, with.getUUID(), false);

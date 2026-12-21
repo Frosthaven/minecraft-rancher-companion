@@ -41,6 +41,8 @@ public final class DrekkiNet {
     public static java.util.function.Consumer<MailFlag> onMailFlag = m -> {};
     /** the roster's adventuring rows (AdventureNotes), set by the client side */
     public static java.util.function.Consumer<AdventureNotes> onAdventureNotes = m -> {};
+    /** the board's key-hint facts (AdventureFacts), set by the client side */
+    public static java.util.function.Consumer<AdventureFacts> onAdventureFacts = m -> {};
     /** client: the mentor panel at a Drekki Stable (set by the client) */
     public static java.util.function.Consumer<StableMentor> onStableMentor = m -> {};
 
@@ -84,6 +86,7 @@ public final class DrekkiNet {
         opt.playToClient(BoardNet.BoardView.TYPE, BoardNet.BoardView.CODEC, (v, ctx) -> ctx.enqueueWork(() -> dev.frosthaven.ranchercompanion.adventure.BoardViews.onView.accept(v)));
         opt.playToServer(BoardNet.BoardAct.TYPE, BoardNet.BoardAct.CODEC, (a, ctx) -> ctx.enqueueWork(() -> { if (ctx.player() instanceof ServerPlayer p) dev.frosthaven.ranchercompanion.adventure.BoardViews.act(p, a); }));
         opt.playToClient(AdventureNotes.TYPE, AdventureNotes.CODEC, (m, ctx) -> ctx.enqueueWork(() -> onAdventureNotes.accept(m)));
+        opt.playToClient(AdventureFacts.TYPE, AdventureFacts.CODEC, (m, ctx) -> ctx.enqueueWork(() -> onAdventureFacts.accept(m)));
         opt.playToClient(StableMentor.TYPE, StableMentor.CODEC, (m, ctx) -> ctx.enqueueWork(() -> onStableMentor.accept(m)));
         /* a decorative tombstone's message, typed in its screen */
         r.playToServer(TombMessage.TYPE, TombMessage.CODEC, (m, ctx) -> ctx.enqueueWork(() -> {

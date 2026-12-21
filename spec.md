@@ -4111,6 +4111,12 @@ The right follows the hatchery's permission mode: a Manual grant, or the tier's 
 drekki; the report mail goes to the player who sent it. Proved in every mode by `AdventureModeCheck` (Manual and
 stand-in modes in `AdventureModeTests`, the real modes in `ColonyModeTests` and `FtbModeTests`).
 
+**Client facts (for key hints).** The client knows two display facts (AdventureFacts, sent by BoardFacts): the player's
+guild membership, and which loaded boards within 24 blocks refuse them (BoardViews.may, so every mode and colony boards
+count). The server asks once a second for each player and sends only on a change; at login, and at once when a
+membership changes. Public names for the hotbar mod: `client.AdventureClient.member()` and
+`client.AdventureClient.mayOpen(BlockPos)` (any part of a board; true when unknown). The server stays the authority.
+
 **The loop.** The board lists 5 quests a day (`adventure.quests_per_day`), seeded by the world seed, the owner, the
 hatchery and the day, so every board of that owner and hatchery shows the same list. A taken quest leaves the list
 until the next day. The player picks a quest and 1 to 4 drekki of that hatchery: Mature, owned by the board's owner,

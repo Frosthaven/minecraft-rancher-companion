@@ -138,12 +138,14 @@ final class SelfTestBoard {
         shot("board_nonmember_send_hover", "Screen", "Send locked", "Hover on the lock: quests are open to members of the guild.", 10, () -> hover("send"),
             () -> tipHas("Drekki Adventurers Guild"));
         quiet("b_close_nonmember", 10, () -> { close(); });
+        SelfTest.stepUntil("facts_nonmember", 10, 5, () -> {}, () -> !AdventureClient.member() && AdventureClient.mayOpen(board));  /* the key hints' facts */
         SelfTestBoardMail.invite();  /* the D.A.G. letter, its certificate taken and used: a member now */
+        SelfTest.stepUntil("facts_member", 10, 5, () -> {}, AdventureClient::member);
         /* a member: the list, a near and a far quest */
         quiet("b_open_member", 30, SelfTestBoard::open);
         shot("board_quests", "Screen", "The quest list", "Today's quests: a picture of the place, its name, the tier's pips, the picked route's time and Near or Far.", 25,
             SelfTestBoard::use, () -> bs() != null && bs().data().member() && bs().questRow(SelfTestBoardKit.NEAR) >= 0);
-        shot("board_tier1_near", "Routes", "A tier 1 quest, no party yet", "Three routes to the village, each a row of framed stops (red fight, green gathering, orange hazard, slate travel; the flag the destination). The first is picked (gold frame). Without a party the risk pips compare the three routes.", 15,
+        shot("board_tier1_near", "Routes", "A tier 1 quest, no party yet", "Three routes to the village, each a row of framed stops (red fight, green gathering, orange hazard, blue travel; the flag the destination). The first is picked (gold frame). Without a party the risk pips compare the three routes.", 15,
             () -> { park(); bs().press("row" + bs().questRow(SelfTestBoardKit.NEAR)); }, () -> bs() != null && bs().questSlot() == SelfTestBoardKit.NEAR && bs().data().quests().get(bs().questRow(SelfTestBoardKit.NEAR)).routes().size() == 3);
         shot("board_hover_route", "Hovers", "Route hover", "A row's time and risk pips: the route's name, what it is like, its time, risk and finds.", 10, () -> hover("risk1"), () -> tipHas("Safe road"));
         shot("board_hover_tier", "Hovers", "Tier hover", "The tier's pips explained.", 10, () -> hover("rowtier" + bs().questRow(SelfTestBoardKit.NEAR)), SelfTestBoard::tip);

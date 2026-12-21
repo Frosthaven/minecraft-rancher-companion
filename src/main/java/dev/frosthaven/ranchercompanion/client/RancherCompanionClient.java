@@ -68,9 +68,10 @@ public final class RancherCompanionClient {
         /* the adventure board (spec, "Drekki Adventure Board"): its window, and the roster's adventuring rows for the recall's warning */
         dev.frosthaven.ranchercompanion.adventure.BoardViews.onView = dev.frosthaven.ranchercompanion.client.screen.BoardScreen::show;
         dev.frosthaven.ranchercompanion.net.DrekkiNet.onAdventureNotes = dev.frosthaven.ranchercompanion.client.screen.RecallAsk::accept;
+        dev.frosthaven.ranchercompanion.net.DrekkiNet.onAdventureFacts = AdventureClient::accept;
         MailPuppets.register();
         NeoForge.EVENT_BUS.addListener(net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent.LoggingOut.class,
-            e -> { dev.frosthaven.ranchercompanion.client.screen.HatcheryScreen.showGrants(new dev.frosthaven.ranchercompanion.net.GrantSync(java.util.List.of(), java.util.List.of())); MailMarker.unread = null; });
+            e -> { dev.frosthaven.ranchercompanion.client.screen.HatcheryScreen.showGrants(new dev.frosthaven.ranchercompanion.net.GrantSync(java.util.List.of(), java.util.List.of())); MailMarker.unread = null; AdventureClient.clear(); });
         /* MineColonies: the Drekki button on its town hall's pages (spec, MineColonies jobs: Town hall) */
         if (net.neoforged.fml.ModList.get().isLoaded("minecolonies")) { dev.frosthaven.ranchercompanion.compat.minecolonies.client.TownHallDrekki.register(); dev.frosthaven.ranchercompanion.compat.minecolonies.stable.StableModuleView.register(); }
         NeoForge.EVENT_BUS.addListener(ClientTickEvent.Post.class, DrekkiAudio::tick);
