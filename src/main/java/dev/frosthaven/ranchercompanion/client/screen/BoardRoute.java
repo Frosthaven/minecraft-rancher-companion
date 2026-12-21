@@ -50,7 +50,7 @@ final class BoardRoute {
         PartyView p = s.shownParty();
         QuestView qv = s.quest();
         if (p == null && qv == null) return;
-        Component name = p != null ? p.name() : qv.name();
+        Component name = p != null ? p.name() : s.repeat(qv) > 0 ? qv.name().copy().append(" #" + s.repeat(qv)) : qv.name();
         /* at the title's right: "Choose a route", or on a party out the route it took */
         Component hint = p != null ? BoardStops.route(p.quest().route()) : Component.translatable(BoardText.K + "choose_route");
         int hintW = Art.smallWidth(font, hint) + 6;

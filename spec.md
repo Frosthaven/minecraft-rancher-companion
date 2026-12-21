@@ -4171,7 +4171,9 @@ Vanilla result (2026-12-20): tier 3 end city, bastion, monument, ancient city, t
 fortress, nether ruined portal; tier 2 trail ruins, buried treasure, warm ocean ruin, pillager outpost, ruined portals;
 tier 1 shipwrecks, igloo, villages, mineshafts, desert pyramid, cold ocean ruin, jungle pyramid.
 The day's five slots ask for tiers 1, 1, 2, 2, 3 (the closest tier that has a destination otherwise); a slot takes a
-near destination three times in four when the tier has one.
+near destination three times in four when the tier has one. The slots prefer different destinations: each leaves out
+the earlier slots' while its tier or a tier within two has another; a repeat comes only when the world has fewer
+destinations than slots, and the list and the title then number it ("Village Plains #2").
 
 **Simulation (`Sim`, `Tuning`).** Per node: hazard damage by tier 5 / 9 / 14 x the hazard's weight, countered (no
 damage) when a member has a counter trait; fights 8 / 14 / 22 x the Power factor (each rank above B 10 % easier, 0.6 to

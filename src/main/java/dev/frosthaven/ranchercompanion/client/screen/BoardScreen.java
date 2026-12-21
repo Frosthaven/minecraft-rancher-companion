@@ -138,6 +138,15 @@ public final class BoardScreen extends Screen {
         return out;
     }
 
+    /** a quest's number among the day's quests of the same name (1, 2, ...), or 0 when its name is the only one: the
+     *  list and the title show "#n" so repeats tell apart */
+    int repeat(QuestView q) {
+        String n = q.name().getString();
+        int seen = 0, mine = 0;
+        for (QuestView o : data.quests()) if (o.name().getString().equals(n)) { seen++; if (o == q) mine = seen; }
+        return seen > 1 ? mine : 0;
+    }
+
     /** the route picked for the selected quest (an index it has) */
     int route() {
         QuestView q = quest();

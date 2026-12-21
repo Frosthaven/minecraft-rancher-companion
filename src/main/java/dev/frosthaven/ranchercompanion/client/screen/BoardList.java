@@ -17,7 +17,8 @@ import net.minecraft.network.chat.Component;
 /**
  * The board's left column: a switch between Quests (the day's list, seven on a colony board) and Active (the parties
  * out), then the rows. A quest row: its place's picture, its name, the tier's pips, its time there and back and Near or
- * Far; a supply run carries the colony's bell. An Active row: the quest's name, the time left and the party's health.
+ * Far; a supply run carries the colony's bell; a name the list shows more than once carries its number ("#2").
+ * An Active row: the quest's name, the time left and the party's health.
  */
 final class BoardList {
     static final int TAB_Y = 25, TAB_W = 52, ROW_Y = 40, ROW = 20, ROWS = 8;
@@ -77,7 +78,12 @@ final class BoardList {
         int w = rowW();
         highlight(g, x, y, q.quest().slot() == s.questSlot, hover);
         BoardIcons.item(g, q.supply() != null ? BoardIcons.supply() : BoardIcons.place(q.quest()), x + 2, y + 2, 14);
-        boolean cut = Art.nameCut(g, font, q.name(), x + 19, y + 1, w - 21, Art.THREAD);
+        /* a repeated name carries its number at the right ("#2") */
+        int rep = s.repeat(q);
+        Component num = Component.literal("#" + rep);
+        int numW = rep > 0 ? font.width(num) + 3 : 0;
+        boolean cut = Art.nameCut(g, font, q.name(), x + 19, y + 1, w - 21 - numW, Art.THREAD);
+        if (rep > 0) g.drawString(font, num, x + w - 2 - font.width(num), y + 1, Art.GLOW, false);
         int ly = y + 11;
         BoardIcons.tier(g, x + 19, ly + 2, q.quest().tier());
         Component time = BoardText.time(s.routeOf(q).ticks());  /* the route picked for it */

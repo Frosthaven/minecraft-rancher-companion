@@ -96,4 +96,26 @@ public final class AdventureRouteTests {
         cleanUp(t, x.p());
         t.succeed();
     }
+
+    /** a day's quests go to different destinations while the world offers enough (every tier is in reach of every slot's
+     *  fallback, so the day repeats one only when fewer than its slots exist); 30 days */
+    @GameTest(template = "field", batch = "adventure")
+    public static void theDaysQuestsPreferDifferentDestinations(GameTestHelper t) {
+        Setup x = setup(t);
+        var w = dev.frosthaven.ranchercompanion.adventure.Destinations.of(t.getLevel());
+        java.util.Set<String> pool = new java.util.HashSet<>();
+        for (var d : w.structures()) pool.add(QuestGen.key(d));
+        for (var d : w.biomes()) pool.add(QuestGen.key(d));
+        int slots = dev.frosthaven.ranchercompanion.DrekkiConfig.QUESTS_PER_DAY.get(), want = Math.min(slots, pool.size());
+        RancherCompanion.LOG.info("[adventure distinct] {} destinations exist, {} slots a day", pool.size(), slots);
+        for (long day = 0; day < 30; day++) {
+            java.util.Set<String> keys = new java.util.HashSet<>();
+            for (int slot = 0; slot < slots; slot++) {
+                List<Route.Quest> q = QuestGen.make(s(t), x.p().getUUID(), x.h(), day, slot);
+                if (q != null) keys.add(QuestGen.key(q.get(0)));
+            }
+            t.assertTrue(keys.size() == want, "day " + day + ": " + keys.size() + " different destinations of " + slots + " (" + pool.size() + " exist): " + keys);
+        }
+        t.succeed();
+    }
 }

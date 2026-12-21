@@ -17,7 +17,8 @@ import net.minecraft.server.level.ServerLevel;
  * A board's quests of the day (spec, "Drekki Adventure Board": quest list): {@code quests_per_day} quests (5 by default,
  * one per slot of tiers 1, 1, 2, 2, 3) from a seed of the world seed, the owner, the hatchery and the Minecraft day, so
  * every board of that owner and hatchery shows the same list and a restart changes nothing. A slot takes a destination
- * of its tier (Danger), near the hatchery three times in four when one is; else the closest tier that has one. A taken
+ * of its tier (Danger), near the hatchery three times in four when one is; else the closest tier that has one. The
+ * slots prefer different destinations (a repeat only when nothing else fits). A taken
  * quest leaves the list until the next day. Forced quests (the debug command) come after, slots 100 and up.
  */
 public final class QuestGen {
@@ -50,22 +51,23 @@ public final class QuestGen {
         return new SplittableRandom(x).nextLong();
     }
 
-    /** the routes of one slot of the day (Route.ROUTES, the same destination), or null when the dimension has nowhere to go */
+    /** the routes of one slot of the day (Route.ROUTES, the same destination), or null when the dimension has nowhere to go.
+     *  The day's slots prefer different destinations: each slot leaves out those of the slots before it, and takes a
+     *  repeat only when its tier and the tiers next to it have nothing else */
     public static List<Quest> make(MinecraftServer s, UUID owner, GlobalPos h, long day, int slot) {
         ServerLevel level = s.getLevel(h.dimension());
         if (level == null) return null;
-        int want = RouteGen.DAY_TIERS[slot % RouteGen.DAY_TIERS.length];
-        SplittableRandom r = new SplittableRandom(seed(s, owner, h, day, slot));
         Destinations.World w = Destinations.of(level);
         List<String> near = Destinations.near(level, h.pos());
-        boolean structure = r.nextInt(10) < 7;
-        RouteGen.Destination d = null;
-        for (int step = 0; d == null && step < 3; step++)
-            for (int tier : step == 0 ? new int[]{want} : new int[]{want - step, want + step}) {
-                if (d == null) d = pick(structure ? w.structures() : w.biomes(), tier, near, r);
-                if (d == null) d = pick(structure ? w.biomes() : w.structures(), tier, near, r);
-            }
-        if (d == null) return null;
+        java.util.Set<String> used = new java.util.HashSet<>();
+        Choice c = null;
+        for (int k = 0; k <= slot; k++) {
+            c = choose(s, owner, h, day, k, w, near, used);
+            if (c != null) used.add(key(c.d()));
+        }
+        if (c == null) return null;
+        SplittableRandom r = c.r();
+        RouteGen.Destination d = c.d();
         List<String> in = new ArrayList<>(d.biomes());
         in.retainAll(near);
         boolean close = !in.isEmpty();
@@ -73,9 +75,34 @@ public final class QuestGen {
         return build(level, slot, d.tier(), d, in.get(r.nextInt(in.size())), near, close, r);
     }
 
-    private static RouteGen.Destination pick(List<RouteGen.Destination> from, int tier, List<String> near, SplittableRandom r) {
+    /** a destination's identity: its structure, else its biome */
+    public static String key(RouteGen.Destination d) { return d.structure() != null ? d.structure() : "biome:" + d.biomes().get(0); }
+
+    /** a quest's destination identity (key of its destination) */
+    public static String key(Quest q) { return q.structure() != null ? q.structure() : "biome:" + q.biome(); }
+
+    private record Choice(RouteGen.Destination d, SplittableRandom r) {}
+
+    /** one slot's destination, leaving out the used ones while any other fits; its seed's random goes on to the routes */
+    private static Choice choose(MinecraftServer s, UUID owner, GlobalPos h, long day, int slot, Destinations.World w, List<String> near, java.util.Set<String> used) {
+        int want = RouteGen.DAY_TIERS[slot % RouteGen.DAY_TIERS.length];
+        for (java.util.Set<String> skip : List.of(used, java.util.Set.<String>of())) {
+            SplittableRandom r = new SplittableRandom(seed(s, owner, h, day, slot));
+            boolean structure = r.nextInt(10) < 7;
+            RouteGen.Destination d = null;
+            for (int step = 0; d == null && step < 3; step++)
+                for (int tier : step == 0 ? new int[]{want} : new int[]{want - step, want + step}) {
+                    if (d == null) d = pick(structure ? w.structures() : w.biomes(), tier, near, skip, r);
+                    if (d == null) d = pick(structure ? w.biomes() : w.structures(), tier, near, skip, r);
+                }
+            if (d != null) return new Choice(d, r);
+        }
+        return null;
+    }
+
+    private static RouteGen.Destination pick(List<RouteGen.Destination> from, int tier, List<String> near, java.util.Set<String> skip, SplittableRandom r) {
         List<RouteGen.Destination> all = new ArrayList<>(), close = new ArrayList<>();
-        for (RouteGen.Destination d : from) if (d.tier() == tier) {
+        for (RouteGen.Destination d : from) if (d.tier() == tier && !skip.contains(key(d))) {
             all.add(d);
             if (d.biomes().stream().anyMatch(near::contains)) close.add(d);
         }
