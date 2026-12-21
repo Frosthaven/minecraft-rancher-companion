@@ -6,6 +6,7 @@ import dev.frosthaven.ranchercompanion.RancherCompanion;
 import dev.frosthaven.ranchercompanion.adventure.AdventureData;
 import dev.frosthaven.ranchercompanion.adventure.Adventures;
 import dev.frosthaven.ranchercompanion.adventure.BoardViews;
+import dev.frosthaven.ranchercompanion.adventure.ColonyBoards;
 import dev.frosthaven.ranchercompanion.adventure.Guild;
 import dev.frosthaven.ranchercompanion.adventure.Hazard;
 import dev.frosthaven.ranchercompanion.adventure.QuestGen;
@@ -32,6 +33,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.contents.TranslatableContents;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.Blocks;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
@@ -272,6 +274,36 @@ public final class AdventureTests {
         t.assertTrue(again != null && again.lore.equals(mail.get(0).lore) && again.fromName.equals(mail.get(0).fromName) && again.text.equals(mail.get(0).text)
             && again.courier.equals(mail.get(0).courier), "a report survives a save and load");
         cleanUp(t, p);
+        t.succeed();
+    }
+
+    static ColonyBoards.Need need(ColonyBoards.Group g, net.minecraft.world.item.Item i, int n) { return new ColonyBoards.Need(g, new ItemStack(i, n)); }
+
+    static int carried(List<ColonyBoards.Supply> got, net.minecraft.world.item.Item i) {
+        return got.stream().flatMap(x -> x.items().stream()).filter(s -> s.is(i)).mapToInt(ItemStack::getCount).sum();
+    }
+
+    /** a colony's two supply runs carry what it is short of, the most needed first: a need one run has no room for goes
+     *  to the other while it has room (a builder's third stack was dropped beside a requests run of one stack); only when
+     *  both are full is the least needed left out. Common code: no colony needed */
+    @GameTest(template = "field", batch = "adventure")
+    public static void supplyRunsCarryEveryNeedWhileARunHasRoom(GameTestHelper t) {
+        var B = ColonyBoards.Group.BUILDER;
+        GlobalPos g = GlobalPos.of(t.getLevel().dimension(), t.absolutePos(BlockPos.ZERO));
+        ColonyBoards.Colony c = new ColonyBoards.Colony(1, g, "Test", g);
+        List<ColonyBoards.Supply> two = ColonyBoards.offers(c, List.of(need(B, Items.COBBLESTONE, 64), need(B, Items.OAK_PLANKS, 40)));
+        t.assertTrue(two.size() == 2 && two.get(0).items().get(0).is(Items.COBBLESTONE) && carried(two, Items.COBBLESTONE) == 64
+            && carried(two, Items.OAK_PLANKS) == 40, "one kind split in two, the most needed first: 64 cobblestone and 40 planks");
+        List<ColonyBoards.Supply> spill = ColonyBoards.offers(c, List.of(need(B, Items.COBBLESTONE, 64), need(B, Items.OAK_PLANKS, 40),
+            need(B, Items.TORCH, 30), need(ColonyBoards.Group.REQUESTS, Items.IRON_INGOT, 5)));
+        t.assertTrue(spill.get(0).group().equals("builder") && spill.get(1).group().equals("requests"), "two kinds, one run each");
+        t.assertTrue(carried(spill, Items.TORCH) == 30 && carried(spill, Items.IRON_INGOT) == 5 && carried(spill, Items.COBBLESTONE) == 64
+            && carried(spill, Items.OAK_PLANKS) == 40, "the builder's third need rides on the requests run, which had room");
+        List<ColonyBoards.Supply> full = ColonyBoards.offers(c, List.of(need(B, Items.COBBLESTONE, 64), need(B, Items.OAK_PLANKS, 40),
+            need(B, Items.GLASS, 20), need(B, Items.STONE_BRICKS, 16), need(B, Items.OAK_LOG, 12), need(B, Items.TORCH, 8)));
+        t.assertTrue(full.stream().allMatch(x -> x.items().size() <= ColonyBoards.STACKS[x.tier() - 1]), "each run within its tier's stacks");
+        t.assertTrue(carried(full, Items.COBBLESTONE) == 64 && carried(full, Items.OAK_PLANKS) == 40 && carried(full, Items.GLASS) == 20
+            && carried(full, Items.STONE_BRICKS) == 16 && carried(full, Items.TORCH) == 0, "both runs full: the least needed is left out");
         t.succeed();
     }
 }
