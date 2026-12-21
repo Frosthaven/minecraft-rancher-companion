@@ -4206,13 +4206,21 @@ monster when one drops nothing allowed, a bone at last); GATHER: one stack a rol
 (`GatherPool`: plants, seeds, berries, mushrooms, flowers, found by the biome id's words; a 25 % chance of an animal's
 drop on top). So each fight and each gathering roll brings at least one stack, past the stack cap too; the board's
 "Finds N" is that floor (`Tuning.finds`). A supply run's fight and gathering stops yield in turn (the first, the
-third, ...). DESTINATION: the structure's chest tables, as many rolls as the tier (a plain biome: its mobs), datapack
-tables and items, and the bonus pool (tonics, potions, lotus seeds; hats at tier 2+, rare). The structure map
+third, ...). DESTINATION: the structure's chest tables, as many rolls as the tier (a plain biome: its mobs, one more)
+times the quest's pay scale, datapack tables and items, and the bonus pool first (tonics, potions, lotus seeds; hats at
+tier 2+, rare). Pay scale (`QuestLoot.pay`, 2026-12-21): the quest's base time (before the route's share) over 20 / 35 /
+45 minutes by tier, at least 1; a fraction is one more roll at that chance. So near quests pay x1.75 / x1.29 / x1.22 and
+far ones x3 / x2.14 / x2: a far quest pays more, the worth an hour is about the same near and far (measured with
+LootValue: 12.1 / 11.4, 38.1 / 36.9, 41.4 / 39.2 an hour by tier, near / far) and rises with tier
+(`AdventureRewardTests`). The route's share never changes the destination's loot (Shortcut is the fast choice, Foraging
+pays with finds, Safe road with less damage). The bonus chances (tonic 25 / 40 / 60 %, lotus 20 / 30 / 40 %, hat 0 / 5 /
+10 % by tier) are times the pay scale, capped at 80 %, 60 % and 20 %. Supply runs' supplies do not scale. The structure map
 (`StructureLoot`) comes from the live registries: template pools, template NBT (chests, entities, vaults, jigsaw
 pools), processor lists, a vanilla list for code-filled chests, then name heuristics. MineColonies' structures and
 structures with no chest are no destinations (except the monument). Tables that need the world (explorer maps,
 location checks) are cleaned or skipped. Balance: the `rancher_companion:adventure_denied` tag, netherite and spawn
-eggs never drop; `rancher_companion:adventure_tier3` only at tier 3; at most 9 / 18 / 27 stacks per quest. The
+eggs never drop; `rancher_companion:adventure_tier3` only at tier 3; at most 9 / 18 / 27 stacks per quest, times the
+pay scale (the board's grid shows "+N" past twelve; the report letters carry three stacks each). The
 wandering trader no longer sells hats. `/drekki adventure lootmap [structure]` prints the map.
 
 **Datapack rules** (`data/<namespace>/rancher_companion/adventure/*.json`, `/reload`): each file is one rule.

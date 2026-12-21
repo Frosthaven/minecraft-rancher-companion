@@ -23,12 +23,16 @@ public final class BonusPool {
     /** chance of a hat, by tier (none on tier 1) */
     public static final double[] HAT = {0, 0.05, 0.10};
 
-    public static List<ItemStack> roll(int tier, SplittableRandom r) {
+    /** the most a chance reaches with a long quest's pay scale: no extra comes on every run */
+    public static final double TONIC_CAP = 0.8, LOTUS_CAP = 0.6, HAT_CAP = 0.2;
+
+    /** the extras of one cleared destination; each chance times the quest's pay scale (QuestLoot.pay), capped */
+    public static List<ItemStack> roll(int tier, double pay, SplittableRandom r) {
         int i = Math.max(1, Math.min(3, tier)) - 1;
         List<ItemStack> out = new ArrayList<>();
-        if (r.nextDouble() < TONIC[i]) { List<ItemStack> p = Repopulation.pool(); out.add(p.get(r.nextInt(p.size())).copy()); }
-        if (r.nextDouble() < LOTUS[i]) out.add(new ItemStack(DrekkiItems.LOTUS_SEEDS.get(), LOTUS_MIN[i] + r.nextInt(LOTUS_MAX[i] - LOTUS_MIN[i] + 1)));
-        if (r.nextDouble() < HAT[i]) { var hats = DrekkiItems.obtainableHats(); out.add(new ItemStack(hats.get(r.nextInt(hats.size())).get())); }
+        if (r.nextDouble() < Math.min(TONIC_CAP, TONIC[i] * pay)) { List<ItemStack> p = Repopulation.pool(); out.add(p.get(r.nextInt(p.size())).copy()); }
+        if (r.nextDouble() < Math.min(LOTUS_CAP, LOTUS[i] * pay)) out.add(new ItemStack(DrekkiItems.LOTUS_SEEDS.get(), LOTUS_MIN[i] + r.nextInt(LOTUS_MAX[i] - LOTUS_MIN[i] + 1)));
+        if (r.nextDouble() < Math.min(HAT_CAP, HAT[i] * pay)) { var hats = DrekkiItems.obtainableHats(); out.add(new ItemStack(hats.get(r.nextInt(hats.size())).get())); }
         return out;
     }
 

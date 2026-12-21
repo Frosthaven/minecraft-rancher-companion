@@ -34,6 +34,20 @@ public final class QuestLoot {
 
     /** an extra animal drop on a gathering roll this share of the time */
     public static final double GATHER_ANIMAL = 0.25;
+    /** the base minutes (before the route's share) a tier's destination rolls pay for: a destination rolls its tier's
+     *  count times the quest's base time over this, never fewer, so a far quest pays more and the worth an hour holds near
+     *  and far and rises with tier (2026-12-21; the chests' worth a roll, measured: 4.5, 11.5, 10 by tier) */
+    public static final double[] PAY_MINUTES = {20, 35, 45};
+
+    /** the quest's pay scale: its base time over its tier's pay time, at least 1; the route's share does not count */
+    public static double pay(Quest q) {
+        double base = q.ticks() / dev.frosthaven.ranchercompanion.adventure.Tuning.ROUTE_TIME[q.style().ordinal()];
+        return Math.max(1, base / (PAY_MINUTES[Math.max(1, Math.min(3, q.tier())) - 1] * 1200));
+    }
+
+    /** a fractional count: its whole part, and one more at its fraction's chance */
+    static int count(double x, SplittableRandom r) { int n = (int) Math.floor(x); return n + (r.nextDouble() < x - n ? 1 : 0); }
+
     /** tries for a monster that drops something */
     private static final int FIGHT_TRIES = 4;
 
@@ -64,7 +78,7 @@ public final class QuestLoot {
                 }
             }
             if (st.cleared() && (q.nodes().get(st.node()).type() == NodeType.FIGHT || q.nodes().get(st.node()).type() == NodeType.GATHER)) yielding++;
-            List<ItemStack> kept = new ArrayList<>(Balance.filter(got, q.tier(), rules, stacks));
+            List<ItemStack> kept = new ArrayList<>(Balance.filter(got, q.tier(), rules, stacks, pay(q)));
             /* a fight or gathering roll always shows: past the stack cap its first find still comes */
             if (kept.isEmpty() && st.cleared() && q.nodes().get(st.node()).type() != NodeType.DESTINATION)
                 for (ItemStack it : got) if (Balance.allowed(it, q.tier(), rules)) { kept.add(it.copy()); break; }
@@ -110,9 +124,10 @@ public final class QuestLoot {
 
     private static List<ItemStack> destination(MinecraftServer s, ServerLevel level, Vec3 at, Quest q, Holder<Biome> b,
                                                List<AdventureRules.Rule> rules, int extra, SplittableRandom r) {
-        List<ItemStack> got = new ArrayList<>();
+        /* the extras first: the stack cap never cuts them */
+        List<ItemStack> got = new ArrayList<>(BonusPool.roll(q.tier(), pay(q), r));
         List<AdventureRules.Weighted> tables = tables(s, q, rules);
-        int rolls = (q.structure() != null ? q.tier() : q.tier() + 1) + extra;
+        int rolls = count((q.structure() != null ? q.tier() : q.tier() + 1) * pay(q), r) + extra;
         for (int i = 0; i < rolls; i++) {
             if (!tables.isEmpty()) got.addAll(LootRolls.chest(level, at, weighted(tables, r).id(), r.nextLong()));
             else got.addAll(mob(level, at, b, MobCategory.MONSTER, r));
@@ -123,7 +138,6 @@ public final class QuestLoot {
             AdventureRules.Weighted w = weighted(items, r);
             BuiltInRegistries.ITEM.getOptional(w.id()).ifPresent(it -> got.add(new ItemStack(it, w.count())));
         }
-        got.addAll(BonusPool.roll(q.tier(), r));
         return got;
     }
 

@@ -16,7 +16,8 @@ import net.minecraft.world.item.SpawnEggItem;
  * What an adventure may bring home (spec, "Drekki Adventure Board": balance). Denied: the item tag
  * {@code rancher_companion:adventure_denied}, any spawn egg, anything netherite, and the datapack rules' {@code deny}
  * lists. Tier 3 only: the tag {@code rancher_companion:adventure_tier3} and the rules' {@code tier3_only}. At most
- * {@link #STACKS} stacks per quest by tier. Applied to every rolled result and to the reward preview.
+ * {@link #STACKS} stacks per quest by tier, times the quest's pay scale (QuestLoot.pay: a longer quest brings more).
+ * Applied to every rolled result and to the reward preview.
  */
 public final class Balance {
     private Balance() {}
@@ -55,8 +56,13 @@ public final class Balance {
 
     /** the rolled items kept: allowed ones, merged where they stack, at most the tier's stack count */
     public static List<ItemStack> filter(List<ItemStack> rolled, int tier, List<AdventureRules.Rule> rules, int alreadyStacks) {
+        return filter(rolled, tier, rules, alreadyStacks, 1);
+    }
+
+    /** the same with the tier's stack cap times a quest's pay scale */
+    public static List<ItemStack> filter(List<ItemStack> rolled, int tier, List<AdventureRules.Rule> rules, int alreadyStacks, double pay) {
         List<ItemStack> out = new ArrayList<>();
-        int cap = STACKS[Math.max(1, Math.min(3, tier)) - 1] - alreadyStacks;
+        int cap = (int) Math.round(STACKS[Math.max(1, Math.min(3, tier)) - 1] * Math.max(1, pay)) - alreadyStacks;
         for (ItemStack s : rolled) {
             if (!allowed(s, tier, rules)) continue;
             ItemStack left = s.copy();
