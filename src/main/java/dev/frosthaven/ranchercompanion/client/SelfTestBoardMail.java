@@ -43,6 +43,9 @@ final class SelfTestBoardMail {
         return null;
     }
 
+    /** the open letter scrolls and shows its last line */
+    static boolean letterAtEnd() { int[] t = letterOpen() ? ms().letterText() : null; return t != null && t[1] > t[2] && t[0] == t[1] - t[2]; }
+
     static boolean letterOpen() { return ms() != null && ms().viewName().equals("LETTER"); }
 
     static void openMail() { quiet("bm_stand_" + (n++), 20, SelfTestMail::stand); quiet("bm_open_" + (n++), 30, SelfTestMail::openBox); }
@@ -60,7 +63,8 @@ final class SelfTestBoardMail {
         openMail();
         shot("dag_letter", "Guild", "The invite", "From D.A.G., delivered by Manj'o, signed by Catherine of the Drekki Adventurers Guild, with a Guild Certificate.", 20,
             () -> { var l = letter(null); if (l != null) ms().openLetter(l.id()); SelfTestMail.park(); }, () -> letterOpen() && letter(null) != null);
-        shot("dag_letter_signed", "Guild", "The invite's signature", "Scrolled down: signed Catherine, Drekki Adventurers Guild.", 15, () -> SelfTestMail.wheel(-20), () -> letterOpen());
+        shot("dag_letter_signed", "Guild", "The invite's signature", "Scrolled to the end: signed Catherine, Drekki Adventurers Guild.", 15,
+            () -> { for (int i = 0; i < 30; i++) SelfTestMail.wheel(-1); }, SelfTestBoardMail::letterAtEnd);
         shot("dag_certificate_hover", "Guild", "The certificate in the letter", "Its tooltip in the letter's cell.", 10, () -> SelfTestMail.hover("cell0"), () -> letterOpen());
         shot("dag_courier_hover", "Guild", "Delivered by Manj'o", "Hover on the courier: its name and line.", 10, () -> SelfTestMail.hover("view"), () -> ms() != null && ms().shownTip() != null);
         shot("dag_courier_details", "Guild", "Manj'o's details", "Solar eyes, leather barding, a saddlebag.", 15, () -> { ms().press("view"); pointAway(); }, () -> ms() != null && ms().infoOpen());
