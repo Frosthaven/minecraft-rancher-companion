@@ -37,8 +37,7 @@ public final class Sim {
         int[] dur = new int[n], done = new int[n];
         boolean[] out = new boolean[n], ko = new boolean[n], broke = new boolean[n], tiredSaid = new boolean[n];
         for (int i = 0; i < n; i++) { health[i] = party.get(i).health(); dur[i] = party.get(i).wears() ? party.get(i).durability() : 0; }
-        float fight = Tuning.fightScale(party);
-        long[] at = Tuning.schedule(q, Tuning.speedFactor(party), fight);
+        long[] at = Tuning.schedule(q, Tuning.speedFactor(party), Tuning.fightScale(party));
         boolean patchUsed = false;
         List<Step> steps = new ArrayList<>();
         boolean success = false;
@@ -48,21 +47,29 @@ public final class Sim {
             List<Event> ev = new ArrayList<>();
             boolean[] startActive = new boolean[n];
             for (int i = 0; i < n; i++) startActive[i] = !out[i];
-            float base = Tuning.nodeDamage(q.tier(), node.type(), q.structure() != null, fight);
+            int astral = Tuning.astralAt(node, startDayTime + (k == 0 ? 0 : at[k - 1]));
+            boolean[] homeAt = Tuning.home(party, astral);
+            for (int i = 0; i < n; i++) if (out[i]) homeAt[i] = false;
+            int rolls = 0;
+            float base = Tuning.nodeDamage(q.tier(), node.type(), q.structure() != null, Tuning.fightScale(party, homeAt));
             for (Hazard h : node.hazards()) {
                 String[] t = new String[1];
                 int[] by = counter(h, party, out, t);
-                if (by != null) ev.add(new Event(Kind.COUNTERED, by[0], h, t[0]));
+                if (by != null) { ev.add(new Event(Kind.COUNTERED, by[0], h, t[0])); if (homeAt[by[0]]) rolls += Tuning.HOME_COUNTER_ROLLS; }
                 else base += Tuning.hazardDamage(q.tier(), h);
             }
-            int astral = Tuning.astralAt(node, startDayTime + (k == 0 ? 0 : at[k - 1]));
+            boolean yields = node.type() == NodeType.FIGHT || node.type() == NodeType.GATHER || node.type() == NodeType.DESTINATION;
+            for (int i = 0; i < n; i++) {
+                if (!homeAt[i]) continue;
+                ev.add(new Event(Kind.HOME_GROUND, i, null, null));
+                if (yields && rng.nextDouble() < Tuning.HOME_LOOT) rolls++;
+            }
             float[] dmg = new float[n];
             int[] wear = new int[n];
             for (int i = 0; i < n; i++) {
                 if (out[i]) continue;
                 Member m = party.get(i);
-                boolean tired = done[i] >= Tuning.fresh(m), home = Tuning.homeGround(m, astral);
-                if (home && base > 0) ev.add(new Event(Kind.HOME_GROUND, i, null, null));
+                boolean tired = done[i] >= Tuning.fresh(m), home = homeAt[i];
                 double jitter = (rng.nextDouble() * 2 - 1) * Tuning.JITTER;
                 float d = Tuning.memberDamage(base, m, tired, home, jitter);
                 float absorbed = Tuning.absorbed(m, dur[i], d);
@@ -95,11 +102,11 @@ public final class Sim {
             boolean last = k == q.nodes().size() - 1;
             if (!cleared || !anyActive && !last) {  /* everyone down or worn out before the destination is cleared */
                 ev.add(new Event(Kind.FAILED, -1, null, null));
-                steps.add(new Step(k, at[k], cleared, dmg, wear, ev));
+                steps.add(new Step(k, at[k], cleared, astral, homeAt, dmg, wear, rolls, ev));
                 failAt = at[k];
                 break;
             }
-            steps.add(new Step(k, at[k], cleared, dmg, wear, ev));
+            steps.add(new Step(k, at[k], cleared, astral, homeAt, dmg, wear, rolls, ev));
             if (node.type() == NodeType.DESTINATION) success = true;
         }
         long back = success ? at[q.nodes().size()] : Math.round(failAt + failAt * Tuning.FAIL_RETURN);

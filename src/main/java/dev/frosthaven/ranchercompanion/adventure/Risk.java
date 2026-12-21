@@ -19,8 +19,9 @@ public final class Risk {
         public boolean countered() { return member >= 0; }
     }
 
-    /** one node: its threats, each member's expected health loss and health left after it (members out show 0 loss) */
-    public record NodeRisk(int node, long at, List<Threat> threats, float[] loss, float[] left) {}
+    /** one node: its time, its astral place then (Astral index, DORMANT for none) and which members are at home there,
+     *  its threats, each member's expected health loss and health left after it (members out show 0 loss) */
+    public record NodeRisk(int node, long at, int astral, boolean[] home, List<Threat> threats, float[] loss, float[] left) {}
 
     /** the whole route: per node, the expected time home, and the members expected to be knocked out on the way */
     public record Report(List<NodeRisk> nodes, long ticks, boolean[] knockedOut) {}
@@ -31,25 +32,26 @@ public final class Risk {
         int[] dur = new int[n], done = new int[n];
         boolean[] out = new boolean[n], ko = new boolean[n];
         for (int i = 0; i < n; i++) { health[i] = party.get(i).health(); dur[i] = party.get(i).wears() ? party.get(i).durability() : 0; }
-        float fight = Tuning.fightScale(party);
-        long[] at = Tuning.schedule(q, Tuning.speedFactor(party), fight);
+        long[] at = Tuning.schedule(q, Tuning.speedFactor(party), Tuning.fightScale(party));
         List<NodeRisk> nodes = new ArrayList<>();
         for (int k = 0; k < q.nodes().size(); k++) {
             Node node = q.nodes().get(k);
             List<Threat> threats = new ArrayList<>();
-            float base = Tuning.nodeDamage(q.tier(), node.type(), q.structure() != null, fight);
+            int astral = Tuning.astralAt(node, startDayTime + (k == 0 ? 0 : at[k - 1]));
+            boolean[] homeAt = Tuning.home(party, astral);
+            for (int i = 0; i < n; i++) if (out[i]) homeAt[i] = false;
+            float base = Tuning.nodeDamage(q.tier(), node.type(), q.structure() != null, Tuning.fightScale(party, homeAt));
             for (Hazard h : node.hazards()) {
                 String[] t = new String[1];
                 int[] by = Sim.counter(h, party, out, t);
                 threats.add(by != null ? new Threat(h, by[0], t[0]) : new Threat(h, -1, null));
                 if (by == null) base += Tuning.hazardDamage(q.tier(), h);
             }
-            int astral = Tuning.astralAt(node, startDayTime + (k == 0 ? 0 : at[k - 1]));
             float[] loss = new float[n];
             for (int i = 0; i < n; i++) {
                 if (out[i]) continue;
                 Member m = party.get(i);
-                float d = Tuning.memberDamage(base, m, done[i] >= Tuning.fresh(m), Tuning.homeGround(m, astral), 0);
+                float d = Tuning.memberDamage(base, m, done[i] >= Tuning.fresh(m), homeAt[i], 0);
                 float absorbed = Tuning.absorbed(m, dur[i], d);
                 if (absorbed > 0) dur[i] = Math.max(0, dur[i] - Math.round(m.barding().wear(absorbed, 0, m.stage())));
                 loss[i] = Math.min(health[i], d - absorbed);
@@ -58,7 +60,7 @@ public final class Risk {
                 if (health[i] <= 0) { health[i] = 0; ko[i] = true; out[i] = true; }
                 else if (done[i] >= Tuning.fresh(m) + Tuning.TIRED_NODES) out[i] = true;
             }
-            nodes.add(new NodeRisk(k, at[k], threats, loss, health.clone()));
+            nodes.add(new NodeRisk(k, at[k], astral, homeAt, threats, loss, health.clone()));
         }
         return new Report(nodes, at[q.nodes().size()], ko);
     }

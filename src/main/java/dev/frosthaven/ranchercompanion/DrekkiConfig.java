@@ -15,6 +15,8 @@ public final class DrekkiConfig {
     public static final ModConfigSpec.ConfigValue<List<? extends String>> NEVER, RAW, COOKED, SEED, ROOT;
     public static final ModConfigSpec.BooleanValue CROPS_BY_SEEDS;
     public static final ModConfigSpec.DoubleValue STAGE_DAYS, HUNGER_PER_DAY, TRAVEL_HUNGER_PER_DAY;
+    public static final ModConfigSpec.DoubleValue[] QUEST_MINUTES;
+    public static final ModConfigSpec.IntValue QUESTS_PER_DAY;
     public static final ModConfigSpec.IntValue CONFIG_VERSION;
     public static final ModConfigSpec.BooleanValue AGE_AT_WORK, AGE_AT_HOME;
     /** the defaults' version: a file below it has each value still at an older default moved to the new one (upgrade) */
@@ -69,6 +71,13 @@ public final class DrekkiConfig {
             "(2 points to a shank) and saturation.").push("hunger");
         HUNGER_PER_DAY = b.defineInRange("shanks_per_day", 0.75, 0.0, 100.0);   /* 0.5 until 0.8.1 (Shane, 2026-11-27: 1.5x) */
         TRAVEL_HUNGER_PER_DAY = b.defineInRange("travel_shanks_per_day", 1.5, 0.0, 100.0);   /* 1.0 until 0.8.1 */
+        b.pop();
+        b.comment("Adventures (spec, Drekki Adventure Board): a quest's time by tier in real minutes, before the party's Speed",
+            "(an S party takes 25 % off).").push("adventure");
+        QUEST_MINUTES = new ModConfigSpec.DoubleValue[]{
+            b.defineInRange("tier1_minutes", 20.0, 0.05, 1440.0), b.defineInRange("tier2_minutes", 40.0, 0.05, 1440.0),
+            b.defineInRange("tier3_minutes", 70.0, 0.05, 1440.0)};
+        QUESTS_PER_DAY = b.comment("Quests a board offers per Minecraft day.").defineInRange("quests_per_day", 5, 1, 10);
         b.pop();
         SPEC = b.build();
     }

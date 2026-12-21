@@ -85,9 +85,24 @@ public final class RouteGen {
             }
             hz.removeIf(d.remove()::contains);
             NodeType kind = t == NodeType.HAZARD && hz.isEmpty() ? NodeType.GATHER : t;
-            nodes.add(new Node(kind, at.biome(), at.astral(), List.copyOf(hz)));
+            nodes.add(new Node(kind, at.biome(), astral(at.astral(), hz, kind, r), List.copyOf(hz)));
         }
         return new Quest(slot, dimension, d.structure(), biome, tier, List.copyOf(nodes), ticks);
+    }
+
+    /**
+     * A node's astral place from its terrain (life/Places' rules: below ground Deep, high up Aero, else Solar or Lunar by
+     * the time it is reached): a surface place's dark node goes underground (Deep), a falls node up the heights (Aero),
+     * and a middle node sometimes takes a cave or a ridge on the way, so one route mixes astrals. A fixed place (the
+     * Nether, the End, a cave biome) keeps its own.
+     */
+    static int astral(int place, List<Hazard> hz, NodeType t, SplittableRandom r) {
+        if (place != Route.SURFACE) return place;
+        if (hz.contains(Hazard.DARKNESS)) return dev.frosthaven.ranchercompanion.look.Astral.DEEP;
+        if (hz.contains(Hazard.FALLS)) return dev.frosthaven.ranchercompanion.look.Astral.AERO;
+        if (t == NodeType.TRAVEL || t == NodeType.DESTINATION) return place;
+        int x = r.nextInt(10);
+        return x == 0 ? dev.frosthaven.ranchercompanion.look.Astral.DEEP : x == 1 ? dev.frosthaven.ranchercompanion.look.Astral.AERO : place;
     }
 
     private static Set<Hazard> keep(Set<Hazard> from, Destination d) {

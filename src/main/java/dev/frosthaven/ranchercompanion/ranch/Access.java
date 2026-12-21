@@ -25,8 +25,8 @@ import net.minecraft.world.entity.player.Player;
 public final class Access {
     private Access() {}
 
-    /** the grantable action groups; bit is the stored bit (spec, Owner decides how far access goes: six groups, a full
-     *  partner has all six) */
+    /** the grantable action groups; bit is the stored bit (spec, Owner decides how far access goes: seven groups, a full
+     *  partner has all seven) */
     public enum Group {
         /** open a trough, add food and take it out (0.11.2), hand feed, heal */
         CARE,
@@ -41,12 +41,17 @@ public final class Access {
          *  in only at its owner's hatcheries or a shared stable both use, and goes home when the holder logs off (Keep) */
         TAKE_OUT,
         /** release, move or check in at any hatchery (the grantee's own too), take ownership */
-        OWNER;
+        OWNER(5),
+        /** open the hatchery's Drekki Adventure Board, send its drekki on quests and collect their loot */
+        ADVENTURE(7);
         /* bit 6 was Mail (0.11.0 to 0.11.2; spec, "Every mailbox is everyone's"): reserved, never reused, and masked off
-           wherever group bits are read (ALL_BITS), so an old save's Mail tick is ignored */
+           wherever group bits are read (ALL_BITS), so an old save's Mail tick is ignored. Adventure takes bit 7 */
 
-        public final int bit = 1 << ordinal();
-        public static final int ALL_BITS = (1 << values().length) - 1;
+        public final int bit;
+        Group() { this.bit = 1 << ordinal(); }
+        Group(int b) { this.bit = 1 << b; }
+        public static final int ALL_BITS;
+        static { int all = 0; for (Group g : values()) all |= g.bit; ALL_BITS = all; }
     }
 
     /** a place's own rule book (a Drekki Stable's colony): true or false to answer, null when the place is not its own */

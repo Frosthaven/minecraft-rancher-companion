@@ -13,7 +13,8 @@ public final class Route {
 
     public enum NodeType { TRAVEL, HAZARD, FIGHT, GATHER, DESTINATION }
 
-    /** a node's astral place when it depends on the time of day (a surface node): Solar by day, Lunar by night */
+    /** a node's astral place when it depends on the time of day (a surface node): Solar by day, Lunar by night
+     *  (life/Places' rule). Astral.DORMANT means the node has none */
     public static final int SURFACE = -1;
 
     /** one stop on the route: its biome (an id), its astral place (Astral index or SURFACE) and its hazards */
@@ -43,9 +44,10 @@ public final class Route {
 
     public record Event(Kind kind, int member, Hazard hazard, String trait) {}
 
-    /** one node played out: its time from the start (ticks), whether it was cleared, each member's health lost and barding
-     *  wear (durability), and its events */
-    public record Step(int node, long at, boolean cleared, float[] damage, int[] wear, List<Event> events) {}
+    /** one node played out: its time from the start (ticks), whether it was cleared, its astral place as it was then
+     *  (Astral index, DORMANT for none), which members were at home there, each member's health lost and barding wear
+     *  (durability; negative when Patchwork mended it), the extra loot rolls it earned, and its events */
+    public record Step(int node, long at, boolean cleared, int astral, boolean[] home, float[] damage, int[] wear, int bonusRolls, List<Event> events) {}
 
     /**
      * The whole decided adventure: the steps played (up to the last cleared or the failing node), success, the time the

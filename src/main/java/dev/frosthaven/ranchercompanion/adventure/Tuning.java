@@ -24,8 +24,14 @@ public final class Tuning {
     public static final float DESTINATION_FIGHT = 0.75f;
     /** a tired member takes this much more */
     public static final float TIRED = 1.5f;
-    /** a member on its astral home ground takes this share */
-    public static final float HOME_GROUND = 0.5f;
+    /** a member at home on a node (either eye's astral is the node's; never a Dormant one) takes this share of its damage */
+    public static final float HOME_GROUND = 0.85f;
+    /** and fights there as this many Power ranks higher (fights: damage for the party) */
+    public static final int HOME_POWER = 1;
+    /** and on a FIGHT, GATHER or DESTINATION node gives this chance of one more loot roll */
+    public static final double HOME_LOOT = 0.5;
+    /** a hazard countered by a member at home there: one more loot roll (astral and traits combine) */
+    public static final int HOME_COUNTER_ROLLS = 1;
     /** each hit is the formula's damage times 1 +- this, from the stored seed */
     public static final float JITTER = 0.15f;
     /** fresh nodes before a member tires: this plus its Stamina rank (D 0 .. S 4) */
@@ -66,11 +72,21 @@ public final class Tuning {
     static int tierIndex(int tier) { return Math.max(1, Math.min(3, tier)) - 1; }
 
     /** fights get this factor (damage and time): from the party's mean Power */
-    public static float fightScale(List<Member> party) {
+    public static float fightScale(List<Member> party) { return fightScale(party, null); }
+
+    /** the same on one node: members at home there (home[i]) fight HOME_POWER ranks higher */
+    public static float fightScale(List<Member> party, boolean[] home) {
         if (party.isEmpty()) return 1;
         double sum = 0;
-        for (Member m : party) sum += m.rank(Ranks.Stat.POWER) - Ranks.B;
+        for (int i = 0; i < party.size(); i++) sum += party.get(i).rank(Ranks.Stat.POWER) - Ranks.B + (home != null && home[i] ? HOME_POWER : 0);
         return (float) Math.max(0.6, Math.min(1.4, 1 - POWER_STEP * sum / party.size()));
+    }
+
+    /** which members are at home on a node of this astral */
+    public static boolean[] home(List<Member> party, int astral) {
+        boolean[] h = new boolean[party.size()];
+        for (int i = 0; i < h.length; i++) h[i] = homeGround(party.get(i), astral);
+        return h;
     }
 
     /** the quest's time factor from the party's mean Speed rank: 1 at D, 0.75 at S */
@@ -90,9 +106,9 @@ public final class Tuning {
     /** the astral place of a node at this day time */
     public static int astralAt(Node n, long dayTime) { return n.astral() != Route.SURFACE ? n.astral() : night(dayTime) ? Astral.LUNAR : Astral.SOLAR; }
 
-    /** its home ground: either eye's astral is the node's (Dormant has none) */
+    /** at home on a node: either eye's astral is the node's; a Dormant drekki and a node with no astral never match */
     public static boolean homeGround(Member m, int astral) {
-        return astral != Astral.DORMANT && (m.astral() == astral || m.astral2() == astral) && m.astral() != Astral.DORMANT;
+        return astral != Astral.DORMANT && m.astral() != Astral.DORMANT && (m.astral() == astral || m.astral2() == astral);
     }
 
     /** the node's own damage before hazards: the fight, the destination's fight or gathering, or nothing */

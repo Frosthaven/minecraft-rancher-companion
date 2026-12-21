@@ -107,6 +107,24 @@ class AdventureSimTest {
     }
 
     @Test
+    void anAtHomeMemberTakesLessOnTheSameSeedEitherEyeMatchesDormantNever() {
+        Quest q = quest(2, NodeType.TRAVEL, NodeType.HAZARD, NodeType.DESTINATION);  /* Underworld nodes */
+        Member away = new Member(UUID.randomUUID(), "a", 3, 50, 50, Ranks.average(), List.of(), Astral.SOLAR, Astral.SOLAR, null, 0, 0);
+        Member home = new Member(UUID.randomUUID(), "h", 3, 50, 50, Ranks.average(), List.of(), Astral.UNDERWORLD, Astral.UNDERWORLD, null, 0, 0);
+        Member second = new Member(UUID.randomUUID(), "s", 3, 50, 50, Ranks.average(), List.of(), Astral.SOLAR, Astral.UNDERWORLD, null, 0, 0);
+        Member dormant = new Member(UUID.randomUUID(), "d", 3, 50, 50, Ranks.average(), List.of(), Astral.DORMANT, Astral.UNDERWORLD, null, 0, 0);
+        float a = Sim.run(q, List.of(away), 11, 1000).steps().get(1).damage()[0], h = Sim.run(q, List.of(home), 11, 1000).steps().get(1).damage()[0];
+        assertTrue(h < a, "at home takes less on the same seed");
+        var st = Sim.run(q, List.of(second), 11, 1000).steps().get(1);
+        assertTrue(st.home()[0] && st.astral() == Astral.UNDERWORLD, "the second eye matches");
+        assertTrue(st.events().stream().anyMatch(e -> e.kind() == Kind.HOME_GROUND));
+        assertFalse(Sim.run(q, List.of(dormant), 11, 1000).steps().get(1).home()[0], "a Dormant drekki never matches");
+        var r = Risk.of(q, List.of(away, second), 1000).nodes().get(1);
+        assertEquals(Astral.UNDERWORLD, r.astral());
+        assertFalse(r.home()[0]); assertTrue(r.home()[1]);
+    }
+
+    @Test
     void lowStaminaTiresAndStopsTheParty() {
         NodeType[] many = {NodeType.TRAVEL, NodeType.TRAVEL, NodeType.TRAVEL, NodeType.TRAVEL, NodeType.TRAVEL, NodeType.DESTINATION};
         Quest q = new Quest(0, "minecraft:overworld", null, "minecraft:plains", 1,

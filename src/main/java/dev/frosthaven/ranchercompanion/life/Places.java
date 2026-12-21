@@ -53,21 +53,34 @@ public final class Places {
 
     /** the astral place of a spot (Astral index), by the first test that matches */
     public static int astral(Level level, BlockPos pos) {
-        if (level.dimension() == Level.NETHER) return Astral.UNDERWORLD;
-        if (level.dimension() == Level.END) return Astral.END;
-        Holder<DimensionType> type = level.dimensionTypeRegistration();
-        for (int i = 0; i < ASTRAL_TAGGED.length; i++)
-            if (type.is(TagKey.create(Registries.DIMENSION_TYPE, id("astral/" + ASTRAL_TAGGED[i])))) return ASTRAL_OF[i];
+        int fixed = fixedAstral(level);
+        if (fixed != Astral.DORMANT) return fixed;
         /* the Overworld, and any other dimension, by height and the time of day */
         if (pos.getY() < 0) return Astral.DEEP;
         if (pos.getY() >= 128) return Astral.AERO;
         return level.isNight() ? Astral.LUNAR : Astral.SOLAR;
     }
 
+    /** the astral place a whole dimension has (the Nether, the End, a dimension type's astral tag), or DORMANT when it
+     *  goes by height and time (the Overworld) */
+    public static int fixedAstral(Level level) {
+        if (level.dimension() == Level.NETHER) return Astral.UNDERWORLD;
+        if (level.dimension() == Level.END) return Astral.END;
+        Holder<DimensionType> type = level.dimensionTypeRegistration();
+        for (int i = 0; i < ASTRAL_TAGGED.length; i++)
+            if (type.is(TagKey.create(Registries.DIMENSION_TYPE, id("astral/" + ASTRAL_TAGGED[i])))) return ASTRAL_OF[i];
+        return Astral.DORMANT;
+    }
+
     /** the biome category of a spot: Overworld time below y 0 is Cave, whatever the biome (spec, Rules: Underground) */
     public static String category(Level level, BlockPos pos) {
         if (level.dimension() == Level.OVERWORLD && pos.getY() < 0) return "cave";
         Holder<Biome> b = level.getBiome(pos);
+        return b.unwrapKey().map(k -> CACHE.computeIfAbsent(k, key -> categoryOf(b))).orElseGet(() -> categoryOf(b));
+    }
+
+    /** the biome category of a biome by itself (no height rule): the adventure board's routes */
+    public static String category(Holder<Biome> b) {
         return b.unwrapKey().map(k -> CACHE.computeIfAbsent(k, key -> categoryOf(b))).orElseGet(() -> categoryOf(b));
     }
 

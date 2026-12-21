@@ -45,7 +45,7 @@ public final class AccessModes {
 
     /** the open tier (everyone else, a stranger) never gets Take out or Owner rights: they would let anyone take or release
      *  the owner's drekki */
-    public static final int OPEN_TIER = 2, OPEN_FORBIDDEN = Access.Group.TAKE_OUT.bit | Access.Group.OWNER.bit;
+    public static final int OPEN_TIER = 2, OPEN_FORBIDDEN = Access.Group.TAKE_OUT.bit | Access.Group.OWNER.bit | Access.Group.ADVENTURE.bit;
 
     /** the groups a tier may hold */
     public static int allowed(int tier) { return tier == OPEN_TIER ? Access.Group.ALL_BITS & ~OPEN_FORBIDDEN : Access.Group.ALL_BITS; }
