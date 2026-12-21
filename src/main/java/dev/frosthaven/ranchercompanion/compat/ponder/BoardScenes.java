@@ -109,12 +109,24 @@ final class BoardScenes {
         scene.overlay().showText(90).text("Each quest goes to a place: a structure or a biome. Its tier (1 to 3) says how hard it is. Near places are quick; far ones go through other lands")
             .pointAt(face()).placeNearTarget().attachKeyFrame();
         scene.idle(100);
-        scene.overlay().showControls(face(), Pointing.RIGHT, 70).withItem(new ItemStack(Items.COBWEB));
-        scene.overlay().showText(100).text("The route is a row of stops: travel, hazards, fights, gathering and the destination. Each stop shows its hazards and its astral ground")
+        scene.overlay().showControls(face(), Pointing.RIGHT, 70).withItem(new ItemStack(Items.COMPASS));
+        scene.overlay().showText(100).text("Each quest has three routes to the same place. Click a route to choose it: a gold frame marks it")
+            .pointAt(face()).placeNearTarget().attachKeyFrame();
+        scene.idle(110);
+        scene.overlay().showControls(face(), Pointing.RIGHT, 70).withItem(new ItemStack(Items.IRON_SWORD));
+        scene.overlay().showText(100).text("A route is a row of stops from left to right. Red frames are fights, green ones gathering, orange ones hazards. The flag is the destination")
+            .pointAt(face()).placeNearTarget().attachKeyFrame();
+        scene.idle(110);
+        scene.overlay().showControls(face(), Pointing.RIGHT, 70).withItem(new ItemStack(Items.WHEAT));
+        scene.overlay().showText(100).text("The Short cut is quick but fights more. The Safe road takes longer and meets fewer dangers. The Foraging trail stops to gather and finds more")
+            .pointAt(face()).placeNearTarget().attachKeyFrame();
+        scene.idle(110);
+        scene.overlay().showControls(face(), Pointing.LEFT, 70).withItem(new ItemStack(Items.COBWEB));
+        scene.overlay().showText(100).text("Under the routes, the chosen route's stops by name. Point at a stop to see its hazards and the traits that counter them")
             .pointAt(face()).placeNearTarget().attachKeyFrame();
         scene.idle(110);
         scene.overlay().showControls(face(), Pointing.DOWN, 70).withItem(new ItemStack(Items.CHEST));
-        scene.overlay().showText(90).text("On the right: what the quest can bring back, and the time there and back")
+        scene.overlay().showText(90).text("On the right: what the quest can bring back, and the chosen route's time, risk and finds")
             .pointAt(face()).placeNearTarget().attachKeyFrame();
         scene.idle(100);
         scene.overlay().showText(90).text("Quests can be completed by all who are members of the Drekki Adventurers Guild.")
@@ -137,7 +149,7 @@ final class BoardScenes {
             .pointAt(new Vec3(6.5, 1.8, 6)).placeNearTarget().attachKeyFrame();
         scene.idle(100);
         scene.overlay().showControls(new Vec3(4.5, 2.4, 6.5), Pointing.DOWN, 70).withItem(new ItemStack(Items.SHEARS));
-        scene.overlay().showText(100).text("Traits counter hazards: Web Cutter clears webs, Stamp Out puts out fire. A countered hazard does no damage and shows a green frame")
+        scene.overlay().showText(100).text("Traits counter hazards: Web Cutter clears webs, Stamp Out puts out fire. A countered hazard does no damage and its mark turns green")
             .pointAt(new Vec3(4.5, 2, 6.5)).placeNearTarget().attachKeyFrame();
         scene.idle(110);
         scene.overlay().showControls(new Vec3(8.5, 2.4, 6.5), Pointing.DOWN, 70).withItem(new ItemStack(Items.ENDER_EYE));
@@ -151,7 +163,7 @@ final class BoardScenes {
         scene.overlay().showText(100).text("Barding takes part of each hit and wears down; it can break. A drekki at 0 health is knocked out and comes home to rest")
             .pointAt(new Vec3(7.2, 2, 5.9)).placeNearTarget().attachKeyFrame();
         scene.idle(110);
-        scene.overlay().showText(90).text("The bars under the route show the health the party is expected to have after each stop")
+        scene.overlay().showText(90).text("The bar beside each party member shows the health it should have left at the end of the chosen route. Red is the expected loss")
             .pointAt(face()).placeNearTarget().attachKeyFrame();
         scene.idle(100);
         scene.markAsFinished();
