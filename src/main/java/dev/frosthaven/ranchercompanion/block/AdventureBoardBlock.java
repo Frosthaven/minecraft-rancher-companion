@@ -48,6 +48,12 @@ public final class AdventureBoardBlock extends BaseEntityBlock {
 
     public static final EnumProperty<Status> STATUS = EnumProperty.create("status", Status.class);
 
+    /** the part that holds the lantern (top, at the board's right as one faces it: tools/board_model.py) and its light
+     *  while a party is away: the lit lantern is the board's sign from afar */
+    public static final int LANTERN = 3, LANTERN_LIGHT = 10;
+
+    static int light(BlockState s) { return s.getValue(STATUS) == Status.ACTIVE && s.getValue(PART) == LANTERN ? LANTERN_LIGHT : 0; }
+
     /** a thin panel against the back of its block, by facing (the front faces FACING) */
     private static final VoxelShape NORTH = box(0, 0, 13, 16, 16, 16), SOUTH = box(0, 0, 0, 16, 16, 3),
         WEST = box(13, 0, 0, 16, 16, 16), EAST = box(0, 0, 0, 3, 16, 16);

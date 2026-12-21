@@ -173,4 +173,24 @@ ICONS = {
         ".....oeeEEo.....",
         "......oooo......",
     ], 2), {"o": "6a5a40", "e": "f0e6cc", "E": "d4c6a4", "s": "3a9a8a", "t": "8a5a3a", "h": "ffffff"}),
+    # the Guild Certificate: a parchment sheet (p, P shade, h light) with lines of writing (l), sealed with red wax (r, R, w
+    # shine) and a gold ribbon (t)
+    "guild_certificate": ([
+        "................",
+        "..oooooooooooo..",
+        ".ohhppppppppppo.",
+        ".ohplllllllllpo.",
+        ".oppppppppppppo.",
+        ".opllllllllpppo.",
+        ".oppppppppppppo.",
+        ".opllllllllllpo.",
+        ".oppppppppppppo.",
+        ".opllllpppprrro.",
+        ".oppppppppprRRRr",
+        ".oPPPPPPPPrRwRRr",
+        "..oooooooorRRRRr",
+        "...........rrrr.",
+        "..........tt.tt.",
+        ".........tt...t.",
+    ], {"o": "5a4630", "p": "e8dcb8", "P": "c8b890", "h": "fff4d8", "l": "8a7a5a", "r": "6e1414", "R": "b8352b", "w": "e07a6a", "t": "c9a45a"}),
 }

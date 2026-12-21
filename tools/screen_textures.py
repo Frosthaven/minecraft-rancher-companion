@@ -27,12 +27,13 @@ def rgb(h):
 
 
 class Sheet:
-    def __init__(self):
-        self.im = Image.new("RGBA", (256, 256), (0, 0, 0, 0))
+    def __init__(self, w=256, h=256):
+        self.w, self.h = w, h
+        self.im = Image.new("RGBA", (w, h), (0, 0, 0, 0))
         self.px = self.im.load()
 
     def put(self, x, y, c):
-        if 0 <= x < 256 and 0 <= y < 256:
+        if 0 <= x < self.w and 0 <= y < self.h:
             self.px[x, y] = rgb(c)
 
     def rect(self, x0, y0, w, h, c):
@@ -397,6 +398,28 @@ def drekki(gear, saddle=False):
     s.save("drekki_saddle" if saddle else "drekki_gear" if gear else "drekki")
 
 
+# ---- the Drekki Adventure Board (spec, "Drekki Adventure Board"): 356 x 216 on a 512 x 256 sheet, the hatchery's frame and
+# header band, three wells: the quest list (left), the route and the party (middle), the rewards and the button (right).
+# BoardScreen uses the same numbers (W, H, LX, CX, RX, WY, WH, LW, CW, RW) ----
+BW_, BH_ = 356, 216
+
+
+def board():
+    s = Sheet(512, 256)
+    s.wood(0, 0, BW_, BH_)
+    s.leather(3, 3, BW_ - 6, 14)
+    s.frame(0, 0, BW_, BH_)
+    for x in range(3, BW_ - 3):
+        s.put(x, 17, STEEL[0]); s.put(x, 18, STEEL[2])
+    s.well(9, 22, 108, 186)
+    s.well(121, 22, 140, 186)
+    s.well(265, 22, 82, 186)
+    for x in range(124, 258):  # a faint rule over the party row
+        if x % 2 == 0:
+            s.put(x, 150, WELL[2])
+    s.save("board")
+
+
 def drekki_sheet_sprites():
     s = Sheet()
     drekki_sprites(s)
@@ -414,3 +437,4 @@ if __name__ == "__main__":
     drekki(True)
     drekki(True, True)
     drekki_sheet_sprites()
+    board()

@@ -49,7 +49,7 @@ public final class DrekkiBlocks {
         () -> BlockBehaviour.Properties.of().mapColor(MapColor.WOOD).strength(2f).sound(SoundType.WOOD).noOcclusion());
     /** the Drekki Adventure Board (spec, "Drekki Adventure Board"): 3 wide, 2 high */
     public static final DeferredBlock<AdventureBoardBlock> ADVENTURE_BOARD = add("drekki_adventure_board", AdventureBoardBlock::new,
-        () -> BlockBehaviour.Properties.of().mapColor(MapColor.WOOD).strength(2f).sound(SoundType.WOOD).noOcclusion());
+        () -> BlockBehaviour.Properties.of().mapColor(MapColor.WOOD).strength(2f).sound(SoundType.WOOD).noOcclusion().lightLevel(AdventureBoardBlock::light));
 
     public static final DeferredBlock<Block> PLANKS = add("rancher_planks", Block::new, () -> copy(Blocks.DARK_OAK_PLANKS));
     public static final DeferredBlock<SlabBlock> PLANKS_SLAB = add("rancher_planks_slab", SlabBlock::new, () -> copy(Blocks.DARK_OAK_SLAB));

@@ -1,195 +1,195 @@
 {
  "variants": {
   "facing=north,part=0,status=idle": {
-   "model": "rancher_companion:block/drekki_adventure_board_idle",
+   "model": "rancher_companion:block/drekki_adventure_board/idle_0",
    "y": 0
   },
   "facing=north,part=0,status=active": {
-   "model": "rancher_companion:block/drekki_adventure_board_active",
+   "model": "rancher_companion:block/drekki_adventure_board/active_0",
    "y": 0
   },
   "facing=north,part=1,status=idle": {
-   "model": "rancher_companion:block/drekki_adventure_board_idle",
+   "model": "rancher_companion:block/drekki_adventure_board/idle_1",
    "y": 0
   },
   "facing=north,part=1,status=active": {
-   "model": "rancher_companion:block/drekki_adventure_board_active",
+   "model": "rancher_companion:block/drekki_adventure_board/active_1",
    "y": 0
   },
   "facing=north,part=2,status=idle": {
-   "model": "rancher_companion:block/drekki_adventure_board_idle",
+   "model": "rancher_companion:block/drekki_adventure_board/idle_2",
    "y": 0
   },
   "facing=north,part=2,status=active": {
-   "model": "rancher_companion:block/drekki_adventure_board_active",
+   "model": "rancher_companion:block/drekki_adventure_board/active_2",
    "y": 0
   },
   "facing=north,part=3,status=idle": {
-   "model": "rancher_companion:block/drekki_adventure_board_idle",
+   "model": "rancher_companion:block/drekki_adventure_board/idle_3",
    "y": 0
   },
   "facing=north,part=3,status=active": {
-   "model": "rancher_companion:block/drekki_adventure_board_active",
+   "model": "rancher_companion:block/drekki_adventure_board/active_3",
    "y": 0
   },
   "facing=north,part=4,status=idle": {
-   "model": "rancher_companion:block/drekki_adventure_board_idle",
+   "model": "rancher_companion:block/drekki_adventure_board/idle_4",
    "y": 0
   },
   "facing=north,part=4,status=active": {
-   "model": "rancher_companion:block/drekki_adventure_board_active",
+   "model": "rancher_companion:block/drekki_adventure_board/active_4",
    "y": 0
   },
   "facing=north,part=5,status=idle": {
-   "model": "rancher_companion:block/drekki_adventure_board_idle",
+   "model": "rancher_companion:block/drekki_adventure_board/idle_5",
    "y": 0
   },
   "facing=north,part=5,status=active": {
-   "model": "rancher_companion:block/drekki_adventure_board_active",
+   "model": "rancher_companion:block/drekki_adventure_board/active_5",
    "y": 0
   },
   "facing=east,part=0,status=idle": {
-   "model": "rancher_companion:block/drekki_adventure_board_idle",
+   "model": "rancher_companion:block/drekki_adventure_board/idle_0",
    "y": 90
   },
   "facing=east,part=0,status=active": {
-   "model": "rancher_companion:block/drekki_adventure_board_active",
+   "model": "rancher_companion:block/drekki_adventure_board/active_0",
    "y": 90
   },
   "facing=east,part=1,status=idle": {
-   "model": "rancher_companion:block/drekki_adventure_board_idle",
+   "model": "rancher_companion:block/drekki_adventure_board/idle_1",
    "y": 90
   },
   "facing=east,part=1,status=active": {
-   "model": "rancher_companion:block/drekki_adventure_board_active",
+   "model": "rancher_companion:block/drekki_adventure_board/active_1",
    "y": 90
   },
   "facing=east,part=2,status=idle": {
-   "model": "rancher_companion:block/drekki_adventure_board_idle",
+   "model": "rancher_companion:block/drekki_adventure_board/idle_2",
    "y": 90
   },
   "facing=east,part=2,status=active": {
-   "model": "rancher_companion:block/drekki_adventure_board_active",
+   "model": "rancher_companion:block/drekki_adventure_board/active_2",
    "y": 90
   },
   "facing=east,part=3,status=idle": {
-   "model": "rancher_companion:block/drekki_adventure_board_idle",
+   "model": "rancher_companion:block/drekki_adventure_board/idle_3",
    "y": 90
   },
   "facing=east,part=3,status=active": {
-   "model": "rancher_companion:block/drekki_adventure_board_active",
+   "model": "rancher_companion:block/drekki_adventure_board/active_3",
    "y": 90
   },
   "facing=east,part=4,status=idle": {
-   "model": "rancher_companion:block/drekki_adventure_board_idle",
+   "model": "rancher_companion:block/drekki_adventure_board/idle_4",
    "y": 90
   },
   "facing=east,part=4,status=active": {
-   "model": "rancher_companion:block/drekki_adventure_board_active",
+   "model": "rancher_companion:block/drekki_adventure_board/active_4",
    "y": 90
   },
   "facing=east,part=5,status=idle": {
-   "model": "rancher_companion:block/drekki_adventure_board_idle",
+   "model": "rancher_companion:block/drekki_adventure_board/idle_5",
    "y": 90
   },
   "facing=east,part=5,status=active": {
-   "model": "rancher_companion:block/drekki_adventure_board_active",
+   "model": "rancher_companion:block/drekki_adventure_board/active_5",
    "y": 90
   },
   "facing=south,part=0,status=idle": {
-   "model": "rancher_companion:block/drekki_adventure_board_idle",
+   "model": "rancher_companion:block/drekki_adventure_board/idle_0",
    "y": 180
   },
   "facing=south,part=0,status=active": {
-   "model": "rancher_companion:block/drekki_adventure_board_active",
+   "model": "rancher_companion:block/drekki_adventure_board/active_0",
    "y": 180
   },
   "facing=south,part=1,status=idle": {
-   "model": "rancher_companion:block/drekki_adventure_board_idle",
+   "model": "rancher_companion:block/drekki_adventure_board/idle_1",
    "y": 180
   },
   "facing=south,part=1,status=active": {
-   "model": "rancher_companion:block/drekki_adventure_board_active",
+   "model": "rancher_companion:block/drekki_adventure_board/active_1",
    "y": 180
   },
   "facing=south,part=2,status=idle": {
-   "model": "rancher_companion:block/drekki_adventure_board_idle",
+   "model": "rancher_companion:block/drekki_adventure_board/idle_2",
    "y": 180
   },
   "facing=south,part=2,status=active": {
-   "model": "rancher_companion:block/drekki_adventure_board_active",
+   "model": "rancher_companion:block/drekki_adventure_board/active_2",
    "y": 180
   },
   "facing=south,part=3,status=idle": {
-   "model": "rancher_companion:block/drekki_adventure_board_idle",
+   "model": "rancher_companion:block/drekki_adventure_board/idle_3",
    "y": 180
   },
   "facing=south,part=3,status=active": {
-   "model": "rancher_companion:block/drekki_adventure_board_active",
+   "model": "rancher_companion:block/drekki_adventure_board/active_3",
    "y": 180
   },
   "facing=south,part=4,status=idle": {
-   "model": "rancher_companion:block/drekki_adventure_board_idle",
+   "model": "rancher_companion:block/drekki_adventure_board/idle_4",
    "y": 180
   },
   "facing=south,part=4,status=active": {
-   "model": "rancher_companion:block/drekki_adventure_board_active",
+   "model": "rancher_companion:block/drekki_adventure_board/active_4",
    "y": 180
   },
   "facing=south,part=5,status=idle": {
-   "model": "rancher_companion:block/drekki_adventure_board_idle",
+   "model": "rancher_companion:block/drekki_adventure_board/idle_5",
    "y": 180
   },
   "facing=south,part=5,status=active": {
-   "model": "rancher_companion:block/drekki_adventure_board_active",
+   "model": "rancher_companion:block/drekki_adventure_board/active_5",
    "y": 180
   },
   "facing=west,part=0,status=idle": {
-   "model": "rancher_companion:block/drekki_adventure_board_idle",
+   "model": "rancher_companion:block/drekki_adventure_board/idle_0",
    "y": 270
   },
   "facing=west,part=0,status=active": {
-   "model": "rancher_companion:block/drekki_adventure_board_active",
+   "model": "rancher_companion:block/drekki_adventure_board/active_0",
    "y": 270
   },
   "facing=west,part=1,status=idle": {
-   "model": "rancher_companion:block/drekki_adventure_board_idle",
+   "model": "rancher_companion:block/drekki_adventure_board/idle_1",
    "y": 270
   },
   "facing=west,part=1,status=active": {
-   "model": "rancher_companion:block/drekki_adventure_board_active",
+   "model": "rancher_companion:block/drekki_adventure_board/active_1",
    "y": 270
   },
   "facing=west,part=2,status=idle": {
-   "model": "rancher_companion:block/drekki_adventure_board_idle",
+   "model": "rancher_companion:block/drekki_adventure_board/idle_2",
    "y": 270
   },
   "facing=west,part=2,status=active": {
-   "model": "rancher_companion:block/drekki_adventure_board_active",
+   "model": "rancher_companion:block/drekki_adventure_board/active_2",
    "y": 270
   },
   "facing=west,part=3,status=idle": {
-   "model": "rancher_companion:block/drekki_adventure_board_idle",
+   "model": "rancher_companion:block/drekki_adventure_board/idle_3",
    "y": 270
   },
   "facing=west,part=3,status=active": {
-   "model": "rancher_companion:block/drekki_adventure_board_active",
+   "model": "rancher_companion:block/drekki_adventure_board/active_3",
    "y": 270
   },
   "facing=west,part=4,status=idle": {
-   "model": "rancher_companion:block/drekki_adventure_board_idle",
+   "model": "rancher_companion:block/drekki_adventure_board/idle_4",
    "y": 270
   },
   "facing=west,part=4,status=active": {
-   "model": "rancher_companion:block/drekki_adventure_board_active",
+   "model": "rancher_companion:block/drekki_adventure_board/active_4",
    "y": 270
   },
   "facing=west,part=5,status=idle": {
-   "model": "rancher_companion:block/drekki_adventure_board_idle",
+   "model": "rancher_companion:block/drekki_adventure_board/idle_5",
    "y": 270
   },
   "facing=west,part=5,status=active": {
-   "model": "rancher_companion:block/drekki_adventure_board_active",
+   "model": "rancher_companion:block/drekki_adventure_board/active_5",
    "y": 270
   }
  }
