@@ -322,6 +322,12 @@ and `compat/minecolonies/stable/StableBoards`. GameTests: `Adventure*Tests` (col
 a loot or danger change, read the `[adventure danger]` lines of the GameTest log: `AdventureDangerTests` holds the
 vanilla tier targets.
 
+Every quest has three routes (`Route.Style`: short cut, safe road, foraging trail; `RouteGen.routes`), each from its own
+seed; their trade-off lives in `Tuning.ROUTE_*` and `AdventureSimTest` checks it (safe road safest, foraging trail most
+finds; it prints the means). Board screen: `BoardRoute` (route rows, stop list, a party's run), `BoardChain` (frames,
+colors, icons), `BoardStops` (stop names and hovers), `BoardParty` (slots and damage bars), `BoardRewards`, `BoardList`.
+Self test: `./gradlew runSelfTestBoard -PwithPonder` (colony: `-Prancher_boardcolony`, MineColonies jars in `run/mods`).
+
 ## Showcase (screenshots of everything, no hands)
 
 `uv run --with nbtlib python -I tools/showcase.py` builds `run/saves/showcase` (a flat world the dedicated server

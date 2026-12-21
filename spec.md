@@ -4093,7 +4093,7 @@ As built (`client/screen/SortBar`, `ScreenSort`, `ListSorts`; rules in `look/Lis
 ## Drekki Adventure Board (Shane, 2026-12-20; server side)
 
 The board sends Mature drekki on quests. Code: `adventure/` (common), `adventure/loot/`, `block/AdventureBoardBlock*`,
-`net/BoardNet`, `compat/minecolonies/stable/StableBoards` (colony boards). The client screen is separate work.
+`net/BoardNet`, `compat/minecolonies/stable/StableBoards` (colony boards). Client screen: `client/screen/Board*`.
 
 **Block.** "Drekki Adventure Board", 3 wide and 2 high: six blocks with `facing` (the front faces the player who
 placed it), `part` 0..5 (`(dx + 1) + 3 * dy`; `dx` runs to the board's left as one faces its front, which is
@@ -4121,6 +4121,32 @@ hatchery: 13 rings up to 1536 blocks, no chunk loaded): one TRAVEL leg; far: two
 or HAZARD) through the biomes on the way. Site nodes by tier: 2-3, 3-4, 4-5, the last the DESTINATION; tier 2 and up
 fight once. Node types TRAVEL, HAZARD, FIGHT, GATHER, DESTINATION. Hazards come from the place (biome tags, mobs,
 structure) and datapack rules.
+
+**Three routes per quest (Shane, 2026-12-20: "I don't understand the center screen").** Every quest offers three
+routes to the same destination with the same reward pool (`RouteGen.routes`, `Route.Style`); the route changes the
+time, the risk and the finds on the way. Each route has its own seed from the quest's, so the board, the server and a
+restart make the same three. Short cut (route 0): x0.7 time, the fewest site stops, middle stops weighted to fights
+and hazards (4:6), far journeys take the fewest legs and every leg after the first is rough ground with two
+hazards. Safe road (route 1): x1.35 time, the fewest site stops, few hazards (land hazards only half the time, one on
+a middle hazard stop), no fight at tier 1 and one at tier 2 and up, all legs plain travel. Foraging trail (route 2):
+x1.15 time, the most site stops, at least two gathering stops and one extra find roll at each (`Tuning.FORAGE_ROLLS`).
+Measured over 300 seeds near and far (one plain B member, uncapped): expected loss short / safe / forage tier 1 53 /
+34 / 41, tier 2 119 / 100 / 119, tier 3 244 / 180 / 215; finds on the way 1.0 / 0.3 / 4.0, 1.4 / 1.3 / 5.0, 1.9 / 1.6
+/ 5.9. Send carries the route index (`BoardAct.route`); the server refuses an index the quest has not ("That quest
+has no such route."). The party, its saved quest (NBT `route`; old data without it reads as route 0) and the report
+letter ("Route: Foraging trail.") keep it.
+
+**The board screen.** 468 x 240: quest list left (each row's time is its picked route's), middle the three route
+rows, the picked route's stop list and the party, right the rewards, time, tier, Near/Far, stops, risk and finds of the
+picked route, Send. A route row is a chain of framed stop icons (20 px frames, 16 px icons) with arrows, the
+destination flagged; frame colors by kind: fight red, gathering green, hazard orange, travel slate, destination gold.
+A click picks it (gold frame); each row shows its time and risk pips (with a party, `Risk.level` of that party; else
+`Risk.ranks` compares the three routes). A badge on a stop: green when every hazard there is countered by the party,
+red when one is open. Under the rows the picked route's stops by number and name with a kind mark, hazard icons
+(green underline countered, red open) and the astral eye; hovers name the hazards and their counter traits. The party
+row: four slots, each with its model, name and one bar (the health left at the end of the picked route, red for the
+expected loss, "-N" or "KO" under it). A party out shows its route's chain with a pointer at the current stop; under
+each passed stop the loss there and marks for a knock-out, broken barding and finds; the slots show health now.
 
 **Time.** Journey (there and back) plus site, in real minutes, before Speed: near 5; far 20 / 26 / 32 by tier; site
 15 / 30 / 45. So near tier 1 = 20, near tier 3 = 50, far tier 1 = 35, far tier 3 = 77 minutes. The journey's legs take
