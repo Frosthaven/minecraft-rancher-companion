@@ -27,17 +27,24 @@ import net.minecraft.world.item.ItemStack;
  * each a left-to-right chain of framed stops (BoardChain) ending at the destination under its flag, with its time and a
  * risk mark; a click picks a row (gold frame). Under them the picked route's stops as a numbered list, each named with
  * its kind's mark, its hazards (green: countered by the party, red: open) and its astral ground. For a party out: its
- * route's chain with a pointer where the party is, and under each passed stop what happened there. The party row is
+ * route's chain with a pointer where the party is, under each passed stop what happened there, and the list right
+ * under it. The party row is
  * BoardParty's. Every explanation is a hover.
  */
 final class BoardRoute {
-    static final int TITLE_Y = 25, ROWS_Y = 36, ROW_H = 24, LIST_Y = 111, LINE_Y = 121, LINE = 10;
+    static final int TITLE_Y = 25, ROWS_Y = 36, ROW_H = 24, LIST_Y = 111, LINE = 10;
+    /** a party out: the list starts under the results of the passed stops (no band left empty) */
+    static final int RUN_LIST_Y = 94;
     /** a row's chain from the column's left; its time and risk mark from the column's right */
     static final int CHAIN_X = 6;
     /** the party out's chain: the pointer above it, results under each stop */
     static final int RUN_Y = ROWS_Y + 9;
     /** a list line's parts: the number, the kind's mark, the name; the hazard icons and the eye from the right */
     static final int MARK_X = 14, NAME_X = 25, HAZ = 9, HAZ_STEP = 11, EYE_R = 14;
+
+    /** the list's header line and its first stop line (screen y), lower before a send than for a party out */
+    int listTop() { return s.top + (s.shownParty() != null ? RUN_LIST_Y : LIST_Y); }
+    int lineTop() { return listTop() + 10; }
 
     private final BoardScreen s;
     final BoardParty party;
@@ -178,15 +185,15 @@ final class BoardRoute {
         int lost = 0;  /* the members' losses as the hover names them (each rounded) */
         for (float d : st.damage()) if (d > 0.5f) lost += Math.round(d);
         Component dmg = Component.literal(lost > 0 ? "-" + lost : "0");
-        Art.small(g, font, dmg, x + (BoardChain.CELL - Art.smallWidth(font, dmg)) / 2, y, BoardChain.CELL, lost > 0 ? Art.WARN : Art.DIM);
-        int ix = x, iy = y + 8;
+        g.drawString(font, dmg, x + (BoardChain.CELL - font.width(dmg)) / 2 + 1, y, lost > 0 ? Art.WARN : Art.DIM, false);
+        int ix = x, iy = y + 10;
         boolean ko = false, broke = false;
         for (Route.Event e : st.events()) { ko |= e.kind() == Route.Kind.KNOCKED_OUT; broke |= e.kind() == Route.Kind.BARDING_BROKE; }
         if (!st.cleared()) { BoardIcons.back(g, ix, iy, Art.WARN); ix += 7; }
         if (ko) { BoardIcons.cross(g, ix, iy, Art.WARN); ix += 7; }
         if (broke) { BoardIcons.plate(g, ix, iy, true); ix += 8; }
         if (!p.found(k).isEmpty() && ix <= x + BoardChain.CELL - 6) BoardIcons.sack(g, ix, iy, 0xFFE0B860);
-        if (Art.in(mx, my, x, y - 1, BoardChain.CELL, 16)) s.tip = stopTip(p.quest(), k, p.members(), null, st, p, p.revealed().steps().size());
+        if (Art.in(mx, my, x, y - 1, BoardChain.CELL, 18)) s.tip = stopTip(p.quest(), k, p.members(), null, st, p, p.revealed().steps().size());
     }
 
     // ---- the stop list ----
@@ -207,11 +214,11 @@ final class BoardRoute {
         Risk.Report risk = p == null && !members.isEmpty() ? s.risk(q) : null;
         Component head = Component.empty().append(BoardStops.route(q.route()).copy().withColor(BoardChain.PICKED & 0xFFFFFF))
             .append(Component.literal("   ")).append(Component.translatable(BoardText.K + "stops", q.nodes().size()).withColor(Art.DIM & 0xFFFFFF));
-        g.drawString(font, head, x + 5, s.top + LIST_Y, Art.THREAD, false);
-        if (Art.in(mx, my, x + 5, s.top + LIST_Y - 1, font.width(head), 10))
+        g.drawString(font, head, x + 5, listTop(), Art.THREAD, false);
+        if (Art.in(mx, my, x + 5, listTop() - 1, font.width(head), 10))
             s.tip = List.of(BoardStops.route(q.route()), BoardStops.routeTip(q.route()).copy().withStyle(ChatFormatting.GRAY),
                 Component.translatable(BoardText.K + "stops.tip", q.legs(), q.nodes().size() - q.legs()).withStyle(ChatFormatting.GRAY));
-        for (int k = 0; k < q.nodes().size(); k++) line(g, font, q, k, x, s.top + LINE_Y + k * LINE, risk, p, shown, members, mx, my);
+        for (int k = 0; k < q.nodes().size(); k++) line(g, font, q, k, x, lineTop() + k * LINE, risk, p, shown, members, mx, my);
     }
 
     private void line(GuiGraphics g, Font font, Quest q, int k, int x, int y, Risk.Report risk, PartyView p, int shown, List<Member> members, int mx, int my) {
@@ -298,15 +305,15 @@ final class BoardRoute {
                 int k = Integer.parseInt(what.substring(6));
                 return new int[]{x + CHAIN_X + k * BoardChain.STEP + BoardChain.CELL / 2, s.top + RUN_Y + BoardChain.CELL + 6};
             }
-            if (what.startsWith("line")) return new int[]{x + NAME_X + 8, s.top + LINE_Y + Integer.parseInt(what.substring(4)) * LINE + 4};
-            if (what.startsWith("astral")) return new int[]{x + CW - EYE_R + 4, s.top + LINE_Y + Integer.parseInt(what.substring(6)) * LINE + 4};
+            if (what.startsWith("line")) return new int[]{x + NAME_X + 8, lineTop() + Integer.parseInt(what.substring(4)) * LINE + 4};
+            if (what.startsWith("astral")) return new int[]{x + CW - EYE_R + 4, lineTop() + Integer.parseInt(what.substring(6)) * LINE + 4};
             if (what.startsWith("hazard")) {
                 String[] kj = what.substring(6).split("_");
                 int k = Integer.parseInt(kj[0]), j = Integer.parseInt(kj[1]);
                 Quest q = listed();
                 if (q == null || k >= q.nodes().size() || j >= q.nodes().get(k).hazards().size()) return null;
                 int hz0 = x + CW - EYE_R - 4 - q.nodes().get(k).hazards().size() * HAZ_STEP;
-                return new int[]{hz0 + j * HAZ_STEP + 4 + HAZ / 2, s.top + LINE_Y + k * LINE + 4};
+                return new int[]{hz0 + j * HAZ_STEP + 4 + HAZ / 2, lineTop() + k * LINE + 4};
             }
         } catch (RuntimeException ignored) {}
         return party.spot(what);
