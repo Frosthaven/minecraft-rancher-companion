@@ -312,6 +312,7 @@ public final class SelfTest {
         if (MAIL && Boolean.getBoolean("rancher_companion.selftest.fx")) { SelfTestFx.steps(o, hatch); return; }
         if (MAIL && Boolean.getBoolean("rancher_companion.selftest.mailview")) { SelfTestMailView.steps(o); return; }
         if (MAIL) { SelfTestMail.steps(o, hatch); return; }
+        if (Boolean.getBoolean("rancher_companion.selftest.board")) { SelfTestBoard.steps(o, hatch); return; }
         if (COLONIES) { SelfTestColonies.steps(o, hatch); return; }
         if (STABLE) { SelfTestStable.steps(o, hatch); return; }
         if (STABLE_LIVE) { SelfTestStableLive.steps(o); return; }

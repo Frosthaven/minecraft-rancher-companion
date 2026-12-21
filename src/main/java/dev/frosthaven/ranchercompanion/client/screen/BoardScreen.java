@@ -317,6 +317,10 @@ public final class BoardScreen extends Screen {
     public UUID partyId() { return partyId; }
     public List<UUID> partyIds() { List<UUID> l = new ArrayList<>(); for (UUID u : party) if (u != null) l.add(u); return l; }
     public List<Component> shownTip() { return tip; }
+    /** the picker row of a drekki in its shown sort, or -1 */
+    public int pickIndex(UUID id) { return picker == null ? -1 : picker.indexOf(id); }
+    /** the index of a quest in the Quests list, or -1 */
+    public int questRow(int slot) { for (int i = 0; i < data.quests().size(); i++) if (data.quests().get(i).quest().slot() == slot) return i; return -1; }
 
     /** the spot of a named control: "tab_quests", "tab_active", "row<i>", "node<i>", "hazard<i>_<j>", "astral<i>",
      *  "bar<i>", "event<i>_<j>", "slot<i>", "pick<i>" (a picker row), "reward<i>", "tier", "send", "recall", "link",

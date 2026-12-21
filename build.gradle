@@ -154,6 +154,15 @@ neoForge {
             if (project.hasProperty('rancher_ponderall')) jvmArgument '-Drancher_companion.selftest.ponderall=true'  // every Ponder scene of the mod (client/SelfTestPonderAll)
             jvmArgument "-Drancher_companion.selftest.hold=${project.findProperty('rancher_hold') ?: '40'}"
         }
+        // the Drekki Adventure Board (client/SelfTestBoard): the block, its screen, the parties, recalls and report letters
+        selfTestBoard {
+            client()
+            programArguments.addAll '--quickPlaySingleplayer', 'selftest'
+            jvmArgument '-Drancher_companion.selftest=true'
+            jvmArgument '-Drancher_companion.selftest.board=true'
+            if (project.hasProperty('rancher_boardcolony')) jvmArgument '-Drancher_companion.selftest.boardcolony=true'  // the colony board (MineColonies in run/mods)
+            jvmArgument "-Drancher_companion.selftest.hold=${project.findProperty('rancher_hold') ?: '40'}"
+        }
         // MineColonies jobs in the real game (client/SelfTestColonies; MineColonies and its libraries in run/mods)
         selfTestColonies {
             client()
