@@ -101,6 +101,7 @@ final class SelfTestBoard {
             cmd("fill " + at(board.offset(-8, 0, -10)) + " " + at(board.offset(8, 8, 22)) + " air");
             server(p -> {
                 var h = Roster.at(p.serverLevel(), hatch);
+                SelfTestBoardKit.clearOldSites(p, h, board);
                 SelfTestBoardKit.ranch(p.server, p, h);
                 SelfTestBoardKit.quests(p.server, p, h);
                 dev.frosthaven.ranchercompanion.adventure.AdventureData.get(p.server).setInvited(p.getUUID());  /* no invite of its own: the test sends one */

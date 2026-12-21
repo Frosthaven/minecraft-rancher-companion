@@ -94,11 +94,26 @@ final class SelfTestBoardKit {
         }
     }
 
+    /** what earlier runs left near the board: their hatcheries (the link test's second one, the old main ones), so the new
+     *  board links to this run's hatchery; every run on the same world starts the same */
+    static void clearOldSites(ServerPlayer p, GlobalPos keep, net.minecraft.core.BlockPos board) {
+        var sites = dev.frosthaven.ranchercompanion.ranch.Hatcheries.get(p.server);
+        int n = 0;
+        for (var site : List.copyOf(sites.all())) {
+            if (site.pos.equals(keep) || !p.getUUID().equals(site.owner) || !site.pos.dimension().equals(p.serverLevel().dimension()) || site.pos.pos().distSqr(board) > 160 * 160) continue;
+            p.serverLevel().setBlock(site.pos.pos(), net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), 3);
+            sites.remove(site.pos);
+            n++;
+        }
+        dev.frosthaven.ranchercompanion.RancherCompanion.LOG.info("[selftest] board setup: {} old hatcheries removed", n);
+    }
+
     /** the hand-built quests on the board's book (old ones of this test gone first) */
     static void quests(MinecraftServer s, ServerPlayer p, GlobalPos h) {
         AdventureData.Book b = AdventureData.get(s).book(p.getUUID(), h);
         b.forced.removeIf(q -> q.slot() >= NEAR);
         b.parties.clear();
+        b.taken.clear();  /* the day is the same each run (time set 1000): last run's sends must not hide quests */
         int SF = Route.SURFACE;
         var T = Route.NodeType.TRAVEL; var HZ = Route.NodeType.HAZARD; var F = Route.NodeType.FIGHT; var G = Route.NodeType.GATHER; var DS = Route.NodeType.DESTINATION;
         /* the near village: the short cut fights through the forest, the safe road walks the meadow, the foraging trail
